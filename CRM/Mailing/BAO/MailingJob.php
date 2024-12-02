@@ -8,7 +8,6 @@
  | and copyright information, see https://civicrm.org/licensing       |
  +--------------------------------------------------------------------+
  */
-use Civi\Api4\ActivityContact;
 use Civi\Api4\Mailing;
 use Civi\Api4\MailingJob;
 use Civi\FlexMailer\FlexMailer;
@@ -808,28 +807,14 @@ AND    status IN ( 'Scheduled', 'Running', 'Paused' )
 
       $targetRecordID = CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_ActivityContact', 'record_type_id', 'Activity Targets');
 
-      $activityTargets = [];
-      foreach ($targetParams as $id) {
-        $activityTargets[$id] = ['contact_id' => (int) $id];
-      }
-
       // Cache the activity ID per mailing so the activity is created once
       // per mailing and reused for subsequent batches in the same process.
       $cachedActivityID = \Civi::$statics[__METHOD__]['cachedActivityID'][$this->mailing_id] ?? NULL;
 
       if ($cachedActivityID === NULL) {
-        $activity = [
-          'source_contact_id' => $mailing->scheduled_id,
-          'activity_type_id' => $activityTypeID,
-          'source_record_id' => $this->mailing_id,
-          'activity_date_time' => $job_date,
-          'subject' => $mailing->subject,
-          'status_id' => 'Completed',
-          'campaign_id' => $mailing->campaign_id,
-        ];
-
-        //check whether activity is already created for this mailing.
-        //if yes then create only target contact record.
+        // A mailing sent over several cron runs already has its activity: use it
+        // as it is. Every job of a mailing has the mailing's scheduled date, so
+        // saving the activity again would only write back the same values.
         $query = "
 SELECT id
 FROM   civicrm_activity
@@ -841,50 +826,41 @@ AND    civicrm_activity.source_record_id = %2
           1 => [$activityTypeID, 'Integer'],
           2 => [$this->mailing_id, 'Integer'],
         ];
-        $existingActivityID = CRM_Core_DAO::singleValueQuery($query, $queryParams);
+        $cachedActivityID = CRM_Core_DAO::singleValueQuery($query, $queryParams);
 
-        if ($existingActivityID) {
-          $activity['id'] = $existingActivityID;
-        }
-
-        try {
-          $activityResult = civicrm_api3('Activity', 'create', $activity);
-          $cachedActivityID = $activityResult['id'];
-          \Civi::$statics[__METHOD__]['cachedActivityID'][$this->mailing_id] = $cachedActivityID;
-        }
-        catch (Throwable $e) {
-          $result = FALSE;
-        }
-      }
-
-      if ($cachedActivityID && !empty($activityTargets)) {
-        // CRM-9519
-        if (CRM_Core_BAO_Email::isMultipleBulkMail()) {
-          // Remove targets that already have an activity contact record.
-          $existingContactIds = [];
-          $contactIdList = implode(',', array_column($activityTargets, 'contact_id'));
-          if ($contactIdList) {
-            $sql = "
-SELECT contact_id
-FROM   civicrm_activity_contact
-WHERE  activity_id = {$cachedActivityID}
-AND    contact_id IN ({$contactIdList})
-AND    record_type_id = {$targetRecordID}
-";
-            $dao = CRM_Core_DAO::executeQuery($sql);
-            while ($dao->fetch()) {
-              $existingContactIds[$dao->contact_id] = TRUE;
-            }
-            foreach ($activityTargets as $key => $target) {
-              if (isset($existingContactIds[$target['contact_id']])) {
-                unset($activityTargets[$key]);
-              }
-            }
+        if (!$cachedActivityID) {
+          try {
+            $cachedActivityID = civicrm_api3('Activity', 'create', [
+              'source_contact_id' => $mailing->scheduled_id,
+              'activity_type_id' => $activityTypeID,
+              'source_record_id' => $this->mailing_id,
+              'activity_date_time' => $job_date,
+              'subject' => $mailing->subject,
+              'status_id' => 'Completed',
+              'campaign_id' => $mailing->campaign_id,
+            ])['id'];
+          }
+          catch (Throwable $e) {
+            $result = FALSE;
           }
         }
 
+        if ($cachedActivityID) {
+          \Civi::$statics[__METHOD__]['cachedActivityID'][$this->mailing_id] = (int) $cachedActivityID;
+        }
+      }
+
+      if ($cachedActivityID) {
+        // Add the batch's recipients as targets in one INSERT. A contact who is
+        // already a target is skipped by the unique index on contact, activity
+        // and record type: with multiple bulk emails (CRM-9519) a contact can be
+        // sent the mailing at more than one address, in the same batch or not.
+        $insert = CRM_Utils_SQL_Insert::into('civicrm_activity_contact');
+        foreach (array_unique(array_map('intval', $targetParams)) as $contactID) {
+          $insert->row(['activity_id' => (int) $cachedActivityID, 'contact_id' => $contactID, 'record_type_id' => (int) $targetRecordID]);
+        }
         try {
-          ActivityContact::save(FALSE)->setRecords($activityTargets)->setDefaults(['activity_id' => $cachedActivityID, 'record_type_id' => $targetRecordID])->execute();
+          CRM_Core_DAO::executeQuery($insert->toSQL() . ' ON DUPLICATE KEY UPDATE activity_id = activity_id');
         }
         catch (Throwable $e) {
           $result = FALSE;
