@@ -420,7 +420,6 @@ class CRM_Utils_Mail {
     $headers['Subject'] = $params['subject'] ?? NULL;
     $headers['Content-Type'] = $htmlMessage ? 'multipart/mixed; charset=utf-8' : 'text/plain; charset=utf-8';
     $headers['Content-Disposition'] = 'inline';
-    $headers['Content-Transfer-Encoding'] = '8bit';
     $headers['Return-Path'] = $params['returnPath'] ?? $defaultReturnPath;
 
     // CRM-11295: Omit reply-to headers if empty; this avoids issues with overzealous mailservers
@@ -579,25 +578,23 @@ class CRM_Utils_Mail {
    * @return mixed
    */
   public static function setMimeParams($message, $params = NULL) {
-    static $mimeParams = NULL;
     if (!$params) {
-      if (!$mimeParams) {
-        $mimeParams = [
-          'text_encoding' => '8bit',
-          'html_encoding' => '8bit',
-          'head_charset' => 'utf-8',
-          'text_charset' => 'utf-8',
-          'html_charset' => 'utf-8',
-        ];
-      }
-      $params = $mimeParams;
+      $encoding = self::getContentTransferEncoding();
+      $params = [
+        'text_encoding' => $encoding,
+        'html_encoding' => $encoding,
+        'head_charset' => 'utf-8',
+        'text_charset' => 'utf-8',
+        'html_charset' => 'utf-8',
+      ];
     }
+    // Quoted-printable keeps lines within 76 characters by itself.
     $html = $message->getHTMLBody();
-    if (is_string($html) && $html !== '') {
+    if (is_string($html) && $html !== '' && ($params['html_encoding'] ?? NULL) !== 'quoted-printable') {
       $message->setHTMLBody(self::wrapLongLines($html, TRUE));
     }
     $text = $message->getTXTBody();
-    if (is_string($text) && $text !== '') {
+    if (is_string($text) && $text !== '' && ($params['text_encoding'] ?? NULL) !== 'quoted-printable') {
       $message->setTXTBody(self::wrapLongLines($text));
     }
     return $message->get($params);
@@ -663,6 +660,40 @@ class CRM_Utils_Mail {
     return preg_replace_callback('/(<style\b[^>]*>)(.*?)(<\/style\s*>)/is', function (array $block) use ($protect): string {
       return $block[1] . preg_replace_callback('/"[^"\n]*"|\'[^\'\n]*\'/', $protect, $block[2]) . $block[3];
     }, $html);
+  }
+
+  /**
+   * Content-Transfer-Encoding to use for outgoing mail bodies.
+   *
+   * Falls back to the historical default if the setting is unavailable (e.g.
+   * during installation) or holds an unrecognised value.
+   *
+   * @internal
+   *
+   * @return string
+   */
+  public static function getContentTransferEncoding(): string {
+    try {
+      $encoding = (string) Civi::settings()->get('mail_content_transfer_encoding');
+    }
+    catch (\Throwable $e) {
+      return '8bit';
+    }
+    return isset(self::getContentTransferEncodings()[$encoding]) ? $encoding : '8bit';
+  }
+
+  /**
+   * Options for the `mail_content_transfer_encoding` setting.
+   *
+   * @internal
+   *
+   * @return array
+   */
+  public static function getContentTransferEncodings(): array {
+    return [
+      '8bit' => '8bit',
+      'quoted-printable' => 'quoted-printable',
+    ];
   }
 
   /**
