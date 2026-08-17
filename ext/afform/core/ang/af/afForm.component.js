@@ -258,7 +258,80 @@
         if (conditions[0] === 'NOT') {
           return conditions[1].every((subcondition) => !this.evaluateBooleanExpression(subcondition));
         }
-        return compareValues(this.getTokenValue(conditions[0]), conditions[1], conditions[2]);
+        return evaluateClause(conditions[0], conditions[1], conditions[2]);
+      };
+
+      // Keep in sync with AbstractProcessor::checkAfformConditionalClause(), which enforces the same rules on submit.
+      const evaluateClause = (token, op, expected) => {
+        let value = this.getTokenValue(token);
+        if (isRelativeDate(expected)) {
+          expected = this.resolveRelativeDate(expected);
+          // Relative to an empty or invalid date: there is nothing to compare against, so the clause is unmet
+          if ((Array.isArray(expected) ? expected : [expected]).includes(null)) {
+            return false;
+          }
+          // Relative dates are whole days, so compare a date-time by its date
+          if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[ T]/.test(value)) {
+            value = value.slice(0, 10);
+          }
+        }
+        return compareValues(value, op, expected);
+      };
+
+      const RELATIVE_DATE_NOW = /^@now([+-]\d+)?$/;
+      // The path may be empty if the admin chose "relative to another field" but no field.
+      const RELATIVE_DATE_FIELD = /^@field:(\[[^\]]*\])?([+-]\d+)?$/;
+
+      const isRelativeDate = (val) => (Array.isArray(val) ? val : [val])
+        .some((item) => typeof item === 'string' && (RELATIVE_DATE_NOW.test(item) || RELATIVE_DATE_FIELD.test(item)));
+
+      // Resolves "@now"/"@now±N" (days from today) and "@field:[token]"/"@field:[token]±N"
+      // (days from another date field on the form) to a yyyy-mm-dd string, or null if that field has no valid date.
+      // Other values pass through.
+      this.resolveRelativeDate = (val) => {
+        if (Array.isArray(val)) {
+          return val.map((item) => this.resolveRelativeDate(item));
+        }
+        if (typeof val !== 'string') {
+          return val;
+        }
+        let baseDate, offset;
+        const nowMatch = val.match(RELATIVE_DATE_NOW);
+        const fieldMatch = !nowMatch && val.match(RELATIVE_DATE_FIELD);
+        if (nowMatch) {
+          baseDate = serverToday();
+          offset = nowMatch[1];
+        }
+        else if (fieldMatch) {
+          baseDate = fieldMatch[1] ? parseDateOnly(this.getTokenValue(fieldMatch[1])) : null;
+          if (!baseDate) {
+            return null;
+          }
+          offset = fieldMatch[2];
+        }
+        else {
+          return val;
+        }
+        baseDate.setDate(baseDate.getDate() + (offset ? parseInt(offset, 10) : 0));
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${baseDate.getFullYear()}-${pad(baseDate.getMonth() + 1)}-${pad(baseDate.getDate())}`;
+      };
+
+      // Today in the server's timezone, which is what "@now" means when the submission is checked.
+      const serverToday = () => {
+        const parts = {};
+        new window.Intl.DateTimeFormat('en-US', {timeZone: CRM.af?.timeZone, year: 'numeric', month: 'numeric', day: 'numeric'})
+          .formatToParts(new Date())
+          .forEach(({type, value}) => {
+            parts[type] = parseInt(value, 10);
+          });
+        return new Date(parts.year, parts.month - 1, parts.day);
+      };
+
+      // Parses yyyy-mm-dd as a local-time Date; new Date(str) parses it as UTC, which can shift the day.
+      const parseDateOnly = (val) => {
+        const match = typeof val === 'string' && val.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return match ? new Date(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10)) : null;
       };
 
       /**

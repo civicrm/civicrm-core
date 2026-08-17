@@ -25,6 +25,13 @@ use CRM_Afform_ExtensionUtil as E;
 abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
 
   /**
+   * Relative-date values in conditionals: "@now"/"@now±N" (days from today) and "@field:[token]"/"@field:[token]±N"
+   * (days from another date field). The path may be empty if the admin chose "relative to another field" but no field.
+   */
+  private const RELATIVE_DATE_NOW = '/^@now([+-]\d+)?$/';
+  private const RELATIVE_DATE_FIELD = '/^@field:(\[[^\]]*\])?([+-]\d+)?$/';
+
+  /**
    * Form name
    * @var string
    * @required
@@ -1339,7 +1346,53 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     if ($operator === '==') {
       $operator = '=';
     }
+    if ($this->isRelativeDate($value2)) {
+      $value2 = $this->resolveRelativeDate($value2);
+      // Relative to an empty or invalid date: there is nothing to compare against, so the clause is unmet (as in afForm.component.js)
+      if (\in_array(NULL, \is_array($value2) ? $value2 : [$value2], TRUE)) {
+        return FALSE;
+      }
+      // The editor doesn't offer relative dates for IN/NOT IN, but a hand-edited form may have one; in_array() needs a list
+      if (\in_array($operator, ['IN', 'NOT IN'], TRUE) && !\is_array($value2)) {
+        $value2 = [$value2];
+      }
+      // Relative dates are whole days, so compare a date-time by its date (as in afForm.component.js)
+      if (\is_string($submittedValue) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]/', $submittedValue)) {
+        $submittedValue = substr($submittedValue, 0, 10);
+      }
+    }
     return BasicGetAction::compareValues($submittedValue, $operator, $value2);
+  }
+
+  private function isRelativeDate(mixed $value): bool {
+    return array_any(\is_array($value) ? $value : [$value], fn ($item) => \is_string($item) && (preg_match(self::RELATIVE_DATE_NOW, $item) || preg_match(self::RELATIVE_DATE_FIELD, $item)));
+  }
+
+  /**
+   * Resolve "@now"/"@now±N" (days from today) and "@field:[token]"/"@field:[token]±N"
+   * (days from another date field on the form) to a Y-m-d date, or NULL if that field
+   * has no valid date. Other values pass through.
+   */
+  private function resolveRelativeDate(mixed $value): mixed {
+    if (\is_array($value)) {
+      return array_map(fn ($item) => $this->resolveRelativeDate($item), $value);
+    }
+    if (!\is_string($value)) {
+      return $value;
+    }
+    if (preg_match(self::RELATIVE_DATE_NOW, $value, $matches)) {
+      // CRM_Utils_Time, so tests can fix "today"
+      return \CRM_Utils_Time::date('Y-m-d', \CRM_Utils_Time::strtotime(sprintf('%+d days', (int) ($matches[1] ?? 0))));
+    }
+    if (preg_match(self::RELATIVE_DATE_FIELD, $value, $matches)) {
+      $fieldValue = empty($matches[1]) ? NULL : $this->getTokenRawValue($matches[1]);
+      // Same yyyy-mm-dd parsing as afForm.component.js, so both agree on what is a valid date
+      if (!\is_string($fieldValue) || !preg_match('/^\d{4}-\d{2}-\d{2}/', $fieldValue, $date)) {
+        return NULL;
+      }
+      return date('Y-m-d', strtotime(sprintf('%+d days', (int) ($matches[2] ?? 0)), strtotime($date[0])));
+    }
+    return $value;
   }
 
 }
