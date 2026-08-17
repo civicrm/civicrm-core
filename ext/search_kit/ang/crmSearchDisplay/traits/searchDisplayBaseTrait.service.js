@@ -149,9 +149,14 @@
 
         if (this.afFieldset) {
           // Add filter title to Afform
-          this.onPostRun.push(function (apiResults) {
+          this.onPostRun.push((apiResults) => {
             if (apiResults.run.labels && apiResults.run.labels.length && $scope.$parent.addTitle) {
               $scope.$parent.addTitle(apiResults.run.labels.join(' '));
+              this.addedTitle = true;
+            }
+            else if (this.addedTitle) {
+              $scope.$parent.addTitle('');
+              this.addedTitle = false;
             }
           });
         }
@@ -218,6 +223,10 @@
           }
           this.getResultsPronto.cancel();
           this.getResultsSoon.cancel();
+          // Drop this display's filter labels from the Afform title (e.g. when an ng-if removes it)
+          if (this.addedTitle) {
+            $scope.$parent.addTitle('');
+          }
         });
       },
 
