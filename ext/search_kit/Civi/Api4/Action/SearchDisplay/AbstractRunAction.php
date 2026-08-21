@@ -968,6 +968,14 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
         $condition[2] = \CRM_Core_Config::domainID();
       }
     }
+    // Convert the conditional value of 'user_contact_id' into an actual value that filterCompare can work with
+    if (
+      ($condition[2] ?? NULL) === 'user_contact_id'
+      && is_string($field['fk_entity'] ?? NULL)
+      && CoreUtil::isContact($field['fk_entity'])
+    ) {
+      $condition[2] = FormattingUtil::resolveContactID($field['name'], $condition[2]);
+    }
     return self::filterCompare($data, $condition);
   }
 
