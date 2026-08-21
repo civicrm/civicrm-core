@@ -2,19 +2,24 @@
 
 namespace api\v4\SearchDisplay;
 
+// Not sure why this is needed but without it Jenkins crashed
+require_once __DIR__ . '/../../../../../../../tests/phpunit/api/v4/Api4TestBase.php';
+
+use api\v4\Api4TestBase;
+use Civi\Api4\Activity;
 use Civi\Api4\CustomGroup;
 use Civi\Api4\CustomField;
 use Civi\Api4\Contact;
-use Civi\Test\HeadlessInterface;
+use Civi\Test\CiviEnvBuilder;
 use Civi\Test\TransactionalInterface;
 use Civi\Api4\Mailing;
 
 /**
  * @group headless
  */
-class AbstractRunActionTest extends \PHPUnit\Framework\TestCase implements HeadlessInterface, TransactionalInterface {
+class AbstractRunActionTest extends Api4TestBase implements TransactionalInterface {
 
-  public function setUpHeadless() {
+  public function setUpHeadless(): CiviEnvBuilder {
     return \Civi\Test::headless()
       ->installMe(__DIR__)
       ->apply();
@@ -432,6 +437,79 @@ class AbstractRunActionTest extends \PHPUnit\Framework\TestCase implements Headl
     ];
     $result = civicrm_api4($entity, $action, $params);
     $this->assertCount(3, $result[0]['columns'][3]['links']);
+  }
+
+  /**
+   * Ensure 'user_contact_id' placeholder resolves to the logged-in contact ID
+   * for both scalar (=, !=) and array-valued (IN, CONTAINS) link conditions.
+   */
+  public function testUserContactIdCondition(): void {
+    $myContactId = $this->createLoggedInUser();
+    $otherContactId = Contact::create(FALSE)
+      ->addValue('contact_type', 'Individual')
+      ->addValue('first_name', 'Someone')
+      ->addValue('last_name', 'Else')
+      ->execute()->first()['id'];
+
+    $myActivity = Activity::create(FALSE)
+      ->addValue('activity_type_id:name', 'Meeting')
+      ->addValue('subject', 'My Activity')
+      ->addValue('source_contact_id', $myContactId)
+      ->execute()->first();
+    $otherActivity = Activity::create(FALSE)
+      ->addValue('activity_type_id:name', 'Meeting')
+      ->addValue('subject', 'Other Activity')
+      ->addValue('source_contact_id', $otherContactId)
+      ->execute()->first();
+
+    $buildLink = function(string $operator, $value) {
+      return [
+        'type' => 'links',
+        'links' => [
+          [
+            'text' => 'My Activity Only',
+            'path' => 'civicrm/test',
+            'entity' => '',
+            'action' => '',
+            'join' => '',
+            'target' => '',
+            'condition' => ['source_contact_id', $operator, $value],
+          ],
+        ],
+      ];
+    };
+
+    foreach ([['=', 'user_contact_id'], ['IN', ['user_contact_id']]] as [$operator, $value]) {
+      $params = [
+        'return' => 'page:1',
+        'savedSearch' => [
+          'name' => 'User_Contact_Id_Test',
+          'label' => 'User Contact Id Test',
+          'api_entity' => 'Activity',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['id', 'subject', 'source_contact_id'],
+            'orderBy' => ['id' => 'ASC'],
+            'where' => [['id', 'IN', [$myActivity['id'], $otherActivity['id']]]],
+          ],
+        ],
+        'display' => [
+          'name' => 'User_Contact_Id_Test_Table',
+          'label' => 'User Contact Id Test Table',
+          'type' => 'table',
+          'settings' => [
+            'columns' => [
+              ['type' => 'field', 'key' => 'subject', 'label' => 'Subject'],
+              $buildLink($operator, $value),
+            ],
+          ],
+        ],
+        'checkPermissions' => FALSE,
+      ];
+      $result = civicrm_api4('SearchDisplay', 'run', $params);
+      $this->assertCount(1, $result[0]['columns'][1]['links'], "operator $operator: my activity should show the link");
+      $this->assertCount(0, $result[1]['columns'][1]['links'], "operator $operator: other activity should not show the link");
+    }
   }
 
 }
