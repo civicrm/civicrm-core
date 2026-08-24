@@ -43,4 +43,11 @@ class SearchDisplayRunResult extends \Civi\Api4\Generic\Result {
    */
   public $subsearch = NULL;
 
+  /**
+   * Names of required filters (see AbstractRunAction::$missingRequiredFilters)
+   * that were missing. Empty array means the search ran normally.
+   * @var array
+   */
+  public $requiredFiltersMissing = [];
+
 }

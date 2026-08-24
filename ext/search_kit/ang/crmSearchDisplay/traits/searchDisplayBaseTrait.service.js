@@ -9,6 +9,7 @@
     return {
       page: 1,
       rowCount: null,
+      requiredFiltersMissing: [],
       // Arrays may contain callback functions for various events
       onInitialize: [],
       onChangeFilters: [],
@@ -278,6 +279,44 @@
         return groups;
       },
 
+      // Client-side mirror of the server's required-filter checks (AbstractRunAction::applyFilters),
+      // used to disable the Search button & choose the empty-state message before a request is even sent.
+      // The server remains authoritative; this is UX-only.
+      hasMissingRequiredFilters: function() {
+        const filters = this.getFilters();
+        const isMissing = (val) => val === '' || val === null || val === undefined || (Array.isArray(val) && !val.length);
+        if ((this.settings.requiredFilters || []).some((key) => isMissing(filters[key]))) {
+          return true;
+        }
+        const fieldMeta = this.afFieldset?.getFieldMeta() ?? {};
+        return Object.keys(fieldMeta).some((key) => {
+          const minLength = fieldMeta[key]?.input_attrs?.minlength;
+          if (!minLength) {
+            return false;
+          }
+          const val = filters[key];
+          return typeof val !== 'string' || val.length < minLength;
+        });
+      },
+
+      // Message shown in place of results while `hasMissingRequiredFilters()` is true.
+      // Reports the largest unmet minlength if that's the reason, else a generic prompt.
+      getMissingFiltersMessage: function() {
+        const filters = this.getFilters();
+        const fieldMeta = this.afFieldset?.getFieldMeta() ?? {};
+        let neededLength = 0;
+        Object.keys(fieldMeta).forEach((key) => {
+          const minLength = fieldMeta[key]?.input_attrs?.minlength;
+          const val = filters[key];
+          if (minLength && (typeof val !== 'string' || val.length < minLength)) {
+            neededLength = Math.max(neededLength, minLength);
+          }
+        });
+        return neededLength ?
+          ts('Enter at least %1 characters to search.', {1: neededLength}) :
+          ts('Enter a value to search.');
+      },
+
       // WARNING: Only to be used with trusted/sanitized markup.
       // This is safe to use on html columns because `AbstractRunAction::formatColumn` already runs it through `CRM_Utils_String::purifyHTML()`.
       getRawHtml(html) {
@@ -347,6 +386,7 @@
           this.results = apiResults.run;
           this.loading = false;
           this.serverError = null;
+          this.requiredFiltersMissing = apiResults.run.requiredFiltersMissing || [];
           // Update rowCount if running for the first time or during an update op
           if (!this.rowCount || editedRow) {
             // No need to fetch count if on page 1 and result count is under the limit
@@ -397,6 +437,7 @@
           this.results = [];
           this.rowCount = null;
           this.loading = false;
+          this.requiredFiltersMissing = [];
           this.afFieldset?.setFacetCounts('?');
           // Show error message if e.g. query timed out
           this.serverError = error?.run?.error_message ?? ts('Connection error');

@@ -51,6 +51,12 @@ class Download extends AbstractRunAction {
     $this->applyFilters();
     $this->applyRowKeysFilter();
 
+    if ($this->missingRequiredFilters) {
+      throw new \CRM_Core_Exception(ts('Cannot download results: required filter(s) not supplied: %1', [
+        1 => implode(', ', $this->missingRequiredFilters),
+      ]));
+    }
+
     $apiResult = civicrm_api4($entityName, 'get', $apiParams);
 
     $rows = $this->formatResult($apiResult);
