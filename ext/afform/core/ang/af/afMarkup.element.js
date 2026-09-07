@@ -22,7 +22,7 @@
       if (this.afForm) {
         // at time of writing, token replacement is only supported
         // inside af-form (*not* search forms)
-        markup = this.replaceTokensWithElements(markup);
+        markup = this.replaceExpressionsWithElements(markup);
       }
       this.innerHTML = markup;
     }
@@ -35,10 +35,13 @@
       this.setAttribute('markup', content);
     }
 
-    replaceTokensWithElements(markup) {
-      // @see afForm identifyTokens
-      const tokens = new Set(markup.match(/\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]/g));
-      tokens?.forEach((token) => markup = markup.replaceAll(token, `<af-token expression="${token}"></af-token>`));
+    replaceExpressionsWithElements(markup) {
+      const expressions = CRM.expression.identifyExpressions(markup);
+      expressions?.forEach((expression) => {
+        const el = document.createElement('af-expression');
+        el.setAttribute('expression', expression);
+        markup = markup.replaceAll(expression, el.outerHTML);
+      });
       return markup;
     }
   }

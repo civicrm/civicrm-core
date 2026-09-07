@@ -57,7 +57,7 @@
         return this.node[ruleName];
       }
 
-      return CRM.afform.parseExpression(this.node[ruleName]);
+      return CRM.expression.parseExpression(this.node[ruleName]);
     };
 
     this.$onInit = () => {
@@ -105,6 +105,12 @@
           text: entity.label,
           children: fieldOptions.concat(joinFieldOptions),
         });
+      });
+
+      this.fieldSelector.push({
+        // add the brackets that signify a SEL expression
+        id: '[:  :]',
+        text: ts('Custom expression'),
       });
     };
 

@@ -69,12 +69,12 @@ class Process extends AbstractProcessor {
     }
     elseif (($this->_afform['verification_confirmation_type'] ?? NULL) === 'show_confirmation_message') {
       if (!empty($this->_afform['verification_confirmation_message'])) {
-        $message = $this->replaceTokens($this->_afform['verification_confirmation_message']);
+        $message = $this->replaceExpressions($this->_afform['verification_confirmation_message']);
         $this->setResponseItem('message', $message);
       }
     }
     elseif (!empty($this->_afform['verification_redirect'])) {
-      $redirect = $this->replaceTokens($this->_afform['verification_redirect'], 'url');
+      $redirect = $this->replaceExpressions($this->_afform['verification_redirect'], 'url');
       $this->setResponseItem('redirect', $redirect);
     }
 

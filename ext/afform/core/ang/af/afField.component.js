@@ -33,7 +33,13 @@
       // Attributes for each of the low & high date fields when using search_range
       this.inputAttrs = [];
 
+      this.onAfformChange = [];
+      this._onAfformChange = () => $timeout(() => this.onAfformChange.forEach((callback) => callback()));
+
       this.$onInit = () => {
+        // listen for changes on container af-form
+        $element[0].closest('af-form')?.addEventListener('change', this._onAfformChange);
+
         // "extra" fields initially have no fieldName
         if (!this.fieldName) {
           isExtra = true;
@@ -104,7 +110,7 @@
         if (Array.isArray(fieldOptions)) {
           fieldOptions.forEach((option) => {
             if (option.if && typeof option.if === 'string') {
-              option.if = CRM.afform.parseExpression(option.if);
+              option.if = CRM.expression.parseExpression(option.if);
             }
           });
         }
@@ -144,7 +150,7 @@
         // Watch conditional required attribute
         const afRequiredAttr = $element.attr('af-required');
         if (afRequiredAttr) {
-          const expression = CRM.afform.parseExpression(afRequiredAttr);
+          const expression = CRM.expression.parseExpression(afRequiredAttr);
           $scope.$watch(
             () => this.afForm.evaluateExpression(expression),
             (value) => ctrl.defn.required = value
@@ -154,30 +160,29 @@
         // Watch conditional disabled attribute
         const afDisabledAttr = $element.attr('af-disabled');
         if (afDisabledAttr) {
-          const expression = CRM.afform.parseExpression(afDisabledAttr);
+          const expression = CRM.expression.parseExpression(afDisabledAttr);
           $scope.$watch(
             () => this.afForm.evaluateExpression(expression),
             (value) => ctrl.defn.disabled = value
           );
         }
 
-        // check for tokens in the default value
-        let tokenDefault;
-        const tokens = this.afForm?.identifyTokens(this.defn.afform_default);
-        if (tokens && tokens.size) {
-          const calculateValueWatcher = $scope.$watchCollection(() => Object.values(this.afForm.getTokenDisplayValues(tokens)), () => {
-            if ($element[0].querySelector('.ng-touched')) {
-              // user has touched this input, stop calculating
-              calculateValueWatcher();
+        // check for tokens / expressions in the default value
+        const expressions = CRM.expression.identifyExpressions(this.defn.afform_default);
+        if (expressions) {
+          this.setComputedDefault = () => {
+            // Don't overwrite a value the field got elsewhere, such as from a loaded
+            // record or user input
+            const existingValue = $scope.getSetValue();
+            if (this.computedValue !== undefined && existingValue !== undefined && !angular.equals(existingValue, this.computedValue)) {
               return;
             }
-            // A value the field got elsewhere, such as from a loaded record, is kept
-            const value = $scope.getSetValue();
-            if (tokenDefault !== undefined && value !== undefined && !angular.equals(value, tokenDefault)) {
-              return;
-            }
-            setTokenDefault();
-          });
+            const computed = this.afForm.replaceExpressions(this.defn.afform_default);
+            setValue(computed);
+            this.computedValue = angular.copy($scope.getSetValue());
+          };
+
+          this.onAfformChange.push(this.setComputedDefault);
         }
 
 
@@ -280,10 +285,6 @@
           }
         }
 
-        function setTokenDefault() {
-          setValue(ctrl.afForm.replaceTokens(ctrl.defn.afform_default));
-          tokenDefault = angular.copy($scope.getSetValue());
-        }
 
         // Value precedence, lowest first: afform_default, stored value (first load only),
         // SearchParamSet, route params. On first load the routeParams watch applies the last two.
@@ -297,8 +298,8 @@
           }
           // Set default value based on field defn
           else if ('afform_default' in ctrl.defn) {
-            if (ctrl.afForm?.identifyTokens(ctrl.defn.afform_default)) {
-              setTokenDefault();
+            if (ctrl.setComputedDefault) {
+              ctrl.setComputedDefault();
             }
             else {
               setValue(ctrl.defn.afform_default);
@@ -326,6 +327,11 @@
           delete $scope.dataProvider.getFieldData()[ctrl.fieldName];
           initializeValue(false);
         });
+      };
+
+      this.$onDestroy = () => {
+        // remove form change listener
+        $element[0].closest('af-form')?.removeEventListener('change', this._onAfformChange);
       };
 
       // When this field is removed by afIf, also remove its value from the data model.

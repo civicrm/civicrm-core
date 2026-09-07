@@ -136,7 +136,7 @@ class Afform extends AutoService {
 
     $confirmationUrl = ($afform['confirmation_type'] === 'redirect_to_url') ? $afform['redirect'] : NULL;
     if ($confirmationUrl) {
-      $confirmationUrl = $event->getApiRequest()->replaceTokens($confirmationUrl, 'url');
+      $confirmationUrl = $event->getApiRequest()->replaceExpressions($confirmationUrl, 'url');
 
       $confirmationUrl = (string) \Civi::url($confirmationUrl)
         ->setPreferFormat('absolute')
@@ -147,7 +147,7 @@ class Afform extends AutoService {
     }
     $confirmationMessage = ($afform['confirmation_type'] === 'show_confirmation_message') ? $afform['confirmation_message'] : NULL;
     if ($confirmationMessage) {
-      $confirmationMessage = $event->getApiRequest()->replaceTokens($confirmationMessage);
+      $confirmationMessage = $event->getApiRequest()->replaceExpressions($confirmationMessage);
 
       $checkout->setSuccessMessage($confirmationMessage);
       return;
