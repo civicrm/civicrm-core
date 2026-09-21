@@ -52,6 +52,39 @@
       </td>
     </tr>
   {/if}
+  {if $associatedEntities}
+    {foreach from=$associatedEntities item=entityGroup}
+      <tr class="crm-contribution-form-block-associated-entity">
+        <td class="label">{$entityGroup.label|escape}</td>
+        <td>
+          <table>
+            <thead>
+              <tr>
+                {foreach from=$entityGroup.columns item=column}
+                  <th>{$column|escape}</th>
+                {/foreach}
+              </tr>
+            </thead>
+            <tbody>
+              {foreach from=$entityGroup.rows item=entity}
+                <tr>
+                  {foreach from=$entity.cells item=cell}
+                    <td>
+                      {if $cell.url}
+                        <a href="{$cell.url}">{$cell.value|escape}</a>
+                      {else}
+                        {$cell.value|escape}
+                      {/if}
+                    </td>
+                  {/foreach}
+                </tr>
+              {/foreach}
+            </tbody>
+          </table>
+        </td>
+      </tr>
+    {/foreach}
+  {/if}
   {if $non_deductible_amount}
     <tr class="crm-contribution-form-block-non_deductible_amount">
       <td class="label">{ts}Non-deductible Amount{/ts}</td>
