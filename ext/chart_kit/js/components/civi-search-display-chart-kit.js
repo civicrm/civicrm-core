@@ -338,6 +338,17 @@
           break;
 
         case 'integer':
+          // Whole-number axis on a linear scale, so the first and last values sit on the
+          // axis ends. A band scale would pad both ends and left-align points, so the last
+          // value never reached the right edge. Ticks are pinned to whole integers. Bar
+          // charts need a band width instead - that is the 'band' scale type below.
+          this.chart.x(d3.scaleLinear().domain([min, max]));
+          this.chart.xAxis().tickValues(d3.range(min, max + 1));
+          break;
+
+        case 'band':
+          // Whole-number axis as discrete, equal-width bands - what bar charts need so each
+          // bar has a width. Line and area charts should use 'integer' (linear) instead.
           this.chart
             .x(d3.scaleBand().domain(d3.range(min, max + 1)))
             .xUnits(dc.units.ordinal);
@@ -356,9 +367,9 @@
         .brushOn(false)
         // Wheel-zoom is off by default; a display can opt in with the `enableMouseZoom` format
         // setting (a checkbox in the display admin). On a dashboard, scroll-zoom hijacks page
-        // scrolling and the zoomed range is surfaced nowhere. A categorical (ordinal) x-axis has no
-        // continuous range to zoom, so it never enables zoom regardless of the setting.
-        .mouseZoomable((this._settings.format.enableMouseZoom ?? false) && xCol.scaleType !== 'categorical');
+        // scrolling and the zoomed range is surfaced nowhere. A categorical or banded (ordinal)
+        // x-axis has no continuous range to zoom, so it never enables zoom regardless of the setting.
+        .mouseZoomable((this._settings.format.enableMouseZoom ?? false) && xCol.scaleType !== 'categorical' && xCol.scaleType !== 'band');
     }
 
     loadChartData() {

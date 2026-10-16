@@ -102,6 +102,10 @@
         label: ts('Whole Number'),
       },
       {
+        key: 'band',
+        label: ts('Banded'),
+      },
+      {
         key: 'categorical',
         label: ts('Categorical'),
       },
