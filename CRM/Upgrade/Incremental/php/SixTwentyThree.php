@@ -29,6 +29,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
    */
   public function upgrade_6_23_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
+    $this->addSimpleExtensionTask('Enable Scheduled Communications extension', ['scheduled_communications']);
   }
 
 }
