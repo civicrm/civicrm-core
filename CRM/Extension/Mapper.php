@@ -341,10 +341,12 @@ class CRM_Extension_Mapper {
    *
    * @param bool $fresh
    *   whether to forcibly reload extensions list from canonical store.
+   * @param bool $withPaths
+   *   FALSE to skip resolving filePaths, which may require an extension scan.
    * @return array
    *   array(array('prefix' => $, 'fullName' => $, 'filePath' => $))
    */
-  public function getActiveModuleFiles($fresh = FALSE) {
+  public function getActiveModuleFiles($fresh = FALSE, bool $withPaths = TRUE) {
     // The list of module files is cached in two tiers. The tiers are slightly
     // different:
     //
@@ -361,6 +363,9 @@ class CRM_Extension_Mapper {
     if ($moduleExtensions === NULL) {
       // No database yet.
       return [];
+    }
+    if (!$withPaths) {
+      return $moduleExtensions;
     }
 
     // Since we're not caching the full path we add it now.
