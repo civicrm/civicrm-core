@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d38188a47f56f9d074e518bbf5ee5bf5",
+    "content-hash": "5481912b0c2ce93fa8b8911634596e65",
     "packages": [
         {
             "name": "behat/mink",
