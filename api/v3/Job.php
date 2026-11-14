@@ -238,11 +238,6 @@ function _civicrm_api3_job_send_reminder(&$params) {
  * Execute a specific report instance and send the output via email.
  *
  * @param array $params
- *   (reference ) input parameters.
- *                        sendmail - Boolean - should email be sent?, required
- *                        instanceId - Integer - the report instance ID
- *                        resetVal - Integer - should we reset form state (always true)?
- *
  * @return array
  */
 function civicrm_api3_job_mail_report($params) {
@@ -250,11 +245,49 @@ function civicrm_api3_job_mail_report($params) {
 
   if ($result['is_error'] == 0) {
     // this should be handling by throwing exceptions but can't remove until we can test that.
-    return civicrm_api3_create_success();
+    return civicrm_api3_create_success($result['messages']);
   }
   else {
     return civicrm_api3_create_error($result['messages']);
   }
+}
+
+/**
+ * Adjust Metadata for mail_report action.
+ *
+ * @param array $params
+ */
+function _civicrm_api3_job_mail_report_spec(&$params) {
+  $params['instanceId'] = [
+    'title' => 'Report Instance ID',
+    'description' => 'ID of the report instance to email (required)',
+    'type' => CRM_Utils_Type::T_INT,
+    'api.required' => TRUE,
+  ];
+  $params['format'] = [
+    'title' => 'Output Format',
+    'description' => 'Report output format e.g. pdf, csv, print (default "pdf")',
+    'type' => CRM_Utils_Type::T_STRING,
+    'api.aliases' => ['output'],
+  ];
+  $params['sendmail'] = [
+    'title' => 'Send Email',
+    'description' => 'Whether to send the report email (default TRUE)',
+    'type' => CRM_Utils_Type::T_BOOLEAN,
+    'api.default' => TRUE,
+  ];
+  $params['reset'] = [
+    'title' => 'Reset',
+    'description' => 'Whether to reset report form state (default TRUE)',
+    'type' => CRM_Utils_Type::T_BOOLEAN,
+    'api.default' => TRUE,
+  ];
+  $params['skip_empty'] = [
+    'title' => 'Skip Empty Report',
+    'description' => 'Do not send email if the report has no rows (default FALSE)',
+    'type' => CRM_Utils_Type::T_BOOLEAN,
+    'api.default' => FALSE,
+  ];
 }
 
 /**
