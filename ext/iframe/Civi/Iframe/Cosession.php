@@ -58,16 +58,12 @@ class Cosession extends AutoService implements EventSubscriberInterface {
 
     if ($this->sessionId === NULL) {
       defined('DBG') && $cleanup = dbg_scope('getSessionId');
-      // TODO: Accept _cosession if one of these criteria are met:
-      //   - POST to quickform (non-conflicted referer)
-      //   - POST to AJAX (non-conflicted referer)
-      //   - GET for an approved landing-page
-      //     ("Approved" ==> Per-route? Or is distinct to th page-flow/step/JWT?)
-      //   - What about GET for AJAX?
-      // OR: If it's a GET for approved landing-page, then force-change the underlying sessionId?
-      //     In effect, that invalidates all existing tokens. Mitigates known-session-id attacks?
-      // MAYBE: Store the entry-point where we started the session. If session ever fails, give link back.
       if (isset($_REQUEST['_cosession'])) {
+        if (!$this->isInternalReferrer()) {
+          // Potential session fixation attack: block
+          // MAYBE: Store the entry-point where we started the session and send back?
+          \CRM_Utils_System::sendInvalidRequestResponse(E::ts('Session token should not be passed from external source'));
+        }
         $this->sessionId = $this->parseToken($_REQUEST['_cosession']);
         // TODO: In non-debug mode, perhaps we catch JWT exceptions, log them, and redirect/restart - like when you have invalid qfKey.
       }
@@ -226,6 +222,18 @@ class Cosession extends AutoService implements EventSubscriberInterface {
     $storage->set($newId, $storage->get($oldId));
     $storage->delete($oldId);
     $this->sessionId = $newId;
+  }
+
+  /**
+   * Is the current request following previous request on the site,
+   * and so could legitimately be continuing a cosession?
+   *
+   * @todo could add fallback based on comparing HTTP_REFERER
+   * to current request for pre-2023 browsers here but fiddly
+   * and should be obsolete
+   */
+  protected function isInternalReferrer(): bool {
+    return ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? NULL) === 'same-origin';
   }
 
 }
