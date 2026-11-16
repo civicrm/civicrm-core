@@ -64,6 +64,7 @@ class ContactAutocompleteProvider {
       // now lets interpret the filters
       $duplicateOptions = [];
       $filterValues = [];
+      $emailInput = NULL;
       $selectFields = ['sort_name'];
       $columns = [['type' => 'field', 'key' => 'sort_name']];
 
@@ -104,10 +105,9 @@ class ContactAutocompleteProvider {
         }
 
         if ($includeEmailWithName) {
-          $filterValues['Email.email'] = $wildcardAtStart . $input;
-          $selectFields[] = 'Email.email';
-          $columns[] = ['type' => 'field', 'key' => 'Email.email'];
-          $apiParams['join'][] = ['Email AS Email', 'LEFT'];
+          $emailInput = $wildcardAtStart . $input . '%';
+          $selectFields[] = 'email_primary.email';
+          $columns[] = ['type' => 'field', 'key' => 'email_primary.email'];
         }
       }
       else {
@@ -147,7 +147,7 @@ class ContactAutocompleteProvider {
 
       // Map contact_autocomplete_options settings to v4 format
       $autocompleteOptionsMap = [
-        2 => 'Email.email',
+        2 => 'email_primary.email',
         3 => 'phone_primary.phone',
         4 => 'address_primary.street_address',
         5 => 'address_primary.city',
@@ -185,17 +185,30 @@ class ContactAutocompleteProvider {
         'sets' => [],
       ];
 
-      // Add a UNION per search field
+      $filterClauses = [];
       foreach ($filterValues as $field => $value) {
-        $params = $apiParams;
         $operator = $enabledFilterFields[$field]['op'] ?? 'LIKE';
         if ($operator === 'LIKE') {
           $value = $value . '%';
         }
-        $params['where'][] = [$field, $operator, $value];
-        // Strip all suffixes from inner select array (pseudoconstants will be evaluated by the outer query)
-        $params['select'] = array_map(fn ($field) => explode(':', $field)[0], $params['select']);
-        $params['join'] = $apiParams['join'] ?? [];
+        $filterClauses[$field] = [$field, $operator, $value];
+      }
+
+      // Strip all suffixes from inner select array (pseudoconstants will be evaluated by the outer query)
+      $apiParams['select'] = array_map(fn ($field) => explode(':', $field)[0], $apiParams['select']);
+
+      // Add a UNION per search field
+      foreach ($filterClauses as $clause) {
+        $params = $apiParams;
+        $params['where'][] = $clause;
+        $savedSearch['api_params']['sets'][] = ['UNION DISTINCT', 'Contact', 'get', $params];
+      }
+
+      // Every set displays the primary email, so UNION DISTINCT returns each contact once
+      // even when it is found by both name and email
+      if (isset($emailInput)) {
+        $params = $apiParams;
+        $params['join'] = array_merge($apiParams['join'] ?? [], self::getMatchingEmailJoins($emailInput));
         $savedSearch['api_params']['sets'][] = ['UNION DISTINCT', 'Contact', 'get', $params];
       }
 
@@ -210,6 +223,30 @@ class ContactAutocompleteProvider {
       $apiRequest->overrideSavedSearch($savedSearch);
       $apiRequest->overrideDisplay($display);
     }
+  }
+
+  /**
+   * Joins one email per contact that matches the search: the one with the lowest id.
+   *
+   * Joining every matching email would return a row per email. Each set has its own limit,
+   * which those duplicate rows would use up.
+   *
+   * @param string $emailInput
+   *   LIKE pattern to match emails against.
+   * @return array
+   */
+  private static function getMatchingEmailJoins(string $emailInput): array {
+    return [
+      ['Email AS MatchingEmail', 'INNER',
+        ['MatchingEmail.contact_id', '=', 'id'],
+        ['MatchingEmail.email', 'LIKE', $emailInput, FALSE],
+      ],
+      ['Email AS LowerIdMatchingEmail', 'EXCLUDE',
+        ['LowerIdMatchingEmail.contact_id', '=', 'id'],
+        ['LowerIdMatchingEmail.email', 'LIKE', $emailInput, FALSE],
+        ['LowerIdMatchingEmail.id', '<', 'MatchingEmail.id'],
+      ],
+    ];
   }
 
   /**

@@ -33,6 +33,8 @@ class AutocompleteQuicksearchTest extends \api\v4\Api4TestBase {
     \Civi::settings()->revert('includeNickNameInName');
     \Civi::settings()->revert('includeWildCardInName');
     \Civi::settings()->revert('search_mysql_fts');
+    \Civi::settings()->revert('includeEmailInName');
+    \Civi::settings()->revert('search_autocomplete_count');
     parent::tearDown();
   }
 
@@ -105,7 +107,7 @@ class AutocompleteQuicksearchTest extends \api\v4\Api4TestBase {
 
     $this->assertCount(1, $result);
     $this->assertSame('c@c.c', $result[0]['label']);
-    $this->assertSame('bill@c.c', $result[0]['description'][0]);
+    $this->assertSame('c@c.c', $result[0]['description'][0]);
     $this->assertSame('C Town', $result[0]['description'][1]);
 
     // Search by email to match non-primary email address
@@ -120,6 +122,99 @@ class AutocompleteQuicksearchTest extends \api\v4\Api4TestBase {
     // Duplicate email removed
     $this->assertCount(1, $result[0]['description']);
     $this->assertSame('C Town', $result[0]['description'][0]);
+  }
+
+  public static function ftsAndWildcardSettings(): array {
+    return [
+      'fts, wildcard' => [TRUE, TRUE],
+      'fts, no wildcard' => [TRUE, FALSE],
+      'no fts, wildcard' => [FALSE, TRUE],
+      'no fts, no wildcard' => [FALSE, FALSE],
+    ];
+  }
+
+  /**
+   * A contact with several email addresses should only be returned once by the Name/Email quicksearch.
+   *
+   * @dataProvider ftsAndWildcardSettings
+   */
+  public function testQuicksearchNameEmailWithMultipleEmails(bool $useFts, bool $includeWildCardInName): void {
+    Setting::set(FALSE)
+      ->addValue('contact_autocomplete_options', [1, 2])
+      ->addValue('includeEmailInName', TRUE)
+      ->addValue('includeNickNameInName', FALSE)
+      ->addValue('search_mysql_fts', $useFts)
+      ->addValue('includeWildCardInName', $includeWildCardInName)
+      ->addValue('search_autocomplete_count', 3)
+      ->execute();
+
+    $contacts = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'A', 'last_name' => 'Multi', 'email_primary.email' => 'a1@example.org'],
+        ['first_name' => 'B', 'last_name' => 'Multi', 'email_primary.email' => 'b1@example.org'],
+        ['first_name' => 'C', 'last_name' => 'Multi', 'email_primary.email' => 'c1@example.org'],
+        ['first_name' => 'D', 'last_name' => 'Multi', 'email_primary.email' => 'd1@example.org'],
+        ['first_name' => 'Elsa', 'last_name' => 'Other', 'email_primary.email' => 'elsa@example.org'],
+      ],
+    ]);
+    $emails = [];
+    foreach (['a', 'b', 'c', 'd'] as $index => $letter) {
+      foreach ([1, 2, 3] as $number) {
+        $emails[] = ['contact_id' => $contacts[$index]['id'], 'email' => "alt.{$letter}{$number}@example.org"];
+      }
+    }
+    $emails[] = ['contact_id' => $contacts[4]['id'], 'email' => 'shared.elsa@example.org'];
+    $emails[] = ['contact_id' => $contacts[4]['id'], 'email' => 'shared.other@example.org'];
+    $emails[] = ['contact_id' => $contacts[4]['id'], 'email' => 'other@example.org'];
+    $this->saveTestRecords('Email', ['records' => $emails]);
+
+    // Name match: each contact appears once, showing its primary email, and the limit is filled.
+    $result = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setInput('Multi')
+      ->execute();
+    $this->assertSame([$contacts[0]['id'], $contacts[1]['id'], $contacts[2]['id']], $result->column('id'));
+    $this->assertSame(['a1@example.org', 'b1@example.org', 'c1@example.org'], array_column($result->column('description'), 0));
+
+    // Non-primary email matches: each contact appears once, showing its primary email, and the limit is filled.
+    $result = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setInput('alt.')
+      ->execute();
+    $this->assertSame([$contacts[0]['id'], $contacts[1]['id'], $contacts[2]['id']], $result->column('id'));
+    $this->assertSame(['a1@example.org', 'b1@example.org', 'c1@example.org'], array_column($result->column('description'), 0));
+
+    // Several non-primary emails match: the contact appears once, showing its primary email.
+    $result = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setInput('shared.')
+      ->execute();
+    $this->assertSame([$contacts[4]['id']], $result->column('id'));
+    $this->assertSame('elsa@example.org', $result[0]['description'][0]);
+
+    // Matching both by name and by a non-primary email: the contact appears once, showing its primary email.
+    $result = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setInput('Other')
+      ->execute();
+    $this->assertSame([$contacts[4]['id']], $result->column('id'));
+    $this->assertSame('elsa@example.org', $result[0]['description'][0]);
+
+    // Primary and lower-id non-primary emails match: the contact appears once, showing its primary email.
+    $organization = $this->createTestRecord('Contact', ['contact_type' => 'Organization', 'organization_name' => 'Zeta Org']);
+    $this->createTestRecord('Email', ['contact_id' => $organization['id'], 'email' => 'pref.alt@example.org']);
+    $this->createTestRecord('Email', ['contact_id' => $organization['id'], 'email' => 'pref@example.org', 'is_primary' => TRUE]);
+    $result = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setInput('pref')
+      ->execute();
+    $this->assertSame([$organization['id']], $result->column('id'));
+    $this->assertSame('pref@example.org', $result[0]['description'][0]);
   }
 
   public function testQuicksearchAutocompleteWithMultiRecordCustomField(): void {
