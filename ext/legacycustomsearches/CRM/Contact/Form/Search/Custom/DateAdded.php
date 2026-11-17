@@ -123,9 +123,9 @@ class CRM_Contact_Form_Search_Custom_DateAdded extends CRM_Contact_Form_Search_C
     $includeContactIDs = FALSE, $justIDs = FALSE
   ) {
 
-    $this->_includeGroups = $this->_formValues['includeGroups'] ?? [];
+    $this->_includeGroups = CRM_Utils_Type::escapeAll((array) ($this->_formValues['includeGroups'] ?? []), 'Positive');
 
-    $this->_excludeGroups = $this->_formValues['excludeGroups'] ?? [];
+    $this->_excludeGroups = CRM_Utils_Type::escapeAll((array) ($this->_formValues['excludeGroups'] ?? []), 'Positive');
 
     $this->_allSearch = FALSE;
     $this->_groups = FALSE;
@@ -174,11 +174,12 @@ class CRM_Contact_Form_Search_Custom_DateAdded extends CRM_Contact_Form_Search_C
     //grab the contacts added in the date range first
     $datesTable->createWithColumns('id int primary key, date_added date');
 
-    $startDate = !empty($this->_formValues['start_date']) ? $this->_formValues['start_date'] : date('Y-m-d');
+    $startDate = CRM_Utils_Type::escape(($this->_formValues['start_date'] ?? NULL) ?: date('Y-m-d'), 'String');
     $endDateFix = NULL;
     if (!empty($this->_formValues['end_date'])) {
       // tack 11:59pm on to make search inclusive of the end date
-      $endDateFix = "AND date_added <= '{$this->_formValues['end_date']} 23:59:00'";
+      $endDate = CRM_Utils_Type::escape($this->_formValues['end_date'], 'String');
+      $endDateFix = "AND date_added <= '{$endDate} 23:59:00'";
     }
 
     $dateRange = "INSERT INTO {$this->_datesTable} ( id, date_added )
@@ -395,7 +396,11 @@ class CRM_Contact_Form_Search_Custom_DateAdded extends CRM_Contact_Form_Search_C
     ];
     foreach ($formValues as $element => $value) {
       if (in_array($element, $dateFields) && !empty($value)) {
-        $formValues[$element] = date('Y-m-d', strtotime($value));
+        $time = strtotime($value);
+        if ($time === FALSE) {
+          throw new CRM_Core_Exception("Invalid date in $element");
+        }
+        $formValues[$element] = date('Y-m-d', $time);
       }
     }
     return $formValues;
