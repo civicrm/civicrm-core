@@ -25,6 +25,11 @@ class CRM_Contact_Form_Task_AddToGroup extends CRM_Contact_Form_Task {
   use CRM_Custom_Form_CustomDataTrait;
 
   /**
+   * @var bool
+   */
+  protected $isEditTask = TRUE;
+
+  /**
    * The context that we are working on
    *
    * @var string
