@@ -138,6 +138,7 @@ class CRM_Contact_Form_Search_Custom_ContribSYBNT extends CRM_Contact_Form_Searc
     $includeContactIDs = FALSE,
     $justIDs = FALSE
   ) {
+    $this->buildACLClause('contact_a');
 
     $where = $this->where();
     if (!empty($where)) {
@@ -161,7 +162,6 @@ class CRM_Contact_Form_Search_Custom_ContribSYBNT extends CRM_Contact_Form_Searc
            contact_a.display_name as display_name,
            $select ";
     }
-    $this->buildACLClause('contact_a');
     $sql = "
 SELECT     $select
 FROM       civicrm_contact AS contact_a {$this->_aclFrom}
