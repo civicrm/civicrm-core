@@ -165,4 +165,33 @@ class CRM_Contribute_BAO_QueryTest extends CiviUnitTestCase {
     $this->callAPISuccess('Contribution', 'delete', ['id' => $contribution2]);
   }
 
+  public static function craftedFilterProvider(): array {
+    return [
+      'contribution_participant_id' => ['contribution_participant_id', '0', '0 OR 1=1'],
+      'contribution_membership_id' => ['contribution_membership_id', '0', '0 OR 1=1'],
+      'contribution_pcp_display_in_roll' => ['contribution_pcp_display_in_roll', '1', "1' OR '1'='1"],
+    ];
+  }
+
+  /**
+   * A filter value cannot widen a contribution search.
+   *
+   * @dataProvider craftedFilterProvider
+   */
+  public function testFilterIsNotInterpolated(string $name, string $plain, string $payload): void {
+    $this->contributionCreate(['contact_id' => $this->individualCreate()]);
+    $count = function (string $value) use ($name) {
+      $queryObj = new CRM_Contact_BAO_Query([[$name, '=', $value, 0, 0]], NULL, NULL, FALSE, FALSE, CRM_Contact_BAO_Query::MODE_CONTRIBUTE);
+      return (int) $queryObj->searchQuery(0, 0, NULL, TRUE);
+    };
+    $this->assertEquals(0, $count($plain));
+    try {
+      $found = $count($payload);
+    }
+    catch (CRM_Core_Exception $e) {
+      $found = 'refused: ' . $e->getMessage();
+    }
+    $this->assertTrue((is_string($found) && !str_contains($found, 'DB Error')) || $found === 0, "$name interpolated: " . json_encode($found));
+  }
+
 }
