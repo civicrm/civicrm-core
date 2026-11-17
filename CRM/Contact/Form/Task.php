@@ -41,10 +41,23 @@ class CRM_Contact_Form_Task extends CRM_Core_Form_Task {
   static protected $_searchFormValues;
 
   /**
+   * The task writes to the selected contacts and needs edit permission on each.
+   *
+   * @var bool
+   */
+  protected $isEditTask = FALSE;
+
+  /**
    * Build all the data structures needed to build the form.
    */
   public function preProcess() {
     self::preProcessCommon($this);
+    if ($this->isEditTask) {
+      $allowed = CRM_Contact_BAO_Contact_Permission::allowList($this->_contactIds, CRM_Core_Permission::EDIT);
+      if (array_diff($this->_contactIds, $allowed)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to edit one or more of the selected contacts.'));
+      }
+    }
   }
 
   /**

@@ -22,4 +22,9 @@ class CRM_Contact_Form_Task_AddToTag extends CRM_Contact_Form_Task {
 
   use CRM_Core_Form_Task_TagTrait;
 
+  /**
+   * @var bool
+   */
+  protected $isEditTask = TRUE;
+
 }
