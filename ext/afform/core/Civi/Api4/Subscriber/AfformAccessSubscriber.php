@@ -30,7 +30,31 @@ class AfformAccessSubscriber extends AutoService implements EventSubscriberInter
   public static function getSubscribedEvents(): array {
     return [
       'civi.api4.authorizeRecord::Afform' => ['onApiAuthorizeRecord', 500],
+      'civi.api4.authorizeRecord::AfformSubmission' => ['onAuthorizeSubmission', 500],
     ];
+  }
+
+  /**
+   * Users without 'administer afform' write only submissions of forms they created.
+   *
+   * @param \Civi\Api4\Event\AuthorizeRecordEvent $event
+   */
+  public function onAuthorizeSubmission(AuthorizeRecordEvent $event): void {
+    $ownForms = \CRM_Afform_BAO_AfformSubmission::getOwnAfformNames($event->getUserID());
+    if ($ownForms === NULL) {
+      return;
+    }
+    $record = $event->getRecord();
+    $formNames = [];
+    if (!empty($record['id'])) {
+      $formNames[] = \CRM_Core_DAO::getFieldValue('CRM_Afform_DAO_AfformSubmission', $record['id'], 'afform_name');
+    }
+    if (array_key_exists('afform_name', $record) || empty($record['id'])) {
+      $formNames[] = $record['afform_name'] ?? NULL;
+    }
+    if (array_diff($formNames, $ownForms)) {
+      $event->setAuthorized(FALSE);
+    }
   }
 
   /**
