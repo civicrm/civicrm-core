@@ -2,6 +2,8 @@
 namespace Civi\Afform;
 
 use Civi\Api4\Afform;
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\AfformSubmission;
 use Civi\Api4\AfformSubmissionData;
 use Civi\Test\Api4TestTrait;
 use Civi\Test\HeadlessInterface;
@@ -29,7 +31,7 @@ class AfformSubmissionDataTest extends \PHPUnit\Framework\TestCase implements He
 
   public function tearDown(): void {
     Afform::revert(FALSE)
-      ->addWhere('name', '=', $this->formName)
+      ->addWhere('name', 'IN', [$this->formName, $this->formName . '_own'])
       ->execute();
     parent::tearDown();
   }
@@ -342,6 +344,44 @@ EOHTML;
       ->addWhere('Individual1.0.first_name', '=', 'Bob')
       ->execute();
     $this->assertCount(0, $results);
+  }
+
+  /**
+   * A user who manages only their own forms reads only the submissions of those forms
+   */
+  public function testManageOwnAfformReadsOnlyOwnFormSubmissions(): void {
+    $ownerId = $this->createTestRecord('Individual', ['first_name' => 'Form', 'last_name' => 'Owner'])['id'];
+    \CRM_Core_Session::singleton()->set('userID', $ownerId);
+    $this->createTestForm();
+    $this->createLoggedInUser();
+    Afform::create(FALSE)
+      ->setValues(['name' => $this->formName . '_own', 'title' => 'Own form', 'layout' => '<af-form ctrl="afform"></af-form>'])
+      ->execute();
+    $foreignSubmissionId = $this->createTestRecord('AfformSubmission', [
+      'afform_name' => $this->formName,
+      'data' => ['Individual1' => [['fields' => ['first_name' => 'Foreign']]]],
+    ])['id'];
+    $ownSubmissionId = $this->createTestRecord('AfformSubmission', [
+      'afform_name' => $this->formName . '_own',
+      'data' => [],
+    ])['id'];
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'manage own afform'];
+
+    // Control: the ownership model applies to this user, who cannot edit the other user's form
+    try {
+      Afform::update()->addWhere('name', '=', $this->formName)->addValue('title', 'Changed')->execute();
+      $this->fail('Expected the update of a foreign form to be refused');
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertNotEmpty($e->getMessage());
+    }
+    $this->assertEquals([$ownSubmissionId], AfformSubmission::get()->addWhere('afform_name', '=', $this->formName . '_own')->execute()->column('id'));
+
+    $foreign = AfformSubmission::get()->addWhere('id', '=', $foreignSubmissionId)->execute();
+    $this->assertCount(0, $foreign, 'AfformSubmission.get returned a submission of a form owned by another user');
+    $foreignData = AfformSubmissionData::get()->setAfformName($this->formName)->execute();
+    $this->assertCount(0, $foreignData, 'AfformSubmissionData.get returned a submission of a form owned by another user');
   }
 
 }
