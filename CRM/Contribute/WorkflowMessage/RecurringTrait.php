@@ -20,6 +20,7 @@ trait CRM_Contribute_WorkflowMessage_RecurringTrait {
   /**
    * @var int
    * @scope tokenContext as contribution_recurId
+   * @fkEntity ContributionRecur
    */
   public $contributionRecurId;
 

@@ -33,6 +33,7 @@ class CRM_Campaign_WorkflowMessage_PetitionSign extends GenericWorkflowMessage {
    * @var int
    *
    * @scope tokenContext as surveyId
+   * @fkEntity Survey
    */
   public $surveyID;
 

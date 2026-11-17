@@ -118,6 +118,55 @@ class WorkflowMessageTest extends Api4TestBase implements TransactionalInterface
     $this->assertSame('id ' . $contactID, $result['text']);
   }
 
+  public static function referencedRecordProvider(): array {
+    return [
+      'contribution' => ['contribution_offline_receipt', 'contributionID', 'Contribution', ['total_amount' => 4242.17, 'source' => 'HiddenSource'], '{contribution.source}', ['access CiviContribute']],
+      'participant' => ['event_offline_receipt', 'participantID', 'Participant', ['source' => 'HiddenSource'], '{participant.source}', ['access CiviEvent', 'view event participants']],
+      'membership' => ['membership_offline_receipt', 'membershipID', 'Membership', ['source' => 'HiddenSource'], '{membership.source}', ['access CiviMember']],
+      'activity' => ['case_activity', 'activityID', 'Activity', ['subject' => 'HiddenSource'], '{activity.subject}', []],
+      'case' => ['case_activity', 'caseID', 'Case', ['subject' => 'HiddenSource'], '{case.subject}', ['access all cases and activities']],
+      'membership passed as record' => ['membership_offline_receipt', 'membership', 'Membership', ['source' => 'HiddenSource'], '{membership.source}', ['access CiviMember'], TRUE],
+    ];
+  }
+
+  /**
+   * Rendering with a record the user may not view does not leak its data.
+   *
+   * @dataProvider referencedRecordProvider
+   */
+  public function testRenderChecksAccessToReferencedRecord(string $workflow, string $field, string $entity, array $values, string $token, array $componentPermissions, bool $passRecord = FALSE): void {
+    $ownerID = $this->createTestRecord('Individual')['id'];
+    $values += ['contact_id' => $ownerID];
+    if ($entity === 'Activity') {
+      $values = ['source_contact_id' => $ownerID, 'target_contact_id' => [$ownerID], 'activity_type_id:name' => 'Meeting'] + array_diff_key($values, ['contact_id' => 1]);
+    }
+    if ($entity === 'Case') {
+      \CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+      $values += ['creator_id' => $ownerID];
+    }
+    $recordID = $this->createTestRecord($entity, $values)['id'];
+    $userID = $this->createLoggedInUser();
+    $render = fn() => WorkflowMessage::render()
+      ->setWorkflow($workflow)
+      ->setValues(['contactID' => $userID, $field => $passRecord ? ['id' => $recordID] : $recordID])
+      ->setMessageTemplate(['msg_subject' => 'x', 'msg_text' => 'value ' . $token])
+      ->execute()
+      ->single();
+
+    // Control: a user who may view everything gets the value.
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = array_merge(['access CiviCRM', 'render templates', 'view all contacts', 'view all activities'], $componentPermissions);
+    $this->assertSame('value HiddenSource', $render()['text']);
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'render templates', 'view my contact'];
+    try {
+      $text = $render()['text'];
+    }
+    catch (\CRM_Core_Exception $e) {
+      $text = 'refused: ' . $e->getMessage();
+    }
+    $this->assertStringNotContainsString('HiddenSource', $text, "$entity data rendered for a user who may not view it");
+  }
+
   /**
    * Test rendering a specific message template by its ID.
    *
