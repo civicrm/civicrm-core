@@ -35,6 +35,7 @@ class CRM_Campaign_WorkflowMessage_PetitionConfirmationNeeded extends GenericWor
    * @var int
    *
    * @scope tokenContext as surveyId
+   * @fkEntity Survey
    */
   public $surveyID;
 
@@ -44,6 +45,7 @@ class CRM_Campaign_WorkflowMessage_PetitionConfirmationNeeded extends GenericWor
    * @var int
    *
    * @scope tokenContext as activityId
+   * @fkEntity Activity
    */
   public $activityID;
 

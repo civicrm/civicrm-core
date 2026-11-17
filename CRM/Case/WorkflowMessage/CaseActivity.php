@@ -42,6 +42,7 @@ class CRM_Case_WorkflowMessage_CaseActivity extends GenericWorkflowMessage {
    * @var int
    *
    * @scope tokenContext as activityId
+   * @fkEntity Activity
    */
   public $activityID;
 
@@ -58,6 +59,7 @@ class CRM_Case_WorkflowMessage_CaseActivity extends GenericWorkflowMessage {
    * @var int
    *
    * @scope tokenContext as caseId
+   * @fkEntity Case
    */
   public $caseID;
 
