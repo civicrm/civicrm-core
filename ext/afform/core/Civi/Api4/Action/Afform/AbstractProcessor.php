@@ -270,8 +270,12 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
           $autofillMode = $matchFieldDefn['input_attrs']['autofill'] ?? NULL;
           // If 'update' (or 'create' in special cases like 'template_id') is allowed, load entity.
           if (!empty($entity['actions'][$autofillMode])) {
-            if (!empty($entity['url-autofill']) || isset($entity['fields'][$matchField])) {
+            if (!empty($entity['url-autofill'])) {
               $this->loadEntity($entity, $ids, $autofillMode);
+            }
+            elseif (isset($entity['fields'][$matchField])) {
+              // Without url-autofill, an id may only come from the field, so it must be one the field offers
+              $this->loadEntity($entity, $this->filterByAutocomplete($entity['type'], $entity['name'], $ids, $matchField), $autofillMode);
             }
           }
         }
@@ -425,7 +429,9 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
           foreach ($join as $fieldName => $fieldValue) {
             // Only "existing entity" fields may be used to look up a record
             $fieldDefn = $this->_formDataModel->getField($joinEntity, $fieldName, 'create');
-            if (!empty($joinInfo['fields'][$fieldName]) && !empty($fieldDefn['input_attrs']['autofill'])) {
+            if (!empty($joinInfo['fields'][$fieldName]) && !empty($fieldDefn['input_attrs']['autofill']) &&
+              $this->filterByAutocomplete($joinEntity, $afEntity['name'] . '+' . $joinEntity, [[$fieldName => $fieldValue]], $fieldName)
+            ) {
               $where = [[$fieldName, '=', $fieldValue]];
               $joinResult = \CRM_Utils_Array::first($this->getJoinResult($afEntity, $joinEntity, $joinInfo, $where, 1));
               if ($joinResult) {
@@ -512,6 +518,22 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
       'select' => ['name'],
       'where' => [['name', 'IN', array_keys($entityFields)], ['fk_entity', '=', 'File']],
     ])->column('name', 'name');
+  }
+
+  /**
+   * Keep only the values whose $matchField the form field's autocomplete offers to the current user.
+   */
+  private function filterByAutocomplete(string $apiEntity, string $afEntityName, array $values, string $matchField): array {
+    $ids = array_filter(array_column($values, $matchField), 'is_scalar');
+    if (!$ids) {
+      return [];
+    }
+    $offered = (array) civicrm_api4($apiEntity, 'autocomplete', [
+      'ids' => array_values($ids),
+      'formName' => 'afform:' . $this->name,
+      'fieldName' => $afEntityName . ':' . $matchField,
+    ])->column('id');
+    return array_filter($values, fn($value) => in_array($value[$matchField] ?? NULL, $offered));
   }
 
   /**

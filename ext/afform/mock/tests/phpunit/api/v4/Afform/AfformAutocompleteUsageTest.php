@@ -520,4 +520,101 @@ EOHTML;
     $autocompleteThroughField('Group');
   }
 
+  /**
+   * An id passed in the args is held to the same autocomplete limits as an id in the values
+   */
+  public function testArgsIdIsLimitedToExistingFieldAutocomplete(): void {
+    $layout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="FBAC" />
+  <fieldset af-fieldset="Individual1">
+    <af-field name="id" />
+    <af-field name="first_name" />
+    <af-field name="last_name" />
+  </fieldset>
+</af-form>
+EOHTML;
+    $this->useValues([
+      'layout' => $layout,
+      'permission' => 'access CiviCRM',
+    ]);
+    $marker = uniqid(__FUNCTION__);
+    $hiddenId = $this->createTestRecord('Individual', ['first_name' => 'Hidden', 'last_name' => $marker])['id'];
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+
+    // Control: the Existing field does not offer the contact, and submitting it as a value is refused
+    $offered = Contact::autocomplete()
+      ->setFormName('afform:' . $this->formName)
+      ->setFieldName('Individual1:id')
+      ->setIds([$hiddenId])
+      ->execute();
+    $this->assertCount(0, $offered);
+    try {
+      Afform::submit()
+        ->setName($this->formName)
+        ->setValues(['Individual1' => [['fields' => ['id' => $hiddenId, 'first_name' => 'Changed']]]])
+        ->execute();
+      $this->fail('Expected the id in the values to be refused');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertEquals('Illegal value for Existing Individual.', $e->getMessage());
+    }
+
+    $prefill = Afform::prefill()
+      ->setName($this->formName)
+      ->setFillMode('entity')
+      ->setArgs(['Individual1' => [['id' => $hiddenId]]])
+      ->execute()->indexBy('name');
+    $prefilledName = $prefill['Individual1']['values'][0]['fields']['first_name'] ?? NULL;
+
+    try {
+      Afform::submit()
+        ->setName($this->formName)
+        ->setArgs(['Individual1' => [['id' => $hiddenId]]])
+        ->setValues(['Individual1' => [['fields' => ['first_name' => 'Changed']]]])
+        ->execute();
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertNotEmpty($e->getMessage());
+    }
+    $storedName = $this->getTestRecord('Individual', $hiddenId)['first_name'];
+    $this->assertSame(['prefill' => NULL, 'stored' => 'Hidden'], ['prefill' => $prefilledName, 'stored' => $storedName], 'Afform.prefill/submit reached a contact the Existing field does not offer');
+  }
+
+  /**
+   * A join id passed in the args is held to the same autocomplete limits as the join's Existing field
+   */
+  public function testArgsJoinIdIsLimitedToExistingFieldAutocomplete(): void {
+    $layout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="FBAC" />
+  <fieldset af-fieldset="Individual1">
+    <af-field name="first_name" />
+    <div af-join="Address">
+      <af-field name="id" />
+      <af-field name="street_address" />
+    </div>
+  </fieldset>
+</af-form>
+EOHTML;
+    $this->useValues([
+      'layout' => $layout,
+      'permission' => 'access CiviCRM',
+    ]);
+    $hiddenId = $this->createTestRecord('Individual', ['first_name' => 'Hidden'])['id'];
+    $addressId = $this->createTestRecord('Address', ['contact_id' => $hiddenId, 'street_address' => 'Hidden Street', 'location_type_id:name' => 'Home'])['id'];
+    $args = ['Individual1' => [['joins' => ['Address' => [['id' => $addressId]]]]]];
+
+    $asAdmin = Afform::prefill()->setName($this->formName)->setFillMode('join')->setArgs($args)->execute()->single();
+    $this->assertSame('Hidden Street', $asAdmin['values'][0]['joins']['Address'][0]['street_address']);
+
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+    $prefill = Afform::prefill()->setName($this->formName)->setFillMode('join')->setArgs($args)->execute()->first();
+    $this->assertNull($prefill['values'][0]['joins']['Address'][0]['street_address'] ?? NULL, 'Afform.prefill returned an address the Existing field does not offer');
+  }
+
 }
