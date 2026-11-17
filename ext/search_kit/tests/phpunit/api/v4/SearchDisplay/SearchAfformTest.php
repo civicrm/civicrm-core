@@ -415,6 +415,78 @@ class SearchAfformTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
   }
 
   /**
+   * The acl_bypass of a display on a form applies only to the stored search and display, loaded by name.
+   */
+  public function testAclBypassRequiresStoredSearchAndDisplay(): void {
+    $shownID = $this->createTestRecord('Individual', ['last_name' => __FUNCTION__, 'source' => 'shown'])['id'];
+    $this->createTestRecord('Individual', ['last_name' => __FUNCTION__, 'source' => 'hidden']);
+    $searchID = SavedSearch::create(FALSE)
+      ->setValues([
+        'name' => 'TestStoredBypass',
+        'label' => 'TestStoredBypass',
+        'api_entity' => 'Contact',
+        'api_params' => ['version' => 4, 'select' => ['id'], 'where' => [['last_name', '=', __FUNCTION__], ['source', '=', 'shown']]],
+      ])
+      ->addChain('display', SearchDisplay::create(FALSE)->setValues([
+        'saved_search_id' => '$id',
+        'name' => 'TestStoredBypassDisplay',
+        'label' => 'TestStoredBypassDisplay',
+        'type' => 'table',
+        'acl_bypass' => TRUE,
+        'settings' => ['columns' => [['key' => 'id', 'label' => 'Id', 'type' => 'field']]],
+      ]))
+      ->execute()->first()['id'];
+    Afform::create(FALSE)
+      ->setLayoutFormat('html')
+      ->setValues([
+        'name' => 'testStoredBypassForm',
+        'title' => 'Stored bypass',
+        'type' => 'search',
+        'permission' => 'access CiviCRM',
+        'layout' => '<crm-search-display-table search-name="TestStoredBypass" display-name="TestStoredBypassDisplay"></crm-search-display-table>',
+      ])
+      ->execute();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'manage own search_kit'];
+
+    $forgedSearch = [
+      'name' => 'TestStoredBypass',
+      'api_entity' => 'Contact',
+      'api_params' => ['version' => 4, 'select' => ['id'], 'where' => [['last_name', '=', __FUNCTION__]]],
+    ];
+    $forgedDisplay = [
+      'name' => 'TestStoredBypassDisplay',
+      'type' => 'table',
+      'acl_bypass' => TRUE,
+      'settings' => ['columns' => [['key' => 'id', 'label' => 'Id', 'type' => 'field']]],
+    ];
+    $cases = [
+      'stored' => ['TestStoredBypass', 'TestStoredBypassDisplay'],
+      'array search and display' => [$forgedSearch, $forgedDisplay],
+      'array search with stored id' => [['id' => $searchID] + $forgedSearch, 'TestStoredBypassDisplay'],
+    ];
+    foreach ($cases as $case => [$savedSearch, $display]) {
+      try {
+        $result = civicrm_api4('SearchDisplay', 'run', [
+          'return' => 'page:1',
+          'savedSearch' => $savedSearch,
+          'display' => $display,
+          'afform' => 'testStoredBypassForm',
+        ]);
+        $ids = array_column(array_column((array) $result, 'data'), 'id');
+      }
+      catch (UnauthorizedException $e) {
+        $ids = NULL;
+      }
+      if ($case === 'stored') {
+        $this->assertSame([$shownID], $ids);
+      }
+      else {
+        $this->assertNull($ids, "$case: request was not refused");
+      }
+    }
+  }
+
+  /**
    * With the same display placed twice on a form, a request cannot replace the
    * literal filter values from the markup with its own.
    */

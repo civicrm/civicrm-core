@@ -131,10 +131,11 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
     $this->loadSavedSearch();
     $this->loadSearchDisplay();
 
-    // Displays with acl_bypass must be embedded on an afform which the user has access to
+    // Displays with acl_bypass must be stored, loaded by name and embedded on an afform which the user has access to
     if (
       $this->checkPermissions && !empty($this->display['acl_bypass']) &&
-      !\CRM_Core_Permission::check('all CiviCRM permissions and ACLs') && !$this->loadAfform()
+      !\CRM_Core_Permission::check('all CiviCRM permissions and ACLs') &&
+      (!is_string($this->getSavedSearchParam()) || !is_string($this->getDisplayParam()) || !$this->loadAfform())
     ) {
       throw new UnauthorizedException('Access denied');
     }
