@@ -951,6 +951,18 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     $isKnown = function () use (&$knownIds, $fileId) {
       return in_array((string) $fileId, array_map('strval', array_filter($knownIds)), TRUE);
     };
+    // A join record vouches for a file only if it was loaded for this form entity:
+    // saveJoins() drops the id of any other record and saves a new one instead.
+    if ($joinEntity && $recordId) {
+      $joinIdField = CoreUtil::getIdFieldName($joinEntity);
+      $loadedJoinIds = [];
+      foreach ($this->_entityIds[$entityName] ?? [] as $loadedIds) {
+        $loadedJoinIds = array_merge($loadedJoinIds, array_column($loadedIds['joins'][$joinEntity] ?? [], $joinIdField));
+      }
+      if (!in_array((string) $recordId, array_map('strval', $loadedJoinIds), TRUE)) {
+        $recordId = NULL;
+      }
+    }
     if (!$isKnown() && $recordId) {
       $stored = civicrm_api4($apiEntity, 'get', [
         'checkPermissions' => FALSE,
