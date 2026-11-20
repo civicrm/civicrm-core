@@ -32,6 +32,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     $this->addTask('Add Legal Name to the individual name fields in Display Preferences', 'addLegalNameEditOption');
     // The SMS Providers screen moved to the new civi_sms extension; enable it so existing sites keep it.
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
+    $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
   }
 
   /**
@@ -46,6 +47,24 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
       'filter' => 2,
       'is_reserved' => 1,
     ]);
+    return TRUE;
+  }
+
+  /**
+   * Keep the membership payment table in use on sites upgrading to 6.23.
+   *
+   * The setting now defaults to disabled, but extensions may still read the table, so only new installs start without it. Domains that set it explicitly are left alone.
+   *
+   * @return bool
+   */
+  public static function keepMembershipPaymentTableEnabled(): bool {
+    $domainIDs = CRM_Core_DAO::executeQuery('SELECT id FROM civicrm_domain')->fetchMap('id', 'id');
+    foreach ($domainIDs as $domainID) {
+      $settings = Civi::settings((int) $domainID);
+      if (!$settings->hasExplicit('member_use_civicrm_membership_payment_table')) {
+        $settings->set('member_use_civicrm_membership_payment_table', TRUE);
+      }
+    }
     return TRUE;
   }
 
