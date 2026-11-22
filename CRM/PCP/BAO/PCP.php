@@ -62,6 +62,24 @@ WHERE  civicrm_pcp.contact_id = civicrm_contact.id
   }
 
   /**
+   * Check whether a contact owns the given Personal Campaign Page.
+   *
+   * @param int $pcpId
+   *   The Personal Campaign Page id.
+   * @param int|null $contactId
+   *   The contact to check, or NULL for the logged-in contact.
+   *
+   * @return bool
+   */
+  public static function isOwner(int $pcpId, ?int $contactId = NULL): bool {
+    $contactId = $contactId ?: CRM_Core_Session::getLoggedInContactID();
+    if (!$contactId) {
+      return FALSE;
+    }
+    return CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $pcpId, 'contact_id') == $contactId;
+  }
+
+  /**
    * Return PCP  Block info for dashboard.
    *
    * @param int $contactID

@@ -38,6 +38,9 @@ class CRM_PCP_Form_Campaign extends CRM_Core_Form {
     $this->assign('context', $this->_context);
 
     $this->_pageId = CRM_Utils_Request::retrieve('id', 'Positive', $this, FALSE);
+    if ($this->_pageId && !CRM_Core_Permission::check('administer CiviCRM') && !CRM_PCP_BAO_PCP::isOwner((int) $this->_pageId)) {
+      CRM_Core_Error::statusBounce(ts('You do not have permission to edit this Personal Campaign Page.'));
+    }
     $title = ts('Setup a Personal Campaign Page - Step 2');
 
     if ($this->_pageId) {
