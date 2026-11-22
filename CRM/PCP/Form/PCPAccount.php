@@ -74,6 +74,9 @@ class CRM_PCP_Form_PCPAccount extends CRM_Core_Form {
     $this->_pageId = CRM_Utils_Request::retrieve('pageId', 'Positive', $this);
     $this->_component = CRM_Utils_Request::retrieve('component', 'String', $this);
     $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this);
+    if ($this->_id && !CRM_Core_Permission::check('administer CiviCRM') && !CRM_PCP_BAO_PCP::isOwner((int) $this->_id)) {
+      CRM_Core_Error::statusBounce(ts('You do not have permission to edit this Personal Campaign Page.'));
+    }
 
     if (!$this->_pageId && $config->userFramework == 'Joomla' && $config->userFrameworkFrontend) {
       $this->_pageId = $this->_id;
