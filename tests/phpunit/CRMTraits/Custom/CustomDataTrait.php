@@ -860,6 +860,13 @@ trait CRMTraits_Custom_CustomDataTrait {
           'data_type' => 'ContactReference',
         ],
       ],
+      'EntityReference' => [
+        'default' => [
+          'label' => 'Entity reference field',
+          'html_type' => 'Autocomplete-Select',
+          'data_type' => 'EntityReference',
+        ],
+      ],
     ];
   }
 
