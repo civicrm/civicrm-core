@@ -64,14 +64,14 @@ class CRM_Core_Payment_ProcessorFormTest extends CiviUnitTestCase {
     $this->standardProcessorID = $this->paymentProcessorCreate([
       'name' => 'StandardBilling',
       'class_name' => 'PaymentProcessorWithStandardBillingRequirements',
-      'payment_processor_type_id' => $this->standardProcessorTypeID,
+      'payment_processor_type_id:name' => 'StandardBillingType',
       'is_test' => 0,
     ]);
 
     $this->customProcessorID = $this->paymentProcessorCreate([
       'name' => 'CustomBilling',
       'class_name' => 'PaymentProcessorWithCustomBillingRequirements',
-      'payment_processor_type_id' => $this->customProcessorTypeID,
+      'payment_processor_type_id:name' => 'CustomBillingType',
       'is_test' => 0,
     ]);
   }

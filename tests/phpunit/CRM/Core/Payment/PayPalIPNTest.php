@@ -30,7 +30,7 @@ class CRM_Core_Payment_PayPalIPNTest extends CiviUnitTestCase {
   public function setUp(): void {
     parent::setUp();
     $this->_financialTypeID = $this->getFinancialTypeID('Donation');
-    $this->_paymentProcessorID = $this->paymentProcessorCreate(['is_test' => 0, 'payment_processor_type_id' => 'PayPal_Standard']);
+    $this->_paymentProcessorID = $this->paymentProcessorCreate(['is_test' => 0, 'payment_processor_type_id:name' => 'PayPal_Standard']);
     $this->_contactID = $this->individualCreate();
     $contributionPage = $this->callAPISuccess('ContributionPage', 'create', [
       'title' => 'Test Contribution Page',

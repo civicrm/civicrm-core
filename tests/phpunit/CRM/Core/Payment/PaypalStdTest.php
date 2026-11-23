@@ -26,7 +26,7 @@ class CRM_Core_Payment_PaypalStdTest extends CiviUnitTestCase {
   public function setUp(): void {
     parent::setUp();
     $processorID = $this->processorCreate([
-      'payment_processor_type_id' => 'PayPal_Standard',
+      'payment_processor_type_id:name' => 'PayPal_Standard',
       'is_recur' => TRUE,
       'billing_mode' => 4,
       'url_site' => 'https://www.paypal.com/',
@@ -60,6 +60,7 @@ class CRM_Core_Payment_PaypalStdTest extends CiviUnitTestCase {
     $params['currencyID'] = 'USD';
     try {
       $this->processor->doPayment($params);
+      $this->fail('Expected a redirect to PayPal');
     }
     catch (CRM_Core_Exception_PrematureExitException $e) {
       $redirectValues = parse_url($e->errorData['url']);
@@ -68,7 +69,7 @@ class CRM_Core_Payment_PaypalStdTest extends CiviUnitTestCase {
       $this->assertSame('/cgi-bin/webscr', $redirectValues['path']);
       $query = [];
       parse_str($redirectValues['query'], $query);
-      $this->assertSame(5.24, $query['amount']);
+      $this->assertSame('5.24', $query['amount']);
       $this->assertSame('CiviCRM_SP', $query['bn']);
     }
   }
