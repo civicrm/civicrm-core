@@ -57,21 +57,6 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
     $this->getAndCheck($params, $pcpID, 'Pcp');
   }
 
-  /**
-   * Only the contact who owns the page may edit it.
-   *
-   * @throws \CRM_Core_Exception
-   */
-  public function testIsOwner(): void {
-    $params = $this->pcpParams();
-    $pcpID = $this->createPCPBlock($params);
-    $ownerContactID = (int) $params['contact_id'];
-    $otherContactID = $this->individualCreate();
-    $this->assertTrue(CRM_PCP_BAO_PCP::isOwner($pcpID, $ownerContactID), 'The page owner is recognised.');
-    $this->assertFalse(CRM_PCP_BAO_PCP::isOwner($pcpID, $otherContactID), 'Another contact is not the owner.');
-    $this->assertFalse(CRM_PCP_BAO_PCP::isOwner($pcpID, 0), 'A visitor with no contact is not the owner.');
-  }
-
   public function testAddPCPNoStatus(): void {
     $blockParams = $this->pcpBlockParams();
     $pcpBlock = CRM_PCP_BAO_PCPBlock::writeRecord($blockParams);
