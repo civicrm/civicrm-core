@@ -275,7 +275,7 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
     // we do not want to display recently viewed items, so turn off
     $this->assign('displayRecent', FALSE);
 
-    $single = $permission = FALSE;
+    $single = FALSE;
     switch ($action) {
       case CRM_Core_Action::BROWSE:
         $subForm = 'PCPAccount';
@@ -290,15 +290,7 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
         break;
     }
 
-    $userID = $session->get('userID');
-    //make sure the user has "administer CiviCRM" permission
-    //OR has created the PCP
-    if (CRM_Core_Permission::check('administer CiviCRM') ||
-      ($userID && (CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $this->_id, 'contact_id') == $userID))
-    ) {
-      $permission = TRUE;
-    }
-    if ($single && $permission) {
+    if ($single && CRM_PCP_BAO_PCP::checkEditPermission($this->_id)) {
       $controller = new CRM_Core_Controller_Simple($form, $subForm, $action);
       $controller->set('id', $this->_id);
       $controller->set('single', TRUE);
