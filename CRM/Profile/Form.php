@@ -618,7 +618,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
               // FIXME: Yikes! Deleting records via GET request??
               $deleteExtra = htmlentities(ts("Are you sure you want to delete attached file?"), ENT_QUOTES);
               $fileId = $url['file_id'];
-              $fileHash = CRM_Core_BAO_File::generateFileHash(NULL, $fileId);
+              $fileHash = CRM_Core_BAO_File::generateFileDeleteHash($fileId);
               $deleteURL = CRM_Utils_System::url('civicrm/file',
                 "reset=1&id={$fileId}&fid={$key}&action=delete&fcs={$fileHash}"
               );
@@ -660,7 +660,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
               // FIXME: Yikes! Deleting records via GET request??
               $deleteExtra = htmlentities(ts("Are you sure you want to delete attached file?"), ENT_QUOTES);
               $fileId = $url['file_id'];
-              $fileHash = CRM_Core_BAO_File::generateFileHash(NULL, $fileId);
+              $fileHash = CRM_Core_BAO_File::generateFileDeleteHash($fileId);
               $deleteURL = CRM_Utils_System::url('civicrm/file',
                 "reset=1&id={$fileId}&fid={$customFieldID}&action=delete&fcs={$fileHash}"
               );

@@ -88,6 +88,9 @@ class CRM_Core_Page_File extends CRM_Core_Page {
 
     // FIXME: Yikes! Deleting records via GET request??
     if ($action & CRM_Core_Action::DELETE) {
+      if (!CRM_Core_BAO_File::validateFileDeleteHash(CRM_Utils_Request::retrieve('fcs', 'String'), $fileId)) {
+        CRM_Core_Error::statusBounce(ts('URL for file is not valid'));
+      }
       $confirmed = CRM_Utils_Request::retrieve('confirmed', 'Boolean');
       // Attachment - need to delete entityFile record
       if ($entityId && $fileId && $confirmed) {
