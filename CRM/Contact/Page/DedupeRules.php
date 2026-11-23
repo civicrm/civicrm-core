@@ -102,6 +102,10 @@ class CRM_Contact_Page_DedupeRules extends CRM_Core_Page_Basic {
       $this->edit($this->_action, $id);
     }
     if ($this->_action & CRM_Core_Action::DELETE) {
+      if (!CRM_Core_Permission::check('administer dedupe rules')) {
+        CRM_Utils_System::permissionDenied();
+        CRM_Utils_System::civiExit();
+      }
       $this->delete($id);
     }
 
