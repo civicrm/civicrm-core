@@ -136,9 +136,9 @@ trait CRM_Admin_Form_SettingTrait {
    */
   public function getSettingPageFilter() {
     if (!isset($this->_filter)) {
-      // Get the last URL component without modifying the urlPath property.
-      $urlPath = array_values($this->urlPath);
-      $this->_filter = end($urlPath);
+      // Use the menu item whose permission was checked: the request path can carry extra segments.
+      $routePath = explode('/', CRM_Core_Menu::get(implode('/', $this->urlPath))['path'] ?? '');
+      $this->_filter = end($routePath);
     }
     return $this->_filter;
   }
