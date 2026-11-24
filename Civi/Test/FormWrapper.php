@@ -297,6 +297,10 @@ class FormWrapper {
       ? \CRM_Core_Action::resolve($urlParameters['action'])
       : (int) ($urlParameters['action'] ?? \CRM_Core_Action::NONE);
     $this->form = new $class(NULL, $action);
+    // Mirror CRM_Core_Controller::addPages(), which sets urlPath from the request path.
+    if (\CRM_Utils_System::currentPath() !== NULL) {
+      $this->form->urlPath = explode('/', \CRM_Utils_System::currentPath());
+    }
     switch ($class) {
       case 'CRM_Event_Cart_Form_Checkout_Payment':
       case 'CRM_Event_Cart_Form_Checkout_ParticipantsAndPrices':
