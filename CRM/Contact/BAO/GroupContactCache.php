@@ -563,7 +563,8 @@ ORDER BY   gc.contact_id, g.children
     $api = Request::create($savedSearch['api_entity'], 'get', $apiParams);
     $query = new Api4SelectQuery($api);
     $query->forceSelectId = FALSE;
-    $query->getQuery()->having("$idField $excludeClause");
+    // A nullable contact reference (e.g. employer_id) yields no member for rows where it is empty
+    $query->getQuery()->having("$idField IS NOT NULL AND $idField $excludeClause");
     $sql = $query->getSql();
     // Place sql in a nested sub-query, otherwise HAVING is impossible on any field other than contact_id
     return "SELECT $addSelect, `$idField` AS contact_id FROM ($sql) api_query";
