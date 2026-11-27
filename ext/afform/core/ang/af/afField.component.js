@@ -221,7 +221,7 @@
         // from underneath it, so we manually update that too
         // @see https://lab.civicrm.org/dev/core/-/issues/5415
         if (this.defn.input_type === 'ChainSelect' || (Array.isArray(fieldOptions) && fieldOptions.some((o) => o && o.if && o.if.length))) {
-          $scope.$watchCollection(() => $scope.getOptions().map((o) => o.id), () => this.validateValue());
+          $scope.$watchCollection(() => this.getOptionIds(), () => this.validateValue());
         }
 
         // Dynamic foreign key
@@ -544,6 +544,13 @@
           // until new counts are set)
           fieldOptions.forEach((opt) => opt.count = this.getFacetCount(opt.id));
           fieldOptions.sort((a, b) => b.count - a.count);
+
+          // disable options with 0 count unless they are selected
+          const current = $scope.dataProvider.getFieldData()[this.fieldName];
+          fieldOptions.forEach((opt) => {
+            const selected = ((Array.isArray(current) ? current : [current]).includes(opt.id));
+            opt.disabled = !selected && (opt.count === 0);
+          });
         }
 
         // check and evaluate any conditionals if present
@@ -560,9 +567,11 @@
         });
       };
 
+      this.getOptionIds = () => $scope.getOptions().map((o) => o.id);
+
       this.validateValue = () => {
         const current = $scope.dataProvider.getFieldData()[this.fieldName];
-        const options = $scope.getOptions().map((o) => o.id);
+        const options = this.getOptionIds();
 
         if (Array.isArray(current)) {
           // Remove any invalid options from value array
@@ -591,7 +600,7 @@
           color: opt.color,
           icon: opt.icon,
           description: opt.description,
-          disabled: (opt.count === 0)
+          disabled: opt.disabled
         }))
       });
 

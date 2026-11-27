@@ -309,6 +309,10 @@
         apiCalls.run = ['SearchDisplay', 'run', apiParams];
         // Run all preRun callbacks
         this.onPreRun.forEach(callback => callback.call(this, apiCalls));
+
+        // if there are facets clear existing counts - show blur
+        this.afFieldset?.setFacetCounts(null);
+
         const apiRequest = crmApi4(apiCalls);
         apiRequest.then((apiResults) => {
           if (requestId < this._runCount) {
