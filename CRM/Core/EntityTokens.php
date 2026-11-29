@@ -307,15 +307,15 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    * @internal function will likely be protected soon.
    */
   protected function getPseudoValue(string $realField, string $pseudoKey, $fieldValue): string {
+    if ($fieldValue === '' || $fieldValue === NULL) {
+      return '';
+    }
     $fieldMetadata = $this->getMetadataForField($realField);
     // Custom field names are like 'Group.Field' - not an 'entity.field' reference to
     // a joined entity like the fields handled below - so resolve any pseudoconstant
     // value using the api's own option list handling, rather than assuming a
     // DAO/BAO exists for the (non-existent) 'Group' entity.
     if (($fieldMetadata['type'] ?? NULL) === 'Custom' && !empty($fieldMetadata['custom_field_id'])) {
-      if ($fieldValue === '' || $fieldValue === NULL) {
-        return '';
-      }
       $options = \Civi\Api4\Utils\FormattingUtil::getPseudoconstantList($fieldMetadata, $realField . ':' . $pseudoKey);
       return implode(', ', (array) \Civi\Api4\Utils\FormattingUtil::replacePseudoconstant($options, $fieldValue));
     }
