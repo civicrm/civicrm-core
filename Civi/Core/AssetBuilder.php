@@ -241,7 +241,12 @@ class AssetBuilder extends \Civi\Core\Service\AutoService {
    * @param bool $removeDir Should folder itself be removed too.
    */
   public function clear($removeDir = TRUE) {
-    \CRM_Utils_File::cleanDir($this->getCachePath(), $removeDir);
+    $cachePath = $this->getCachePath();
+    if (!$removeDir && is_link($cachePath)) {
+      // For security, cleanDir() doesn't follow symlinks, but we do want to clear a symlinked cache.
+      $cachePath = realpath($cachePath) ?: $cachePath;
+    }
+    \CRM_Utils_File::cleanDir($cachePath, $removeDir);
   }
 
   /**

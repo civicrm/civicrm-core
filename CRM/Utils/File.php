@@ -96,6 +96,10 @@ class CRM_Utils_File {
    * Delete a directory given a path name, delete children directories
    * and files if needed
    *
+   * Symlinks found inside $target are removed, never followed. If $target is
+   * itself a symlink to a directory, it is removed when $rmdir is TRUE and left
+   * alone otherwise.
+   *
    * @param string $target
    *   The path name.
    * @param bool $rmdir
