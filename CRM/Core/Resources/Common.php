@@ -180,7 +180,7 @@ class CRM_Core_Resources_Common {
       "bower_components/font-awesome/css/v4-font-face.min.css",
       // we load our own version of the shim with crm-i namespace
       "css/crm-i-v4-shims.css",
-      "packages/jquery/plugins/jquery.form.min.js",
+      "bower_components/jquery-form/dist/jquery.form.min.js",
       "packages/jquery/plugins/jquery.timeentry.min.js",
       "packages/jquery/plugins/jquery.blockUI.min.js",
       "bower_components/jquery-validation/dist/jquery.validate.min.js",
