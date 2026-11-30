@@ -26,9 +26,7 @@
       };
 
       $scope.getUnsuffixedName = function(fieldName) {
-        const parts = fieldName.split(':');
-        const baseName = parts[0];
-        return baseName;
+        return (fieldName || '').split(':')[0];
       };
 
       $scope.getFieldMeta = function(fieldName) {
