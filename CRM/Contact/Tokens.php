@@ -359,6 +359,12 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
         }
       }
     }
+    if (array_key_exists($field, $contact)) {
+      // Fetched and empty, so fetching again cannot fill it. Return '' rather than NULL:
+      // TokenRow::tokens() reads a NULL value as its two-argument form and replaces all of
+      // the row's contact tokens.
+      return '';
+    }
 
     $contactID = $this->getFieldValue($row, 'id');
     if ($contactID) {
@@ -487,6 +493,11 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
         }
       }
       $returnProperties[] = $prefix . $fieldSpec['name'];
+      if (str_contains($fieldSpec['name'], ':')) {
+        // With the base field fetched, an empty label resolves from it in getFieldValue()
+        // rather than by fetching the contact again.
+        $returnProperties[] = $prefix . explode(':', $fieldSpec['name'])[0];
+      }
     }
 
     if ($getAll) {
@@ -530,6 +541,10 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
     foreach ($this->getTokenMappingsForRelatedEntities() as $oldName => $newName) {
       if (isset($contact[$newName])) {
         $contact[$oldName] = $contact[$newName];
+      }
+      elseif (array_key_exists($newName, $contact) && !array_key_exists($oldName, $contact)) {
+        // Fetched and empty: record it so getFieldValue() does not fetch the contact again.
+        $contact[$oldName] = NULL;
       }
     }
 

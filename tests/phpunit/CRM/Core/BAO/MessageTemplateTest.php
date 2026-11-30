@@ -1251,6 +1251,76 @@ emo
   }
 
   /**
+   * Empty contact tokens render empty from the prefetched contact, without fetching it again.
+   */
+  public function testEmptyContactTokensFetchContactOnce(): void {
+    $contactID = Contact::create(FALSE)
+      ->setValues(['contact_type' => 'Individual', 'first_name' => 'Ana'])
+      ->execute()->first()['id'];
+    [$text, $contactGets] = $this->renderContactTokens(
+      '{contact.first_name}|{contact.birth_date}|{contact.middle_name}|{contact.prefix_id:label}|{contact.individual_suffix}|{contact.phone}|{contact.city}',
+      ['contactId' => $contactID]
+    );
+    $this->assertEquals('Ana||||||', $text);
+    $this->assertEquals(1, $contactGets);
+  }
+
+  /**
+   * A caller-supplied contact row with empty keys renders from its other keys, without a fetch.
+   *
+   * An empty preferred key falls through to its populated alias, an empty label is computed
+   * from its base field, and an empty date leaves the row's other tokens in place.
+   */
+  public function testSuppliedContactRowWithEmptyKeys(): void {
+    $contactID = $this->individualCreate();
+    [$text, $contactGets] = $this->renderContactTokens('{contact.email_greeting}|{contact.prefix_id:label}|{contact.birth_date}|{contact.first_name}', [
+      'contactId' => $contactID,
+      'contact' => [
+        'id' => $contactID,
+        'email_greeting_display' => NULL,
+        'email_greeting' => 'Dear Supplied',
+        'prefix_id:label' => NULL,
+        'prefix_id' => CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', 'prefix_id', 'Dr.'),
+        'birth_date' => NULL,
+        'first_name' => 'Supplied',
+      ],
+    ]);
+    $this->assertEquals('Dear Supplied|Dr.||Supplied', $text);
+    $this->assertEquals(0, $contactGets);
+  }
+
+  /**
+   * Render one plain-text message for one row, counting the Contact.get calls it makes.
+   *
+   * @param string $text
+   * @param array $context
+   *
+   * @return array
+   *   The rendered text and the number of Contact.get calls.
+   */
+  private function renderContactTokens(string $text, array $context): array {
+    $contactGets = 0;
+    $listener = function ($event) use (&$contactGets): void {
+      $request = $event->getApiRequest();
+      if ($request instanceof \Civi\Api4\Generic\AbstractAction
+        && $request->getEntityName() === 'Contact' && $request->getActionName() === 'get') {
+        $contactGets++;
+      }
+    };
+    \Civi::dispatcher()->addListener('civi.api.prepare', $listener);
+    try {
+      $tokenProcessor = new TokenProcessor(\Civi::dispatcher(), ['schema' => ['contactId'], 'smarty' => FALSE]);
+      $tokenProcessor->addMessage('text', $text, 'text/plain');
+      $tokenProcessor->addRow($context);
+      $tokenProcessor->evaluate();
+      return [$tokenProcessor->getRow(0)->render('text'), $contactGets];
+    }
+    finally {
+      \Civi::dispatcher()->removeListener('civi.api.prepare', $listener);
+    }
+  }
+
+  /**
    * Implement token values hook.
    *
    * @param array $details
