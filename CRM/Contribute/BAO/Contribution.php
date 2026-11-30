@@ -3400,6 +3400,103 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
   }
 
   /**
+   * Get entity records associated with a contribution.
+   *
+   * @param int $contributionId
+   *
+   * @return array
+   *   Linked records with type, status, and URL.
+   */
+  public static function getContributionAssociatedEntities(int $contributionId): array {
+    $entities = [];
+
+    if (CRM_Core_Component::isEnabled('CiviPledge')) {
+      try {
+        $pledgePayments = \Civi\Api4\PledgePayment::get()
+          ->addSelect('pledge_id')
+          ->addWhere('contribution_id', '=', $contributionId)
+          ->execute();
+        $pledgeIDs = array_values(array_unique(array_filter($pledgePayments->column('pledge_id'))));
+        if ($pledgeIDs) {
+          $pledges = \Civi\Api4\Pledge::get()
+            ->addSelect('id', 'amount', 'currency', 'contact_id', 'contact_id.display_name', 'status_id:label')
+            ->addWhere('id', 'IN', $pledgeIDs)
+            ->execute();
+          foreach ($pledges as $pledge) {
+            $status = $pledge['status_id:label'] ?? '';
+            $status = is_array($status) ? implode(', ', $status) : $status;
+            $entities['pledge']['label'] = ts('Associated Pledge');
+            $entities['pledge']['columns'] = [ts('Pledge'), ts('Total Pledged'), ts('Status')];
+            $entities['pledge']['rows'][] = [
+              'cells' => [
+                [
+                  'value' => $pledge['contact_id.display_name'],
+                  'url' => CRM_Utils_System::url('civicrm/contact/view/pledge', [
+                    'action' => 'view',
+                    'reset' => 1,
+                    'id' => $pledge['id'],
+                    'cid' => $pledge['contact_id'],
+                  ]),
+                ],
+                ['value' => CRM_Utils_Money::format($pledge['amount'], $pledge['currency'])],
+                ['value' => $status],
+              ],
+            ];
+          }
+        }
+      }
+      catch (CRM_Core_Exception $e) {
+        // The user may not have permission to view pledge records.
+      }
+    }
+
+    if (CRM_Core_Component::isEnabled('CiviMember')) {
+      try {
+        $lineItems = \Civi\Api4\LineItem::get()
+          ->addSelect('entity_id')
+          ->addWhere('contribution_id', '=', $contributionId)
+          ->addWhere('entity_table', '=', 'civicrm_membership')
+          ->execute();
+        $membershipIDs = array_values(array_unique($lineItems->column('entity_id')));
+        if ($membershipIDs) {
+          $memberships = \Civi\Api4\Membership::get()
+            ->addSelect('id', 'contact_id', 'contact_id.display_name', 'membership_type_id:label', 'status_id:label')
+            ->addWhere('id', 'IN', $membershipIDs)
+            ->execute();
+          foreach ($memberships as $membership) {
+            $type = $membership['membership_type_id:label'] ?? '';
+            $type = is_array($type) ? implode(', ', $type) : $type;
+            $status = $membership['status_id:label'] ?? '';
+            $status = is_array($status) ? implode(', ', $status) : $status;
+            $entities['membership']['label'] = ts('Associated Member');
+            $entities['membership']['columns'] = [ts('Member'), ts('Type'), ts('Status')];
+            $entities['membership']['rows'][] = [
+              'cells' => [
+                [
+                  'value' => $membership['contact_id.display_name'],
+                  'url' => CRM_Utils_System::url('civicrm/contact/view/membership', [
+                    'action' => 'view',
+                    'reset' => 1,
+                    'id' => $membership['id'],
+                    'cid' => $membership['contact_id'],
+                  ]),
+                ],
+                ['value' => $type],
+                ['value' => $status],
+              ],
+            ];
+          }
+        }
+      }
+      catch (CRM_Core_Exception $e) {
+        // The user may not have permission to view membership records.
+      }
+    }
+
+    return $entities;
+  }
+
+  /**
    * Get the unit label with the plural option
    *
    * @param string $unit
