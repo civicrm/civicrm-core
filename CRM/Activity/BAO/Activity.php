@@ -2193,7 +2193,7 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
 
     return $copy;
   }
-  
+
   /**
    * Copy custom fields and attachments from an existing activity to another.
    *
