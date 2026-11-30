@@ -15,6 +15,7 @@ use Civi\Api4\ContributionProduct;
 use Civi\Api4\LineItem;
 use Civi\Api4\Membership;
 use Civi\Api4\MembershipBlock;
+use Civi\Api4\Payment;
 use Civi\Api4\Pledge;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
@@ -1214,6 +1215,72 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
       'Free',
     ]);
     $this->assertMailSentNotContainingString('Amount');
+  }
+
+  /**
+   * Test that membership_num_terms on the price field value is respected for a new membership.
+   *
+   * The membership is created as Pending (with dates) before the contribution is
+   * completed, so those dates must already reflect the number of terms.
+   *
+   * @dataProvider getBooleanDataProvider
+   *
+   * @param bool $isPayLater
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitMembershipPriceSetNumTerms(bool $isPayLater): void {
+    $this->contributionPageQuickConfigCreate([], ['is_quick_config' => FALSE], FALSE, TRUE, FALSE, FALSE);
+    $this->createTestEntity('PriceFieldValue', [
+      'name' => 'general_two_terms',
+      'label' => 'General - 2 terms',
+      'amount' => 200,
+      'membership_num_terms' => 2,
+      'membership_type_id' => reset($this->ids['MembershipType']),
+      'price_field_id' => $this->ids['PriceField']['membership_amount'],
+      'financial_type_id:name' => 'Member Dues',
+    ], 'general_two_terms');
+
+    $submitValues = [
+      'id' => $this->getContributionPageID(),
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['general_two_terms'],
+    ];
+    if ($isPayLater) {
+      $submitValues += [
+        'payment_processor_id' => 0,
+        'is_pay_later' => 1,
+        'email-' . $this->getLocationTypeID('Billing') => 'pay@later.example.org',
+      ];
+    }
+    else {
+      $submitValues += ['payment_processor_id' => $this->ids['PaymentProcessor']['dummy']] + $this->getBillingSubmitValues();
+    }
+    $this->submitOnlineContributionForm($submitValues, $this->getContributionPageID());
+
+    $contribution = Contribution::get(FALSE)
+      ->addWhere('contribution_page_id', '=', $this->getContributionPageID())
+      ->addSelect('id', 'total_amount', 'contribution_status_id:name')
+      ->execute()->single();
+    if ($isPayLater) {
+      $this->assertSame('Pending', $contribution['contribution_status_id:name']);
+      $pendingMembership = Membership::get(FALSE)
+        ->addSelect('start_date', 'end_date', 'status_id:name')
+        ->execute()->single();
+      $this->assertSame('Pending', $pendingMembership['status_id:name']);
+      $this->assertSame(date('Y-m-d'), $pendingMembership['start_date']);
+      $this->assertSame(date('Y-m-d', strtotime('+2 years -1 day')), $pendingMembership['end_date']);
+      Payment::create(FALSE)
+        ->addValue('contribution_id', $contribution['id'])
+        ->addValue('total_amount', $contribution['total_amount'])
+        ->execute();
+    }
+
+    $membership = Membership::get(FALSE)
+      ->addSelect('start_date', 'end_date', 'status_id:name')
+      ->execute()->single();
+    $this->assertSame('New', $membership['status_id:name']);
+    $this->assertSame(date('Y-m-d'), $membership['start_date']);
+    $this->assertSame(date('Y-m-d', strtotime('+2 years -1 day')), $membership['end_date']);
   }
 
   /**

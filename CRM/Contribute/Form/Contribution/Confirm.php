@@ -1755,6 +1755,16 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
           // is the only thing keeping us from the order api switch now
           'custom' => $this->getCustomFieldsForMembership($contactID),
         ];
+        // Calculate the dates here, as OrderCompleteSubscriber does not recalculate them for
+        // a Pending membership that already has an end date.
+        $dates = CRM_Member_BAO_MembershipType::getDatesForMembershipType(
+          $membershipTypeID, NULL, NULL, NULL, (int) (($lineItem['membership_num_terms'] ?? 1) ?: 1)
+        );
+        foreach (['join_date', 'start_date', 'end_date'] as $dateField) {
+          if (!empty($dates[$dateField])) {
+            $memParams[$dateField] = $dates[$dateField];
+          }
+        }
 
         $membership = Membership::create(FALSE)
           ->setValues($memParams)
