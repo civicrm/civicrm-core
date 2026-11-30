@@ -97,7 +97,7 @@ trait ResultDataTrait {
   private function outputCSV(array $rows, array $columns, string $fileName) {
     $delimiter = \Civi::settings()->get('fieldSeparator');
 
-    $csv = Writer::from(new \SplTempFileObject());
+    $csv = Writer::fromString();
     $csv->setOutputBOM(Bom::Utf8);
     $csv->setDelimiter($delimiter);
 
