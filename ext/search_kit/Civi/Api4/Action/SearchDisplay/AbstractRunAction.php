@@ -87,6 +87,13 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
   private $_afform;
 
   /**
+   * Directive filters of the display instance this request belongs to.
+   *
+   * @var array|null
+   */
+  private ?array $_instanceFilters = NULL;
+
+  /**
    * @var array
    */
   private $tasks;
@@ -1922,6 +1929,16 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
    * @throws UnauthorizedException
    */
   private function getInstanceFilters(array $searchDisplay): array {
+    // Matched once per request: applying the literal filters removes them from $this->filters
+    return $this->_instanceFilters ??= $this->matchInstanceFilters($searchDisplay);
+  }
+
+  /**
+   * @param array $searchDisplay
+   * @return array
+   * @throws UnauthorizedException
+   */
+  private function matchInstanceFilters(array $searchDisplay): array {
     $instances = [];
     foreach ($searchDisplay['instanceFilters'] ?? [] as $filterAttr) {
       $isObject = $filterAttr && is_string($filterAttr) && $filterAttr[0] === '{';

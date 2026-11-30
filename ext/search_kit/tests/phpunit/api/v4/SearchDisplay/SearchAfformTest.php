@@ -353,6 +353,69 @@ class SearchAfformTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
   }
 
   /**
+   * With the same display placed twice on a form, rows of one instance can be created and edited inline.
+   */
+  public function testInlineEditWithTwoInstances(): void {
+    $contactIDs = [];
+    foreach (['allowed_a', 'allowed_b'] as $source) {
+      $contactIDs[$source] = $this->createTestRecord('Individual', ['first_name' => 'Original', 'last_name' => __FUNCTION__, 'source' => $source], $source)['id'];
+    }
+    SavedSearch::create(FALSE)
+      ->setValues([
+        'name' => 'TestTwoInstancesEdit',
+        'label' => 'TestTwoInstancesEdit',
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'first_name', 'source'],
+          'where' => [['last_name', '=', __FUNCTION__]],
+        ],
+      ])
+      ->addChain('display', SearchDisplay::create(FALSE)->setValues([
+        'saved_search_id' => '$id',
+        'name' => 'TestTwoInstancesEditDisplay',
+        'label' => 'TestTwoInstancesEditDisplay',
+        'type' => 'table',
+        'acl_bypass' => TRUE,
+        'settings' => [
+          'editableRow' => ['create' => TRUE],
+          'columns' => [['key' => 'first_name', 'label' => 'First Name', 'type' => 'field', 'editable' => TRUE]],
+        ],
+      ]))
+      ->execute();
+    $layout = '<div>'
+      . '<crm-search-display-table search-name="TestTwoInstancesEdit" display-name="TestTwoInstancesEditDisplay" filters="{source: \'allowed_a\'}"></crm-search-display-table>'
+      . '<crm-search-display-table search-name="TestTwoInstancesEdit" display-name="TestTwoInstancesEditDisplay" filters="{source: \'allowed_b\'}"></crm-search-display-table>'
+      . '</div>';
+    Afform::create(FALSE)
+      ->setLayoutFormat('html')
+      ->setValues([
+        'name' => 'testTwoInstancesEditForm',
+        'title' => 'Two instances',
+        'type' => 'search',
+        'permission' => 'access CiviCRM',
+        'layout' => $layout,
+      ])
+      ->execute();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+
+    $params = [
+      'savedSearch' => 'TestTwoInstancesEdit',
+      'display' => 'TestTwoInstancesEditDisplay',
+      'afform' => 'testTwoInstancesEditForm',
+      'filters' => ['source' => 'allowed_a'],
+    ];
+    $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params + ['values' => ['first_name' => 'Created']]);
+    $this->assertSame(['Created'], array_column(array_column((array) $result, 'data'), 'first_name'));
+    $created = Contact::get(FALSE)->addWhere('first_name', '=', 'Created')->execute()->single();
+    $this->assertSame(['allowed_a', __FUNCTION__], [$created['source'], $created['last_name']]);
+
+    $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params + ['rowKey' => $contactIDs['allowed_a'], 'values' => ['first_name' => 'Edited']]);
+    $this->assertSame(['Edited'], array_column(array_column((array) $result, 'data'), 'first_name'));
+    $this->assertSame('Edited', Contact::get(FALSE)->addWhere('id', '=', $contactIDs['allowed_a'])->execute()->single()['first_name']);
+  }
+
+  /**
    * With the same display placed twice on a form, a request cannot replace the
    * literal filter values from the markup with its own.
    */
