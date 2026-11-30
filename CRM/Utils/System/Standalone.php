@@ -374,6 +374,7 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
 
   /**
    * @inheritDoc
+   * @deprecated
    * Authenticate the user against the CMS db.
    *
    * I think this is only used by CLI so setting the session
@@ -393,6 +394,8 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
    * @throws \CRM_Core_Exception.
    */
   public function authenticate($name, $password, $loadCMSBootstrap = FALSE, $realPath = NULL) {
+    \CRM_Core_Error::deprecatedWarning("Using CRM_Utils_System::authenticate is deprecated on Standalone - use `cv scr` for command line scripts or authx for http auth");
+
     if (\Civi::settings()->get('standalone_mfa_enabled')) {
       throw new \CRM_Core_Exception("Cannot authenticate with password alone as MFA is enabled. CRM_Utils_System::authenticate is deprecated on Standalone - use authx or cv scr");
     }
@@ -529,6 +532,8 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
     if (!$loadUser) {
       return TRUE;
     }
+
+    \CRM_Core_Error::deprecatedWarning("Loading users with CRM_Utils_System::loadBootStrap is deprecated on Standalone - use `cv scr` for command line scripts or authx for http auth");
 
     try {
       if (!empty($params['uid'])) {
