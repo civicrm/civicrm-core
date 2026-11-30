@@ -485,7 +485,7 @@ INNER JOIN  civicrm_contact contact_a ON ( activityTarget.contact_id = contact_a
     if ($activity->find(TRUE) &&
       $activity->source_record_id
     ) {
-      $surveyActTypes = self::getSurveyActivityType();
+      $surveyActTypes = self::getSurveyActivityType() ?? [];
       if (array_key_exists($activity->activity_type_id, $surveyActTypes)) {
         $survey = new CRM_Campaign_DAO_Survey();
         $survey->id = $activity->source_record_id;
