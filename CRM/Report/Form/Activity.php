@@ -142,6 +142,18 @@ class CRM_Report_Form_Activity extends CRM_Report_Form {
             'default' => TRUE,
             'required' => TRUE,
           ],
+          'contact_assignee_id_for_display' => [
+            'name' => 'id',
+            'title' => ts('Assignee ID'),
+            'alias' => 'civicrm_contact_assignee_for_display',
+            'dbAlias' => "civicrm_contact_assignee.id",
+          ],
+          'contact_target_id_for_display' => [
+            'name' => 'id',
+            'title' => ts('Target ID'),
+            'alias' => 'civicrm_contact_target_for_display',
+            'dbAlias' => "civicrm_contact_target.id",
+          ],
           'contact_source_employer_id' => [
             'name' => 'employer_id',
             'alias' => 'civicrm_contact_source',
@@ -824,6 +836,7 @@ GROUP BY civicrm_activity_id $having {$this->_orderBy}";
   ADD COLUMN civicrm_contact_contact_assignee VARCHAR(128),
   ADD COLUMN civicrm_contact_contact_source VARCHAR(128),
   ADD COLUMN civicrm_contact_contact_assignee_id VARCHAR(128),
+  ADD COLUMN civicrm_contact_contact_assignee_id_for_display VARCHAR(128),
   ADD COLUMN civicrm_contact_contact_source_id VARCHAR(128),
   ADD COLUMN civicrm_contact_contact_assignee_employer_id VARCHAR(128),
   ADD COLUMN civicrm_contact_contact_source_employer_id VARCHAR(128),
@@ -1007,7 +1020,7 @@ GROUP BY civicrm_activity_id $having {$this->_orderBy}";
       }
 
       if (array_key_exists('civicrm_contact_contact_assignee', $row)) {
-        $assigneeNames = explode(';', $row['civicrm_contact_contact_assignee']);
+        $assigneeNames = explode(';', $row['civicrm_contact_contact_assignee'] ?? '');
         if ($value = $row['civicrm_contact_contact_assignee_id']) {
           $assigneeContactIds = explode(';', (string) $value);
           $link = [];
@@ -1029,7 +1042,7 @@ GROUP BY civicrm_activity_id $having {$this->_orderBy}";
       }
 
       if (array_key_exists('civicrm_contact_contact_target', $row)) {
-        $targetNames = explode(';', $row['civicrm_contact_contact_target']);
+        $targetNames = explode(';', $row['civicrm_contact_contact_target'] ?? '');
         if ($value = $row['civicrm_contact_contact_target_id']) {
           $targetContactIds = explode(';', $value);
           $link = [];
@@ -1048,6 +1061,12 @@ GROUP BY civicrm_activity_id $having {$this->_orderBy}";
           }
           $entryFound = TRUE;
         }
+      }
+
+      if (array_key_exists('civicrm_contact_contact_target_id_for_display', $row)) {
+        // it always has a zero at the beginning?
+        $rows[$rowNum]['civicrm_contact_contact_target_id_for_display'] = ltrim($row['civicrm_contact_contact_target_id_for_display'] ?? '', '0;');
+        $entryFound = TRUE;
       }
 
       if (array_key_exists('civicrm_employer_contact_source_employer', $row)) {
