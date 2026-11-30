@@ -52,6 +52,8 @@ function sequentialcreditnotes_create_credit_note_id() {
     $creditNoteId = Civi::settings()->get('credit_notes_prefix') . '' . $creditNoteNum;
     $existingCount = Contribution::get(FALSE)
       ->addWhere('creditnote_id', '=', $creditNoteId)
+      ->addWhere('is_test', 'IN', [TRUE, FALSE])
+      ->addWhere('is_template', 'IN', [TRUE, FALSE])
       ->selectRowCount()
       ->execute()
       ->count();
