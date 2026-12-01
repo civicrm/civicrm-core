@@ -164,6 +164,29 @@ class api_v3_MailingABTest extends CiviUnitTestCase {
   }
 
   /**
+   * An A/B test can be submitted for testing by passing only approval_date.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitApprovalOnly(): void {
+    $this->groupContactCreate($this->_groupID, 10, TRUE);
+    $result = $this->callAPISuccess($this->_entity, 'create', $this->_params);
+    $this->callAPISuccess('Mailing', 'create', [
+      'id' => $this->_mailingID_A,
+      'groups' => ['include' => [$this->_groupID]],
+    ]);
+
+    $submitResult = $this->callAPISuccess('MailingAB', 'submit', [
+      'id' => $result['id'],
+      'status' => 'Testing',
+      'approval_date' => 'now',
+    ]);
+    $this->assertEquals($result['id'], $submitResult['id']);
+    $this->assertSame('Testing', $submitResult['values'][$result['id']]['status']);
+    $this->assertJobCounts(0, 0, 0);
+  }
+
+  /**
    * Create a test. Declare the second mailing a winner. Ensure that key
    * fields propagate to the final mailing.
    */

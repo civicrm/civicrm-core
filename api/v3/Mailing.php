@@ -252,7 +252,7 @@ function _civicrm_api3_mailing_submit_spec(&$spec) {
 function civicrm_api3_mailing_submit($params) {
   civicrm_api3_verify_mandatory($params, 'CRM_Mailing_DAO_Mailing', ['id']);
 
-  if (!isset($params['scheduled_date']) && !isset($updateParams['approval_date'])) {
+  if (!isset($params['scheduled_date']) && !isset($params['approval_date'])) {
     throw new CRM_Core_Exception("Missing parameter scheduled_date and/or approval_date");
   }
   if (!is_numeric(CRM_Core_Session::getLoggedInContactID())) {

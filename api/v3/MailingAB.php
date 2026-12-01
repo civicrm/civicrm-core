@@ -99,7 +99,7 @@ function _civicrm_api3_mailing_a_b_submit_spec(&$spec) {
 function civicrm_api3_mailing_a_b_submit($params) {
   civicrm_api3_verify_mandatory($params, 'CRM_Mailing_DAO_MailingAB', ['id', 'status']);
 
-  if (!isset($params['scheduled_date']) && !isset($updateParams['approval_date'])) {
+  if (!isset($params['scheduled_date']) && !isset($params['approval_date'])) {
     throw new CRM_Core_Exception("Missing parameter scheduled_date and/or approval_date");
   }
 

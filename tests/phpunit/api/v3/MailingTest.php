@@ -691,6 +691,26 @@ class api_v3_MailingTest extends CiviUnitTestCase {
   }
 
   /**
+   * A mailing can be approved by passing only approval_date.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitApprovalOnly(): void {
+    $this->createLoggedInUser();
+    $id = $this->createDraftMailing();
+    $this->callAPISuccess('Mailing', 'submit', [
+      'id' => $id,
+      'approval_date' => 'now',
+    ]);
+    $this->assertDBQuery(1, 'SELECT count(*) FROM civicrm_mailing WHERE id = %1 AND approval_date IS NOT NULL AND scheduled_date IS NULL', [
+      1 => [$id, 'Integer'],
+    ]);
+    $this->assertDBQuery(0, 'SELECT count(*) FROM civicrm_mailing_job WHERE mailing_id = %1', [
+      1 => [$id, 'Integer'],
+    ]);
+  }
+
+  /**
    * Test unsubscribe list contains correct groups
    * when include = 'previous mailing'
    *
