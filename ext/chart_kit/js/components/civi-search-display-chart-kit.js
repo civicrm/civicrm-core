@@ -670,9 +670,9 @@
           if (bandStart == null) {
             return;
           }
-          const cx = (seriesCount >= 2)
-            ? bandStart + (seriesIndex * (barWidth + gap)) + (barWidth / 2)
-            : bandStart + (bandWidth / 2);
+          const cx = (seriesCount >= 2) ?
+            bandStart + (seriesIndex * (barWidth + gap)) + (barWidth / 2) :
+            bandStart + (bandWidth / 2);
           addLabel(rect.parentNode, cx, yScale(d.y) - 3, this.renderDataLabel(d, 'label'));
         });
       }
