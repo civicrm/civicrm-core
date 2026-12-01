@@ -1726,7 +1726,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    */
   public static function getExtendsEntityColumnIdOptions(?string $fieldName = NULL, array $params = []) {
     $props = $params['values'] ?? [];
-    $ogId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'custom_data_type', 'id', 'name');
+    $ogId = CRM_Core_BAO_OptionGroup::getIdByName('custom_data_type');
     $optionValues = CRM_Core_BAO_OptionValue::getOptionValuesArray($ogId);
 
     // There is no explicit link between the result in the custom_data_type group and the entity
@@ -1993,7 +1993,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
     }
     // Index by id to allow `cg_extend_objects` in the database to override this hardcoded list
     $options = array_column($options, NULL, 'id');
-    $ogId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'cg_extend_objects', 'id', 'name');
+    $ogId = CRM_Core_BAO_OptionGroup::getIdByName('cg_extend_objects');
     $ogValues = CRM_Core_BAO_OptionValue::getOptionValuesArray($ogId);
     foreach ($ogValues as $ogValue) {
       if ($ogValue['is_active'] && \Civi\Schema\EntityRepository::tableExists($ogValue['name'])) {
