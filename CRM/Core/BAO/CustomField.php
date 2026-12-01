@@ -707,7 +707,7 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
     $fieldAttributes = self::attributesFromString($field->attributes ?? '');
 
     // Custom field HTML should indicate group+field name
-    $groupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $field->custom_group_id);
+    $groupName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $field->custom_group_id])['name'];
     $fieldAttributes['data-crm-custom'] = $groupName . ':' . $field->name;
 
     // Fixed for Issue CRM-2183
