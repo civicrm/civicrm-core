@@ -1516,6 +1516,10 @@
 - github      : pnbpss
   name        : Panu Boonpromsook
 
+- github      : polbeo
+  name        : Fabian Huschka
+  organization: polbeo
+
 - github      : pokhiii
   name        : Abhishek Pokhriyal
   organization: ColoredCow
