@@ -15,6 +15,7 @@
  * @property string $subject
  * @property string $format
  * @property string|null $filters
+ * @property bool|string $send_when_empty
  * @property string $frequency_unit
  * @property int|string $frequency_interval
  * @property string $start_date

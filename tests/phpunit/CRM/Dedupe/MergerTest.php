@@ -1641,6 +1641,9 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
       'civicrm_search_param_set' => [
         0 => 'created_by',
       ],
+      'civicrm_search_schedule' => [
+        0 => 'created_id',
+      ],
     ];
   }
 

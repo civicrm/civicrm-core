@@ -3,7 +3,7 @@
     <i class="crm-i {{:: $ctrl.parent.displayType.icon }}" role="img" aria-hidden="true"></i>
     {{:: $ctrl.parent.displayType.description }}
   </div>
-  <div class="btn-group crm-search-admin-display-header-links" ng-if="$ctrl.display.id">
+  <div class="crm-search-admin-display-header-links" ng-if="$ctrl.display.id">
     <button type="button" class="btn btn-secondary-outline" ng-if="$ctrl.parent.canSchedule"
       crm-dialog-popup="searchScheduleDialog"
       popup-tpl="~/crmSearchAdmin/searchSchedule/editDialog.html"

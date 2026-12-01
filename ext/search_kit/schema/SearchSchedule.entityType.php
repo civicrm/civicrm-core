@@ -80,11 +80,6 @@ return [
       'input_attrs' => [
         'multiple' => '1',
       ],
-      'entity_reference' => [
-        'entity' => 'Contact',
-        'key' => 'id',
-        'fk' => FALSE,
-      ],
     ],
     'msg_template_id' => [
       'title' => E::ts('Message Template ID'),
@@ -129,6 +124,15 @@ return [
       'description' => E::ts('Filter values passed to the search display.'),
       'add' => '6.21',
       'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
+    ],
+    'send_when_empty' => [
+      'title' => E::ts('Send When Empty'),
+      'sql_type' => 'boolean',
+      'input_type' => 'CheckBox',
+      'required' => TRUE,
+      'description' => E::ts('Send the email even when the report has no results, so recipients know the run was not missed.'),
+      'add' => '6.21',
+      'default' => FALSE,
     ],
     'frequency_unit' => [
       'title' => E::ts('Frequency Unit'),

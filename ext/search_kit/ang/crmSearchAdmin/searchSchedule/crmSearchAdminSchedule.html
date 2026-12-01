@@ -92,6 +92,14 @@
       <div class="help-block">{{:: ts('When this schedule should begin sending emails.') }}</div>
     </div>
 
+    <div class="form-group">
+      <label style="font-weight: normal; cursor: pointer;">
+        <input type="checkbox" ng-model="$ctrl.schedule.send_when_empty">
+        {{:: ts('Send even when there are no results') }}
+      </label>
+      <div class="help-block">{{:: ts('By default a report with no results is skipped. Enable this to email it anyway, so recipients know the report ran and simply had no data.') }}</div>
+    </div>
+
     <div class="row well well-sm" ng-if="$ctrl.schedule.id" style="margin-left: 0; margin-right: 0;">
       <div class="col-sm-6">
         <strong>{{:: ts('Next Run') }}:</strong>

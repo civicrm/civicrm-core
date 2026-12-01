@@ -89,6 +89,11 @@ class CRM_Core_Reference_Basic implements CRM_Core_Reference_Interface {
    */
   public function findReferences($targetDao) {
     $targetColumn = $this->getTargetKey();
+    // See getReferenceCount(): mid-upgrade the reference table may not exist yet,
+    // in which case there are no references to find.
+    if (CRM_Core_Config::isUpgradeMode() && !CRM_Core_DAO::checkTableExists($this->getReferenceTable())) {
+      return NULL;
+    }
     $select = 'id';
     // CRM-19385: Since id is removed, return all rows for cache tables.
     if (!CRM_Core_BAO_SchemaHandler::checkIfFieldExists($this->getReferenceTable(), 'id')) {
@@ -116,7 +121,12 @@ EOS;
   public function getReferenceCount($targetDao) {
     $targetColumn = $this->getTargetKey();
     $count = 0;
-    if ($targetDao->{$targetColumn} !== '' && $targetDao->{$targetColumn} !== NULL) {
+    // During an upgrade a reference can point at a table that does not exist yet
+    // (e.g. a new extension table whose schema upgrade runs after this count). A
+    // missing table has no referencing rows, so the count stays zero. The schema
+    // lookup is only done mid-upgrade, so normal reference counts are unaffected.
+    $tableMissing = CRM_Core_Config::isUpgradeMode() && !CRM_Core_DAO::checkTableExists($this->getReferenceTable());
+    if (!$tableMissing && $targetDao->{$targetColumn} !== '' && $targetDao->{$targetColumn} !== NULL) {
 
       $params = [
         1 => [$targetDao->{$targetColumn} ?? '', 'String'],
