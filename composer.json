@@ -250,6 +250,10 @@
       "jquery": {
         "url": "https://github.com/civicrm/jquery/archive/1.12.4-civicrm-1.2.zip"
       },
+      "jquery-form": {
+        "url": "https://registry.npmjs.org/jquery-form/-/jquery-form-4.6.1.tgz",
+        "ignore": [".*", "src", "package.json", "README.md"]
+      },
       "jquery-ui": {
         "url": "https://github.com/civicrm/jqueryui/archive/1.13.2-civicrm.zip"
       },
