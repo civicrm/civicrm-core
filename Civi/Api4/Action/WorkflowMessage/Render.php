@@ -143,7 +143,8 @@ class Render extends \Civi\Api4\Generic\AbstractAction {
       foreach ($fields as $fieldName => $fieldSpec) {
         $fieldValue = $props[$fieldName] ?? NULL;
         if ($fieldSpec->getFkEntity() && !empty($fieldValue)) {
-          if ($this->getCheckPermissions() && !\Civi\Api4\Utils\CoreUtil::checkAccessDelegated($fieldSpec->getFkEntity(), 'get', ['id' => $fieldValue], \CRM_Core_Session::getLoggedInContactID() ?: 0)) {
+          if ($this->getCheckPermissions() && !\Civi\Api4\Utils\CoreUtil::checkAccessDelegated($fieldSpec->getFkEntity(), 'get', ['id' => $fieldValue], \CRM_Core_Session::getLoggedInContactID() ?: 0)
+            && $this->recordExists($fieldSpec->getFkEntity(), $fieldValue)) {
             $e->addError($recordKey, $fieldName, 'nonexistent_id', ts('Referenced record does not exist or is not visible (%1).', [
               1 => $this->getWorkflow() . '::' . $fieldName,
             ]));
@@ -151,6 +152,17 @@ class Render extends \Civi\Api4\Generic\AbstractAction {
         }
       }
     }
+  }
+
+  /**
+   * A record that does not exist holds no data to protect, e.g. the ids in example data.
+   */
+  private function recordExists(string $entity, $id): bool {
+    return (bool) civicrm_api4($entity, 'get', [
+      'checkPermissions' => FALSE,
+      'select' => ['id'],
+      'where' => [['id', '=', $id]],
+    ])->count();
   }
 
   public function fields() {

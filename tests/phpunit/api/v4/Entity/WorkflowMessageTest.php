@@ -168,6 +168,28 @@ class WorkflowMessageTest extends Api4TestBase implements TransactionalInterface
   }
 
   /**
+   * The template preview renders example data whose ids need not exist on the site.
+   */
+  public function testRenderExampleDataWithPermissionChecks(): void {
+    $example = ExampleData::get(FALSE)
+      ->addWhere('name', '=', 'workflow/contribution_offline_receipt/basic_USD')
+      ->addSelect('data')
+      ->execute()->single()['data'];
+    $this->assertNotEmpty($example['modelProps']['contributionID']);
+    $this->assertSame(0, \Civi\Api4\Contribution::get(FALSE)->addWhere('id', '=', $example['modelProps']['contributionID'])->execute()->count());
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'render templates', 'view all contacts', 'access CiviContribute'];
+
+    $result = WorkflowMessage::render()
+      ->setWorkflow($example['workflow'])
+      ->setValues($example['modelProps'])
+      ->execute()
+      ->single();
+    $this->assertNotEmpty($result['subject']);
+    $this->assertNotEmpty($result['html']);
+  }
+
+  /**
    * Test rendering a specific message template by its ID.
    *
    * The template is loaded by its ID rather than the workflow's own default
