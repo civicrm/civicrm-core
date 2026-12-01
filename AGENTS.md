@@ -61,6 +61,20 @@ To access private or protected object properties, use the Civi\Test\Invasive hel
 - In Afform `*.aff.html`, wrap hand-written text (headings, help text, button labels) in `{{:: ts('...') }}` so the string extractor collects it. Titles and field labels set in the FormBuilder editor (`af-title`, `af-field` `defn`) stay plain: Afform translates them at render time, with the providing extension's translations first.
 - SearchKit displays in `managed/*.mgd.php`: leave their texts bare (labels, descriptions, tooltips, empty values, button and link texts). `SearchDisplay.get` translates them on read with the managing extension's translations; `E::ts()` there runs when the record is reconciled and stores one locale's text in the database. Texts containing markup or Smarty, and the `rewrite` of an `html` column, aren't translated on read.
 
+## Deprecated code
+
+Code marked `@deprecated` is being phased out. Treat it all the same way, whatever the tag says replaces it (a method, APIv4, or a core extension such as `user_dashboard`):
+
+- Don't add new callers, and don't extend, refactor or tidy it. Put the improvement in the replacement, or fix whatever stops callers from moving to it.
+- Change deprecated code only to:
+  - fix a security issue;
+  - fix a critical bug, such as a fatal error or a PHP compatibility problem;
+  - fix a regression introduced in the last few months of releases, where moving to the replacement isn't yet a workable fix for affected sites;
+  - add deprecation notices or otherwise move it toward removal.
+
+  Keep such changes minimal, and say in the PR why the fix can't go in the replacement.
+- When deprecating something, name the replacement or the removal plan in the tag, e.g. `@deprecated will be replaced by core extension user_dashboard`, or `@deprecated since 6.22 will be removed around 6.28` followed by what to use instead.
+
 ## Commits
 
 - Lead the commit subject with `dev/core#NNNN` when the work traces to a GitLab issue (issues live at lab.civicrm.org/dev/core).
