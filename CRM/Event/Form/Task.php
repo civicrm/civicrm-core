@@ -53,7 +53,9 @@ class CRM_Event_Form_Task extends CRM_Core_Form_Task {
    * @param CRM_Core_Form_Task $form
    */
   public static function preProcessCommon(&$form) {
-    $form->_participantIds = [];
+    if ($form instanceof self) {
+      $form->_participantIds = [];
+    }
 
     $values = $form->getSearchFormValues();
 
@@ -88,7 +90,10 @@ class CRM_Event_Form_Task extends CRM_Core_Form_Task {
       $form->assign('totalSelectedParticipants', count($ids));
     }
 
-    $form->_participantIds = $form->_componentIds = $ids;
+    $form->_componentIds = $ids;
+    if ($form instanceof self) {
+      $form->_participantIds = $ids;
+    }
 
     $form->setNextUrl('event');
   }

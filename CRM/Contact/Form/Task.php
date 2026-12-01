@@ -158,7 +158,7 @@ class CRM_Contact_Form_Task extends CRM_Core_Form_Task {
     //contact type for pick up profiles as per selected contact types with subtypes
     //CRM-5521
     $selectedTypes = self::$_searchFormValues['contact_type'] ?? NULL;
-    if ($selectedTypes) {
+    if ($selectedTypes && $form instanceof self) {
       if (!is_array($selectedTypes)) {
         $selectedTypes = explode(' ', $selectedTypes);
       }

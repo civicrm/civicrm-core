@@ -50,7 +50,9 @@ class CRM_Member_Form_Task extends CRM_Core_Form_Task {
    * @throws \CRM_Core_Exception
    */
   public static function preProcessCommon(&$form) {
-    $form->_memberIds = [];
+    if ($form instanceof self) {
+      $form->_memberIds = [];
+    }
 
     $values = $form->getSearchFormValues();
     if (empty($values)) {
@@ -88,7 +90,10 @@ class CRM_Member_Form_Task extends CRM_Core_Form_Task {
       $form->assign('totalSelectedMembers', count($ids));
     }
 
-    $form->_memberIds = $form->_componentIds = $ids;
+    $form->_componentIds = $ids;
+    if ($form instanceof self) {
+      $form->_memberIds = $ids;
+    }
     $form->setNextUrl('member');
   }
 

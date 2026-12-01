@@ -192,7 +192,9 @@ abstract class CRM_Core_Form_Task extends CRM_Core_Form {
     // So we set that specific field here (eg. for cases $form->_caseIds = $form->_entityIds).
     // FIXME: This is really to handle legacy code that should probably be updated to use $form->_entityIds
     $entitySpecificIdsName = '_' . $form::$entityShortname . 'Ids';
-    $form->$entitySpecificIdsName = $form->_entityIds;
+    if (property_exists($form, $entitySpecificIdsName)) {
+      $form->$entitySpecificIdsName = $form->_entityIds;
+    }
     $form->setNextUrl($form::$entityShortname);
 
   }
