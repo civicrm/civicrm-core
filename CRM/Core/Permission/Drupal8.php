@@ -59,11 +59,9 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
     // We want to list *only* Drupal perms, so we'll *skip* Civi perms.
     $allCorePerms = \CRM_Core_Permission::basicPermissions(TRUE);
 
-    $dperms = \Drupal::service('user.permissions')->getPermissions();
-    $modules = \Drupal::service('extension.list.module')->getAllInstalledInfo();
-
     $permissions = parent::getAvailablePermissions();
-    foreach ($dperms as $permName => $dperm) {
+    $modules = $this->getInstalledModules();
+    foreach ($this->getDrupalPermissions() as $permName => $dperm) {
       if (isset($allCorePerms[$permName])) {
         continue;
       }
@@ -72,11 +70,31 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
       $prefix = isset($module['name']) ? ($module['name'] . ': ') : '';
       $permissions["Drupal:$permName"] = [
         'title' => $prefix . strip_tags($dperm['title']),
-        'description' => $perm['description'] ?? NULL,
+        'description' => $dperm['description'] ?? NULL,
       ];
     }
 
     return $permissions;
+  }
+
+  /**
+   * Get the permissions declared by installed Drupal modules.
+   *
+   * @return array
+   *   Permissions keyed by machine name, as returned by Drupal's user.permissions service.
+   */
+  protected function getDrupalPermissions(): array {
+    return \Drupal::service('user.permissions')->getPermissions();
+  }
+
+  /**
+   * Get information about installed Drupal modules.
+   *
+   * @return array
+   *   Module information keyed by module machine name.
+   */
+  protected function getInstalledModules(): array {
+    return \Drupal::service('extension.list.module')->getAllInstalledInfo();
   }
 
   /**
