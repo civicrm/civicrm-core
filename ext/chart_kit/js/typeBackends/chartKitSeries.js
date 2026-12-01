@@ -55,7 +55,15 @@
         // note: the datapoint keys are an array [w_value, x_value]
         // see buildDimension on crmSearchDisplayChartKit
         .keyAccessor((d) => d.key[1])
-        .seriesAccessor((d) => d.key[0]);
+        .seriesAccessor((d) => d.key[0])
+        // The parent seriesChart draws nothing itself - it composes a child chart per series, and
+        // only those children render marks and labels. The parent's title accessor already reaches
+        // them (compose() shares it), but its label accessor does not, so the data labels formatChart
+        // turns on for every other chart type never appear. Push the label accessor onto each child;
+        // childOptions is reapplied whenever the children are rebuilt.
+        .childOptions({
+          label: (d) => displayCtrl.renderDataLabel(d, 'label'),
+        });
 
       displayCtrl.buildCoordinateGrid();
     }
