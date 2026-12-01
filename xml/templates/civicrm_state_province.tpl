@@ -21,7 +21,7 @@ ALTER TABLE civicrm_state_province AUTO_INCREMENT=1000;
 -- All changes must also have a corresponding upgrade statement in
 -- CRM/Upgrade/Incremental/sql/5.xx.alpha1.mysql.tpl
 
-INSERT INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1228, "AL", "Alabama"),
 (1228, "AK", "Alaska"),
 (1228, "AZ", "Arizona"),
