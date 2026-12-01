@@ -314,6 +314,13 @@ class CRM_Utils_PDF_Utils {
       $settings['font_cache'] = $cacheDir;
     }
     $options->set($settings);
+
+    // Dompdf fetches remote CSS and images with no timeout, so one that never
+    // answers holds this process indefinitely. Add one to Dompdf's own context,
+    // keeping its User-Agent.
+    $httpContext = stream_context_get_options($options->getHttpContext());
+    $httpContext['http']['timeout'] = 30;
+    $options->setHttpContext($httpContext);
     return $options;
   }
 
