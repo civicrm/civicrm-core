@@ -48,9 +48,90 @@ class CRM_Search_BAO_SearchSchedule extends CRM_Search_DAO_SearchSchedule implem
         }
       }
 
-      $nextRun = self::calculateNextRun($schedule);
-      $params['next_run'] = $nextRun ?? '';
+      // A real PHP null in $params is skipped by CRM_Core_DAO::copyValues
+      // (it means "leave the column unchanged"); the 'null' sentinel is what
+      // actually clears a datetime column. getNextRun() returns NULL when the
+      // schedule is inactive or a listener has ended it, and in that case the
+      // stale next_run must be cleared, not kept.
+      $params['next_run'] = self::getNextRun($schedule) ?? 'null';
     }
+  }
+
+  /**
+   * Determines the next run datetime for a schedule, giving extensions a
+   * chance to override the calculation (e.g. to support cron expressions or
+   * other custom frequencies that the built-in interval/unit model can't
+   * express).
+   *
+   * Dispatches `civi.searchKit.nextRun` with:
+   *  - schedule: the schedule record
+   *  - after: the datetime the next run must fall after
+   *  - nextRun: settable to a datetime string or DateTimeInterface
+   *  - handled: settable to TRUE to take full control of the result
+   *
+   * A listener that sets `nextRun` to a datetime overrides the built-in math.
+   * A listener that sets `handled` to TRUE and leaves `nextRun` NULL ends the
+   * schedule (no further runs). If no listener responds, the built-in
+   * interval/unit calculation is used.
+   *
+   * @param array $schedule
+   * @param \DateTimeInterface|null $after
+   * @return string|null
+   *   Formatted 'Y-m-d H:i:s', or NULL when no next run applies.
+   */
+  public static function getNextRun(array $schedule, ?\DateTimeInterface $after = NULL): ?string {
+    $event = \Civi\Core\Event\GenericHookEvent::create([
+      'schedule' => $schedule,
+      'after' => $after ? clone $after : new \DateTime(),
+      'nextRun' => NULL,
+      'handled' => FALSE,
+    ]);
+    \Civi::dispatcher()->dispatch('civi.searchKit.nextRun', $event);
+    // A listener set an explicit next run, or claimed the schedule has ended
+    // (handled with a NULL next run). Either way its answer is authoritative.
+    if ($event->nextRun !== NULL) {
+      // Normalize whatever the listener returned to a canonical datetime so an
+      // invalid value fails loudly here rather than being written as garbage
+      // (or 0000-00-00) into the next_run column.
+      try {
+        $nextRun = $event->nextRun instanceof \DateTimeInterface
+          ? $event->nextRun
+          : new \DateTime((string) $event->nextRun);
+      }
+      catch (\Exception $e) {
+        throw new \CRM_Core_Exception('A civi.searchKit.nextRun listener returned an invalid next run value: ' . (string) $event->nextRun, 0, [], $e);
+      }
+      return $nextRun->format('Y-m-d H:i:s');
+    }
+    if ($event->handled) {
+      return NULL;
+    }
+    return self::calculateNextRun($schedule, $after);
+  }
+
+  /**
+   * Decides whether a due schedule should actually be sent on this run,
+   * letting extensions veto an individual send (e.g. when the result set is
+   * empty, or a business rule says the report is no longer needed this cycle).
+   *
+   * Dispatches `civi.searchKit.send` with:
+   *  - schedule: the schedule record
+   *  - skip: settable to TRUE to suppress this send
+   *
+   * When a send is skipped the schedule is not emailed, but its next_run still
+   * advances so the schedule stays on its cadence rather than firing every run.
+   *
+   * @param array $schedule
+   * @return bool
+   *   TRUE to send, FALSE to skip this run.
+   */
+  public static function shouldSend(array $schedule): bool {
+    $event = \Civi\Core\Event\GenericHookEvent::create([
+      'schedule' => $schedule,
+      'skip' => FALSE,
+    ]);
+    \Civi::dispatcher()->dispatch('civi.searchKit.send', $event);
+    return !$event->skip;
   }
 
   /**

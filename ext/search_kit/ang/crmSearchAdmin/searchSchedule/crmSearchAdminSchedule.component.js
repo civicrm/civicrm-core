@@ -87,6 +87,7 @@
           msg_template_id: null,
           subject: this.display?.label || '',
           format: 'csv',
+          send_when_empty: false,
           frequency_interval: 1,
           frequency_unit: 'week',
           start_date: '',
@@ -142,10 +143,23 @@
         return {results};
       };
 
+      // Format a Date as the 'YYYY-MM-DD HH:MM:SS' string the API expects.
+      const formatDateTime = (d) => {
+        const pad = (n) => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+          pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      };
+
       this.save = () => {
         this.saving = true;
         if (!this.schedule.search_display_id) {
           this.schedule.search_display_id = this.searchDisplayId;
+        }
+        // Start Date is optional in the form ("Now"), but the schedule needs a
+        // concrete start to anchor its recurrence. Default a blank value to the
+        // current time so the cadence is pinned to when the schedule was set up.
+        if (!this.schedule.start_date) {
+          this.schedule.start_date = formatDateTime(new Date());
         }
         crmStatus({}, crmApi4('SearchSchedule', 'save', {
           records: [this.schedule]
@@ -162,17 +176,31 @@
           return;
         }
         this.sending = true;
-        crmStatus({start: ts('Sending test email...'), success: ts('Test email sent')}, crmApi4('SearchSchedule', 'sendDue', {
+        // force:true ignores next_run, but the send can still be skipped when
+        // the report has no results and "send when empty" is off, so report
+        // the actual outcome rather than always claiming the email was sent.
+        crmApi4('SearchSchedule', 'sendDue', {
           scheduleId: this.schedule.id,
           force: true
-        })).then(() => {
-          this.sending = false;
-          crmApi4('SearchSchedule', 'get', {
+        }, 0).then((result) => {
+          const status = result && result.status;
+          if (status === 'skipped') {
+            CRM.alert(ts('The report had no results, so nothing was emailed. Enable "Send even when there are no results" to send it anyway.'), ts('Nothing sent'), 'info');
+          } else if (status === 'error') {
+            CRM.alert(result.error || ts('An error occurred while sending.'), ts('Test send failed'), 'error');
+          } else {
+            CRM.alert(ts('Test email sent.'), ts('Sent'), 'success');
+          }
+          return crmApi4('SearchSchedule', 'get', {
             where: [['id', '=', this.schedule.id]]
-          }, 0).then((updated) => {
+          }, 0);
+        }).then((updated) => {
+          if (updated) {
             Object.assign(this.schedule, updated);
-          });
+          }
         }).catch(() => {
+          CRM.alert(ts('Test send failed.'), ts('Error'), 'error');
+        }).finally(() => {
           this.sending = false;
         });
       };
