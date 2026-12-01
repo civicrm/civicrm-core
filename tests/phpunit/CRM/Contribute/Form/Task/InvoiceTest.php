@@ -9,8 +9,10 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Activity;
 use Civi\Api4\Address;
 use Civi\Api4\Domain;
+use Civi\Api4\EntityFile;
 
 /**
  *  Test APIv3 civicrm_contribute_* functions
@@ -265,6 +267,32 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
       'contribution_status_id' => 1,
     ], $params);
     return (int) $this->callAPISuccess('Contribution', 'create', $contributionParams)['id'];
+  }
+
+  /**
+   * The activity's copy of a downloaded invoice is saved before the PDF is
+   * streamed, so nothing renders a PDF after the response is complete.
+   */
+  public function testDownloadSavesActivityBeforeStreaming(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionID = $this->setupContribution(['contact_id' => $contactID]);
+    try {
+      CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], ['output' => 'pdf_invoice'], [$contactID]);
+      $this->fail('Expected the PDF to be streamed');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertSame('pdf', $e->errorData['output']);
+    }
+    $activity = Activity::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('activity_type_id:name', '=', 'Downloaded Invoice')
+      ->addWhere('target_contact_id', 'CONTAINS', $contactID)
+      ->execute()->single();
+    $this->assertCount(1, EntityFile::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_activity')
+      ->addWhere('entity_id', '=', $activity['id'])
+      ->execute());
   }
 
   public function testPDFGenerationPermissionChecks(): void {
