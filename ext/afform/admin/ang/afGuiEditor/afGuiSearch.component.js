@@ -139,10 +139,8 @@
         if (block['af-join']) {
           return !!getElement(ctrl.display.fieldset['#children'], {'af-join': block['af-join']});
         }
-        const fieldsInBlock = afGui.findRecursive(afGui.meta.blocks[block['#tag']].layout, {'#tag': 'af-field'}).map((field) => field.name);
-        return !!getElement(ctrl.display.fieldset['#children'], function(item) {
-          return item['#tag'] === 'af-field' && fieldsInBlock.includes(item.name);
-        });
+        const fieldsInBlock = afGui.findRecursive(afGui.meta.blocks[block['#tag']].layout, {'#tag': 'af-field'}).map((field) => field.name).filter(Boolean);
+        return !!getElement(ctrl.display.fieldset['#children'], (item) => item['#tag'] === 'af-field' && item.name && fieldsInBlock.includes(item.name));
       };
 
       // Return an item matching criteria

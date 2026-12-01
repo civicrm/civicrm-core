@@ -275,8 +275,8 @@
         if (block['af-join']) {
           return check(ctrl.editor.layout['#children'], (item) => item['af-join'] === block['af-join'] && !(item.data && item.data.location_type_id));
         }
-        const fieldsInBlock = afGui.findRecursive(afGui.meta.blocks[block['#tag']].layout, {'#tag': 'af-field'}).map(field => field.name);
-        return check(ctrl.editor.layout['#children'], (item) => item['#tag'] === 'af-field' && fieldsInBlock.includes(item.name));
+        const fieldsInBlock = afGui.findRecursive(afGui.meta.blocks[block['#tag']].layout, {'#tag': 'af-field'}).map(field => field.name).filter(Boolean);
+        return check(ctrl.editor.layout['#children'], (item) => item['#tag'] === 'af-field' && item.name && fieldsInBlock.includes(item.name));
       };
 
       // Check for a matching item for this entity
