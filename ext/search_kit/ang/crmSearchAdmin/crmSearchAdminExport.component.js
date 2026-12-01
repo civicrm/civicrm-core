@@ -26,11 +26,11 @@
         ];
         if (ctrl.afformEnabled) {
           const findDisplays = [['search_displays', 'CONTAINS', ctrl.savedSearch.name]];
-          if (ctrl.savedSearch.display_name) {
-            ctrl.savedSearch.display_name.forEach(displayName => {
-              findDisplays.push(['search_displays', 'CONTAINS', `${ctrl.savedSearch.name}.${displayName}`]);
-            });
-          }
+          // On searchListing each row has an aggregated `display_name` array, but on the main crmSearchAdmin its an array of displays
+          const displayNames = ctrl.savedSearch.display_name || (ctrl.savedSearch.displays || []).map(d => d.name).filter(Boolean);
+          displayNames.forEach(displayName => {
+            findDisplays.push(['search_displays', 'CONTAINS', `${ctrl.savedSearch.name}.${displayName}`]);
+          });
           apiCalls.push(['Afform', 'getFields', {action: 'create', select: ['name'], where: [['readonly', '=', false], ['type', '=', 'Field']]}, ['name']]);
           apiCalls.push(['Afform', 'get', {layoutFormat: 'html', where: [['type', '=', 'search'], ['OR', findDisplays]]}]);
         }
