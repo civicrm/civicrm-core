@@ -109,7 +109,7 @@ class CRM_Core_BAO_PdfFormat extends CRM_Core_DAO_OptionValue {
    */
   private static function _getGid() {
     if (!self::$_gid) {
-      self::$_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'pdf_format', 'id', 'name');
+      self::$_gid = CRM_Core_BAO_OptionGroup::getIdByName('pdf_format');
       if (!self::$_gid) {
         throw new CRM_Core_Exception(ts('PDF Format Option Group not found in database.'));
       }

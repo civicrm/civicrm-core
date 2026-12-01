@@ -2916,7 +2916,7 @@ WHERE      f.id IN ($ids)";
       $options = [];
 
       if ($dataType === 'Currency') {
-        $optionGroupID = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'currencies_enabled', 'id', 'name');
+        $optionGroupID = CRM_Core_BAO_OptionGroup::getIdByName('currencies_enabled');
       }
       if ($optionGroupID) {
         $options = CRM_Core_OptionGroup::valuesByID(

@@ -97,7 +97,7 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    * @internal
    */
   public static function getPaymentInstrumentFields($paymentInstrumentID): array {
-    $optionGroupID = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'payment_instrument', 'id', 'name');
+    $optionGroupID = CRM_Core_BAO_OptionGroup::getIdByName('payment_instrument');
     foreach (CRM_Core_BAO_OptionValue::getOptionValuesArray($optionGroupID) as $optionValue) {
       if ((string) $optionValue['value'] === (string) $paymentInstrumentID) {
         return (array) json_decode((string) ($optionValue['grouping'] ?? ''), TRUE);

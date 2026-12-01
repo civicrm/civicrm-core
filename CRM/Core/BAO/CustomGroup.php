@@ -2131,7 +2131,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
     if ($entityName === 'OptionValue' && !empty($entityValues['option_group_id'])) {
       $mode = 'pseudoconstant';
       $property = [
-        'option_group_name' => CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $entityValues['option_group_id']),
+        'option_group_name' => CRM_Core_BAO_OptionGroup::getNameById($entityValues['option_group_id']),
       ];
     }
     // E.g. event_id, financial_type_id, etc.

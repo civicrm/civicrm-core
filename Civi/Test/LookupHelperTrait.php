@@ -126,10 +126,10 @@ trait LookupHelperTrait {
    * @param string $name
    *   e.g. 'activity_type'.
    *
-   * @return int
+   * @return int|null
    */
-  protected function getOptionGroupID(string $name): int {
-    return (int) \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $name, 'id', 'name');
+  protected function getOptionGroupID(string $name): ?int {
+    return \CRM_Core_BAO_OptionGroup::getIdByName($name);
   }
 
   /**
@@ -140,9 +140,9 @@ trait LookupHelperTrait {
    * @param string $name
    *   e.g. 'Phone'.
    *
-   * @return int
+   * @return int|null
    */
-  protected function getOptionValueID(string $optionGroupName, string $name): int {
+  protected function getOptionValueID(string $optionGroupName, string $name): ?int {
     return (int) \CRM_Core_OptionGroup::getRowValues($optionGroupName, $name, 'name', 'String', FALSE)['id'] ?? NULL;
   }
 

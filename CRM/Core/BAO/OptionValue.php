@@ -131,10 +131,11 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
       $params['option_group_id'] = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue',
         $id, 'option_group_id', 'id'
       );
+      if (!$params['option_group_id']) {
+        throw new CRM_Core_Exception("Option value $id not found");
+      }
     }
-    $groupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-      $params['option_group_id'], 'name', 'id'
-    );
+    $groupName = CRM_Core_BAO_OptionGroup::getNameById($params['option_group_id']);
 
     $op = $id ? 'edit' : 'create';
     CRM_Utils_Hook::pre($op, 'OptionValue', $id, $params);
@@ -182,10 +183,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
     // Create relationship for payment instrument options
     if (!empty($params['financial_account_id'])) {
-      $optionName = civicrm_api3('OptionGroup', 'getvalue', [
-        'return' => 'name',
-        'id' => $params['option_group_id'],
-      ]);
+      $optionName = CRM_Core_BAO_OptionGroup::getNameById($params['option_group_id']);
       // Only create relationship for payment instrument options
       if ($optionName == 'payment_instrument') {
         $relationTypeId = civicrm_api3('OptionValue', 'getvalue', [

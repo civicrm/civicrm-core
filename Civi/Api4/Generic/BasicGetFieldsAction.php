@@ -286,7 +286,7 @@ class BasicGetFieldsAction extends BasicGetAction {
   }
 
   private function fetchOptionValues(string $optionGroupName): array {
-    $optionGroupId = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $optionGroupName, 'id', 'name');
+    $optionGroupId = \CRM_Core_BAO_OptionGroup::getIdByName($optionGroupName);
     $select = CoreUtil::getOptionValueFields($optionGroupName);
     unset($select['id'], $select['value']);
     // Quote the column names: an option group is free to declare a field whose name

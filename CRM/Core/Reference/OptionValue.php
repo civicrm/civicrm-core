@@ -75,7 +75,7 @@ class CRM_Core_Reference_OptionValue extends CRM_Core_Reference_Basic {
    */
   public function getTargetOptionGroupId() {
     if ($this->targetOptionGroupId === NULL) {
-      $this->targetOptionGroupId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $this->targetOptionGroupName, 'id', 'name');
+      $this->targetOptionGroupId = CRM_Core_BAO_OptionGroup::getIdByName($this->targetOptionGroupName);
     }
     return $this->targetOptionGroupId;
   }

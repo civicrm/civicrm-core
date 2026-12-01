@@ -388,12 +388,7 @@ WHERE      civicrm_event.is_active = 1 AND
     }
 
     // Get the Id of Option Group for Event Types
-    $optionGroupDAO = new CRM_Core_DAO_OptionGroup();
-    $optionGroupDAO->name = 'event_type';
-    $optionGroupId = NULL;
-    if ($optionGroupDAO->find(TRUE)) {
-      $optionGroupId = $optionGroupDAO->id;
-    }
+    $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName('event_type');
     // Get the event summary display preferences
     $show_max_events = Civi::settings()->get('show_events');
     // show all events if show_events is set to a negative value
@@ -777,12 +772,7 @@ WHERE civicrm_address.geo_code_1 IS NOT NULL
     }
 
     // Get the Id of Option Group for Event Types
-    $optionGroupDAO = new CRM_Core_DAO_OptionGroup();
-    $optionGroupDAO->name = 'event_type';
-    $optionGroupId = NULL;
-    if ($optionGroupDAO->find(TRUE)) {
-      $optionGroupId = $optionGroupDAO->id;
-    }
+    $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName('event_type');
 
     $query = "
 SELECT
