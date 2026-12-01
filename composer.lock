@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b00c4ec580456e5657805a378b0dd215",
+    "content-hash": "58937d321f83fb0b71bf55a126f0e423",
     "packages": [
         {
             "name": "adrienrn/php-mimetyper",
