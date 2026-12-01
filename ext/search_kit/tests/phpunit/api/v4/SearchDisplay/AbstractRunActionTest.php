@@ -599,16 +599,34 @@ class AbstractRunActionTest extends \PHPUnit\Framework\TestCase implements Headl
     $run->setCheckPermissions(FALSE);
     $run->setSavedSearch([
       'api_entity' => 'Group',
-      'api_params' => ['version' => 4, 'select' => ['id']],
+      'api_params' => [
+        'version' => 4,
+        'select' => ['id'],
+        'join' => [['Group AS Group_1', 'LEFT', ['id', '=', 'Group_1.id']]],
+      ],
     ]);
 
-    $link = [
-      'path' => '',
-      'entity' => 'Group',
-      'task' => 'refresh',
-      'join' => 'Group_1',
-    ];
-    Invasive::call([$run, 'preprocessLink'], [&$link]);
+    // A task on a joined entity is only offered when a column of the display links to it.
+    $run->setDisplay([
+      'type' => 'table',
+      'settings' => [
+        'columns' => [
+          [
+            'type' => 'links',
+            'links' => [
+              [
+                'path' => '',
+                'entity' => 'Group',
+                'task' => 'refresh',
+                'join' => 'Group_1',
+              ],
+            ],
+          ],
+        ],
+      ],
+    ]);
+    Invasive::call([$run, 'preprocessLinks']);
+    $link = Invasive::get([$run, 'display'])['settings']['columns'][0]['links'][0];
     $this->assertSame(
       [['OR', [['Group_1.saved_search_id', 'IS NOT EMPTY'], ['Group_1.children', 'IS NOT NULL']]]],
       $link['conditions']
