@@ -277,10 +277,10 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
         CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/survey/configure/questions",
           "action=update&reset=1&id={$this->_surveyId}"));
       }
-      if ($this->controller->getButtonName('submit') === "_qf_{$className}_upload_done") {
+      if ($this->controller->getButtonName() === "_qf_{$className}_upload_done") {
         CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/campaign', 'reset=1&subPage=survey'));
       }
-      elseif ($this->controller->getButtonName('submit') === "_qf_{$className}_upload_next") {
+      elseif ($this->controller->getButtonName() === "_qf_{$className}_upload_next") {
         $subPage = $this->getNextTab();
         CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/survey/configure/{$subPage}",
           "action=update&reset=1&id={$this->_surveyId}"));
