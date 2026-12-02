@@ -339,7 +339,7 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
         }
       }
       $this->postProcessHook();
-      if ($this->controller->getButtonName('submit') === "_qf_{$className}_upload_done") {
+      if ($this->controller->getButtonName() === "_qf_{$className}_upload_done") {
         if ($this->_isTemplate) {
           CRM_Core_Session::singleton()
             ->pushUserContext(CRM_Utils_System::url('civicrm/admin/eventTemplate', 'reset=1'));
