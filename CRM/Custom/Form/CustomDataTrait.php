@@ -158,7 +158,11 @@ trait CRM_Custom_Form_CustomDataTrait {
     // Get any values from the POST & cache them so that they can be retrieved from the
     // CustomDataByType form in it's setDefaultValues() function - otherwise it cannot reload the
     // values that were just entered if validation fails.
-    return is_string($this->getSubmitValue($elementName)) ? CRM_Utils_String::purifyHTML($this->getSubmitValue($elementName)) : $this->getSubmitValue($elementName);
+    $value = $this->getSubmitValue($elementName);
+    if (is_string($value)) {
+      $value = CRM_Utils_String::purifyHTML($value);
+    }
+    return $this->getUnLocalizedSubmittedValue($elementName, $value);
   }
 
   /**
