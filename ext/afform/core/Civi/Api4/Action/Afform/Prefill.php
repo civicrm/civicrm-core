@@ -48,6 +48,11 @@ class Prefill extends AbstractProcessor {
       if (!is_array($records)) {
         continue;
       }
+      // The form-level "extra" entity holds no records, just ['fields' => [...]]
+      if (empty($this->_formDataModel->getEntity($entityName)['type'])) {
+        $this->_entityValues[$entityName] = $records;
+        continue;
+      }
       foreach ($records as $index => $record) {
         if (!is_array($record)) {
           continue;
