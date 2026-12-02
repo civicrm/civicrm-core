@@ -473,8 +473,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         }
       }
       catch (PaymentProcessorException $e) {
-        CRM_Contribute_BAO_Contribution::failPayment($contributionID,
-          $this->getContactID(), $e->getMessage());
+        $this->handlePaymentFailure($contributionID, $contacts[0], $e);
       }
     }
 
@@ -527,7 +526,12 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
           // call postprocess hook before leaving
           $this->postProcessHook();
 
-          $this->processPayment($payment, $primaryParticipant);
+          try {
+            $this->processPayment($payment, $primaryParticipant);
+          }
+          catch (PaymentProcessorException $e) {
+            $this->handlePaymentFailure($contributionID, $contacts[0], $e);
+          }
         }
         else {
           throw new CRM_Core_Exception($paymentObjError);
@@ -857,45 +861,59 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
   }
 
   /**
-   * Process the payment, redirecting back to the page on error.
+   * Process the payment.
    *
    * @param \CRM_Core_Payment $payment
    * @param array $value
    *
    * @return array
+   *
+   * @throws \Civi\Payment\Exception\PaymentProcessorException
    */
   private function processPayment(\CRM_Core_Payment $payment, array $value): array {
-    try {
-      // https://docs.civicrm.org/dev/en/latest/extensions/payment-processors/create/#getpaymentformfields
-      $value += $this->getSubmittedParticipantValues();
-      $value['amount'] = $this->getOrderTotalAmount();
-      // required only if paid event
-      if (!empty($this->_paymentProcessor) &&  $this->_paymentProcessor['object']->supports('preApproval')) {
-        $preApprovalParams = $this->_paymentProcessor['object']->getPreApprovalDetails($this->get('pre_approval_parameters'));
-        $value = array_merge($value, $preApprovalParams);
-      }
-      CRM_Core_Payment_Form::mapParams(NULL, $value, $value, TRUE);
-      // payment email param can be empty for _bltID mapping
-      // thus provide mapping for it with a different email value
-      if (empty($value['email'])) {
-        $value['email'] = CRM_Utils_Array::valueByRegexKey('/^email-/', $value);
-      }
-      $params = $this->prepareParamsForPaymentProcessor($value);
-      $params['eventID'] = $this->getEventID();
-      $params['contributionID'] = $this->getContributionID();
-      $params['participantID'] = $this->getParticipantID();
-      $params['amount'] = $this->getOrderTotalAmount();
-      $params['invoiceID'] = $this->getInvoiceID();
-      $params['currency'] = $this->getCurrency();
-      $doPaymentResult = $payment->doPayment($params, 'event');
-      return [$doPaymentResult, $value];
+    // https://docs.civicrm.org/dev/en/latest/extensions/payment-processors/create/#getpaymentformfields
+    $value += $this->getSubmittedParticipantValues();
+    $value['amount'] = $this->getOrderTotalAmount();
+    // required only if paid event
+    if (!empty($this->_paymentProcessor) &&  $this->_paymentProcessor['object']->supports('preApproval')) {
+      $preApprovalParams = $this->_paymentProcessor['object']->getPreApprovalDetails($this->get('pre_approval_parameters'));
+      $value = array_merge($value, $preApprovalParams);
     }
-    catch (PaymentProcessorException $e) {
-      Civi::log()->error('Payment processor exception: ' . $e->getMessage());
-      CRM_Core_Session::singleton()->setStatus($e->getMessage());
-      CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/event/register', "id={$this->getEventID()}"));
+    CRM_Core_Payment_Form::mapParams(NULL, $value, $value, TRUE);
+    // payment email param can be empty for _bltID mapping
+    // thus provide mapping for it with a different email value
+    if (empty($value['email'])) {
+      $value['email'] = CRM_Utils_Array::valueByRegexKey('/^email-/', $value);
     }
-    return [];
+    $params = $this->prepareParamsForPaymentProcessor($value);
+    $params['eventID'] = $this->getEventID();
+    $params['contributionID'] = $this->getContributionID();
+    $params['participantID'] = $this->getParticipantID();
+    $params['amount'] = $this->getOrderTotalAmount();
+    $params['invoiceID'] = $this->getInvoiceID();
+    $params['currency'] = $this->getCurrency();
+    $doPaymentResult = $payment->doPayment($params, 'event');
+    return [$doPaymentResult, $value];
+  }
+
+  /**
+   * Record a failed payment and return the user to the registration form.
+   *
+   * The contribution is marked Failed - the participants saved with it are
+   * still pending, so they do not count towards the event's capacity.
+   *
+   * @param int|null $contributionID
+   * @param int $contactID
+   *   The primary participant's contact.
+   * @param \Civi\Payment\Exception\PaymentProcessorException $e
+   */
+  private function handlePaymentFailure(?int $contributionID, int $contactID, PaymentProcessorException $e): void {
+    Civi::log()->error('Payment processor exception: ' . $e->getMessage());
+    if ($contributionID) {
+      CRM_Contribute_BAO_Contribution::failPayment($contributionID, $contactID, $e->getMessage());
+    }
+    CRM_Core_Session::singleton()->setStatus($e->getMessage());
+    CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/event/register', "id={$this->getEventID()}"));
   }
 
   /**

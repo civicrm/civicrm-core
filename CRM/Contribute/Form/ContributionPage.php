@@ -315,7 +315,7 @@ class CRM_Contribute_Form_ContributionPage extends CRM_Core_Form {
 
       $this->postProcessHook();
 
-      if ($this->controller->getButtonName('upload') == "_qf_{$className}_upload") {
+      if ($this->controller->getButtonName() == "_qf_{$className}_upload") {
         CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/admin/contribute/{$subPage}",
           "action=update&reset=1&id={$this->_id}"
         ));
