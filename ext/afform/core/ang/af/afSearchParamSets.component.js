@@ -18,8 +18,9 @@
         this.fetchSearchParamSets();
       };
 
-      this.fetchSearchParamSets = () => crmApi4('SearchParamSet', 'get', {
-          select: ['label', 'filters', 'columns', 'created_by.display_name', 'created_date'],
+      this.fetchSearchParamSets = () => {
+        const promise = crmApi4('SearchParamSet', 'get', {
+          select: ['id', 'label', 'filters', 'columns', 'created_by.display_name', 'created_date'],
           where: [['afform_name', '=', this.formName]],
           orderBy: {'label': 'ASC'}
         })
@@ -32,6 +33,9 @@
           return paramSet;
         }))
         .catch(() => this.savedSets = [{id: '', label: ts('Error fetching Saved Searches')}]);
+        this.afFieldset?.setSearchParamSetsPromise?.(promise);
+        return promise;
+      };
 
       this.applySearchParamSet = (id) => $window.location.hash = `#?_s=${id ? id : 0}`;
 

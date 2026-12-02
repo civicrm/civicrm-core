@@ -21,6 +21,7 @@
         const joinOffsets = {};
         let readyPromise;
         let searchParamSetPromise;
+        let searchParamSetsPromise;
         const ts = $scope.ts = CRM.ts('org.civicrm.afform');
 
         // A search fieldset (`af-fieldset=""`) holds its own filter values, even
@@ -215,6 +216,14 @@
         };
 
         /**
+         * Share a pre-fetched list of SearchParamSet records (e.g. from afSearchParamSets)
+         * to avoid a duplicate SearchParamSet.get request when _s is in the URL.
+         */
+        this.setSearchParamSetsPromise = (promise) => {
+          searchParamSetsPromise = promise;
+        };
+
+        /**
          * Fetch values for a SearchParamSet from the server
          */
         this.fetchSearchParamSetValues = () => {
@@ -222,22 +231,18 @@
           if (!searchParamSetId) {
             return;
           }
-          searchParamSetPromise = crmApi4('SearchParamSet', 'get', {
+          const promise = searchParamSetsPromise || crmApi4('SearchParamSet', 'get', {
             where: [
               ['id', '=', searchParamSetId],
               // check the searchParamSet ID is relevant to the current afform
               // (in case multiple on the page)
               ['afform_name', '=', this.getFormName()]
             ],
-            select: ['filters', 'columns'],
-          })
-          .then((result) => {
-            if (result && result[0]) {
-              this.selectedSearchParamSet = result[0];
-            }
-            else {
-              this.selectedSearchParamSet = {};
-            }
+            select: ['id', 'filters', 'columns'],
+          });
+          searchParamSetPromise = promise.then((result) => {
+            // searchParamSetsPromise will return multiple results so filter by id
+            this.selectedSearchParamSet = result?.find((set) => set.id == searchParamSetId) || {};
             // reset the form so af-fields read these
             // values into their controllers
             $scope.$broadcast('afFormReset');

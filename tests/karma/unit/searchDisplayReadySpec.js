@@ -61,11 +61,47 @@ describe('afFieldset.whenReady', function() {
     expect(resolved).toBe(false);
 
     // Resolve SearchParamSet.get -> broadcasts afFormReset, then waits 1 digest via $timeout
-    deferred.resolve([{filters: {first_name: 'Ada'}, columns: {}}]);
+    deferred.resolve([{id: 42, filters: {first_name: 'Ada'}, columns: {}}]);
     $scope.$digest();
     expect(resetCount).toBe(1);
     expect(ctrl.selectedSearchParamSet.filters).toEqual({first_name: 'Ada'});
     expect(resolved).toBe(false);
+
+    $timeout.flush();
+    expect(resolved).toBe(true);
+  });
+
+  it('reuses a shared SearchParamSets promise instead of calling SearchParamSet.get again', function() {
+    var $scope = $rootScope.$new();
+    $scope.routeParams = {_s: '42'};
+    var sharedDeferred = $q.defer();
+    var crmApi4 = jasmine.createSpy('crmApi4');
+    var resetCount = 0;
+    $scope.$on('afFormReset', () => { resetCount++; });
+
+    var ctrl = $controller(afFieldsetDirective[0].controller, {
+      $scope: $scope,
+      $element: angular.element('<form name="myForm"><div></div></form>').find('div'),
+      crmApi4: crmApi4
+    });
+    ctrl.$onInit();
+    ctrl.setSearchParamSetsPromise(sharedDeferred.promise);
+
+    var resolved = false;
+    ctrl.whenReady().then(() => { resolved = true; });
+
+    $scope.$digest();
+    $timeout.flush();
+    expect(crmApi4).not.toHaveBeenCalled();
+    expect(resolved).toBe(false);
+
+    sharedDeferred.resolve([
+      {id: 7, filters: {first_name: 'Grace'}, columns: {}},
+      {id: 42, filters: {first_name: 'Ada'}, columns: {}}
+    ]);
+    $scope.$digest();
+    expect(resetCount).toBe(1);
+    expect(ctrl.selectedSearchParamSet.filters).toEqual({first_name: 'Ada'});
 
     $timeout.flush();
     expect(resolved).toBe(true);
