@@ -37,7 +37,7 @@ class CRM_Contribute_Form_Contribution_ThankYouTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testLiveAndTestContributionStatus(): void {
-    $paymentProcessorID = $this->paymentProcessorCreate(['payment_processor_type_id' => 'Dummy']);
+    $paymentProcessorID = $this->paymentProcessorCreate(['payment_processor_type_id:name' => 'Dummy']);
 
     $form = $this->getThankYouFormWithContribution($paymentProcessorID, FALSE, FALSE);
     $form->buildQuickForm();

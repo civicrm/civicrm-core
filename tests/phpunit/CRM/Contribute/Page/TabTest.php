@@ -48,7 +48,7 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
    */
   public function testLinksPaypalStandard(): void {
     [$contactID, $recurID] = $this->setupTemplate([
-      'payment_processor_id' => $this->paymentProcessorCreate(['payment_processor_type_id' => 'PayPal_Standard']),
+      'payment_processor_id' => $this->paymentProcessorCreate(['payment_processor_type_id:name' => 'PayPal_Standard']),
       'contact_id' => $this->createLoggedInUser(),
     ]);
     $expected = '<span><a href="/index.php?q=civicrm/contact/view/contributionrecur&amp;reset=1&amp;id=' . $recurID . '&amp;cid=' . $contactID . '&amp;context=contribution" class="action-item crm-hover-button" title=\'View Recurring Payment\' >View</a><a href="/index.php?q=civicrm/contribute/updaterecur&amp;reset=1&amp;action=update&amp;crid=' . $recurID . '&amp;cid=' . $contactID . '&amp;context=contribution" class="action-item crm-hover-button" title=\'Edit Recurring Payment\' >Edit</a></span><span class=\'btn-slide crm-hover-button\'>more<ul class=\'panel\'><li><a href="/index.php?q=civicrm/contribute/unsubscribe&amp;reset=1&amp;crid=' . $recurID . '&amp;cid=' . $contactID . '&amp;context=contribution" class="action-item crm-hover-button" title=\'Cancel\' >Cancel</a></li><li><a href="/index.php?q=civicrm/contribute/updatebilling&amp;reset=1&amp;crid=' . $recurID . '&amp;cid=' . $contactID . '&amp;context=contribution" class="action-item crm-hover-button" title=\'Change Billing Details\' >Change Billing Details</a></li></ul></span>';

@@ -19,6 +19,8 @@ class CRM_Core_Payment_AuthorizeNetTest extends CiviUnitTestCase {
 
   use CRM_Core_Payment_AuthorizeNetTrait;
 
+  protected $_apiversion = 4;
+
   /**
    * @var int
    */
@@ -71,7 +73,7 @@ class CRM_Core_Payment_AuthorizeNetTest extends CiviUnitTestCase {
     $invoiceID = 123456;
     $amount = 7;
 
-    $recur = $this->callAPISuccess('ContributionRecur', 'create', [
+    $recur = $this->createTestEntity('ContributionRecur', [
       'contact_id' => $contactId,
       'amount' => $amount,
       'currency' => 'USD',
@@ -81,21 +83,21 @@ class CRM_Core_Payment_AuthorizeNetTest extends CiviUnitTestCase {
       'start_date' => date('Ymd'),
       'create_date' => date('Ymd'),
       'invoice_id' => $invoiceID,
-      'contribution_status_id' => 2,
+      'contribution_status_id:name' => 'Pending',
       'is_test' => 1,
       'payment_processor_id' => $this->paymentProcessorID,
     ]);
 
-    $contribution = $this->callAPISuccess('Contribution', 'create', [
+    $contribution = $this->createTestEntity('Contribution', [
       'contact_id' => $contactId,
-      'financial_type_id' => 'Donation',
+      'financial_type_id:name' => 'Donation',
       'receive_date' => date('Ymd'),
       'total_amount' => $amount,
       'invoice_id' => $invoiceID,
       'currency' => 'USD',
       'contribution_recur_id' => $recur['id'],
       'is_test' => 1,
-      'contribution_status_id' => 2,
+      'contribution_status_id:name' => 'Pending',
     ]);
 
     $billingParams = $this->getBillingParams();
@@ -191,7 +193,7 @@ class CRM_Core_Payment_AuthorizeNetTest extends CiviUnitTestCase {
     $invoiceID = 123456;
     $amount = 70.23;
 
-    $contributionRecurParams = [
+    $recur = $this->createTestEntity('ContributionRecur', [
       'contact_id' => $contactId,
       'amount' => $amount,
       'currency' => 'USD',
@@ -201,25 +203,22 @@ class CRM_Core_Payment_AuthorizeNetTest extends CiviUnitTestCase {
       'start_date' => $start_date,
       'create_date' => date('Ymd'),
       'invoice_id' => $invoiceID,
-      'contribution_status_id' => '',
+      'contribution_status_id:name' => 'Pending',
       'is_test' => 1,
       'payment_processor_id' => $this->paymentProcessorID,
-    ];
-    $recur = $this->callAPISuccess('ContributionRecur', 'create', $contributionRecurParams);
+    ]);
 
-    $contributionParams = [
+    $contribution = $this->createTestEntity('Contribution', [
       'contact_id' => $contactId,
-      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'financial_type_id:name' => 'Donation',
       'receive_date' => $start_date,
       'total_amount' => $amount,
       'invoice_id' => $invoiceID,
       'currency' => 'USD',
       'contribution_recur_id' => $recur['id'],
       'is_test' => 1,
-      'contribution_status_id' => 2,
-    ];
-
-    $contribution = $this->callAPISuccess('Contribution', 'create', $contributionParams);
+      'contribution_status_id:name' => 'Pending',
+    ]);
 
     $params = [
       'qfKey' => '00ed21c7ca00a1f7d555555596ef7_4454',

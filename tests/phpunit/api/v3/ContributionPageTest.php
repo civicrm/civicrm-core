@@ -486,7 +486,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    */
   protected function setupPaymentProcessor(): void {
     $this->params['payment_processor_id'] = $this->paymentProcessorCreate([
-      'payment_processor_type_id' => 'Dummy',
+      'payment_processor_type_id:name' => 'Dummy',
       'class_name' => 'Payment_Dummy',
       'billing_mode' => 1,
     ], 'dummy');

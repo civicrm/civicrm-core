@@ -128,7 +128,7 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       $this->ids['PriceField']['membership'] = PriceField::get(FALSE)->addWhere('price_set_id', '=', $this->ids['PriceSet']['membership'])->execute()->first()['id'];
 
       $paymentProcessor = $submittedValues['payment_processor_id'] = $this->paymentProcessorCreate([
-        'payment_processor_type_id' => 'Dummy',
+        'payment_processor_type_id:name' => 'Dummy',
         'is_test' => 0,
       ]);
       $this->paymentProcessorId = $paymentProcessor;
