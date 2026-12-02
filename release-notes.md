@@ -15,6 +15,15 @@ Other resources for identifying changes are:
     * https://github.com/civicrm/civicrm-joomla
     * https://github.com/civicrm/civicrm-wordpress
 
+## CiviCRM 6.20.3
+
+Released December 1, 2026
+
+- **[Synopsis](release-notes/6.20.3.md#synopsis)**
+- **[Bugs resolved](release-notes/6.20.3.md#bugs)**
+- **[Credits](release-notes/6.20.3.md#credits)**
+- **[Feedback](release-notes/6.20.3.md#feedback)**
+
 ## CiviCRM 6.20.2
 
 Released November 24, 2026
