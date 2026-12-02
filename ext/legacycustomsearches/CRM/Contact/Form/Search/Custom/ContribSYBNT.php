@@ -138,6 +138,7 @@ class CRM_Contact_Form_Search_Custom_ContribSYBNT extends CRM_Contact_Form_Searc
     $includeContactIDs = FALSE,
     $justIDs = FALSE
   ) {
+    $this->buildACLClause('contact_a');
 
     $where = $this->where();
     if (!empty($where)) {
@@ -161,7 +162,6 @@ class CRM_Contact_Form_Search_Custom_ContribSYBNT extends CRM_Contact_Form_Searc
            contact_a.display_name as display_name,
            $select ";
     }
-    $this->buildACLClause('contact_a');
     $sql = "
 SELECT     $select
 FROM       civicrm_contact AS contact_a {$this->_aclFrom}
@@ -277,11 +277,11 @@ count(contrib_1.id) AS donation_count
 
       $having = [];
       if ($this->exclude_min_amount) {
-        $having[] = "sum(c.total_amount) >= {$this->exclude_min_amount}";
+        $having[] = "sum(c.total_amount) >= " . CRM_Utils_Type::escape(CRM_Utils_Rule::cleanMoney($this->exclude_min_amount), 'Money');
       }
 
       if ($this->exclude_max_amount) {
-        $having[] = "sum(c.total_amount) <= {$this->exclude_max_amount}";
+        $having[] = "sum(c.total_amount) <= " . CRM_Utils_Type::escape(CRM_Utils_Rule::cleanMoney($this->exclude_max_amount), 'Money');
       }
 
       $havingClause = NULL;
@@ -311,7 +311,7 @@ REPLACE  INTO {$this->_xgTableName}
 SELECT   DISTINCT contact_id AS contact_id
 FROM     civicrm_contribution c
 WHERE    c.is_test = 0 AND c.is_template = 0
-AND      c.receive_date < {$this->start_date_1}
+AND      " . CRM_Core_DAO::composeQuery('c.receive_date < %1', [1 => [$this->start_date_1, 'String']]) . "
 ";
         CRM_Core_DAO::executeQuery($query);
       }
@@ -333,12 +333,12 @@ AND      c.receive_date < {$this->start_date_1}
     $clauses = [];
     $min = $this->_formValues['min_amount'] ?? NULL;
     if ($min) {
-      $clauses[] = "sum(contrib_1.total_amount) >= $min";
+      $clauses[] = "sum(contrib_1.total_amount) >= " . CRM_Utils_Type::escape(CRM_Utils_Rule::cleanMoney($min), 'Money');
     }
 
     $max = $this->_formValues['max_amount'] ?? NULL;
     if ($max) {
-      $clauses[] = "sum(contrib_1.total_amount) <= $max";
+      $clauses[] = "sum(contrib_1.total_amount) <= " . CRM_Utils_Type::escape(CRM_Utils_Rule::cleanMoney($max), 'Money');
     }
 
     return implode(' AND ', $clauses);
@@ -393,7 +393,11 @@ AND      c.receive_date < {$this->start_date_1}
     ];
     foreach ($formValues as $element => $value) {
       if (in_array($element, $dateFields) && !empty($value)) {
-        $formValues[$element] = date('Y-m-d', strtotime($value));
+        $time = strtotime($value);
+        if ($time === FALSE) {
+          throw new CRM_Core_Exception("Invalid date in $element");
+        }
+        $formValues[$element] = date('Y-m-d', $time);
       }
     }
 

@@ -31,7 +31,8 @@ class CRM_Standaloneusers_Page_Login extends CRM_Core_Page {
     // Add the jQuery notify library because this library is only loaded when the user is logged in. And we need this for CRM.alert
     CRM_Core_Resources::singleton()->addScriptFile('civicrm.packages', "jquery/plugins/jquery.notify.min.js", ['region' => 'html-header']);
 
-    \Civi::service('angularjs.loader')->addModules('crmLogin');
+    // Also shown on a denied page: load the login's modules, not the default modules of the denied path.
+    \Civi::service('angularjs.loader')->setPageName('civicrm/login')->addModules('crmLogin');
 
     parent::run();
   }

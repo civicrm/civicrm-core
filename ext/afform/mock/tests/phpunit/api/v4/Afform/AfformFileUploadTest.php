@@ -333,6 +333,42 @@ EOHTML;
     $this->assertSame([], $this->getJoinFileIds($userId));
   }
 
+  /**
+   * A file id is refused even when sent with the join id of another contact's record.
+   *
+   * assertKnownFileId() must not treat the record named by a client-sent join id as
+   * vouching for the file: saveJoins() drops that id and saves a new row, so the file
+   * would be re-homed onto the submitter's own contact.
+   */
+  public function testSubmittedJoinFileIdOfAnotherContactsRowIsRefused(): void {
+    $this->createTestRecord('CustomGroup', ['name' => 'MyInfo', 'title' => 'My Info', 'extends' => 'Contact']);
+    $this->createTestRecord('CustomField', ['custom_group_id.name' => 'MyInfo', 'name' => 'private_file', 'label' => 'A File', 'data_type' => 'File', 'html_type' => 'File']);
+    $this->createTestRecord('CustomGroup', ['name' => 'MyFiles', 'title' => 'My Files', 'extends' => 'Contact', 'is_multiple' => TRUE]);
+    $this->createTestRecord('CustomField', ['custom_group_id.name' => 'MyFiles', 'name' => 'public_files', 'label' => 'My File', 'data_type' => 'File', 'html_type' => 'File']);
+
+    // Another contact holds a file in a multi-record custom row.
+    $victimFileId = $this->createFile();
+    $victimId = $this->createTestRecord('Contact', ['contact_type' => 'Individual', 'last_name' => 'Victim'])['id'];
+    $victimRowId = civicrm_api4('Custom_MyFiles', 'create', [
+      'checkPermissions' => FALSE,
+      'values' => ['entity_id' => $victimId, 'public_files' => $victimFileId],
+    ])->first()['id'];
+
+    // The attacker may do no more than use the form.
+    $attackerId = $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+
+    $this->useFileForm();
+
+    // Naming the victim's row id must not make the victim's file acceptable.
+    $this->assertRefused(fn() => $this->submitFields([], [['id' => $victimRowId, 'public_files' => $victimFileId]]));
+
+    // The file is not re-homed onto the attacker, and the victim's row is untouched.
+    $this->assertSame([], $this->getJoinFileIds($attackerId));
+    $this->assertSame([(string) $victimFileId], array_map('strval', array_values($this->getJoinFileIds($victimId))));
+  }
+
   public function testSubmittedFileIdOfTheRecordOrUserIsKept(): void {
     $userId = $this->createUserWithStoredFile();
     $storedFileId = $this->storedFileId;

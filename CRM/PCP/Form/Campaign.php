@@ -21,6 +21,9 @@
 class CRM_PCP_Form_Campaign extends CRM_Core_Form {
   public $_context;
   public $_component;
+  public $_pageId;
+  public $_contactID;
+  public $_contriPageId;
 
   /**
    * Pre-process form.
@@ -38,6 +41,12 @@ class CRM_PCP_Form_Campaign extends CRM_Core_Form {
     $this->assign('context', $this->_context);
 
     $this->_pageId = CRM_Utils_Request::retrieve('id', 'Positive', $this, FALSE);
+    if ($this->_pageId) {
+      if (!CRM_PCP_BAO_PCP::checkEditPermission($this->_pageId)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to edit this Personal Campaign Page.'));
+      }
+      $this->_component = CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $this->_pageId, 'page_type');
+    }
     $title = ts('Setup a Personal Campaign Page - Step 2');
 
     if ($this->_pageId) {
@@ -194,7 +203,7 @@ class CRM_PCP_Form_Campaign extends CRM_Core_Form {
     $params['title'] = $params['pcp_title'];
     $params['intro_text'] = $params['pcp_intro_text'];
     $params['contact_id'] = $contactID;
-    $params['page_id'] = $this->get('component_page_id') ?: $this->_contriPageId;
+    $params['page_id'] = $this->_pageId ? $this->_contriPageId : $this->get('component_page_id');
     $params['page_type'] = $this->_component;
 
     // since we are allowing html input from the user

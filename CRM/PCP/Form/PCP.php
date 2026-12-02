@@ -50,7 +50,7 @@ class CRM_PCP_Form_PCP extends CRM_Core_Form {
 
     if (!$this->_action) {
       $this->_action = $_GET['action'] ?? NULL;
-      $this->_id = $_GET['id'] ?? NULL;
+      $this->_id = CRM_Utils_Type::validate($_GET['id'] ?? NULL, 'Positive', FALSE);
     }
     else {
       $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this);
@@ -65,19 +65,9 @@ class CRM_PCP_Form_PCP extends CRM_Core_Form {
 
     $session = CRM_Core_Session::singleton();
     $context = $session->popUserContext();
-    $userID = $session->get('userID');
 
     //do not allow destructive actions without permissions
-    $permission = FALSE;
-    if (CRM_Core_Permission::check('administer CiviCRM') ||
-      ($userID && (CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP',
-            $this->_id,
-            'contact_id'
-          ) == $userID))
-    ) {
-      $permission = TRUE;
-    }
-    if ($permission && $this->_id) {
+    if ($this->_id && CRM_PCP_BAO_PCP::checkEditPermission($this->_id)) {
 
       $this->_title = CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $this->_id, 'title');
       switch ($this->_action) {

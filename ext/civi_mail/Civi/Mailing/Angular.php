@@ -53,12 +53,6 @@ class Angular {
       ],
     ]);
 
-    $emailAdd = civicrm_api3('Email', 'get', [
-      'sequential' => 1,
-      'return' => 'email',
-      'contact_id' => $contactID,
-    ]);
-
     $mesTemplate = civicrm_api3('MessageTemplate', 'get', $params + [
       'is_active' => 1,
       'return' => ['id', 'msg_title'],
@@ -92,7 +86,6 @@ class Angular {
       'groupNames' => [],
       'headerfooterList' => $headerfooterList['values'],
       'mesTemplate' => $mesTemplate['values'],
-      'emailAdd' => $emailAdd['values'],
       'mailTokens' => $mailTokens['values'],
       'contactid' => $contactID,
       'requiredTokens' => $requiredTokens,

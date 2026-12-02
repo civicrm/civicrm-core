@@ -65,6 +65,21 @@ WHERE  civicrm_pcp.contact_id = civicrm_contact.id
   }
 
   /**
+   * Whether the current user may change a Personal Campaign Page: its owner or an administrator.
+   *
+   * @param int|string $pcpId
+   *
+   * @return bool
+   */
+  public static function checkEditPermission($pcpId): bool {
+    if (CRM_Core_Permission::check('administer CiviCRM')) {
+      return TRUE;
+    }
+    $contactId = CRM_Core_Session::getLoggedInContactID();
+    return $contactId && (int) CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', (int) $pcpId, 'contact_id') === $contactId;
+  }
+
+  /**
    * Return PCP  Block info for dashboard.
    *
    * @param int $contactID
