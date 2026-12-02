@@ -279,6 +279,49 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that paying an existing contribution online passes its invoice_id to the processor.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6957
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testPayNowPaymentPassesExistingInvoiceID(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    $individualID = $this->createLoggedInUser();
+    $paymentProcessorID = $this->paymentProcessorCreate(['payment_processor_type_id' => 'Dummy', 'is_test' => FALSE], 'dummy');
+    $contributionPageID = $this->createContributionPage(['payment_processor' => $paymentProcessorID]);
+    $contribution = $this->createTestEntity('Contribution', [
+      'contact_id' => $individualID,
+      'financial_type_id:name' => 'Campaign Contribution',
+      'currency' => 'USD',
+      'total_amount' => 100.00,
+      'contribution_status_id:name' => 'Pending',
+      'invoice_id' => 'existing-invoice-6957',
+    ]);
+    $invoiceIDs = [];
+    $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', function ($paymentObj, &$rawParams) use (&$invoiceIDs) {
+      $invoiceIDs[] = $rawParams['invoiceID'] ?? NULL;
+    });
+
+    $this->submitOnlineContributionForm([
+      'credit_card_number' => '4111111111111111',
+      'cvv2' => '234',
+      'credit_card_exp_date' => [
+        'M' => 2,
+        'Y' => (int) (CRM_Utils_Time::date('Y')) + 1,
+      ],
+      $this->getPriceFieldLabelForContributionPage($contributionPageID) => 100,
+      // The browser submits the outstanding balance from the read-only total_amount field.
+      'total_amount' => '100.00',
+      'credit_card_type' => 'Visa',
+      "email-$billingLocationTypeID" => 'test@test.com',
+      'payment_processor_id' => $paymentProcessorID,
+    ], $contributionPageID, ['ccid' => $contribution['id']]);
+
+    $this->assertSame(['existing-invoice-6957'], $invoiceIDs);
+  }
+
+  /**
    * Test that a brand new contribution created through a contribution page
    * still gets receive_date = now.
    *
