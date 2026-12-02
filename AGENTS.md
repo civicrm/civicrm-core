@@ -75,6 +75,8 @@ Code marked `@deprecated` is being phased out. Treat it all the same way, whatev
   Keep such changes minimal, and say in the PR why the fix can't go in the replacement.
 - When deprecating something, name the replacement or the removal plan in the tag, e.g. `@deprecated will be replaced by core extension user_dashboard`, or `@deprecated since 6.22 will be removed around 6.28` followed by what to use instead.
 
+We are working towards formally deprecating APIv3. Only fix APIv3 itself for a security issue, a regression in APIv3's own behaviour, or when there is a compelling reason why switching to APIv4 is not viable. Otherwise, fix a bug in code that uses APIv3 by switching that code to APIv4. Where APIv4 can't yet be used, prefer fixing what stops it over patching APIv3.
+
 ## Commits
 
 - Lead the commit subject with `dev/core#NNNN` when the work traces to a GitLab issue (issues live at lab.civicrm.org/dev/core).
