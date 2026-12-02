@@ -84,6 +84,16 @@ class CRM_Financial_Form_Export extends CRM_Core_Form {
       $this->_batchIds = $this->_id;
     }
 
+    $batches = \Civi\Api4\Batch::get(FALSE)
+      ->addSelect('created_id')
+      ->addWhere('id', 'IN', explode(',', (string) $this->_batchIds))
+      ->execute();
+    foreach ($batches as $batch) {
+      if (!CRM_Batch_BAO_Batch::checkBatchPermission('export', $batch['created_id'])) {
+        CRM_Utils_System::permissionDenied();
+      }
+    }
+
     $this->_exportStatusId = CRM_Core_PseudoConstant::getKey('CRM_Batch_DAO_Batch', 'status_id', 'Exported');
 
     // check if batch status is valid, do not allow exported batches to export again

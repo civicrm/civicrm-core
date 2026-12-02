@@ -399,18 +399,18 @@ class CRM_Contribute_BAO_Query extends CRM_Core_BAO_Query {
         return;
 
       case 'contribution_membership_id':
-        $query->_where[$grouping][] = " civicrm_membership.id $op $value";
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_membership.id', $op, $value, 'Integer');
         $query->_tables['contribution_membership'] = $query->_whereTables['contribution_membership'] = 1;
 
         return;
 
       case 'contribution_participant_id':
-        $query->_where[$grouping][] = " civicrm_participant.id $op $value";
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_participant.id', $op, $value, 'Integer');
         $query->_tables['contribution_participant'] = $query->_whereTables['contribution_participant'] = 1;
         return;
 
       case 'contribution_pcp_display_in_roll':
-        $query->_where[$grouping][] = " civicrm_contribution_soft.pcp_display_in_roll $op '$value'";
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_contribution_soft.pcp_display_in_roll', $op, $value, 'String');
         if ($value) {
           $query->_qill[$grouping][] = ts("Personal Campaign Page Honor Roll");
         }

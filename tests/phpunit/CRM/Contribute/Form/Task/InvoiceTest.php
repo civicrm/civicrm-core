@@ -29,6 +29,7 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
    * Clean up after each test.
    */
   public function tearDown(): void {
+    $_GET = $_REQUEST = [];
     $this->quickCleanUpFinancialEntities();
     $this->revertTemplateToReservedTemplate('contribution_invoice_receipt');
     CRM_Utils_Hook::singleton()->reset();
@@ -336,6 +337,46 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
     ]);
     $this->setPermissions(['view my invoices']);
     $form->processForm();
+  }
+
+  /**
+   * The invoice route checks the cid in the URL; a cid sent by POST must not open another contact's invoice.
+   */
+  public function testViewMyInvoicesRefusesPostedContactId(): void {
+    $otherContactID = $this->individualCreate([], 'other');
+    $otherContributionID = $this->setupContribution(['contact_id' => $otherContactID]);
+    $loggedInContactID = $this->createLoggedInUser();
+    $this->setPermissions(['view my invoices']);
+
+    $this->assertTrue($this->isPrintPDFRefused(['cid' => $loggedInContactID], ['cid' => $otherContactID, 'id' => $otherContributionID]), "Another contact's invoice was printed");
+  }
+
+  public function testViewMyInvoicesPrintsOwnInvoice(): void {
+    $loggedInContactID = $this->createLoggedInUser();
+    $ownContributionID = $this->setupContribution(['contact_id' => $loggedInContactID]);
+    $this->setPermissions(['view my invoices']);
+
+    $this->assertFalse($this->isPrintPDFRefused(['cid' => $loggedInContactID, 'id' => $ownContributionID]), 'The own invoice was refused');
+  }
+
+  /**
+   * Request the invoice route's page callback with the given GET and POST values.
+   */
+  private function isPrintPDFRefused(array $get, array $post = []): bool {
+    $_GET = $get;
+    $_REQUEST = $post + $get;
+    $this->assertTrue(CRM_Core_Permission::checkDownloadInvoice(), 'The route refused the request');
+    ob_start();
+    try {
+      CRM_Contribute_Form_Task_Invoice::getPrintPDF();
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      return str_contains($e->getMessage(), 'Select only your own contributions');
+    }
+    finally {
+      ob_end_clean();
+    }
+    return FALSE;
   }
 
 }

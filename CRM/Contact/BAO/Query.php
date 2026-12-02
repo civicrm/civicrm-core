@@ -5479,10 +5479,12 @@ civicrm_relationship.start_date > {$today}
         }
       }
 
+      $sqlValue = CRM_Utils_Type::escape($value, 'Float');
       if ($secondOP) {
+        $sqlSecondValue = CRM_Utils_Type::escape($secondValue, 'Float');
         $this->_where[$grouping][] = "
-( {$tableName}.{$dbFieldName} $firstOP {$value} ) AND
-( {$tableName}.{$dbFieldName} $secondOP {$secondValue} )
+( {$tableName}.{$dbFieldName} $firstOP {$sqlValue} ) AND
+( {$tableName}.{$dbFieldName} $secondOP {$sqlSecondValue} )
 ";
         $displayValue = $options ? $options[$value] : $value;
         $secondDisplayValue = $options ? $options[$secondValue] : $secondValue;
@@ -5491,7 +5493,7 @@ civicrm_relationship.start_date > {$today}
           = "$fieldTitle - $firstPhrase \"$displayValue\" " . ts('AND') . " $secondPhrase \"$secondDisplayValue\"";
       }
       else {
-        $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $firstOP {$value}";
+        $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $firstOP {$sqlValue}";
         $displayValue = $options ? $options[$value] : $value;
         $this->_qill[$grouping][] = "$fieldTitle - $firstPhrase \"$displayValue\"";
       }
@@ -5504,7 +5506,7 @@ civicrm_relationship.start_date > {$today}
       $op = '=';
       $phrase = '=';
 
-      $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $op {$value}";
+      $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $op " . CRM_Utils_Type::escape($value, 'Float');
 
       $this->_tables[$tableName] = $this->_whereTables[$tableName] = 1;
       $displayValue = $options ? $options[$value] : $value;

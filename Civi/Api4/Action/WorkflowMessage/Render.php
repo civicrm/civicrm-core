@@ -138,8 +138,10 @@ class Render extends \Civi\Api4\Generic\AbstractAction {
       }
 
       // Add checks which don't fit in WFM::validate
+      // Imported values include IDs that setters derive from records (e.g. `participant.id`).
+      $props = $w->export('modelProps');
       foreach ($fields as $fieldName => $fieldSpec) {
-        $fieldValue = $record[$fieldName] ?? NULL;
+        $fieldValue = $props[$fieldName] ?? NULL;
         if ($fieldSpec->getFkEntity() && !empty($fieldValue)) {
           if ($this->getCheckPermissions() && !\Civi\Api4\Utils\CoreUtil::checkAccessDelegated($fieldSpec->getFkEntity(), 'get', ['id' => $fieldValue], \CRM_Core_Session::getLoggedInContactID() ?: 0)) {
             $e->addError($recordKey, $fieldName, 'nonexistent_id', ts('Referenced record does not exist or is not visible (%1).', [
