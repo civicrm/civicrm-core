@@ -37,7 +37,9 @@ class CRM_Grant_Form_Task extends CRM_Core_Form_Task {
    * @throws \CRM_Core_Exception
    */
   public static function preProcessCommon(&$form) {
-    $form->_grantIds = [];
+    if ($form instanceof self) {
+      $form->_grantIds = [];
+    }
 
     $values = $form->getSearchFormValues();
 
@@ -71,7 +73,10 @@ class CRM_Grant_Form_Task extends CRM_Core_Form_Task {
       $form->assign('totalSelectedGrants', count($ids));
     }
 
-    $form->_grantIds = $form->_componentIds = $ids;
+    $form->_componentIds = $ids;
+    if ($form instanceof self) {
+      $form->_grantIds = $ids;
+    }
 
     $form->setNextUrl('grant');
   }

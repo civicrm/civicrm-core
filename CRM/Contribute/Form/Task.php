@@ -38,12 +38,14 @@ class CRM_Contribute_Form_Task extends CRM_Core_Form_Task {
   }
 
   /**
-   * @param \CRM_Contribute_Form_Task $form
+   * @param \CRM_Core_Form_Task $form
    *
    * @throws \CRM_Core_Exception
    */
   public static function preProcessCommon(&$form): void {
-    $form->_contributionIds = [];
+    if ($form instanceof self) {
+      $form->_contributionIds = [];
+    }
 
     $values = $form->getSearchFormValues();
 
@@ -52,8 +54,11 @@ class CRM_Contribute_Form_Task extends CRM_Core_Form_Task {
     $ids = $form->getIDs();
     $form->_componentClause = $form->getComponentClause();
     $form->assign('totalSelectedContributions', count($ids));
-    $form->_contributionIds = $form->_componentIds = $ids;
-    $form->set('contributionIds', $form->_contributionIds);
+    $form->_componentIds = $ids;
+    if ($form instanceof self) {
+      $form->_contributionIds = $ids;
+    }
+    $form->set('contributionIds', $ids);
     $form->setNextUrl('contribute');
   }
 

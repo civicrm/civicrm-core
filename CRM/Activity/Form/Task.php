@@ -43,7 +43,9 @@ class CRM_Activity_Form_Task extends CRM_Core_Form_Task {
    * @throws \CRM_Core_Exception
    */
   public static function preProcessCommon(&$form) {
-    $form->_activityHolderIds = [];
+    if ($form instanceof self) {
+      $form->_activityHolderIds = [];
+    }
 
     $values = $form->getSearchFormValues();
 
@@ -76,7 +78,10 @@ class CRM_Activity_Form_Task extends CRM_Core_Form_Task {
       $form->assign('totalSelectedActivities', count($ids));
     }
 
-    $form->_activityHolderIds = $form->_componentIds = $ids;
+    $form->_componentIds = $ids;
+    if ($form instanceof self) {
+      $form->_activityHolderIds = $ids;
+    }
     $form->setNextUrl('activity');
   }
 
