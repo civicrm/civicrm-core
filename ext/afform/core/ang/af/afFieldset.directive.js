@@ -214,7 +214,7 @@
           if (!searchParamSetId) {
             return;
           }
-          crmApi4('SearchParamSet', 'get', {
+          this.searchParamSetPromise = crmApi4('SearchParamSet', 'get', {
             where: [
               ['id', '=', searchParamSetId],
               // check the searchParamSet ID is relevant to the current afform
@@ -233,7 +233,11 @@
             // reset the form so af-fields read these
             // values into their controllers
             $scope.$broadcast('afFormReset');
-          });
+            // Wait a digest so af-fields finish reacting to afFormReset
+            return $timeout(() => {}, 0);
+          // Swallow rejections so whenReady() still resolves and the search display doesn't hang
+          }, () => {});
+          return this.searchParamSetPromise;
         };
 
         /**
@@ -265,6 +269,17 @@
             return this.facetCounts[fieldName][optionIndex];
           }
           return 0;
+        };
+
+        /**
+         * Returns a promise that resolves once initial filter values
+         * (including store-values, routeParams, and any SearchParamSet) are populated.
+         *
+         * @returns {Promise}
+         */
+        this.whenReady = () => {
+          this.readyPromise = this.readyPromise || $timeout(() => this.searchParamSetPromise, 0);
+          return this.readyPromise;
         };
       }
     };
