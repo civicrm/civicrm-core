@@ -222,7 +222,7 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testPayNowPaymentPassesExistingInvoiceID(): void {
-    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    $billingLocationTypeID = CRM_Core_BAO_LocationType::getBilling();
     $individualID = $this->createLoggedInUser();
     $paymentProcessorID = $this->paymentProcessorCreate(['payment_processor_type_id' => 'Dummy', 'is_test' => FALSE], 'dummy');
     $contributionPageID = $this->createContributionPage(['payment_processor' => $paymentProcessorID]);
