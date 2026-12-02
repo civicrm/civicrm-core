@@ -507,7 +507,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         CRM_Core_Session::singleton()->set('transaction.userID', $contactID);
       }
 
-      $participantRecord['description'] = ts('Online Event Registration') . ': ' . $this->_values['event']['title'];
+      $participantRecord['description'] = ts('Online Event Registration: %1', [1 => $this->_values['event']['title']]);
       $participantRecord['accountingCode'] = $this->_values['event']['accountingCode'] ?? NULL;
 
       $pending = FALSE;
