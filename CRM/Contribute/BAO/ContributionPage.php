@@ -17,6 +17,7 @@
 
 use Civi\Api4\Contribution;
 use Civi\Api4\LineItem;
+use Civi\Api4\UFJoin;
 use Civi\Core\Event\PostEvent;
 use Civi\Core\HookInterface;
 
@@ -127,7 +128,6 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
    * @throws \CRM_Core_Exception
    */
   public static function sendMail($contactID, $values, $isTest = FALSE, $returnMessageText = FALSE) {
-    $gIds = [];
     $email = NULL;
 
     $relatedContact = CRM_Contribute_BAO_Contribution::getOnbehalfIds(
@@ -139,17 +139,8 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
       $values['related_contact'] = $relatedContact['individual_id'];
     }
 
-    if (!$returnMessageText && !empty($gIds)) {
-      //send notification email if field values are set (CRM-1941)
-      foreach ($gIds as $key => $gId) {
-        if ($gId) {
-          $email = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $gId, 'notify');
-          if ($email) {
-            $val = CRM_Core_BAO_UFGroup::checkFieldsEmptyValues($gId, $contactID, $params[$key] ?? NULL, TRUE);
-            CRM_Core_BAO_UFGroup::commonSendMail($contactID, $val);
-          }
-        }
-      }
+    if (!$returnMessageText) {
+      self::sendProfileNotifications((int) $contactID, (int) $values['contribution_id'], empty($values['membership_id']) ? NULL : (int) $values['membership_id']);
     }
 
     if (!empty($values['is_email_receipt']) || !empty($values['onbehalf_dupe_alert']) ||
@@ -258,6 +249,50 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
 
         CRM_Core_BAO_MessageTemplate::sendTemplate($sendTemplateParams);
       }
+    }
+  }
+
+  /**
+   * Send the "Notify when profile form is submitted" emails for the page's pre and post profiles.
+   *
+   * @param int $contactID
+   * @param int $contributionID
+   * @param int|null $membershipID
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function sendProfileNotifications(int $contactID, int $contributionID, ?int $membershipID): void {
+    $contribution = Contribution::get(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->addSelect('contribution_page_id', 'is_test')
+      ->execute()->first();
+    if (empty($contribution['contribution_page_id'])) {
+      return;
+    }
+    $profileIDs = UFJoin::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_contribution_page')
+      ->addWhere('entity_id', '=', $contribution['contribution_page_id'])
+      ->addWhere('module', '=', 'CiviContribute')
+      ->addWhere('is_active', '=', TRUE)
+      ->addWhere('uf_group_id.notify', 'IS NOT EMPTY')
+      ->addSelect('uf_group_id')
+      ->addOrderBy('weight')
+      ->execute()->column('uf_group_id');
+    foreach ($profileIDs as $profileID) {
+      // Membership and contribution fields are only loaded when filtered to this transaction.
+      $filters = [];
+      $profileType = CRM_Core_BAO_UFField::getProfileType($profileID);
+      if ($profileType === 'Membership' && $membershipID) {
+        $filters[] = ['member_id', '=', $membershipID, 0, 0];
+      }
+      elseif ($profileType === 'Contribution') {
+        $filters[] = ['contribution_id', '=', $contributionID, 0, 0];
+        if ($contribution['is_test']) {
+          $filters[] = ['contribution_test', '=', 1, 0, 0];
+        }
+      }
+      $notification = CRM_Core_BAO_UFGroup::checkFieldsEmptyValues($profileID, $contactID, $filters ?: NULL, TRUE);
+      CRM_Core_BAO_UFGroup::commonSendMail($contactID, $notification);
     }
   }
 
