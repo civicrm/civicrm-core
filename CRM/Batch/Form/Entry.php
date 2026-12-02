@@ -361,7 +361,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
       ]);
 
     // don't set the status message when form is submitted.
-    $buttonName = $this->controller->getButtonName('submit');
+    $buttonName = $this->controller->getButtonName();
   }
 
   /**

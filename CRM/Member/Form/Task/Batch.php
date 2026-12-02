@@ -157,7 +157,7 @@ class CRM_Member_Form_Task_Batch extends CRM_Member_Form_Task {
     $this->assign('fields', $this->_fields);
 
     // don't set the status message when form is submitted.
-    $buttonName = $this->controller->getButtonName('submit');
+    $buttonName = $this->controller->getButtonName();
 
     if ($suppressFields && $buttonName != '_qf_Batch_next') {
       CRM_Core_Session::setStatus(ts("File type field(s) in the selected profile are not supported for Update multiple memberships."), ts('Unsupported Field Type'), 'error');
