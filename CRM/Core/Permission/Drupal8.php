@@ -72,11 +72,34 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
       $prefix = isset($module['name']) ? ($module['name'] . ': ') : '';
       $permissions["Drupal:$permName"] = [
         'title' => $prefix . strip_tags($dperm['title']),
-        'description' => $perm['description'] ?? NULL,
+        'description' => $this->formatPermissionDescription($dperm['description'] ?? NULL),
       ];
     }
 
     return $permissions;
+  }
+
+  /**
+   * Convert a Drupal permission description to a plain string.
+   *
+   * Drupal permissions may describe themselves with a string, a markup object,
+   * or a render array.
+   *
+   * @param string|object|array|null $description
+   *   The description from Drupal's user.permissions service.
+   *
+   * @return string|null
+   *   The description as plain text, or NULL if there is no description.
+   */
+  protected function formatPermissionDescription($description) {
+    if (is_array($description)) {
+      $renderer = \Drupal::service('renderer');
+      // renderInIsolation() was added in Drupal 10.3.
+      $description = method_exists($renderer, 'renderInIsolation')
+        ? $renderer->renderInIsolation($description)
+        : $renderer->renderPlain($description);
+    }
+    return $description === NULL ? NULL : strip_tags($description);
   }
 
   /**
