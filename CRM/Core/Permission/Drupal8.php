@@ -70,7 +70,7 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
       $prefix = isset($module['name']) ? ($module['name'] . ': ') : '';
       $permissions["Drupal:$permName"] = [
         'title' => $prefix . strip_tags($dperm['title']),
-        'description' => $dperm['description'] ?? NULL,
+        'description' => isset($dperm['description']) ? strip_tags($dperm['description']) : NULL,
       ];
     }
 
