@@ -556,6 +556,13 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
             $participantRecord['email'] = CRM_Utils_Array::valueByRegexKey('/^email-/', $participantRecord);
           }
         }
+        if ($participantRecord['amount'] != 0 && empty($participantRecord['is_pay_later'])) {
+          // The participant is saved before the payment is attempted, so they stay
+          // pending until the payment completes the order, which updates them to
+          // 'Registered'. If the payment fails they are not counted towards the
+          // event's capacity.
+          $participantRecord['participant_status_id'] = $participantRecord['participant_status'] = CRM_Core_PseudoConstant::getKey('CRM_Event_BAO_Participant', 'status_id', 'Pending from incomplete transaction');
+        }
 
         $participantRecord['receive_date'] = $now;
 
@@ -670,8 +677,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         }
       }
       catch (PaymentProcessorException $e) {
-        CRM_Contribute_BAO_Contribution::failPayment($contribution->id,
-          $this->getContactID(), $e->getMessage());
+        $this->handlePaymentFailure($contribution->id, $e);
       }
     }
 
@@ -753,7 +759,12 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
           // call postprocess hook before leaving
           $this->postProcessHook();
 
-          $this->processPayment($payment, $primaryParticipant);
+          try {
+            $this->processPayment($payment, $primaryParticipant);
+          }
+          catch (PaymentProcessorException $e) {
+            $this->handlePaymentFailure($contribution->id ?? NULL, $e);
+          }
         }
         else {
           throw new CRM_Core_Exception($paymentObjError);
@@ -1178,26 +1189,38 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
   }
 
   /**
-   * Process the payment, redirecting back to the page on error.
+   * Process the payment.
    *
    * @param \CRM_Core_Payment $payment
    * @param array $value
    *
    * @return array
+   *
+   * @throws \Civi\Payment\Exception\PaymentProcessorException
    */
   private function processPayment(\CRM_Core_Payment $payment, array $value): array {
-    try {
-      $params = $this->prepareParamsForPaymentProcessor($value);
-      $params['eventID'] = $this->getEventID();
-      $doPaymentResult = $payment->doPayment($params, 'event');
-      return [$doPaymentResult, $value];
+    $params = $this->prepareParamsForPaymentProcessor($value);
+    $params['eventID'] = $this->getEventID();
+    $doPaymentResult = $payment->doPayment($params, 'event');
+    return [$doPaymentResult, $value];
+  }
+
+  /**
+   * Record a failed payment and return the user to the registration form.
+   *
+   * The contribution is marked Failed - the participants saved with it are
+   * still pending, so they do not count towards the event's capacity.
+   *
+   * @param int|null $contributionID
+   * @param \Civi\Payment\Exception\PaymentProcessorException $e
+   */
+  private function handlePaymentFailure(?int $contributionID, PaymentProcessorException $e): void {
+    Civi::log()->error('Payment processor exception: ' . $e->getMessage());
+    if ($contributionID) {
+      CRM_Contribute_BAO_Contribution::failPayment($contributionID, (int) $this->get('primaryContactId'), $e->getMessage());
     }
-    catch (PaymentProcessorException $e) {
-      Civi::log()->error('Payment processor exception: ' . $e->getMessage());
-      CRM_Core_Session::singleton()->setStatus($e->getMessage());
-      CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/event/register', "id={$this->getEventID()}"));
-    }
-    return [];
+    CRM_Core_Session::singleton()->setStatus($e->getMessage());
+    CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/event/register', "id={$this->getEventID()}"));
   }
 
   /**
