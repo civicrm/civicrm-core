@@ -66,15 +66,9 @@ class CRM_Custom_Form_MoveField extends CRM_Core_Form {
       $this, TRUE
     );
 
-    $this->_srcGID = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField',
-      $this->_srcFID,
-      'custom_group_id'
-    );
-
-    $this->_srcFieldLabel = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField',
-      $this->_srcFID,
-      'label'
-    );
+    $srcField = CRM_Core_BAO_CustomField::getField((int) $this->_srcFID);
+    $this->_srcGID = $srcField['custom_group_id'];
+    $this->_srcFieldLabel = $srcField['label'];
 
     $this->setTitle(ts('Custom Field Move: %1',
       [1 => $this->_srcFieldLabel]
@@ -155,10 +149,7 @@ class CRM_Custom_Form_MoveField extends CRM_Core_Form {
   public function postProcess() {
     CRM_Core_BAO_CustomField::moveField($this->_srcFID, $this->_dstGID);
 
-    $dstGroup = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup',
-      $this->_dstGID,
-      'title'
-    );
+    $dstGroup = CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->_dstGID])['title'];
     $srcUrl = CRM_Utils_System::url("civicrm/admin/custom/group/fields#/?gid=$this->_dstGID");
     CRM_Core_Session::setStatus(ts("%1 has been moved to the custom set <a href='%3'>%2</a>.",
       [

@@ -52,8 +52,8 @@ trait CustomValueActionTrait {
     if ($this->getActionName() !== 'getFields') {
       // Check access to custom group
       $permissionToCheck = $this->getActionName() == 'get' ? \CRM_Core_Permission::VIEW : \CRM_Core_Permission::EDIT;
-      $groupId = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $this->getCustomGroup(), 'id', 'name');
-      if (!\CRM_Core_BAO_CustomGroup::checkGroupAccess($groupId, $permissionToCheck)) {
+      $groupId = \CRM_Core_BAO_CustomGroup::getGroup(['name' => $this->getCustomGroup()])['id'] ?? NULL;
+      if (!$groupId || !\CRM_Core_BAO_CustomGroup::checkGroupAccess($groupId, $permissionToCheck)) {
         return FALSE;
       }
     }

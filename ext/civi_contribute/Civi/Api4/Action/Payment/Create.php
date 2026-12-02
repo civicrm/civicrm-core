@@ -12,7 +12,6 @@
 
 namespace Civi\Api4\Action\Payment;
 
-use Civi\Api4\CustomField;
 use Civi\Api4\Generic\Traits\DAOActionTrait;
 use Civi\Api4\Utils\FormattingUtil;
 
@@ -137,15 +136,15 @@ class Create extends \Civi\Api4\Generic\AbstractCreateAction {
         'default_value' => [],
       ],
     ];
-    $customFields = CustomField::get(FALSE)
-      ->addSelect('custom_group_id:name', 'name', 'label', 'data_type')
-      ->addWhere('custom_group_id.extends', '=', 'FinancialTrxn')
-      ->execute();
-    foreach ($customFields as $customField) {
-      $customField['name'] = $customField['custom_group_id:name'] . '.' . $customField['name'];
-      unset($customField['id'], $customField['custom_group_id:name']);
-      $customField['description'] = $customField['label'];
-      $fields[] = $customField;
+    foreach (\CRM_Core_BAO_CustomGroup::getAll(['extends' => 'FinancialTrxn']) as $customGroup) {
+      foreach ($customGroup['fields'] as $customField) {
+        $fields[] = [
+          'name' => $customGroup['name'] . '.' . $customField['name'],
+          'label' => $customField['label'],
+          'data_type' => $customField['data_type'],
+          'description' => $customField['label'],
+        ];
+      }
     }
     return $fields;
   }

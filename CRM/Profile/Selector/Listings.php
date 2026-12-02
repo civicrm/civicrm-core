@@ -741,7 +741,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
 
           if ($isSubmitted) {
             $this->_multiRecordTableName
-              = $multiRecordTableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $customGroupId, 'table_name');
+              = $multiRecordTableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupId])['table_name'] ?? NULL;
             if ($multiRecordTableName) {
               return;
             }
@@ -762,7 +762,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
     //get the proper custom value table name
     if ($selectorSet) {
       $this->_multiRecordTableName
-        = $multiRecordTableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $customGroupId, 'table_name');
+        = $multiRecordTableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupId])['table_name'] ?? NULL;
     }
   }
 

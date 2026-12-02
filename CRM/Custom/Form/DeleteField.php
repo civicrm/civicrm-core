@@ -43,11 +43,9 @@ class CRM_Custom_Form_DeleteField extends CRM_Core_Form {
   public function preProcess() {
     $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this, TRUE);
 
-    $defaults = [];
-    $params = ['id' => $this->_id];
-    CRM_Core_BAO_CustomField::retrieve($params, $defaults);
+    $defaults = CRM_Core_BAO_CustomField::getField((int) $this->_id) ?? [];
 
-    if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $defaults['custom_group_id'], 'is_reserved')) {
+    if (!empty($defaults['custom_group']['is_reserved'])) {
       // I think this does not have ts() because the only time you would see
       // this is if you manually made a url you weren't supposed to.
       CRM_Core_Error::statusBounce("You cannot delete fields in a reserved custom field-set.");

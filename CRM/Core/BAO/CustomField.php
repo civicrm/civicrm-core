@@ -291,7 +291,7 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
    *   name
    */
   public static function getTitle($id) {
-    return CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', $id, 'label');
+    return self::getField((int) $id)['label'] ?? NULL;
   }
 
   /**
@@ -1445,16 +1445,9 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
   public static function getFileURL($contactID, $cfID, $fileID = NULL, $absolute = FALSE, $multiRecordWhereClause = NULL) {
     if ($contactID) {
       if (!$fileID) {
-        $params = ['id' => $cfID];
-        $defaults = [];
-        CRM_Core_DAO::commonRetrieve('CRM_Core_DAO_CustomField', $params, $defaults);
-        $columnName = $defaults['column_name'];
-
-        //table name of custom data
-        $tableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup',
-          $defaults['custom_group_id'],
-          'table_name', 'id'
-        );
+        $field = self::getField((int) $cfID);
+        $columnName = $field['column_name'];
+        $tableName = $field['custom_group']['table_name'];
 
         //query to fetch id from civicrm_file
         if ($multiRecordWhereClause) {

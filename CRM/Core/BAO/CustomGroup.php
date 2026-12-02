@@ -1583,14 +1583,11 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
       return NULL;
     }
 
-    $tableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup',
-      $gID,
-      'table_name'
-    );
+    $tableName = self::getGroup(['id' => $gID])['table_name'] ?? NULL;
 
     // Guard against missing tables (e.g. orphaned custom group records
     // where the backing table was dropped but the group record remains).
-    if (!CRM_Core_DAO::checkTableExists($tableName)) {
+    if (!$tableName || !CRM_Core_DAO::checkTableExists($tableName)) {
       return TRUE;
     }
 
@@ -1827,7 +1824,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    * @throws \CRM_Core_Exception
    */
   public static function getEntityForGroup(string $groupName): string {
-    $extends = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $groupName, 'extends', 'name');
+    $extends = self::getGroup(['name' => $groupName])['extends'] ?? NULL;
     if (!$extends) {
       throw new \CRM_Core_Exception("Custom group $groupName not found");
     }

@@ -1703,8 +1703,9 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     // Handle custom field
     if (str_starts_with($name, 'custom_') && is_numeric($name[7])) {
       [, $id] = explode('_', $name);
-      $label = $props['label'] ?? CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', 'label', $id);
-      $gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', 'option_group_id', $id);
+      $customField = CRM_Core_BAO_CustomField::getField((int) $id);
+      $label = $props['label'] ?? ($customField['label'] ?? NULL);
+      $gid = $customField['option_group_id'] ?? NULL;
       if (($props['context'] ?? NULL) != 'search') {
         $props['data-option-edit-path'] = array_key_exists('option_url', $props) ? $props['option_url'] : 'civicrm/admin/options/' . CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $gid);
       }

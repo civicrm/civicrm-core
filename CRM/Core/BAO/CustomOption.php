@@ -218,9 +218,7 @@ AND    g.id    = v.option_group_id";
     $customField->option_group_id = $optionValue->option_group_id;
     $customField->find();
     while ($customField->fetch()) {
-      $customGroup = new CRM_Core_DAO_CustomGroup();
-      $customGroup->id = $customField->custom_group_id;
-      $customGroup->find(TRUE);
+      $tableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customField->custom_group_id])['table_name'];
       if (CRM_Core_BAO_CustomField::isSerialized($customField)) {
         $params = [
           1 => [CRM_Utils_Array::implodePadded($oldValue), 'String'],
@@ -235,7 +233,7 @@ AND    g.id    = v.option_group_id";
           3 => [$oldValue, 'String'],
         ];
       }
-      $sql = "UPDATE `{$customGroup->table_name}` SET `{$customField->column_name}` = REPLACE(`{$customField->column_name}`, %1, %2) WHERE `{$customField->column_name}` LIKE %3";
+      $sql = "UPDATE `{$tableName}` SET `{$customField->column_name}` = REPLACE(`{$customField->column_name}`, %1, %2) WHERE `{$customField->column_name}` LIKE %3";
       CRM_Core_DAO::executeQuery($sql, $params);
     }
   }

@@ -652,19 +652,12 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
       'Activity',
       'Case',
     ])) {
-      $params = ['id' => $customGroupID];
-      $customGroup = [];
-      CRM_Core_BAO_CustomGroup::retrieve($params, $customGroup);
+      $customGroup = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupID]);
       if (($fieldType != ($customGroup['extends'] ?? NULL)) || empty($customGroup['extends_entity_column_value'])) {
         return $errors;
       }
 
-      $extendsColumnValues = [];
-      foreach (explode(CRM_Core_DAO::VALUE_SEPARATOR, $customGroup['extends_entity_column_value']) as $val) {
-        if ($val) {
-          $extendsColumnValues[] = $val;
-        }
-      }
+      $extendsColumnValues = array_filter((array) $customGroup['extends_entity_column_value']);
 
       if (empty($extendsColumnValues)) {
         return $errors;

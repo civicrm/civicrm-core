@@ -39,7 +39,7 @@ class CustomValueAutocompleteProvider {
       ->execute()->first()['name'] ?? NULL;
 
     // Include search label of parent entity (e.g. `entity_id.sort_name` for Contact custom groups)
-    $customGroupExtends = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $customGroupName, 'extends', 'name');
+    $customGroupExtends = \CRM_Core_BAO_CustomGroup::getGroup(['name' => $customGroupName])['extends'] ?? NULL;
     $extendsLabelField = CoreUtil::getInfoItem($customGroupExtends, 'search_fields')[0] ?? NULL;
 
     if (!$extendsLabelField && !$titleField) {

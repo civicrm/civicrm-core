@@ -1084,11 +1084,9 @@ class CRM_Profile_Form extends CRM_Core_Form {
     //if the delete record button is clicked
     if ($this->_deleteButtonName) {
       if (!empty($_POST[$this->_deleteButtonName]) && $this->_recordId) {
-        $filterParams['id'] = $this->_customGroupId;
-        $returnProperties = ['is_multiple', 'table_name'];
-        CRM_Core_DAO::commonRetrieve("CRM_Core_DAO_CustomGroup", $filterParams, $returnValues, $returnProperties);
-        if (!empty($returnValues['is_multiple'])) {
-          $tableName = $returnValues['table_name'] ?? NULL;
+        $customGroup = CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->_customGroupId]);
+        if (!empty($customGroup['is_multiple'])) {
+          $tableName = $customGroup['table_name'] ?? NULL;
           if ($tableName) {
             $sql = "DELETE FROM {$tableName} WHERE id = %1 AND entity_id = %2";
             $sqlParams = [
