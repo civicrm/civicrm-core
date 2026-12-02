@@ -767,6 +767,39 @@ EOHTML;
     $this->assertSame('LegacyDraftLast', $prefillLegacy['Individual1']['values'][0]['fields']['last_name']);
   }
 
+  public function testDraftRestoresExtraFields(): void {
+    $layout = <<<EOHTML
+      <af-form ctrl="afform">
+        <af-entity data="{contact_type: 'Individual'}" type="Contact" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="RBAC" />
+        <fieldset af-fieldset="Individual1" class="af-container" af-title="Individual 1">
+          <af-field name="first_name" />
+          <af-field defn="{name: 'note', input_type: 'Text', label: 'Note'}" />
+        </fieldset>
+      </af-form>
+    EOHTML;
+    $this->useValues([
+      'layout' => $layout,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    $this->createLoggedInUser();
+
+    Afform::submitDraft()
+      ->setName($this->formName)
+      ->setValues([
+        'Individual1' => [['fields' => ['first_name' => 'DraftFirst']]],
+        'extra' => ['fields' => ['note' => 'DraftNote']],
+      ])
+      ->execute();
+
+    $prefill = Afform::prefill()
+      ->setName($this->formName)
+      ->setFillMode('form')
+      ->execute()
+      ->indexBy('name');
+    $this->assertSame('DraftFirst', $prefill['Individual1']['values'][0]['fields']['first_name']);
+    $this->assertSame(['fields' => ['note' => 'DraftNote']], $prefill['extra']['values']);
+  }
+
   /**
    * Submitted values are escaped when they replace tokens in the confirmation message.
    */
