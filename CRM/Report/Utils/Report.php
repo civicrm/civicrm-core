@@ -17,6 +17,13 @@
 class CRM_Report_Utils_Report {
 
   /**
+   * Whether the last processed report was skipped because it had no rows.
+   *
+   * @var bool
+   */
+  public static bool $skippedEmpty = FALSE;
+
+  /**
    * @param int $instanceID
    *
    * @return null|string
@@ -431,6 +438,7 @@ WHERE  inst.report_id = %1";
     // hack for now, CRM-8358
     $_REQUEST['instanceId'] = $instanceId;
     $_REQUEST['sendmail'] = $params['sendmail'] ?? 1;
+    $_REQUEST['skip_empty'] = !empty($params['skip_empty']) ? 1 : 0;
 
     // if cron is run from terminal --output is reserved, and therefore we would provide another name 'format'
     $_REQUEST['output'] = $params['format'] ?? $params['output'] ?? 'pdf';
@@ -469,7 +477,14 @@ WHERE  inst.report_id = %1";
           ],
           'ignoreKey' => TRUE,
         ];
-        $messages[] = $wrapper->run($templateInfo['name'], NULL, $arguments);
+        self::$skippedEmpty = FALSE;
+        $runResult = $wrapper->run($templateInfo['name'], NULL, $arguments);
+        if (self::$skippedEmpty) {
+          $messages = [ts('Skipped: report has no rows')];
+        }
+        else {
+          $messages[] = $runResult;
+        }
       }
       else {
         $is_error = 1;
