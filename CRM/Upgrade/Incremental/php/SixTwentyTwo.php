@@ -85,4 +85,17 @@ class CRM_Upgrade_Incremental_php_SixTwentyTwo extends CRM_Upgrade_Incremental_B
     return TRUE;
   }
 
+  /**
+   * @inheritDoc
+   */
+  public function setPostUpgradeMessage(&$postUpgradeMessage, $rev): void {
+    if ($rev === '6.22.alpha1') {
+      if (!Civi::settings()->get('weasyprint_path') && Civi::settings()->get('wkhtmltopdfPath')) {
+        $postUpgradeMessage .= '<div class="messages warning"><p>' . ts('WARNING: Support for wkhtmltopdf has been removed in this release. PDF generation will fall back to DOMPDF. See the <a %1>EOL Announcement</a> for details.', [
+          1 => 'href="https://civicrm.org/advisory/civi-psa-2024-01-wkhtmltopdf-eol" target="_blank"',
+        ]) . '</p></div>';
+      }
+    }
+  }
+
 }

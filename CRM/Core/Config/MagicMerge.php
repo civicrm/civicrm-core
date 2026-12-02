@@ -169,7 +169,6 @@ class CRM_Core_Config_MagicMerge {
       'userFrameworkLogging' => ['setting'],
       'userFrameworkUsersTableName' => ['setting'],
       'verpSeparator' => ['setting'],
-      'wkhtmltopdfPath' => ['setting'],
       'wpLoadPhp' => ['setting'],
 
       // "path" properties are managed via Civi::paths and $civicrm_paths
