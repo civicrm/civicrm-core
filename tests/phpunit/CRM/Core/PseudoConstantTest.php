@@ -652,7 +652,7 @@ class CRM_Core_PseudoConstantTest extends CiviUnitTestCase {
         ],
         [
           'fieldName' => 'im_provider_id',
-          'sample' => 'Yahoo',
+          'sample' => 'Signal',
         ],
         [
           'fieldName' => 'operator',
@@ -722,7 +722,7 @@ class CRM_Core_PseudoConstantTest extends CiviUnitTestCase {
       'CRM_Core_DAO_IM' => [
         [
           'fieldName' => 'provider_id',
-          'sample' => 'Yahoo',
+          'sample' => 'Signal',
         ],
         [
           'fieldName' => 'location_type_id',

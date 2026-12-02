@@ -1623,7 +1623,7 @@ emo
       'on_hold' => FALSE,
       'signature_text' => 'Yours sincerely',
       'signature_html' => '<p>Yours</p>',
-      'im_provider' => 'Yahoo',
+      'im_provider' => 'Signal',
       'im' => 'IM Screen Name',
       'openid' => 'OpenID',
       'world_region' => 'World Region',
@@ -1786,7 +1786,7 @@ email:anthony_anderson@civicrm.org
 on_hold:No
 signature_text:Yours sincerely
 signature_html:<p>Yours</p>
-im_provider:Yahoo
+im_provider:Signal
 im:IM Screen Name
 openid:OpenID
 world_region:America South, Central, North and Caribbean
@@ -1885,7 +1885,7 @@ email_primary.email |anthony_anderson@civicrm.org
 email_primary.on_hold:label |No
 email_primary.signature_text |Yours sincerely
 email_primary.signature_html |&lt;p&gt;Yours&lt;/p&gt;
-im_primary.provider_id:label |Yahoo
+im_primary.provider_id:label |Signal
 im_primary.name |IM Screen Name
 address_primary.country_id.region_id:name |America South, Central, North and Caribbean
 website_first.url |https://civicrm.org
