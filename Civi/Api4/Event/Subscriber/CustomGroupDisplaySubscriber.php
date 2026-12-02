@@ -41,24 +41,14 @@ class CustomGroupDisplaySubscriber {
     }
   }
 
-  #[CiviEventListener(event: 'hook_civicrm_post::CustomGroup')]
+  #[CiviEventListener(event: 'hook_civicrm_post::CustomGroup', priority: -100)]
   public function onGroupChange(PostEvent $e): void {
-    $groupName = $e->object->name;
-
-    // TODO: why is $e->object->name sometimes NULL?
-    if (!$groupName) {
-      $groupName = \Civi\Api4\CustomGroup::get(FALSE)
-        ->addWhere('id', '=', $e->id)
-        ->addSelect('name')
-        ->execute()
-        ->first()['name'] ?? NULL;
-      if (!$groupName) {
-        // we need a name to reconcile. if some reason we cant
-        // find one, give up
-        return;
-      }
+    // $e->object->name is sometimes NULL because hook_civicrm_post gets passed an incomplete object for update ops;
+    // but on delete the DB row is already gone, so check $e->object->name first.
+    $groupName = $e->object->name ?? (\CRM_Core_BAO_CustomGroup::getGroup(['id' => $e->id])['name'] ?? NULL);
+    if ($groupName) {
+      $this->reconcileGroup($groupName);
     }
-    $this->reconcileGroup($groupName);
   }
 
   protected function reconcileGroup(string $groupName): void {
@@ -80,14 +70,16 @@ class CustomGroupDisplaySubscriber {
       // - don't delete if the user has mode local edits so we dont destroy these
       //   (the search might be a bit broken if the group has been deleted - but this
       //   is not uncommon with searchkits)
-      \Civi\Api4\Managed::delete(FALSE)
-        ->addWhere('module', 'IN', ['civicrm', 'civicrm_admin_ui'])
-        ->addWhere('name', 'IN', ["SavedSearch_Custom_{$groupName}_Search", "SavedSearch_Custom_{$groupName}_Search_SearchDisplay_Custom_{$groupName}_Tab"])
-        ->execute();
       \Civi\Api4\SavedSearch::delete(FALSE)
         ->addWhere('name', '=', "Custom_{$groupName}_Search")
         ->addWhere('base_module', 'IN', ['civicrm', 'civicrm_admin_ui'])
         ->addWhere('local_modified_date', 'IS EMPTY')
+        ->execute();
+      // Delete the managed record second, because this will clear the base_module,
+      // causing the above SavedSearch::delete WHERE clause to match nothing if run afterward.
+      \Civi\Api4\Managed::delete(FALSE)
+        ->addWhere('module', 'IN', ['civicrm', 'civicrm_admin_ui'])
+        ->addWhere('name', 'IN', ["SavedSearch_Custom_{$groupName}_Search", "SavedSearch_Custom_{$groupName}_Search_SearchDisplay_Custom_{$groupName}_Tab"])
         ->execute();
       return;
     }
@@ -95,16 +87,14 @@ class CustomGroupDisplaySubscriber {
     \CRM_Core_ManagedEntities::singleton()->reconcileDeclarations($declarations);
   }
 
-  #[CiviEventListener(event: 'hook_civicrm_post::CustomField')]
+  #[CiviEventListener(event: 'hook_civicrm_post::CustomField', priority: -100)]
   public function onFieldChange(PostEvent $e): void {
     // NOTE: group should still exist even if deleting field
     $groupId = $e->object->custom_group_id;
-    $groupName = \Civi\Api4\CustomGroup::get(FALSE)
-      ->addWhere('id', '=', $groupId)
-      ->addSelect('name')
-      ->execute()
-      ->first()['name'] ?? NULL;
-    $this->reconcileGroup($groupName);
+    $groupName = \CRM_Core_BAO_CustomGroup::getGroup(['id' => $groupId])['name'] ?? NULL;
+    if ($groupName) {
+      $this->reconcileGroup($groupName);
+    }
   }
 
 }
