@@ -20,7 +20,8 @@ namespace Civi\Core;
  * - Consumers want to know about specific interfaces (`get(['interface' => 'CRM_Foo_BarInterface'])`.
  *
  * We reconcile these goals by performing a single scan and then storing an index.
- * (Indexes are stored per-interface. So `$cache->get(md5('CRM_Foo_BarInterface'))` is a list of matching classes.)
+ * (Indexes are stored per-interface and per-runtime. So `$cache->get(static::indexKey('CRM_Foo_BarInterface'))`
+ * is a list of matching classes.)
  */
 class ClassScanner {
 
@@ -56,12 +57,12 @@ class ClassScanner {
 
     $cache = static::cache('index');
     $interface = $criteria['interface'];
-    $interfaceId = md5($interface);
+    $interfaceId = static::indexKey($interface);
 
-    $knownInterfaces = $cache->get('knownInterfaces');
+    $knownInterfaces = $cache->get(static::indexKey('knownInterfaces'));
     if ($knownInterfaces === NULL) {
       $knownInterfaces = static::buildIndex($cache);
-      $cache->set('knownInterfaces', $knownInterfaces, static::TTL);
+      $cache->set(static::indexKey('knownInterfaces'), $knownInterfaces, static::TTL);
     }
     if (!in_array($interface, $knownInterfaces)) {
       return [];
@@ -72,11 +73,41 @@ class ClassScanner {
       // Some cache backends don't guarantee the completeness of the set.
       //I suppose this one got purged early. We'll need to rebuild the whole set.
       $knownInterfaces = static::buildIndex($cache);
-      $cache->set('knownInterfaces', $knownInterfaces, static::TTL);
+      $cache->set(static::indexKey('knownInterfaces'), $knownInterfaces, static::TTL);
       $classes = $cache->get($interfaceId);
     }
 
     return static::filterLiveClasses($classes ?: [], $criteria);
+  }
+
+  /**
+   * The index-cache is similar to the extension-cache, except in the prefetch policy.
+   * (We need the full list of extensions on every page-load, but we don't need the full list
+   * of interfaces on every page-load.)
+   *
+   * One cache serves all runtimes (CLI, each vhost), so that a flush in any of them
+   * clears every runtime's index. Runtimes still keep separate entries (indexKey()).
+   *
+   * @return \CRM_Utils_Cache_Interface
+   */
+  private static function createIndexCache(): \CRM_Utils_Cache_Interface {
+    return \CRM_Utils_Cache::create([
+      'name' => 'classes',
+      'scope' => 'version',
+      'type' => ['*memory*', 'SqlGroup', 'ArrayCache'],
+      'withArray' => 'fast',
+    ]);
+  }
+
+  /**
+   * Key of an entry in the 'index' cache. Each runtime (CLI, each vhost) may see a different
+   * set of classes, so it keeps its own entries.
+   *
+   * @param string $name
+   * @return string
+   */
+  private static function indexKey(string $name): string {
+    return md5(\CRM_Core_Config_Runtime::getId() . '/' . $name);
   }
 
   /**
@@ -85,8 +116,8 @@ class ClassScanner {
    * Every extant interface will be stored as a separate cache-item.
    *
    * Example:
-   *   assert $cache->get(md5(HookInterface::class)) == ['CRM_Foo_Bar', 'Civi\Whiz\Bang']
-   *   assert $cache->get(md5(UserJob::class)) == ['CRM_Foo_Job1', 'Civi\Whiz\Job2']
+   *   assert $cache->get(static::indexKey(HookInterface::class)) == ['CRM_Foo_Bar', 'Civi\Whiz\Bang']
+   *   assert $cache->get(static::indexKey(UserJob::class)) == ['CRM_Foo_Job1', 'Civi\Whiz\Job2']
    *
    * @return string[]
    *   List of PHP interfaces that were detected.
@@ -101,9 +132,10 @@ class ClassScanner {
       }
     }
 
-    $cache->flush();
+    // No flush here: it would drop the other runtimes' indexes. Entries for interfaces
+    // that no longer exist stay unreachable, because 'knownInterfaces' omits them.
     foreach ($byInterface as $interface => $classes) {
-      $cache->set(md5($interface), $classes, static::TTL);
+      $cache->set(static::indexKey($interface), $classes, static::TTL);
     }
 
     return array_keys($byInterface);
@@ -271,15 +303,7 @@ class ClassScanner {
             break;
           }
 
-          // The index-cache is similar to the extension-cache, except in the prefetch policy.
-          // (We need the full list of extensions on every page-load, but we don't need the full list
-          // of interfaces on every page-load.)
-          static::$caches[$name] = \CRM_Utils_Cache::create([
-            'name' => 'classes',
-            'scope' => 'runtime',
-            'type' => ['*memory*', 'SqlGroup', 'ArrayCache'],
-            'withArray' => 'fast',
-          ]);
+          static::$caches[$name] = static::createIndexCache();
           break;
 
         case 'structure':
