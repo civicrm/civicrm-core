@@ -189,7 +189,33 @@
         "ignore": [".*", "node_modules", "docs", "Gruntfile.js", "index.html", "package.json", "test"]
       },
       "ckeditor": {
-        "url": "https://github.com/ckeditor/ckeditor-releases/archive/4.22.1.zip"
+        "url": "https://github.com/ckeditor/ckeditor-releases/archive/4.22.1.zip",
+        "ignore": [
+          "/.*",
+          "adapters",
+          "vendor",
+          "bender-runner.config.json",
+          "bower.json",
+          "composer.json",
+          "package.json",
+          "CHANGES.md",
+          "README.md",
+          "SECURITY.md",
+          "CHANGELOG.md",
+          "readme.md",
+          "README.ru.md",
+          "_translationstatus.txt",
+          "plugins/exportpdf",
+          "samples/index.html",
+          "samples/img",
+          "samples/js",
+          "samples/old",
+          "samples/toolbarconfigurator/index.html",
+          "samples/toolbarconfigurator/lib",
+          "samples/toolbarconfigurator/js/toolbartextmodifier.js",
+          "samples/toolbarconfigurator/font/config.json",
+          "samples/toolbarconfigurator/font/LICENSE.txt"
+        ]
       },
       "crossfilter-1.4.x": {
         "url": "https://github.com/crossfilter/crossfilter/archive/1.4.7.zip",
