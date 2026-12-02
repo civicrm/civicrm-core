@@ -18,6 +18,8 @@
         const ctrl = this;
         const localData = [];
         let duplicateCheckTimer;
+        let readyPromise;
+        let searchParamSetPromise;
         const joinOffsets = {};
         const ts = $scope.ts = CRM.ts('org.civicrm.afform');
 
@@ -220,7 +222,7 @@
           if (!searchParamSetId) {
             return;
           }
-          crmApi4('SearchParamSet', 'get', {
+          searchParamSetPromise = crmApi4('SearchParamSet', 'get', {
             where: [
               ['id', '=', searchParamSetId],
               // check the searchParamSet ID is relevant to the current afform
@@ -239,7 +241,10 @@
             // reset the form so af-fields read these
             // values into their controllers
             $scope.$broadcast('afFormReset');
-          });
+            // Wait a digest so af-fields finish reacting to afFormReset
+            return $timeout(() => {}, 0);
+          }, () => $timeout(() => {}, 0));
+          return searchParamSetPromise;
         };
 
         /**
@@ -271,6 +276,19 @@
             return this.facetCounts[fieldName][optionIndex];
           }
           return 0;
+        };
+
+        /**
+         * Returns a promise that resolves once initial filter values
+         * (including store-values, routeParams, and any SearchParamSet) are populated.
+         *
+         * @returns {Promise}
+         */
+        this.whenReady = () => {
+          if (!readyPromise) {
+            readyPromise = $timeout(() => searchParamSetPromise, 0);
+          }
+          return readyPromise;
         };
       }
     };
