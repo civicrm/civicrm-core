@@ -76,6 +76,8 @@ class CRM_Contribute_Form_ContributionViewTest extends CiviUnitTestCase {
   }
 
   public function testInvoiceDownload(): void {
+    // The download records an activity with the logged-in user as its source.
+    $this->createLoggedInUser();
     Civi::settings()->set('invoicing', 1);
 
     $_SERVER['REQUEST_URI'] = "civicrm/contribute/invoice?reset=1&id={$this->contribution['id']}&cid={$this->contact_id}";
