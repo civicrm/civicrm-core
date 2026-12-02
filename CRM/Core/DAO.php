@@ -2174,21 +2174,15 @@ LIKE %1
       return [];
     }
 
-    // Identify File-type fields so we can duplicate them rather than share the file.
-    $htmlType = [];
-    $fieldIds = implode(', ', array_keys($customValues));
-    $result = CRM_Core_DAO::executeQuery("SELECT id FROM civicrm_custom_field WHERE html_type = 'File' AND id IN ( {$fieldIds} )");
-    while ($result->fetch()) {
-      $htmlType[] = $result->id;
-    }
-
     $customParams = [];
     foreach ($customValues as $field => $value) {
-      if ($value === NULL && $targetEntityID && !in_array($field, $htmlType)) {
+      // Identify File-type fields so we can duplicate them rather than share the file.
+      $isFile = (CRM_Core_BAO_CustomField::getField((int) $field)['html_type'] ?? NULL) === 'File';
+      if ($value === NULL && $targetEntityID && !$isFile) {
         $customParams["custom_{$field}_-1"] = '';
       }
       elseif ($value !== NULL) {
-        if (in_array($field, $htmlType)) {
+        if ($isFile) {
           $fileValues = CRM_Core_BAO_File::path($value, $sourceEntityID);
           $customParams["custom_{$field}_-1"] = [
             'name' => CRM_Utils_File::duplicate($fileValues[0]),

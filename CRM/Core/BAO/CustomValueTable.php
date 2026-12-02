@@ -407,7 +407,7 @@ class CRM_Core_BAO_CustomValueTable {
           'column_name' => $customValue['column_name'],
           // is_multiple refers to the custom group, serialize refers to the field.
           'is_multiple' => (int) ($customValue['is_multiple'] ?? CRM_Core_BAO_CustomGroup::getGroup(['id' => $customValue['custom_group_id']])['is_multiple']),
-          'serialize' => $customValue['serialize'] ?? (int) CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', $customValue['custom_field_id'], 'serialize'),
+          'serialize' => $customValue['serialize'] ?? (int) CRM_Core_BAO_CustomField::getField((int) $customValue['custom_field_id'])['serialize'],
           'file_id' => $customValue['file_id'],
         ];
 

@@ -68,7 +68,7 @@ class CRM_Custom_Form_Field extends CRM_Core_Form {
       $this->_gid = CRM_Utils_Request::retrieve('gid', 'Positive', $this);
     }
 
-    if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $this->_gid, 'is_reserved')) {
+    if (CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->_gid])['is_reserved'] ?? FALSE) {
       // I think this does not have ts() because the only time you would see
       // this is if you manually made a url you weren't supposed to.
       CRM_Core_Error::statusBounce("You cannot add or edit fields in a reserved custom field-set.");
@@ -146,7 +146,7 @@ class CRM_Custom_Form_Field extends CRM_Core_Form {
       $defaults['is_view'] = 0;
       $defaults['fk_entity_on_delete'] = CRM_Core_DAO_CustomField::fields()['fk_entity_on_delete']['default'];
 
-      if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $this->_gid, 'is_multiple')) {
+      if (CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->_gid])['is_multiple'] ?? FALSE) {
         $defaults['in_selector'] = 1;
       }
     }
@@ -197,7 +197,8 @@ class CRM_Custom_Form_Field extends CRM_Core_Form {
     $this->add('select2', 'data_type', $fieldInfo['data_type']['label'], $fieldInfo['data_type']['options']);
     $this->add('select2', 'html_type', ts('Field Input Type'), $htmlTypes);
 
-    if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $this->_gid, 'is_multiple')) {
+    $customGroup = $this->_gid ? CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->_gid]) : NULL;
+    if (!empty($customGroup['is_multiple'])) {
       $this->addToggle('in_selector', ts('Display in Table?'));
     }
 
@@ -211,7 +212,7 @@ class CRM_Custom_Form_Field extends CRM_Core_Form {
     $this->addToggle('serialize', ts('Multi-Select'));
 
     // Fetch currency options for entity
-    $extends = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $this->_gid, 'extends');
+    $extends = $customGroup['extends'] ?? NULL;
     $currencyOptions = civicrm_api4($extends, 'getFields', [
       'checkPermissions' => FALSE,
       'where' => [

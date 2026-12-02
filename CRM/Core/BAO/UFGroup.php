@@ -1127,10 +1127,7 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup {
                 if ($field['data_type'] == 'ContactReference') {
                   $params[$index] = $values[$index];
                 }
-                if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField',
-                  $cfID, 'is_search_range'
-                )
-                ) {
+                if (CRM_Core_BAO_CustomField::getField($cfID)['is_search_range'] ?? FALSE) {
                   $customFieldName = "{$name}_from";
                 }
               }
@@ -2851,20 +2848,18 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
     }
 
     if (!empty($customFieldIds)) {
-      $query = 'SELECT DISTINCT(cg.id), cg.extends, cg.extends_entity_column_id, cg.extends_entity_column_value FROM civicrm_custom_group cg LEFT JOIN civicrm_custom_field cf ON cf.custom_group_id = cg.id WHERE cg.extends_entity_column_value IS NOT NULL AND cf.id IN (' . implode(',', $customFieldIds) . ')';
-
-      $customGroups = CRM_Core_DAO::executeQuery($query);
-      while ($customGroups->fetch()) {
-        if (!$customGroups->extends_entity_column_value) {
+      foreach ($customFieldIds as $fldId) {
+        $customGroup = CRM_Core_BAO_CustomField::getField($fldId)['custom_group'] ?? NULL;
+        if (empty($customGroup['extends_entity_column_value'])) {
           continue;
         }
 
-        $groupTypeName = "{$customGroups->extends}Type";
-        if ($customGroups->extends == 'Participant' && $customGroups->extends_entity_column_id) {
-          $groupTypeName = CRM_Core_PseudoConstant::getName('CRM_Core_DAO_CustomGroup', 'extends_entity_column_id', $customGroups->extends_entity_column_id);
+        $groupTypeName = "{$customGroup['extends']}Type";
+        if ($customGroup['extends'] == 'Participant' && !empty($customGroup['extends_entity_column_id'])) {
+          $groupTypeName = CRM_Core_PseudoConstant::getName('CRM_Core_DAO_CustomGroup', 'extends_entity_column_id', $customGroup['extends_entity_column_id']);
         }
 
-        foreach (explode(CRM_Core_DAO::VALUE_SEPARATOR, $customGroups->extends_entity_column_value) as $val) {
+        foreach ((array) $customGroup['extends_entity_column_value'] as $val) {
           if ($val) {
             $groupTypeValues[$groupTypeName][$val] = $val;
           }

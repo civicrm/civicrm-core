@@ -161,12 +161,9 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO {
         continue;
       }
 
-      $htmlType = CRM_Core_DAO::getFieldValue('CRM_Core_BAO_CustomField',
-        substr($key, 7), 'html_type'
-      );
-      $dataType = CRM_Core_DAO::getFieldValue('CRM_Core_BAO_CustomField',
-        substr($key, 7), 'data_type'
-      );
+      $field = CRM_Core_BAO_CustomField::getField((int) substr($key, 7));
+      $htmlType = $field['html_type'] ?? NULL;
+      $dataType = $field['data_type'] ?? NULL;
 
       if (is_array($formValues[$key])) {
         if (!in_array(key($formValues[$key]), CRM_Core_DAO::acceptedSQLOperators(), TRUE)) {
@@ -260,8 +257,12 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO {
     $action = $e->getActionName();
 
     // Expecting APIv4-style entity name
-    $extends = \CRM_Core_BAO_CustomGroup::getEntityForGroup($groupName);
-    $id = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $groupName, 'id', 'name');
+    $customGroup = \CRM_Core_BAO_CustomGroup::getGroup(['name' => $groupName]);
+    if (!$customGroup) {
+      throw new \CRM_Core_Exception("Custom group $groupName not found");
+    }
+    $extends = \CRM_Core_BAO_CustomGroup::getEntityFromExtends($customGroup['extends']);
+    $id = $customGroup['id'];
 
     $actionType = $action === 'get' ? CRM_Core_Permission::VIEW : CRM_Core_Permission::EDIT;
     if (!\CRM_Core_BAO_CustomGroup::checkGroupAccess($id, $actionType, $userID)) {
@@ -274,7 +275,7 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO {
 
     // When referencing an existing record, verify access to the stored target entity
     if (!empty($record['id'])) {
-      $tableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $groupName, 'table_name', 'name');
+      $tableName = $customGroup['table_name'];
       $storedEid = CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM `$tableName` WHERE id = " . (int) $record['id']);
       if ($storedEid && !\Civi\Api4\Utils\CoreUtil::checkAccessDelegated($extends, $delegatedAction, ['id' => $storedEid], $userID)) {
         $e->setAuthorized(FALSE);

@@ -42,11 +42,8 @@ class CRM_Contact_Page_AJAX {
     $cfID = CRM_Utils_Type::escape($_GET['id'], 'Positive');
 
     // check that this is a valid, active custom field of Contact Reference type
-    $params = ['id' => $cfID];
-    $returnProperties = ['filter', 'data_type', 'is_active'];
-    $cf = [];
-    CRM_Core_DAO::commonRetrieve('CRM_Core_DAO_CustomField', $params, $cf, $returnProperties);
-    if (!$cf['id'] || !$cf['is_active'] || $cf['data_type'] != 'ContactReference') {
+    $cf = CRM_Core_BAO_CustomField::getField($cfID);
+    if (empty($cf['is_active']) || $cf['data_type'] !== 'ContactReference') {
       CRM_Utils_System::civiExit(1);
     }
 
