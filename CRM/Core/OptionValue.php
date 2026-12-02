@@ -72,9 +72,7 @@ class CRM_Core_OptionValue {
 
     $groupName = $groupParams['name'] ?? NULL;
     if (!$groupName && $optionGroupID) {
-      $groupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-        $optionGroupID, 'name', 'id'
-      );
+      $groupName = CRM_Core_BAO_OptionGroup::getNameById($optionGroupID);
     }
 
     $dao = new CRM_Core_DAO_OptionValue();
@@ -397,9 +395,7 @@ FROM
       $where .= " AND option_group.id = %1";
       $params[1] = [$groupId, 'Integer'];
       if (!$groupName) {
-        $groupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-          $groupId, 'name', 'id'
-        );
+        $groupName = CRM_Core_BAO_OptionGroup::getNameById($groupId);
       }
     }
 

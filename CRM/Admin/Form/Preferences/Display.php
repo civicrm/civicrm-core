@@ -82,7 +82,7 @@ class CRM_Admin_Form_Preferences_Display extends CRM_Admin_Form_Generic {
           unset($preferenceWeights[$key]);
         }
       }
-      $opGroupId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'contact_edit_options', 'id', 'name');
+      $opGroupId = CRM_Core_BAO_OptionGroup::getIdByName('contact_edit_options');
       CRM_Core_BAO_OptionValue::updateOptionWeights($opGroupId, array_flip($preferenceWeights));
     }
   }

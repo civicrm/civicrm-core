@@ -176,6 +176,46 @@ class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup {
   }
 
   /**
+   * Get the id of an option group from its name.
+   *
+   * @param string $name
+   *
+   * @return int|null
+   *   NULL if no option group has this name.
+   */
+  public static function getIdByName(string $name): ?int {
+    return array_search($name, self::getIdNameMap(), TRUE) ?: NULL;
+  }
+
+  /**
+   * Get the name of an option group from its id.
+   *
+   * @param int $id
+   *
+   * @return string|null
+   *   NULL if no option group has this id.
+   */
+  public static function getNameById(int $id): ?string {
+    return self::getIdNameMap()[$id] ?? NULL;
+  }
+
+  /**
+   * Every option group's name by id, from the metadata cache.
+   *
+   * @return array<int, string>
+   */
+  private static function getIdNameMap(): array {
+    $cache = Civi::cache('metadata');
+    $map = $cache->get('optionGroupIdNameMap');
+    if (!is_array($map)) {
+      $map = CRM_Core_DAO::executeQuery('SELECT `id`, `name` FROM civicrm_option_group')
+        ->fetchMap('id', 'name');
+      $cache->set('optionGroupIdNameMap', $map);
+    }
+    return $map;
+  }
+
+  /**
    * Set the given values to active, and set all other values to inactive.
    *
    * @param string $optionGroupName

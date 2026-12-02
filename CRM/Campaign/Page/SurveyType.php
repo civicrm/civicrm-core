@@ -56,7 +56,7 @@ class CRM_Campaign_Page_SurveyType extends CRM_Core_Page_Basic {
   public function preProcess() {
     $this->_gName = 'activity_type';
 
-    $this->_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $this->_gName, 'id', 'name');
+    $this->_gid = CRM_Core_BAO_OptionGroup::getIdByName($this->_gName);
 
     $this->_GName = 'Survey Type';
 

@@ -102,7 +102,7 @@ class CRM_Admin_Form_OptionGroup extends CRM_Admin_Form {
   public static function formRule($fields, $files, $self) {
     $errors = [];
     if ($self->_id) {
-      $name = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $self->_id, 'name');
+      $name = CRM_Core_BAO_OptionGroup::getNameById($self->_id);
     }
     else {
       $name = CRM_Utils_String::titleToVar(strtolower($fields['title']));

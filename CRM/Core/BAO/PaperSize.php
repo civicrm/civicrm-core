@@ -59,7 +59,7 @@ class CRM_Core_BAO_PaperSize extends CRM_Core_DAO_OptionValue {
    */
   private static function _getGid() {
     if (!self::$_gid) {
-      self::$_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'paper_size', 'id', 'name');
+      self::$_gid = CRM_Core_BAO_OptionGroup::getIdByName('paper_size');
       if (!self::$_gid) {
         throw new CRM_Core_Exception(ts('Paper Size Option Group not found in database.'));
       }

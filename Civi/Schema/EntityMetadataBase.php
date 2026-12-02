@@ -99,7 +99,7 @@ abstract class EntityMetadataBase implements EntityMetadataInterface {
 
   private function addOptionGroupParams(array &$field) {
     $groupName = $field['pseudoconstant']['option_group_name'];
-    $groupId = (int) \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $groupName, 'id', 'name');
+    $groupId = \CRM_Core_BAO_OptionGroup::getIdByName($groupName) ?? 0;
 
     $field['pseudoconstant']['table'] = 'civicrm_option_value';
     $field['pseudoconstant']['condition'][] = "option_group_id = $groupId";
@@ -330,7 +330,7 @@ abstract class EntityMetadataBase implements EntityMetadataInterface {
         if ($customField['option_group_id']) {
           // Options for Select, Radio, Checkbox
           $field['pseudoconstant'] = [
-            'option_group_name' => \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $customField['option_group_id']),
+            'option_group_name' => \CRM_Core_BAO_OptionGroup::getNameById($customField['option_group_id']),
           ];
           // Autocomplete-select
           if ($field['input_type'] === 'EntityRef') {

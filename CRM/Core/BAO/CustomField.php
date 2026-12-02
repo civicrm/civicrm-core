@@ -743,7 +743,7 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
         $customFieldAttributes += [
           'data-api-entity' => $field->getEntity(),
           'data-api-field' => 'custom_' . $field->id,
-          'data-option-edit-path' => 'civicrm/admin/options/' . CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $field->option_group_id),
+          'data-option-edit-path' => 'civicrm/admin/options/' . CRM_Core_BAO_OptionGroup::getNameById($field->option_group_id),
         ];
         $fieldAttributes = array_merge($fieldAttributes, $customFieldAttributes);
       }
@@ -2805,7 +2805,7 @@ WHERE      f.id IN ($ids)";
    */
   private static function getOptionsForField(&$field) {
     if (!empty($field['option_group_id'])) {
-      $optionGroupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $field['option_group_id']);
+      $optionGroupName = CRM_Core_BAO_OptionGroup::getNameById($field['option_group_id']);
       $field['pseudoconstant'] = [
         'optionGroupName' => $optionGroupName,
         'optionEditPath' => 'civicrm/admin/options/' . $optionGroupName,
@@ -2916,7 +2916,7 @@ WHERE      f.id IN ($ids)";
       $options = [];
 
       if ($dataType === 'Currency') {
-        $optionGroupID = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'currencies_enabled', 'id', 'name');
+        $optionGroupID = CRM_Core_BAO_OptionGroup::getIdByName('currencies_enabled');
       }
       if ($optionGroupID) {
         $options = CRM_Core_OptionGroup::valuesByID(

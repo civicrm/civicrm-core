@@ -1707,7 +1707,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
       $label = $props['label'] ?? ($customField['label'] ?? NULL);
       $gid = $customField['option_group_id'] ?? NULL;
       if (($props['context'] ?? NULL) != 'search') {
-        $props['data-option-edit-path'] = array_key_exists('option_url', $props) ? $props['option_url'] : 'civicrm/admin/options/' . CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $gid);
+        $props['data-option-edit-path'] = array_key_exists('option_url', $props) ? $props['option_url'] : 'civicrm/admin/options/' . ($gid ? CRM_Core_BAO_OptionGroup::getNameById($gid) : '');
       }
     }
     // Core field

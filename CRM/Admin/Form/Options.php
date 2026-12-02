@@ -68,7 +68,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
       $this->_gName = $this->urlPath[3];
     }
     if (!$this->_gName && !empty($_GET['gid'])) {
-      $this->_gName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', (int) $_GET['gid'], 'name');
+      $this->_gName = CRM_Core_BAO_OptionGroup::getNameById((int) $_GET['gid']);
     }
     if ($this->_gName) {
       $this->set('gName', $this->_gName);
@@ -76,11 +76,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
     else {
       $this->_gName = $this->get('gName');
     }
-    $this->_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-      $this->_gName,
-      'id',
-      'name'
-    );
+    $this->_gid = $this->_gName ? CRM_Core_BAO_OptionGroup::getIdByName($this->_gName) : NULL;
     $this->_gLabel = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $this->_gid, 'title');
     $url = "civicrm/admin/options/{$this->_gName}";
     $params = "reset=1";
@@ -477,7 +473,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
    * @return string|null
    */
   public static function getOptionGroupDataType($optionGroupName) {
-    $optionGroupId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $optionGroupName, 'id', 'name');
+    $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName($optionGroupName);
 
     $dataType = CRM_Core_BAO_OptionGroup::getDataType($optionGroupId);
     return $dataType;

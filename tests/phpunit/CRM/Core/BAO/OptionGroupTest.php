@@ -47,4 +47,16 @@ class CRM_Core_BAO_OptionGroupTest extends CiviUnitTestCase {
     $this->assertContains('bombed_again', $optionGroups);
   }
 
+  public function testGetIdByName(): void {
+    $genderID = (int) CRM_Core_DAO::singleValueQuery("SELECT id FROM civicrm_option_group WHERE name = 'gender'");
+    $this->assertSame($genderID, CRM_Core_BAO_OptionGroup::getIdByName('gender'));
+    $this->assertNull(CRM_Core_BAO_OptionGroup::getIdByName('no_such_group'));
+  }
+
+  public function testGetNameById(): void {
+    $genderID = (int) CRM_Core_DAO::singleValueQuery("SELECT id FROM civicrm_option_group WHERE name = 'gender'");
+    $this->assertSame('gender', CRM_Core_BAO_OptionGroup::getNameById($genderID));
+    $this->assertNull(CRM_Core_BAO_OptionGroup::getNameById(999999));
+  }
+
 }

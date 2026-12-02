@@ -375,13 +375,11 @@ class CRM_Core_Form_RecurringEntity {
           $excludeDates = explode(",", $params['exclude_date_list']);
 
           //Check if there exists any values for this option group
-          $optionGroupIdExists = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-            $type . '_repeat_exclude_dates_' . $params['parent_entity_id'],
-            'id',
-            'name'
+          $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName(
+            $type . '_repeat_exclude_dates_' . $params['parent_entity_id']
           );
-          if ($optionGroupIdExists) {
-            CRM_Core_BAO_OptionGroup::deleteRecord(['id' => $optionGroupIdExists]);
+          if ($optionGroupId) {
+            CRM_Core_BAO_OptionGroup::deleteRecord(['id' => $optionGroupId]);
           }
           $optionGroupParams = [
             'name' => $type . '_repeat_exclude_dates_' . CRM_Core_DAO::serializeField($actionSchedule['entity_value'], CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED),
