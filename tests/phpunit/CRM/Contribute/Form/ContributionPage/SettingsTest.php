@@ -65,6 +65,8 @@ class CRM_Contribute_Form_ContributionPage_SettingsTest extends CiviUnitTestCase
     ]);
     $form = $this->getTestForm('CRM_Contribute_Form_ContributionPage_Settings', [
       '_qf_button_name' => '_qf_Settings_upload',
+      // Always submitted by the browser, even when empty.
+      'goal_amount' => '',
     ] + $this->getCorrectFormFields(), ['action' => 'update', 'reset' => 1, 'id' => $contributionPage['id']]);
     $form->processForm();
     $this->assertStringContainsString('civicrm/admin/contribute/settings', $form->getException()->errorData['url']);
