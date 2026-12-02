@@ -18,6 +18,8 @@ use Civi\Api4\Pledge;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
 use Civi\Api4\PriceSetEntity;
+use Civi\Api4\SiteEmailAddress;
+use Civi\Api4\UFGroup;
 use Civi\Test\ContributionPageTestTrait;
 use Civi\Test\FormTrait;
 
@@ -901,6 +903,37 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
       'Amount $100.00',
     ]);
     $this->assertMailSentContainingHeaderString('Test Frontend title');
+  }
+
+  /**
+   * Test that a profile set to notify on submission sends the notification.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6970
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitSendsProfileNotification(): void {
+    // Profile notifications bounce if the site From address is still the placeholder.
+    SiteEmailAddress::update(FALSE)
+      ->addWhere('domain_id', '=', 'current_domain')
+      ->addWhere('is_default', '=', TRUE)
+      ->addValue('email', 'site@example.org')
+      ->execute();
+    $this->contributionPageWithPriceSetCreate();
+    UFGroup::update(FALSE)
+      ->addWhere('id', '=', $this->ids['UFGroup']['ContributionPage_post'])
+      ->addValue('notify', 'profile-notify@example.org')
+      ->execute();
+    $this->submitOnlineContributionForm([
+      'id' => $this->getContributionPageID(),
+      'first_name' => 'Dave',
+      'last_name' => 'Notified',
+      'price_' . $this->ids['PriceField']['radio_field'] => $this->ids['PriceFieldValue']['10_dollars'],
+    ] + $this->getBillingSubmitValues());
+
+    $this->assertMailSentCount(2);
+    $this->assertMailSentContainingHeaderString('profile-notify@example.org');
+    $this->assertMailSentContainingString('Notified');
   }
 
   public function testSubmitWithPremium(): void {
