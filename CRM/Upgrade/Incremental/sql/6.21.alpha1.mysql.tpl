@@ -55,6 +55,8 @@ SELECT
   1,
   1,
   0
+-- older MariaDB versions require a FROM clause before WHERE
+FROM DUAL
 WHERE NOT EXISTS (
   SELECT 1 FROM civicrm_option_value
   WHERE option_group_id = @contribution_status_group_id AND name = 'In Progress'

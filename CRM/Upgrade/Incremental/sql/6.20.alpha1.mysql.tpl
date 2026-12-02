@@ -17,6 +17,8 @@ SELECT
   @max_wt + 1,
   0,
   @pledgeCompId
+-- older MariaDB versions require a FROM clause before WHERE
+FROM DUAL
 WHERE NOT EXISTS (
   SELECT id
   FROM civicrm_option_value
