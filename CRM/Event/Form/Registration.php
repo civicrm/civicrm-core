@@ -2003,10 +2003,12 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get the status to register a participant with if their registration
-   * is paid, the order has a non-zero total, and either is pay-later or is
-   * otherwise not resolved to a definite payment outcome within this
-   * request (a noReturn processor, which does not confirm payment
-   * synchronously).
+   * is paid and the order has a non-zero total.
+   *
+   * The participant is saved before the payment is attempted, so they stay
+   * pending until the payment completes the order, which updates them to
+   * 'Registered'. If the payment fails they are not counted towards the
+   * event's capacity.
    *
    * @param int $participantNumber
    *
@@ -2022,9 +2024,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
       return NULL;
     }
     $isPayLater = $this->getIsPayLaterForParticipant($participantNumber);
-    if (!($isPayLater || $this->getPaymentProcessorObject()->supports('noReturn'))) {
-      return NULL;
-    }
     return CRM_Core_PseudoConstant::getKey('CRM_Event_DAO_Participant', 'status_id', $isPayLater ? 'Pending from pay later' : 'Pending from incomplete transaction');
   }
 
@@ -2128,7 +2127,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    */
   public function getSource(int $participantNumber): string {
     return $this->getSubmittedParticipantValue('participant_source', $participantNumber)
-      ?: (ts('Online Event Registration') . ': ' . $this->getEventValue('title'));
+      ?: ts('Online Event Registration: %1', [1 => $this->getEventValue('title')]);
   }
 
   /**

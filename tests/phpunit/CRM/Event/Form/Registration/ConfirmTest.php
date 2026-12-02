@@ -161,6 +161,37 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that a declined payment does not leave the participant counted as registered.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6965
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testPaidSubmitDeclinedPayment(): void {
+    $paymentProcessorID = $this->processorCreate();
+    /** @var \CRM_Core_Payment_Dummy $processor */
+    $processor = Civi\Payment\System::singleton()->getById($paymentProcessorID);
+    $processor->setDoDirectPaymentResult(['payment_status_id' => 'failed', 'message' => 'Insufficient funds']);
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+    $form = $this->getFormWrapper([
+      'first_name' => 'k',
+      'last_name' => 'p',
+      'email-Primary' => 'demo@example.com',
+      'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+    ] + $this->getCreditCardParameters($paymentProcessorID), $event['id']);
+    $form->processForm();
+
+    $participant = Participant::get(FALSE)
+      ->addSelect('status_id.is_counted')
+      ->execute()->single();
+    $this->assertFalse($participant['status_id.is_counted']);
+    $this->assertSame('Failed', Contribution::get(FALSE)
+      ->addSelect('contribution_status_id:name')
+      ->execute()->single()['contribution_status_id:name']);
+    $this->assertMailSentCount(0);
+  }
+
+  /**
    * A live, date-windowed Discount record (see CRM_Core_BAO_Discount)
    * redirects the whole registration onto its own price set -
    * CRM_Event_Form_Registration::getPriceSetID() picks it up via
