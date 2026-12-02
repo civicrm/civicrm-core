@@ -59,9 +59,11 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
     // We want to list *only* Drupal perms, so we'll *skip* Civi perms.
     $allCorePerms = \CRM_Core_Permission::basicPermissions(TRUE);
 
+    $dperms = \Drupal::service('user.permissions')->getPermissions();
+    $modules = \Drupal::service('extension.list.module')->getAllInstalledInfo();
+
     $permissions = parent::getAvailablePermissions();
-    $modules = $this->getInstalledModules();
-    foreach ($this->getDrupalPermissions() as $permName => $dperm) {
+    foreach ($dperms as $permName => $dperm) {
       if (isset($allCorePerms[$permName])) {
         continue;
       }
@@ -70,7 +72,7 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
       $prefix = isset($module['name']) ? ($module['name'] . ': ') : '';
       $permissions["Drupal:$permName"] = [
         'title' => $prefix . strip_tags($dperm['title']),
-        'description' => isset($dperm['description']) ? strip_tags($dperm['description']) : NULL,
+        'description' => $this->formatPermissionDescription($dperm['description'] ?? NULL),
       ];
     }
 
@@ -78,23 +80,26 @@ class CRM_Core_Permission_Drupal8 extends CRM_Core_Permission_DrupalBase {
   }
 
   /**
-   * Get the permissions declared by installed Drupal modules.
+   * Convert a Drupal permission description to a plain string.
    *
-   * @return array
-   *   Permissions keyed by machine name, as returned by Drupal's user.permissions service.
-   */
-  protected function getDrupalPermissions(): array {
-    return \Drupal::service('user.permissions')->getPermissions();
-  }
-
-  /**
-   * Get information about installed Drupal modules.
+   * Drupal permissions may describe themselves with a string, a markup object,
+   * or a render array.
    *
-   * @return array
-   *   Module information keyed by module machine name.
+   * @param string|object|array|null $description
+   *   The description from Drupal's user.permissions service.
+   *
+   * @return string|null
+   *   The description as plain text, or NULL if there is no description.
    */
-  protected function getInstalledModules(): array {
-    return \Drupal::service('extension.list.module')->getAllInstalledInfo();
+  protected function formatPermissionDescription($description) {
+    if (is_array($description)) {
+      $renderer = \Drupal::service('renderer');
+      // renderInIsolation() was added in Drupal 10.3.
+      $description = method_exists($renderer, 'renderInIsolation')
+        ? $renderer->renderInIsolation($description)
+        : $renderer->renderPlain($description);
+    }
+    return $description === NULL ? NULL : strip_tags($description);
   }
 
   /**
