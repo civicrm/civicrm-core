@@ -82,6 +82,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       $paymentParams = [
         'amount' => $this->getSubmittedValue('total_amount'),
         'contributionID' => $this->getExistingContributionID(),
+        'invoiceID' => $this->getExistingContributionValue('invoice_id'),
       ] + $this->getBasePaymentParams() + $this->prepareParamsForPaymentProcessor($this->getSubmittedValues());
       $payment = Civi\Payment\System::singleton()->getById($this->getPaymentProcessorID());
       $result = $payment->doPayment($paymentParams);
@@ -185,7 +186,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * @throws \CRM_Core_Exception
    */
   public function getSource(): string {
-    return ts('Online Contribution') . ': ' . (!empty($this->_pcpInfo['title']) ? $this->_pcpInfo['title'] : $this->getContributionPageValue('frontend_title'));
+    return ts('Online Contribution: %1', [1 => !empty($this->_pcpInfo['title']) ? $this->_pcpInfo['title'] : $this->getContributionPageValue('frontend_title')]);
   }
 
   /**
@@ -1943,7 +1944,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
         $message[] = $error;
       }
     }
-    return ts('Payment Processor Error message') . ': ' . implode('<br/>', $message);
+    return ts('Payment Processor Error message: %1', [1 => implode('<br/>', $message)]);
   }
 
   /**
@@ -2505,7 +2506,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    */
   protected function bounceOnError($message): void {
     CRM_Core_Session::singleton()
-      ->setStatus(ts('Payment Processor Error message') . ': ' . $message);
+      ->setStatus(ts('Payment Processor Error message: %1', [1 => $message]));
     CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/contribute/transact',
       '_qf_Main_display=true&qfKey=' . ($this->_params['qfKey'] ?? NULL)
     ));
