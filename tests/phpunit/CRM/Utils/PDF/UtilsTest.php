@@ -35,4 +35,14 @@ class CRM_Utils_PDF_UtilsTest extends CiviUnitTestCase {
     \Civi::settings()->updateConstant('dompdf_log_output_file', $old_setting);
   }
 
+  /**
+   * Remote fetches time out, and still identify themselves as Dompdf.
+   */
+  public function testDompdfHttpContext(): void {
+    $method = new ReflectionMethod(CRM_Utils_PDF_Utils::class, 'getDompdfOptions');
+    $context = stream_context_get_options($method->invoke(NULL)->getHttpContext());
+    $this->assertSame(30, $context['http']['timeout']);
+    $this->assertStringStartsWith('Dompdf', $context['http']['user_agent']);
+  }
+
 }
