@@ -73,34 +73,70 @@
     return result;
   }
 
-  // https://docs.civicrm.org/dev/en/latest/api/interfaces/#ajax
-  CRM.api4 = function(entity, action, params, index) {
-    return new Promise(function(resolve, reject) {
-      if (typeof entity === 'string') {
-        $.post(CRM.url('civicrm/ajax/api4/' + entity + '/' + action), {
-          params: JSON.stringify(params),
-          index: index
-        })
-          .done(function (data) {
-            resolve(arrayObject(data));
-          })
-          .fail(function (data) {
-            reject(data.responseJSON);
-          });
-      } else {
+  // Valid keys for the 4th `config` argument to CRM.api4
+  const api4ConfigKeys = new Set(['index']);
+
+  function normalizeApi4Config(config) {
+    if (config === undefined || config === null) {
+      return {};
+    }
+    if (!$.isPlainObject(config)) {
+      return {index: config};
+    }
+    if (Object.keys(config).some((key) => !api4ConfigKeys.has(key))) {
+      console.warn('Unrecognized config key(s) passed to CRM.api4; treating as index param:', config);
+      return {index: config};
+    }
+    return config;
+  }
+
+  /**
+   * AJAX APIv4 client
+   * @link https://docs.civicrm.org/dev/en/latest/api/interfaces/#ajax
+   *
+   * Single call: CRM.api4(entity, action, params, config)
+   * Multi-call:  CRM.api4(calls)
+   *
+   * @param {string|Array|Object} entity
+   *   Entity name for a single call, or an array/object of `[entity, action, params, index]` calls.
+   * @param {string} [action]
+   * @param {Object} [params]
+   * @param {Object|string|number|Array} [config]
+   *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
+   *   - index {string|number|Array|Object}: APIv4 result index
+   * @return {Promise}
+   */
+  CRM.api4 = function(entity, action, params, config) {
+    if (typeof entity !== 'string') {
+      return new Promise((resolve, reject) => {
         $.post(CRM.url('civicrm/ajax/api4'), {
           calls: JSON.stringify(entity)
         })
-          .done(function(data) {
+          .done((data) => {
             Object.entries(data).forEach(([key, item]) => {
               data[key] = arrayObject(item);
             });
             resolve(data);
           })
-          .fail(function (data) {
+          .fail((data) => {
             reject(data.responseJSON);
           });
-      }
+      });
+    }
+
+    const opts = normalizeApi4Config(config);
+
+    return new Promise((resolve, reject) => {
+      $.post(CRM.url('civicrm/ajax/api4/' + entity + '/' + action), {
+        params: JSON.stringify(params),
+        index: opts.index
+      })
+        .done((data) => {
+          resolve(arrayObject(data));
+        })
+        .fail((data) => {
+          reject(data.responseJSON);
+        });
     });
   };
 
