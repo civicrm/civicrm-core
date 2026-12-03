@@ -52,6 +52,12 @@ class CRM_Utils_System_WordPress extends CRM_Utils_System_Base {
       return FALSE;
     }
 
+    // The plugin sets this when it renders CiviCRM in a front-end page (base
+    // page or shortcode) - whether or not the route is public.
+    if (CRM_Core_Config::singleton()->userFrameworkFrontend) {
+      return TRUE;
+    }
+
     $path = CRM_Utils_System::currentPath() ?? '';
 
     // AJAX and API endpoints accessed outside wp-admin are frontend requests

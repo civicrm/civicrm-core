@@ -154,6 +154,37 @@ class PathUrlTest extends \CiviEndToEndTestCase {
     }
   }
 
+  /**
+   * On WordPress, a route that is not public but is shown on a front-end page
+   * (eg a checksum link to update billing details) should get front-end URLs.
+   */
+  public function testUrl_CurrentForNonPublicRouteOnWordPressFrontEnd(): void {
+    if (CIVICRM_UF !== 'WordPress') {
+      $this->markTestSkipped('This test only applies to WP sites.');
+    }
+    $config = \CRM_Core_Config::singleton();
+    $urlVar = $config->userFrameworkURLVar;
+    $originalPath = $_GET[$urlVar] ?? NULL;
+    $originalFrontend = $config->userFrameworkFrontend;
+    try {
+      $_GET[$urlVar] = 'civicrm/contribute/updatebilling';
+      $config->userFrameworkFrontend = TRUE;
+      $this->assertEquals(
+        (string) \Civi::url('frontend://civicrm/contribute/updatebilling'),
+        (string) \Civi::url('current://civicrm/contribute/updatebilling')
+      );
+    }
+    finally {
+      if ($originalPath === NULL) {
+        unset($_GET[$urlVar]);
+      }
+      else {
+        $_GET[$urlVar] = $originalPath;
+      }
+      $config->userFrameworkFrontend = $originalFrontend;
+    }
+  }
+
   public function testUrl_DefaultUI(): void {
     $adminDefault = (string) \Civi::url('default://civicrm/admin');
     $adminBackend = (string) \Civi::url('backend://civicrm/admin');
