@@ -147,12 +147,12 @@ class CRM_Core_Config extends CRM_Core_Config_MagicMerge {
 
     if ($value & 1) {
       // clean templates_c
-      CRM_Utils_File::cleanDir($this->templateCompileDir, $rmdir, FALSE);
+      CRM_Utils_File::cleanDir($this->resolveSymlinkedDir($this->templateCompileDir, $rmdir), $rmdir, FALSE);
       CRM_Utils_File::createDir($this->templateCompileDir);
     }
     if ($value & 2) {
       // clean upload dir
-      CRM_Utils_File::cleanDir($this->uploadDir, $rmdir, FALSE);
+      CRM_Utils_File::cleanDir($this->resolveSymlinkedDir($this->uploadDir, $rmdir), $rmdir, FALSE);
       CRM_Utils_File::createDir($this->uploadDir);
     }
 
@@ -168,6 +168,17 @@ class CRM_Core_Config extends CRM_Core_Config_MagicMerge {
         CRM_Utils_File::restrictAccess($dir);
       }
     }
+  }
+
+  /**
+   * For security, cleanDir() doesn't follow symlinks. When only emptying one of
+   * our own directories, resolve it so a symlinked directory still gets cleared.
+   */
+  private function resolveSymlinkedDir(string $dir, bool $rmdir): string {
+    if ($rmdir || !is_link(rtrim($dir, '/' . DIRECTORY_SEPARATOR))) {
+      return $dir;
+    }
+    return realpath($dir) ?: $dir;
   }
 
   /**
