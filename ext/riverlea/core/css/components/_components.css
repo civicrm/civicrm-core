@@ -375,12 +375,11 @@ table.advmultiselect {
 
 /* Upgrade screen (overwrites inline css) */
 
-.crm-container.crm-upgrade-box-outer,
+main:has(.crm-upgrade-box-outer),
 .page-civicrm-upgrade .crm-queue-runner-form-block {
   margin: var(--crm-page-padding); /* Padding on upgrade screen */
 }
 .crm-upgrade-box-outer.crm-upgrade-success {
-  margin: var(--crm-page-padding);
   background: var(--crm-alert-success-bg-color) !important; /* vs inline css */
   border: var(--crm-alert-border-width) solid var(--crm-alert-success-border-color) !important; /* vs inline css */
 }
