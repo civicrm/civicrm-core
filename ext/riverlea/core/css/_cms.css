@@ -145,7 +145,7 @@ body.toplevel_page_CiviCRM.wp-admin {
 body.toplevel_page_CiviCRM #wpcontent {
   padding-left: 0; /* resets WP padding */
 }
-body.wp-admin .crm-container {
+body.wp-admin {
   --crm-page-padding: 1rem 2rem;
 }
 body.wp-admin .crm-title {
