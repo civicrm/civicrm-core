@@ -1410,12 +1410,8 @@ class CRM_Financial_BAO_Order {
    *
    * @return float
    */
-  public function getTaxRate(int $financialTypeID) {
-    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-    if (!isset($taxRates[$financialTypeID])) {
-      return 0;
-    }
-    return $taxRates[$financialTypeID];
+  public function getTaxRate(int $financialTypeID): float {
+    return (float) (CRM_Core_PseudoConstant::getTaxRates()[$financialTypeID] ?? 0);
   }
 
   /**
