@@ -12,8 +12,16 @@ describe('CRM.api4', function() {
 
   beforeEach(function() {
     requests = [];
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(1000000));
+    CRM.$(window).trigger('crmFormSuccess');
     spyOn(CRM, 'url').and.callFake((path) => '/' + path);
     spyOn(CRM.$, 'post').and.callFake(makeJqXHR);
+  });
+
+  afterEach(function() {
+    CRM.$(window).trigger('crmFormSuccess');
+    jasmine.clock().uninstall();
   });
 
   it('formats single-call responses as arrayObject', async function() {
@@ -79,6 +87,101 @@ describe('CRM.api4', function() {
       const res = await p;
       expect(res.contacts.count).toBe(1);
       expect(res.tags.length).toBe(2);
+    });
+
+    it('invalidates cached reads when a multi-call contains a write', async function() {
+      const r1 = CRM.api4('Contact', 'get', {where: [['id', '=', 1]]}, {cache: true});
+      requests[0].deferred.resolve({values: [{id: 1}]});
+      await r1;
+
+      const w = CRM.api4([
+        ['Contact', 'get', {}],
+        ['Contact', 'update', {values: {first_name: 'Bob'}}]
+      ]);
+      requests[1].deferred.resolve([{values: []}, {values: []}]);
+      await w;
+
+      const r2 = CRM.api4('Contact', 'get', {where: [['id', '=', 1]]}, {cache: true});
+      expect(requests.length).toBe(3);
+      requests[2].deferred.resolve({values: [{id: 1}]});
+      await r2;
+    });
+  });
+
+  describe('in-flight deduplication and TTL caching', function() {
+    it('deduplicates concurrent calls with cache: 0 without retaining after completion', async function() {
+      const p1 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: 0});
+      const p2 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: 0});
+      const p3 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: false});
+      expect(requests.length).toBe(2);
+
+      requests[0].deferred.resolve({values: [{id: 5}], count: 1});
+      requests[1].deferred.resolve({values: [{id: 5, fresh: true}], count: 1});
+      const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+      expect(r1[0]).toEqual({id: 5});
+      expect(r2[0]).toEqual({id: 5});
+      expect(r3[0]).toEqual({id: 5, fresh: true});
+
+      // cache: 0 does not retain after completion
+      const p4 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: 0});
+      expect(requests.length).toBe(3);
+      requests[2].deferred.resolve({values: [{id: 5}]});
+      await p4;
+    });
+
+    it('caches for 60000ms with cache: true and for custom ms with numeric cache', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 1}, {cache: true});
+      requests[0].deferred.resolve({values: [{id: 1}], count: 1});
+      await p1;
+
+      jasmine.clock().tick(59999);
+      const p2 = await CRM.api4('Contact', 'get', {id: 1}, {cache: true});
+      expect(requests.length).toBe(1);
+      expect(p2.count).toBe(1);
+
+      jasmine.clock().tick(2);
+      const p3 = CRM.api4('Contact', 'get', {id: 1}, {cache: true});
+      expect(requests.length).toBe(2);
+      requests[1].deferred.resolve({values: [{id: 1}]});
+      await p3;
+
+      const m1 = CRM.api4('Contact', 'get', {id: 2}, {cache: 500});
+      requests[2].deferred.resolve({values: [{id: 2}]});
+      await m1;
+
+      jasmine.clock().tick(400);
+      await CRM.api4('Contact', 'get', {id: 2}, {cache: 500});
+      expect(requests.length).toBe(3);
+
+      jasmine.clock().tick(200);
+      const m2 = CRM.api4('Contact', 'get', {id: 2}, {cache: 500});
+      expect(requests.length).toBe(4);
+      requests[3].deferred.resolve({values: [{id: 2}]});
+      await m2;
+    });
+
+    it('invalidates cache on writes, form success events, and guards against stale in-flight writes', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 9}, {cache: true});
+      requests[0].deferred.resolve({values: [{id: 9}]});
+      await p1;
+
+      // In-flight read started before crmPopupFormSuccess must not populate responseCache
+      CRM.$(window).trigger('crmPopupFormSuccess');
+      const p2 = CRM.api4('Contact', 'get', {id: 9}, {cache: true});
+      expect(requests.length).toBe(2);
+
+      const w = CRM.api4('Contact', 'delete', {where: [['id', '=', 9]]});
+      expect(requests.length).toBe(3);
+
+      requests[1].deferred.resolve({values: [{id: 9, stale: true}]});
+      requests[2].deferred.resolve({values: []});
+      await Promise.all([p2, w]);
+
+      const p3 = CRM.api4('Contact', 'get', {id: 9}, {cache: true});
+      expect(requests.length).toBe(4);
+      requests[3].deferred.resolve({values: [{id: 9, fresh: true}]});
+      const r3 = await p3;
+      expect(r3[0]).toEqual({id: 9, fresh: true});
     });
   });
 });

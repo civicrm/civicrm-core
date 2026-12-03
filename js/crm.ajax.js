@@ -74,7 +74,35 @@
   }
 
   // Valid keys for the 4th `config` argument to CRM.api4
-  const api4ConfigKeys = new Set(['index']);
+  const api4ConfigKeys = new Set(['index', 'cache']);
+  // In-flight cacheable calls keyed by serialized [entity, action, params(, index)]
+  const inFlightCache = new Map();
+  // Completed TTL-cached calls keyed by serialized [entity, action, params(, index)] -> {result, expires}
+  const responseCache = new Map();
+  let cacheGeneration = 0;
+
+  function clearApi4Cache() {
+    cacheGeneration++;
+    inFlightCache.clear();
+    responseCache.clear();
+  }
+
+  $(window).on('crmPopupFormSuccess crmFormSuccess', clearApi4Cache);
+
+  function isGetAction(entity, action, params) {
+    const isReadOnly = action === 'autocomplete' || action === 'checkAccess' ||
+      (entity === 'SearchDisplay' && action === 'run') ||
+      /^get([A-Z]|$)/.test(action);
+    if (!isReadOnly) {
+      return false;
+    }
+    if (params?.chain && typeof params.chain === 'object') {
+      return Object.values(params.chain).every((chained) =>
+        Array.isArray(chained) && isGetAction(chained[0], chained[1], chained[2])
+      );
+    }
+    return true;
+  }
 
   function normalizeApi4Config(config) {
     if (config === undefined || config === null) {
@@ -88,6 +116,30 @@
       return {index: config};
     }
     return config;
+  }
+
+  // Returns false (disabled), 0 (in-flight dedupe only), or positive ms TTL
+  function resolveCacheTtl(cacheOption) {
+    if (cacheOption === true) {
+      return 60000;
+    }
+    return typeof cacheOption === 'number' && cacheOption >= 0 ? cacheOption : false;
+  }
+
+  function buildApi4Call(entity, action, params, index) {
+    return index !== undefined ? [entity, action, params, index] : [entity, action, params];
+  }
+
+  function getCachedResponse(key) {
+    const cached = responseCache.get(key);
+    if (!cached) {
+      return undefined;
+    }
+    if (cached.expires > Date.now()) {
+      return cached.result;
+    }
+    responseCache.delete(key);
+    return undefined;
   }
 
   /**
@@ -104,10 +156,18 @@
    * @param {Object|string|number|Array} [config]
    *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
    *   - index {string|number|Array|Object}: APIv4 result index
+   *   - cache {boolean|number}: `false` = disabled (default), `0` = in-flight deduplication only,
+   *     `true` = 60000ms (1 minute), or positive number = ms to cache in memory (cleared on writes and form success)
    * @return {Promise}
    */
   CRM.api4 = function(entity, action, params, config) {
     if (typeof entity !== 'string') {
+      const hasWrite = Object.values(entity).some((call) =>
+        !Array.isArray(call) || !isGetAction(call[0], call[1], call[2])
+      );
+      if (hasWrite) {
+        clearApi4Cache();
+      }
       return new Promise((resolve, reject) => {
         $.post(CRM.url('civicrm/ajax/api4'), {
           calls: JSON.stringify(entity)
@@ -126,16 +186,61 @@
 
     const opts = normalizeApi4Config(config);
 
+    const readOnly = isGetAction(entity, action, params);
+    if (!readOnly) {
+      clearApi4Cache();
+    }
+
+    const ttl = resolveCacheTtl(opts.cache);
+    const key = ttl !== false ? JSON.stringify(buildApi4Call(entity, action, params || {}, opts.index)) : null;
+
+    if (key && ttl > 0) {
+      const cached = getCachedResponse(key);
+      if (cached !== undefined) {
+        return Promise.resolve(cached);
+      }
+    }
+
     return new Promise((resolve, reject) => {
+      const sub = {ttl: ttl || 0, resolve, reject};
+
+      if (key) {
+        const existing = inFlightCache.get(key);
+        if (existing) {
+          existing.subscribers.push(sub);
+          existing.ttl = Math.max(existing.ttl, sub.ttl);
+          return;
+        }
+      }
+
+      const owner = {cacheKey: key, ttl: ttl || 0, generation: cacheGeneration, subscribers: [sub]};
+      if (key) {
+        inFlightCache.set(key, owner);
+      }
+
       $.post(CRM.url('civicrm/ajax/api4/' + entity + '/' + action), {
         params: JSON.stringify(params),
         index: opts.index
       })
         .done((data) => {
-          resolve(arrayObject(data));
+          if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {
+            inFlightCache.delete(owner.cacheKey);
+          }
+          const result = arrayObject(data);
+          if (owner.cacheKey && owner.ttl > 0 && owner.generation === cacheGeneration) {
+            responseCache.set(owner.cacheKey, {result, expires: Date.now() + owner.ttl});
+          }
+          owner.subscribers.splice(0).forEach((s) => {
+            s.resolve(result);
+          });
         })
         .fail((data) => {
-          reject(data.responseJSON);
+          if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {
+            inFlightCache.delete(owner.cacheKey);
+          }
+          owner.subscribers.splice(0).forEach((s) => {
+            s.reject(data.responseJSON);
+          });
         });
     });
   };
