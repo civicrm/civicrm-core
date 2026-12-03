@@ -9,6 +9,8 @@ on:
 jobs:
   remind_contributor:
     name: Remind Contributor
+    # Forks receive the same pushes when they sync, but the PRs are not theirs.
+    if: github.repository == 'civicrm/civicrm-core'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -28,9 +30,14 @@ jobs:
             exit 0
           fi
 
-          # 2. Find merged PR(s) associated with this push commit
-          PRS=$(gh api "repos/${{ github.repository }}/commits/${COMMIT_SHA}/pulls" \
-            --jq '[.[] | select(.merged_at != null and .base.ref == env.BASE_REF) | {number: .number, author: .user.login, user_type: .user.type}]')
+          # 2. Find merged PR(s) associated with this push commit.
+          # The commit may not be linked to its PR yet when the push event fires, so retry.
+          for attempt in 1 2 3; do
+            PRS=$(gh api "repos/${{ github.repository }}/commits/${COMMIT_SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == env.BASE_REF) | {number: .number, author: .user.login, user_type: .user.type}]')
+            [ "$PRS" = "[]" ] || break
+            [ "$attempt" = 3 ] || sleep 10
+          done
 
           if [ -z "$PRS" ] || [ "$PRS" = "[]" ]; then
             echo "No merged PRs found for commit $COMMIT_SHA on $BASE_REF. Skipping."
@@ -41,7 +48,9 @@ jobs:
           gh api "repos/${{ github.repository }}/contents/contributor-key.yml?ref=master" \
             -H "Accept: application/vnd.github.raw" > contributor-key.yml
 
-          echo "$PRS" | jq -c '.[]' | while IFS= read -r pr; do
+          # A failure on one PR is reported at the end, so the others are still processed.
+          FAILED=0
+          while IFS= read -r pr; do
             PR_NUMBER=$(echo "$pr" | jq -r '.number')
             PR_AUTHOR=$(echo "$pr" | jq -r '.author')
             USER_TYPE=$(echo "$pr" | jq -r '.user_type')
@@ -59,7 +68,11 @@ jobs:
             esac
 
             # 5. Skip if this PR itself already touched contributor-key.yml
-            TOUCHED=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json files --jq '[.files[].path | select(. == "contributor-key.yml")] | length')
+            TOUCHED=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json files --jq '[.files[].path | select(. == "contributor-key.yml")] | length') || {
+              echo "::warning::Could not read the files of PR #$PR_NUMBER."
+              FAILED=1
+              continue
+            }
             if [ "$TOUCHED" -gt 0 ]; then
               echo "PR #$PR_NUMBER already edited contributor-key.yml. Skipping."
               continue
@@ -83,5 +96,10 @@ jobs:
             organization: Your Organization (optional)
           \`\`\`
 
-          You can [edit the file directly on GitHub](https://github.com/${{ github.repository }}/edit/master/contributor-key.yml) to submit a quick pull request."
-          done
+          You can [edit the file directly on GitHub](https://github.com/${{ github.repository }}/edit/master/contributor-key.yml) to submit a quick pull request." || {
+              echo "::warning::Could not post the reminder on PR #$PR_NUMBER."
+              FAILED=1
+            }
+          done < <(echo "$PRS" | jq -c '.[]')
+
+          exit "$FAILED"
