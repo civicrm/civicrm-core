@@ -159,6 +159,30 @@ class ContactGetTest extends Api4TestBase implements TransactionalInterface {
   }
 
   /**
+   * An empty clause group adds no condition, also when nested in another group.
+   */
+  public function testGetWithNestedEmptyClauseGroup(): void {
+    $lastName = uniqid('emptyGroupTest');
+    $this->createTestRecord('Contact', ['last_name' => $lastName]);
+
+    $groups = [
+      'NOT around an empty AND' => ['NOT', [['AND', []]]],
+      'empty OR beside a condition' => ['AND', [['is_deceased', '=', FALSE], ['OR', []]]],
+      'only empty groups' => ['OR', [['AND', []], ['NOT', []]]],
+    ];
+    foreach ($groups as $label => $group) {
+      $this->assertCount(1, Contact::get(FALSE)
+        ->setWhere([['last_name', '=', $lastName], $group])
+        ->execute(), "WHERE: $label");
+      $this->assertCount(1, Contact::get(FALSE)
+        ->addSelect('id', 'is_deceased')
+        ->addWhere('last_name', '=', $lastName)
+        ->setHaving([$group])
+        ->execute(), "HAVING: $label");
+    }
+  }
+
+  /**
    * Without permission checks, smart group members are found whatever the user may access.
    */
   public function testGetByGroupFilterWithoutPermissions(): void {

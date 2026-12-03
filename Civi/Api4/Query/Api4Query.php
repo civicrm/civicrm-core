@@ -231,25 +231,27 @@ abstract class Api4Query {
     switch ($clause[0]) {
       case 'OR':
       case 'AND':
-        // handle branches
-        if (count($clause[1]) === 1) {
-          // a single set so AND|OR is immaterial
-          return $this->treeWalkClauses($clause[1][0], $type, $depth + 1);
-        }
-        else {
-          $sql_subclauses = [];
-          foreach ($clause[1] as $subclause) {
-            $sql_subclauses[] = $this->treeWalkClauses($subclause, $type, $depth + 1);
+        // Empty groups add no condition, at any depth
+        $sql_subclauses = [];
+        foreach ($clause[1] as $subclause) {
+          $sql = $this->treeWalkClauses($subclause, $type, $depth + 1);
+          if ($sql !== '') {
+            $sql_subclauses[] = $sql;
           }
-          return '(' . implode("\n" . $clause[0] . ' ', $sql_subclauses) . ')';
         }
+        // A single set so AND|OR is immaterial
+        if (count($sql_subclauses) < 2) {
+          return $sql_subclauses[0] ?? '';
+        }
+        return '(' . implode("\n" . $clause[0] . ' ', $sql_subclauses) . ')';
 
       case 'NOT':
         // If we get a group of clauses with no operator, assume AND
         if (!is_string($clause[1][0])) {
           $clause[1] = ['AND', $clause[1]];
         }
-        return 'NOT (' . $this->treeWalkClauses($clause[1], $type, $depth + 1) . ')';
+        $sql = $this->treeWalkClauses($clause[1], $type, $depth + 1);
+        return $sql === '' ? '' : 'NOT (' . $sql . ')';
 
       default:
         if ($clause[1] === 'CONTAINS' || $clause[1] === 'NOT CONTAINS' || $clause[1] === 'CONTAINS ONE OF' || $clause[1] === 'NOT CONTAINS ONE OF') {
