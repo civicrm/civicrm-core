@@ -80,4 +80,48 @@ class RolePermissionTest extends \PHPUnit\Framework\TestCase implements Headless
     $this->assertTrue($rolePermissions['access CiviCRM']["implied_$role2"]);
   }
 
+  /**
+   * Permission-only role updates must not invalidate role-option metadata.
+   *
+   * Role permissions are not part of the cached user-role options. Avoiding
+   * this invalidation is especially important while cleaning stale permissions
+   * after an extension has been removed.
+   */
+  public function testPermissionUpdateDoesNotClearRoleOptionCache(): void {
+    $name = uniqid('role_permission_cache_');
+    $role = Role::create(FALSE)
+      ->setValues([
+        'name' => $name,
+        'label' => $name,
+        'permissions' => ['access CiviCRM'],
+      ])
+      ->execute()
+      ->single();
+
+    $cache = \Civi::cache('metadata');
+    $cacheKey = 'role_permission_cache_test_' . $role['id'];
+    $cache->set($cacheKey, TRUE);
+
+    Role::update(FALSE)
+      ->addWhere('id', '=', $role['id'])
+      ->addValue('permissions', ['access AJAX API'])
+      ->execute();
+
+    $this->assertTrue($cache->has($cacheKey));
+
+    Role::update(FALSE)
+      ->addWhere('id', '=', $role['id'])
+      ->addValue('label', $name)
+      ->execute();
+
+    $this->assertTrue($cache->has($cacheKey));
+
+    Role::update(FALSE)
+      ->addWhere('id', '=', $role['id'])
+      ->addValue('label', $name . ' changed')
+      ->execute();
+
+    $this->assertFalse($cache->has($cacheKey));
+  }
+
 }
