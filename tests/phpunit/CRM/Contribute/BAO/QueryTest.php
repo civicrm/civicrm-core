@@ -165,6 +165,26 @@ class CRM_Contribute_BAO_QueryTest extends CiviUnitTestCase {
     $this->callAPISuccess('Contribution', 'delete', ['id' => $contribution2]);
   }
 
+  public static function moneyFormattedAmountProvider(): array {
+    return [
+      'decimal comma' => ['50,5'],
+      'surrounding spaces' => [' 50.5 '],
+    ];
+  }
+
+  /**
+   * Test an amount range entered in the site's money format can be searched.
+   *
+   * @dataProvider moneyFormattedAmountProvider
+   */
+  public function testAmountRangeInMoneyFormat(string $amount): void {
+    $this->setCurrencySeparators('.');
+    $this->contributionCreate(['contact_id' => $this->individualCreate(), 'total_amount' => 50]);
+    $this->contributionCreate(['contact_id' => $this->individualCreate([], 1), 'total_amount' => 60]);
+    $queryObj = new CRM_Contact_BAO_Query([['contribution_amount_low', '=', $amount, 0, 0]], NULL, NULL, FALSE, FALSE, CRM_Contact_BAO_Query::MODE_CONTRIBUTE);
+    $this->assertSame(1, (int) $queryObj->searchQuery(0, 0, NULL, TRUE));
+  }
+
   public static function craftedFilterProvider(): array {
     return [
       'contribution_participant_id' => ['contribution_participant_id', '0', '0 OR 1=1'],
