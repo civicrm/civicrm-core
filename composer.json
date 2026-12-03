@@ -34,7 +34,7 @@
     "psr-4": {
       "Civi\\": [".", "Civi/", "setup/src/"]
     },
-    "files": ["functions.php", "guzzle_php81_shim.php"]
+    "files": ["functions.php"]
   },
   "config": {
     "platform": {
@@ -81,7 +81,7 @@
     "pear/auth_sasl": "1.2.0",
     "pear/net_smtp": "1.12.*",
     "pear/mail": "^2.0",
-    "guzzlehttp/guzzle": "^6.3 || ^7.3 || ^8",
+    "guzzlehttp/guzzle": "^7.15.2 || ^8",
     "guzzlehttp/psr7": "^1.9 || ^2.0 || ^3",
     "psr/simple-cache": "~1.0.1",
     "cweagans/composer-patches": "~1.0",
