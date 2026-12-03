@@ -1104,6 +1104,30 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test a registration awaiting approval gets the approval email, not the waitlist one.
+   */
+  public function testRequiresApprovalConfirmationEmail(): void {
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_participant_status_type SET is_active = 1');
+    $event = $this->eventCreateUnpaid([
+      'requires_approval' => 1,
+      'is_email_confirm' => 1,
+    ]);
+    $this->submitForm($event['id'], [
+      'first_name' => 'Approval',
+      'last_name' => 'Seeker',
+      'email-Primary' => 'approval@example.com',
+    ]);
+
+    $participant = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $event['id'])
+      ->addSelect('status_id:name')
+      ->execute()->single();
+    $this->assertSame('Awaiting approval', $participant['status_id:name']);
+    $this->assertMailSentContainingHeaderString('Registration Request Confirmation');
+    $this->assertMailSentNotContainingString('Wait List Confirmation');
+  }
+
+  /**
    * Test that the ThankYou page does not fatal error for a free event
    * (which has no price set at all) on a site with invoicing enabled.
    *
