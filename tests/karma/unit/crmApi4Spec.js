@@ -1,4 +1,5 @@
 'use strict';
+/* global AbortController, DOMException */
 
 describe('CRM.api4', function() {
   let requests;
@@ -6,8 +7,34 @@ describe('CRM.api4', function() {
   function makeJqXHR(url, data) {
     const deferred = CRM.$.Deferred();
     const promise = deferred.promise();
+    promise.aborted = false;
+    promise.abort = function() {
+      promise.aborted = true;
+      deferred.reject({responseJSON: {error_message: 'aborted'}});
+    };
     requests.push({url, data, deferred, promise});
     return promise;
+  }
+
+  // Flush microtasks queued by native Promises
+  async function flushPromises() {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  }
+
+  async function expectRejection(promise) {
+    let rejected = false;
+    let error;
+    try {
+      await promise;
+    }
+    catch (err) {
+      rejected = true;
+      error = err;
+    }
+    expect(rejected).toBe(true);
+    return error;
   }
 
   beforeEach(function() {
@@ -208,6 +235,116 @@ describe('CRM.api4', function() {
       requests[3].deferred.resolve({values: [{id: 9, fresh: true}]});
       const r3 = await p3;
       expect(r3[0]).toEqual({id: 9, fresh: true});
+    });
+  });
+
+  describe('delayed batching', function() {
+    it('batches calls with delay: true (800ms) and shortens timer for smaller numeric values', async function() {
+      const b1 = CRM.api4('SearchDisplay', 'run', {display: 'a'}, {delay: true, index: 'id'});
+      const b2 = CRM.api4('SearchDisplay', 'run', {display: 'b'}, {delay: 100});
+      expect(requests.length).toBe(0);
+
+      jasmine.clock().tick(99);
+      expect(requests.length).toBe(0);
+
+      jasmine.clock().tick(1);
+      expect(requests.length).toBe(1);
+      expect(requests[0].url).toBe('/civicrm/ajax/api4');
+      expect(JSON.parse(requests[0].data.calls)).toEqual([
+        ['SearchDisplay', 'run', {display: 'a'}, 'id'],
+        ['SearchDisplay', 'run', {display: 'b'}]
+      ]);
+
+      requests[0].deferred.resolve([
+        {values: [{id: 1}], count: 1},
+        {error_code: 500, error_message: 'Boom'}
+      ]);
+
+      expect((await b1).count).toBe(1);
+      const err = await expectRejection(b2);
+      expect(err.error_code).toBe(500);
+      expect(err.error_message).toBe('Boom');
+    });
+
+    it('rejects each delayed call with its own error when every call in the batch fails', async function() {
+      const b1 = CRM.api4('Contact', 'get', {q: 1}, {delay: 50});
+      const b2 = CRM.api4('Contact', 'get', {q: 2}, {delay: 50});
+
+      jasmine.clock().tick(50);
+      expect(requests.length).toBe(1);
+
+      requests[0].deferred.reject({
+        responseJSON: [
+          {error_code: 500, error_message: 'First failed'},
+          {error_code: 403, error_message: 'Second denied'}
+        ]
+      });
+
+      const [err1, err2] = await Promise.all([expectRejection(b1), expectRejection(b2)]);
+      expect(err1.error_code).toBe(500);
+      expect(err1.error_message).toBe('First failed');
+      expect(err2.error_code).toBe(403);
+      expect(err2.error_message).toBe('Second denied');
+    });
+
+    it('rejects all delayed calls with undefined when responseJSON is undefined', async function() {
+      const b1 = CRM.api4('Contact', 'get', {q: 1}, {delay: 50});
+      const b2 = CRM.api4('Contact', 'get', {q: 2}, {delay: 50});
+
+      jasmine.clock().tick(50);
+      expect(requests.length).toBe(1);
+
+      requests[0].deferred.reject({});
+
+      const [err1, err2] = await Promise.all([expectRejection(b1), expectRejection(b2)]);
+      expect(err1).toBeUndefined();
+      expect(err2).toBeUndefined();
+    });
+  });
+
+  describe('AbortSignal', function() {
+    it('rejects immediately if signal is already aborted', async function() {
+      const controller = new AbortController();
+      controller.abort();
+
+      const err = await expectRejection(CRM.api4('Contact', 'get', {}, {signal: controller.signal}));
+      expect(err instanceof DOMException).toBe(true);
+      expect(err.name).toBe('AbortError');
+      expect(requests.length).toBe(0);
+    });
+
+    it('removes aborted call from delayed queue before send', async function() {
+      const controller = new AbortController();
+      const p = CRM.api4('Contact', 'get', {q: 1}, {delay: 100, signal: controller.signal});
+
+      controller.abort();
+      const err = await expectRejection(p);
+      expect(err instanceof DOMException).toBe(true);
+      expect(err.name).toBe('AbortError');
+
+      jasmine.clock().tick(200);
+      expect(requests.length).toBe(0);
+    });
+
+    it('aborts standalone in-flight jqXHR, but preserves shared jqXHR when other subscribers remain', async function() {
+      const c1 = new AbortController();
+      const standalone = CRM.api4('Contact', 'get', {a: 1}, {signal: c1.signal});
+      c1.abort();
+      const err1 = await expectRejection(standalone);
+      expect(err1 instanceof DOMException).toBe(true);
+      expect(requests[0].promise.aborted).toBe(true);
+
+      const c2 = new AbortController();
+      const shared1 = CRM.api4('Contact', 'get', {s: 1}, {signal: c2.signal});
+      const shared2 = CRM.api4('Contact', 'get', {s: 1});
+      c2.abort();
+      const err2 = await expectRejection(shared1);
+      expect(err2 instanceof DOMException).toBe(true);
+      expect(requests[1].promise.aborted).toBe(false);
+
+      requests[1].deferred.resolve({values: [{id: 99}]});
+      await flushPromises();
+      expect((await shared2)[0]).toEqual({id: 99});
     });
   });
 });
