@@ -918,7 +918,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    */
   protected function createCMSUser(int $participantNum, int $contactID): void {
     // create CMS user
-    if ($this->getSubmittedParticipantValue('cms_create_account')) {
+    if ($this->getSubmittedParticipantValue('cms_create_account', $participantNum)) {
       $participantRecord = $this->getSubmittedParticipantValues($participantNum);
       $participantRecord['contactID'] = $contactID;
 
