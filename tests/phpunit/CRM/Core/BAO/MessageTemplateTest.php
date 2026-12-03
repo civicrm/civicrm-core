@@ -1345,6 +1345,22 @@ emo
   }
 
   /**
+   * An empty label token on a related entity renders empty.
+   *
+   * The contact has no IM and no address, so both label tokens have no value.
+   */
+  public function testEmptyRelatedPseudoTokens(): void {
+    $contactID = $this->individualCreate();
+    $messageContent = CRM_Core_BAO_MessageTemplate::renderTemplate([
+      'contactId' => $contactID,
+      'messageTemplate' => [
+        'msg_text' => '{contact.first_name}|{contact.im_primary.provider_id:label}|{contact.address_primary.country_id.region_id:name}',
+      ],
+    ])['text'];
+    $this->assertEquals('Anthony||', $messageContent);
+  }
+
+  /**
    * Hook to advertise tokens.
    *
    * @param array $hookTokens
