@@ -375,7 +375,9 @@ table.advmultiselect {
 
 /* Upgrade screen (overwrites inline css) */
 
-main:has(.crm-upgrade-box-outer),
+.layout-container:has(.crm-upgrade-box-outer) /* D */,
+main:has(.crm-upgrade-box-outer) /* J */,
+#wpbody:has(.crm-upgrade-box-outer) /* WP */,
 .page-civicrm-upgrade .crm-queue-runner-form-block {
   margin: var(--crm-page-padding); /* Padding on upgrade screen */
 }
