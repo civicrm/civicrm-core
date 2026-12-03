@@ -197,7 +197,17 @@
     const toSend = [];
 
     backgroundQueue.splice(0).forEach((item) => {
-      const resolvedParams = item.params || {};
+      let resolvedParams;
+      try {
+        // Params given as a function are evaluated now, so they reflect the state at send time
+        resolvedParams = (typeof item.params === 'function' ? item.params() : item.params) || {};
+      }
+      catch (error) {
+        item.cleanup?.();
+        item.reject(error);
+        return;
+      }
+
       const call = buildApi4Call(item.entity, item.action, resolvedParams, item.index);
       const readOnly = isGetAction(item.entity, item.action, resolvedParams);
       if (!readOnly) {
@@ -276,7 +286,8 @@
    * @param {string|Array|Object} entity
    *   Entity name for a single call, or an array/object of `[entity, action, params, index]` calls.
    * @param {string} [action]
-   * @param {Object} [params]
+   * @param {Object|Function} [params]
+   *   Api params, or a function returning them (evaluated at send time; can cancel by throwing).
    * @param {Object|string|number|Array} [config]
    *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
    *   - index {string|number|Array|Object}: APIv4 result index
@@ -320,13 +331,15 @@
       (typeof opts.delay === 'number' && opts.delay >= 0 ? opts.delay : null);
 
     if (maxWait !== null) {
-      const resolvedParams = params || {};
-      const ttl = resolveCacheTtl(opts.cache, isGetAction(entity, action, resolvedParams));
-      if (ttl > 0) {
-        const key = JSON.stringify(buildApi4Call(entity, action, resolvedParams, opts.index));
-        const cached = getCachedResponse(key);
-        if (cached !== undefined) {
-          return Promise.resolve(cached);
+      if (typeof params !== 'function') {
+        const resolvedParams = params || {};
+        const ttl = resolveCacheTtl(opts.cache, isGetAction(entity, action, resolvedParams));
+        if (ttl > 0) {
+          const key = JSON.stringify(buildApi4Call(entity, action, resolvedParams, opts.index));
+          const cached = getCachedResponse(key);
+          if (cached !== undefined) {
+            return Promise.resolve(cached);
+          }
         }
       }
       return new Promise((resolve, reject) => {
@@ -342,13 +355,21 @@
       });
     }
 
-    const readOnly = isGetAction(entity, action, params);
+    let resolvedParams;
+    try {
+      resolvedParams = typeof params === 'function' ? params() : params;
+    }
+    catch (error) {
+      return Promise.reject(error);
+    }
+
+    const readOnly = isGetAction(entity, action, resolvedParams);
     if (!readOnly) {
       clearApi4Cache();
     }
 
     const ttl = resolveCacheTtl(opts.cache, readOnly);
-    const key = ttl !== false ? JSON.stringify(buildApi4Call(entity, action, params || {}, opts.index)) : null;
+    const key = ttl !== false ? JSON.stringify(buildApi4Call(entity, action, resolvedParams || {}, opts.index)) : null;
 
     if (key && ttl > 0) {
       const cached = getCachedResponse(key);
@@ -378,7 +399,7 @@
       }
 
       owner.jqXHR = $.post(CRM.url('civicrm/ajax/api4/' + entity + '/' + action), {
-        params: JSON.stringify(params),
+        params: JSON.stringify(resolvedParams),
         index: opts.index
       })
         .done((data) => {

@@ -240,8 +240,8 @@ describe('CRM.api4', function() {
 
   describe('delayed batching', function() {
     it('batches calls with delay: true (800ms) and shortens timer for smaller numeric values', async function() {
-      const b1 = CRM.api4('SearchDisplay', 'run', {display: 'a'}, {delay: true, index: 'id'});
-      const b2 = CRM.api4('SearchDisplay', 'run', {display: 'b'}, {delay: 100});
+      const b1 = CRM.api4('SearchDisplay', 'run', () => ({display: 'a'}), {delay: true, index: 'id'});
+      const b2 = CRM.api4('SearchDisplay', 'run', () => ({display: 'b'}), {delay: 100});
       expect(requests.length).toBe(0);
 
       jasmine.clock().tick(99);
@@ -299,6 +299,22 @@ describe('CRM.api4', function() {
       const [err1, err2] = await Promise.all([expectRejection(b1), expectRejection(b2)]);
       expect(err1).toBeUndefined();
       expect(err2).toBeUndefined();
+    });
+
+    it('rejects only the caller whose lazy params function throws', async function() {
+      const b1 = CRM.api4('Contact', 'get', () => ({limit: 1}), {delay: 50});
+      const b2 = CRM.api4('Contact', 'get', () => {
+        throw new Error('cancelled');
+      }, {delay: 50});
+
+      jasmine.clock().tick(50);
+      expect(requests.length).toBe(1);
+      expect(JSON.parse(requests[0].data.calls)).toEqual([['Contact', 'get', {limit: 1}]]);
+
+      requests[0].deferred.resolve([{values: [{id: 7}]}]);
+      expect((await b1)[0]).toEqual({id: 7});
+      const err = await expectRejection(b2);
+      expect(err.message).toBe('cancelled');
     });
   });
 

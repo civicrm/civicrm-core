@@ -9,7 +9,8 @@
       if (angular.isObject(entity)) {
         p = backend(angular.fromJson(angular.toJson(entity)), action);
       } else {
-        p = backend(entity, action, angular.fromJson(angular.toJson(params)), config);
+        const cleanParams = typeof params === 'function' ? () => angular.fromJson(angular.toJson(params())) : angular.fromJson(angular.toJson(params));
+        p = backend(entity, action, cleanParams, config);
       }
       p.then(
         function(result) {
