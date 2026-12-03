@@ -479,8 +479,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
   }
 
   /**
-   * Get the values of all option values given an option group Name as a key => value pair
-   * Use above cached function to make it super efficient
+   * @deprecated since 6.23 will be removed around 6.29
    *
    * @param string $optionGroupName
    *   The option group name for which we want the values from.
@@ -489,6 +488,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
    *   an associative array of label, value pairs
    */
   public static function getOptionValuesAssocArrayFromName($optionGroupName) {
+    CRM_Core_Error::deprecatedFunctionWarning('Civi::entity()->getOptions');
     $dao = new CRM_Core_DAO_OptionGroup();
     $dao->name = $optionGroupName;
     $dao->selectAdd();

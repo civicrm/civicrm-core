@@ -194,7 +194,7 @@ class CRM_Contact_BAO_GroupContactTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testByGroupType(): void {
-    $groupTypes = CRM_Core_BAO_OptionValue::getOptionValuesAssocArrayFromName('group_type');
+    $groupTypes = CRM_Contact_BAO_Group::buildOptions('group_type', 'validate');
     $mailingListGT = array_search('Mailing List', $groupTypes, TRUE);
     $accessControlGT = array_search('Access Control', $groupTypes, TRUE);
 
