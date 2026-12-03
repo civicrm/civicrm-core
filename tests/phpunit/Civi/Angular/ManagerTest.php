@@ -210,6 +210,53 @@ class ManagerTest extends \CiviUnitTestCase {
   }
 
   /**
+   * Test deprecation warnings when resolving deprecated Angular modules.
+   */
+  public function testDeprecatedModules(): void {
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_angularModules', function (&$angularModules) {
+      $angularModules['deprecatedMsg'] = [
+        'ext' => 'civicrm',
+        'deprecated' => 'Use newModule instead.',
+      ];
+      $angularModules['deprecatedBool'] = [
+        'ext' => 'civicrm',
+        'deprecated' => TRUE,
+      ];
+      $angularModules['usesCrmD3'] = [
+        'ext' => 'civicrm',
+        'requires' => ['crmD3'],
+      ];
+      $angularModules['notDeprecated'] = [
+        'ext' => 'civicrm',
+        'deprecated' => FALSE,
+      ];
+    });
+    $this->angular->clear();
+
+    // Scanning modules should not trigger deprecation warnings for unused modules.
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $this->angular->getModules();
+      $this->angular->resolveDependencies(['notDeprecated']);
+    });
+    $this->assertSame([], $deprecations);
+
+    // Requiring crmD3 should trigger its deprecation warning.
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $this->angular->resolveDependencies(['usesCrmD3']);
+    });
+    $this->assertCount(1, $deprecations);
+    $this->assertStringContainsString('The crmD3 Angular module is deprecated', $deprecations[0]);
+
+    // Custom string and boolean deprecation declarations should both emit warnings.
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $this->angular->resolveDependencies(['deprecatedMsg', 'deprecatedBool']);
+    });
+    $this->assertCount(2, $deprecations);
+    $this->assertStringContainsString('Use newModule instead.', $deprecations[0]);
+    $this->assertStringContainsString("Angular module 'deprecatedBool' is deprecated.", $deprecations[1]);
+  }
+
+  /**
    * Example hook. Modifies `2step.html` by adding the attribute
    * `cat-stevens="ts('wild world')"`.
    *
