@@ -168,12 +168,6 @@ class RichText extends \Civi\Core\Service\AutoService {
         'uri_schemes' => ['http', 'https', 'data'],
       ],
       [
-        'name' => 'html2pdf_wkhtmltopdf',
-        'label' => ts('Print HTML (%1)', [1 => 'wkhtmltopdf']),
-        'filters' => ['call://richtext.standard_filters/xss', 'call://richtext.standard_filters/uri'],
-        'uri_schemes' => ['http', 'https', 'data'],
-      ],
-      [
         'name' => 'docx',
         'label' => ts('Print Document (%1)', [1 => 'docx']),
         'filters' => [],

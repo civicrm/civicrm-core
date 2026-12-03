@@ -78,8 +78,6 @@ class CRM_Utils_PDF_Utils {
     $b = CRM_Core_BAO_PdfFormat::getValue('margin_bottom', $format);
     $l = CRM_Core_BAO_PdfFormat::getValue('margin_left', $format);
 
-    $margins = [$metric, $t, $r, $b, $l];
-
     // Add a special region for the HTML header of PDF files:
     $pdfHeaderRegion = CRM_Core_Region::instance('export-document-header', FALSE);
     $htmlHeader = ($pdfHeaderRegion) ? $pdfHeaderRegion->render('', FALSE) : '';
@@ -120,9 +118,6 @@ class CRM_Utils_PDF_Utils {
     if (\Civi::settings()->get('weasyprint_path')) {
       return self::_html2pdf_weasyprint($html, $output, $fileName);
     }
-    elseif (\Civi::settings()->get('wkhtmltopdfPath')) {
-      return self::_html2pdf_wkhtmltopdf($paper_size, $orientation, $margins, $html, $output, $fileName);
-    }
     else {
       return self::_html2pdf_dompdf($paper_size, $orientation, $html, $output, $fileName);
     }
@@ -131,9 +126,6 @@ class CRM_Utils_PDF_Utils {
   public static function getPdfEngine(): string {
     if (\Civi::settings()->get('weasyprint_path')) {
       return 'weasyprint';
-    }
-    elseif (\Civi::settings()->get('wkhtmltopdfPath')) {
-      return 'wkhtmltopdf';
     }
     else {
       return 'dompdf';
@@ -182,34 +174,6 @@ class CRM_Utils_PDF_Utils {
     $weasyprint = new Pontedilana\PhpWeasyPrint\Pdf(\Civi::settings()->get('weasyprint_path'));
     $weasyprint->setTimeout((int) ini_get('max_execution_time'));
     $pdf = $weasyprint->getOutputFromHtml($html);
-    if ($output) {
-      return $pdf;
-    }
-    else {
-      CRM_Utils_System::setHttpHeader('Content-Type', 'application/pdf');
-      CRM_Utils_System::setHttpHeader('Content-Disposition', 'attachment; filename="' . $fileName . '"');
-      echo $pdf;
-    }
-  }
-
-  /**
-   * @param float|int[] $paper_size
-   * @param string $orientation
-   * @param array $margins
-   * @param string $html
-   * @param bool $output
-   * @param string $fileName
-   */
-  public static function _html2pdf_wkhtmltopdf($paper_size, $orientation, $margins, $html, $output, $fileName) {
-    $snappy = new Knp\Snappy\Pdf(\Civi::settings()->get('wkhtmltopdfPath'));
-    $snappy->setOption("page-width", $paper_size[2] . "pt");
-    $snappy->setOption("page-height", $paper_size[3] . "pt");
-    $snappy->setOption("orientation", $orientation);
-    $snappy->setOption("margin-top", $margins[1] . $margins[0]);
-    $snappy->setOption("margin-right", $margins[2] . $margins[0]);
-    $snappy->setOption("margin-bottom", $margins[3] . $margins[0]);
-    $snappy->setOption("margin-left", $margins[4] . $margins[0]);
-    $pdf = $snappy->getOutputFromHtml($html);
     if ($output) {
       return $pdf;
     }
