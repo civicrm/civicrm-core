@@ -5,6 +5,7 @@ use Civi\Api4\Contribution;
 use Civi\Api4\Participant;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\UFField;
+use Civi\Api4\UFGroup;
 use Civi\Test\FormTrait;
 
 /**
@@ -24,6 +25,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->revertTemplateToReservedTemplate();
     $this->quickCleanUpFinancialEntities();
     Civi::settings()->set('event_show_payment_on_confirm', []);
+    CRM_Core_Config::singleton()->userSystem = new CRM_Utils_System_UnitTests();
     parent::tearDown();
   }
 
@@ -275,6 +277,50 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'Online Event Registration: ' . $event['title'],
       Contribution::get(FALSE)->addSelect('source')->execute()->single()['source']
     );
+  }
+
+  /**
+   * Test a CMS account is only created for the participant who requested one.
+   */
+  public function testCreateCMSUserOnlyForRequestingParticipant(): void {
+    $event = $this->eventCreatePaid();
+    UFGroup::update(FALSE)
+      ->addWhere('id', '=', $this->ids['UFGroup']['PaidEvent_pre_PaidEvent'])
+      ->addValue('is_cms_user', 1)
+      ->execute();
+    $userSystem = $this->getMockBuilder(CRM_Utils_System_UnitTests::class)
+      ->onlyMethods(['isUserRegistrationPermitted', 'getLoginURL', 'createUser'])
+      ->getMock();
+    $userSystem->method('isUserRegistrationPermitted')->willReturn(TRUE);
+    $userSystem->method('getLoginURL')->willReturn('');
+    $userSystem->expects($this->once())
+      ->method('createUser')
+      ->with($this->callback(fn(array $params) => $params['cms_name'] === 'kim'))
+      ->willReturn(999);
+    CRM_Core_Config::singleton()->userSystem = $userSystem;
+
+    $this->getTestForm('CRM_Event_Form_Registration_Register', [
+      'first_name' => 'Kim',
+      'last_name' => 'Reality',
+      'email-Primary' => 'demo@example.com',
+      'cms_create_account' => 1,
+      'cms_name' => 'kim',
+      'additional_participants' => 1,
+      'priceSetId' => $this->getPriceSetID('PaidEvent'),
+      'payment_processor_id' => 0,
+      $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_free'],
+    ], ['id' => $event['id']])
+      ->addSubsequentForm('CRM_Event_Form_Registration_AdditionalParticipant', [
+        'first_name' => 'Pat',
+        'last_name' => 'Participant',
+        'email-Primary' => 'pat@example.com',
+        'priceSetId' => $this->getPriceSetID('PaidEvent'),
+        $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_free'],
+      ])
+      ->addSubsequentForm('CRM_Event_Form_Registration_Confirm')
+      ->processForm();
+
+    $this->assertCount(2, Participant::get(FALSE)->addWhere('event_id', '=', $event['id'])->execute());
   }
 
   /**
