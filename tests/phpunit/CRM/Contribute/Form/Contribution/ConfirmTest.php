@@ -550,6 +550,29 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test the amount is assigned to the template as a number.
+   *
+   * Confirm.tpl and ThankYou.tpl format it with `|crmMoney`, which cannot
+   * parse an amount that has already been formatted for display.
+   *
+   * @dataProvider getThousandSeparators
+   *
+   * @param string $thousandSeparator
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testAmountIsAssignedUnformatted(string $thousandSeparator): void {
+    $this->setCurrencySeparators($thousandSeparator);
+    $this->contributionPageQuickConfigCreate([], [], FALSE, FALSE, TRUE, TRUE);
+    $form = $this->submitOnlineContributionForm([
+      'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
+      'price_' . $this->ids['PriceField']['other_amount'] => $this->formatMoneyInput(1234.56),
+      'id' => $this->getContributionPageID(),
+    ] + $this->getBillingSubmitValues(), $this->getContributionPageID());
+    $form->checkTemplateVariable('amount', 1234.56);
+  }
+
+  /**
    * Test the tax calculation when using a quick config price set with a membership selection & a contribution (radio) selection.
    *
    * Expected amount is $100 non-tax deductible + $25 with an additional $2.50 tax.
