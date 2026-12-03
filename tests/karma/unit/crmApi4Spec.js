@@ -109,9 +109,9 @@ describe('CRM.api4', function() {
   });
 
   describe('in-flight deduplication and TTL caching', function() {
-    it('deduplicates concurrent calls with cache: 0 without retaining after completion', async function() {
-      const p1 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: 0});
-      const p2 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: 0});
+    it('deduplicates concurrent read-only calls by default without retaining after completion', async function() {
+      const p1 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
+      const p2 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
       const p3 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: false});
       expect(requests.length).toBe(2);
 
@@ -122,11 +122,37 @@ describe('CRM.api4', function() {
       expect(r2[0]).toEqual({id: 5});
       expect(r3[0]).toEqual({id: 5, fresh: true});
 
-      // cache: 0 does not retain after completion
-      const p4 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: 0});
+      // Default cache: 0 does not retain after completion
+      const p4 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
       expect(requests.length).toBe(3);
       requests[2].deferred.resolve({values: [{id: 5}]});
       await p4;
+    });
+
+    it('treats autocomplete, checkAccess, SearchDisplay.run, and read-only chains as cacheable', async function() {
+      const a1 = CRM.api4('Contact', 'autocomplete', {input: 'al'});
+      const a2 = CRM.api4('Contact', 'autocomplete', {input: 'al'});
+      const c1 = CRM.api4('Contact', 'checkAccess', {action: 'create'});
+      const c2 = CRM.api4('Contact', 'checkAccess', {action: 'create'});
+      const s1 = CRM.api4('SearchDisplay', 'run', {savedSearch: 'S'});
+      const s2 = CRM.api4('SearchDisplay', 'run', {savedSearch: 'S'});
+      const ch1 = CRM.api4('Contact', 'get', {chain: {emails: ['Email', 'get', {contact_id: '$id'}]}});
+      const ch2 = CRM.api4('Contact', 'get', {chain: {emails: ['Email', 'get', {contact_id: '$id'}]}});
+      expect(requests.length).toBe(4);
+
+      requests.forEach((r) => r.deferred.resolve({values: []}));
+      await Promise.all([a1, a2, c1, c2, s1, s2, ch1, ch2]);
+    });
+
+    it('does not cache writes or get calls with non-get chained actions', async function() {
+      const w1 = CRM.api4('Contact', 'create', {values: {first_name: 'A'}});
+      const w2 = CRM.api4('Contact', 'create', {values: {first_name: 'A'}});
+      const ch1 = CRM.api4('Contact', 'get', {chain: {note: ['Note', 'create', {entity_id: '$id'}]}});
+      const ch2 = CRM.api4('Contact', 'get', {chain: {note: ['Note', 'create', {entity_id: '$id'}]}});
+      expect(requests.length).toBe(4);
+
+      requests.forEach((r) => r.deferred.resolve({values: []}));
+      await Promise.all([w1, w2, ch1, ch2]);
     });
 
     it('caches for 60000ms with cache: true and for custom ms with numeric cache', async function() {

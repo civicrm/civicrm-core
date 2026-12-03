@@ -119,11 +119,12 @@
   }
 
   // Returns false (disabled), 0 (in-flight dedupe only), or positive ms TTL
-  function resolveCacheTtl(cacheOption) {
-    if (cacheOption === true) {
+  function resolveCacheTtl(cacheOption, readOnly) {
+    const val = cacheOption ?? (readOnly ? 0 : false);
+    if (val === true) {
       return 60000;
     }
-    return typeof cacheOption === 'number' && cacheOption >= 0 ? cacheOption : false;
+    return typeof val === 'number' && val >= 0 ? val : false;
   }
 
   function buildApi4Call(entity, action, params, index) {
@@ -156,7 +157,7 @@
    * @param {Object|string|number|Array} [config]
    *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
    *   - index {string|number|Array|Object}: APIv4 result index
-   *   - cache {boolean|number}: `false` = disabled (default), `0` = in-flight deduplication only,
+   *   - cache {boolean|number}: `false` = disabled (default for writes), `0` = in-flight deduplication only (default for get-like calls),
    *     `true` = 60000ms (1 minute), or positive number = ms to cache in memory (cleared on writes and form success)
    * @return {Promise}
    */
@@ -191,7 +192,7 @@
       clearApi4Cache();
     }
 
-    const ttl = resolveCacheTtl(opts.cache);
+    const ttl = resolveCacheTtl(opts.cache, readOnly);
     const key = ttl !== false ? JSON.stringify(buildApi4Call(entity, action, params || {}, opts.index)) : null;
 
     if (key && ttl > 0) {
