@@ -71,6 +71,22 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test the contact id fields are offered whichever contact type is selected.
+   *
+   * The mapping UI looks the selected contact type up as a key of the field's
+   * contact_type.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6984
+   */
+  public function testContactIDFieldsSupportAllContactTypes(): void {
+    $fields = $this->createImportObject([])->getImportableFieldsMetadata();
+    $expected = ['Individual' => 'Individual', 'Organization' => 'Organization', 'Household' => 'Household'];
+    foreach (['SourceContact', 'TargetContact', 'AssigneeContact'] as $activityContactType) {
+      $this->assertSame($expected, $fields[$activityContactType . '.id']['contact_type']);
+    }
+  }
+
+  /**
    * Create an import object.
    *
    * @param array $fields

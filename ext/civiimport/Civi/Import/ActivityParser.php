@@ -208,7 +208,7 @@ class ActivityParser extends ImportParser {
         $contactFields[$activityContactType . '.id']['title'] .= $matchText;
         $contactFields[$activityContactType . '.id']['match_rule'] = '*';
         $contactFields[$activityContactType . '.id']['entity_instance'] = $activityContactType;
-        $contactFields[$activityContactType . '.id']['contact_type'] = ['Individual', 'Organization', 'Household'];
+        $contactFields[$activityContactType . '.id']['contact_type'] = ['Individual' => 'Individual', 'Organization' => 'Organization', 'Household' => 'Household'];
         $contactFields += $this->getContactFields('Individual', $activityContactType);
       }
 
