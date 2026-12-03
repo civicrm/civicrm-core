@@ -1,17 +1,16 @@
 name: Contributor Key Reminder
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches:
+      - master
+      - '[0-9]*.[0-9]*'
 
 jobs:
   remind_contributor:
     name: Remind Contributor
-    if: |
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.type != 'Bot' &&
-      !endsWith(github.event.pull_request.user.login, '[bot]') &&
-      github.event.pull_request.user.login != 'civicrm-builder'
+    # Forks receive the same pushes when they sync, but the PRs are not theirs.
+    if: github.repository == 'civicrm/civicrm-core'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -22,44 +21,72 @@ jobs:
       - name: Check and remind contributor
         env:
           GH_TOKEN: ${{ secrets.PR_COMMANDS_PAT || secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REF: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           # 1. Accept only master or release branches (e.g. 6.29)
           if [ "$BASE_REF" != "master" ] && ! [[ "$BASE_REF" =~ ^[0-9.]+$ ]]; then
-            echo "Base branch '$BASE_REF' is neither master nor a release branch. Skipping."
+            echo "Branch '$BASE_REF' is neither master nor a release branch. Skipping."
             exit 0
           fi
 
-          # 2. Skip bots and automated service accounts
-          case "$PR_AUTHOR" in
-            civicrm-builder|civicrm-bot|*\[bot\])
-              echo "Author @$PR_AUTHOR is an automated service account. Skipping."
-              exit 0
-              ;;
-          esac
+          # 2. Find merged PR(s) associated with this push commit.
+          # The commit may not be linked to its PR yet when the push event fires, so retry.
+          for attempt in 1 2 3; do
+            PRS=$(gh api "repos/${{ github.repository }}/commits/${COMMIT_SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == env.BASE_REF) | {number: .number, author: .user.login, user_type: .user.type}]')
+            [ "$PRS" = "[]" ] || break
+            [ "$attempt" = 3 ] || sleep 10
+          done
 
-          # 3. Skip if this PR itself already touched contributor-key.yml
-          TOUCHED=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json files --jq '[.files[].path | select(. == "contributor-key.yml")] | length')
-          if [ "$TOUCHED" -gt 0 ]; then
-            echo "PR #$PR_NUMBER already edited contributor-key.yml. Skipping."
+          if [ -z "$PRS" ] || [ "$PRS" = "[]" ]; then
+            echo "No merged PRs found for commit $COMMIT_SHA on $BASE_REF. Skipping."
             exit 0
           fi
 
-          # 4. Fetch contributor-key.yml from master
+          # 3. Fetch contributor-key.yml from master
           gh api "repos/${{ github.repository }}/contents/contributor-key.yml?ref=master" \
             -H "Accept: application/vnd.github.raw" > contributor-key.yml
 
-          # 5. Check if author handle is already listed
-          if grep -qiE "^\s*-?\s*github\s*:\s*['\"]?${PR_AUTHOR}['\"]?\s*$" contributor-key.yml; then
-            echo "Author @$PR_AUTHOR is already in contributor-key.yml. Skipping."
-            exit 0
-          fi
+          # A failure on one PR is reported at the end, so the others are still processed.
+          FAILED=0
+          while IFS= read -r pr; do
+            PR_NUMBER=$(echo "$pr" | jq -r '.number')
+            PR_AUTHOR=$(echo "$pr" | jq -r '.author')
+            USER_TYPE=$(echo "$pr" | jq -r '.user_type')
 
-          # 6. Post reminder comment
-          echo "Author @$PR_AUTHOR not found in contributor-key.yml. Posting reminder comment..."
-          gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body "Thank you for your contribution, @${PR_AUTHOR}! 🎉
+            # 4. Skip bots and automated service accounts
+            if [ "$USER_TYPE" = "Bot" ]; then
+              echo "Author @$PR_AUTHOR is a Bot. Skipping PR #$PR_NUMBER."
+              continue
+            fi
+            case "$PR_AUTHOR" in
+              civicrm-builder|civireview|*\[bot\])
+                echo "Author @$PR_AUTHOR is an automated service account. Skipping PR #$PR_NUMBER."
+                continue
+                ;;
+            esac
+
+            # 5. Skip if this PR itself already touched contributor-key.yml
+            TOUCHED=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json files --jq '[.files[].path | select(. == "contributor-key.yml")] | length') || {
+              echo "::warning::Could not read the files of PR #$PR_NUMBER."
+              FAILED=1
+              continue
+            }
+            if [ "$TOUCHED" -gt 0 ]; then
+              echo "PR #$PR_NUMBER already edited contributor-key.yml. Skipping."
+              continue
+            fi
+
+            # 6. Check if author handle is already listed
+            if grep -qiE "^\s*-?\s*github\s*:\s*['\"]?${PR_AUTHOR}['\"]?\s*$" contributor-key.yml; then
+              echo "Author @$PR_AUTHOR is already in contributor-key.yml. Skipping PR #$PR_NUMBER."
+              continue
+            fi
+
+            # 7. Post reminder comment
+            echo "Author @$PR_AUTHOR not found in contributor-key.yml. Posting reminder comment on PR #$PR_NUMBER..."
+            gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body "Thank you for your contribution, @${PR_AUTHOR}! 🎉
 
           To ensure you are credited in upcoming CiviCRM release notes, please add yourself to [\`contributor-key.yml\`](https://github.com/${{ github.repository }}/edit/master/contributor-key.yml):
 
@@ -69,4 +96,10 @@ jobs:
             organization: Your Organization (optional)
           \`\`\`
 
-          You can [edit the file directly on GitHub](https://github.com/${{ github.repository }}/edit/master/contributor-key.yml) to submit a quick pull request."
+          You can [edit the file directly on GitHub](https://github.com/${{ github.repository }}/edit/master/contributor-key.yml) to submit a quick pull request." || {
+              echo "::warning::Could not post the reminder on PR #$PR_NUMBER."
+              FAILED=1
+            }
+          done < <(echo "$PRS" | jq -c '.[]')
+
+          exit "$FAILED"
