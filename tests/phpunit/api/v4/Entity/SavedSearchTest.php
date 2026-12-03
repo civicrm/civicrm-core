@@ -256,6 +256,41 @@ class SavedSearchTest extends Api4TestBase implements TransactionalInterface {
       ->execute();
   }
 
+  /**
+   * A smart group whose first column is a contact reference leaves out rows where it is empty.
+   */
+  public function testSmartGroupOfEmployersSkipsContactsWithoutOne(): void {
+    $employerId = $this->createTestRecord('Contact', [
+      'contact_type' => 'Organization',
+      'organization_name' => 'Employer Test',
+    ])['id'];
+    $source = uniqid();
+    $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'employed', 'employer_id' => $employerId],
+        ['first_name' => 'unemployed'],
+      ],
+      'defaults' => ['contact_type' => 'Individual', 'source' => $source],
+    ]);
+    $savedSearchId = $this->createTestRecord('SavedSearch', [
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => ['employer_id', 'sort_name'],
+        'where' => [['source', '=', $source]],
+      ],
+    ])['id'];
+    $groupId = $this->createTestRecord('Group', [
+      'title' => 'Employer Test',
+      'saved_search_id' => $savedSearchId,
+    ])['id'];
+
+    $members = Contact::get(FALSE)
+      ->addWhere('groups', 'IN', [$groupId])
+      ->execute()->column('id');
+    $this->assertSame([$employerId], $members);
+  }
+
   public function testMultipleSmartGroups(): void {
     $inGroup = $outGroup = [];
     $inName = uniqid('inGroup');
