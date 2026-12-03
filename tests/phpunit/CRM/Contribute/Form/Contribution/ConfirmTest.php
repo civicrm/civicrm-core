@@ -563,13 +563,15 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    */
   public function testAmountIsAssignedUnformatted(string $thousandSeparator): void {
     $this->setCurrencySeparators($thousandSeparator);
-    $this->contributionPageQuickConfigCreate([], [], FALSE, FALSE, TRUE, TRUE);
+    $this->contributionPageQuickConfigCreate([], [], FALSE, TRUE, TRUE, TRUE);
     $form = $this->submitOnlineContributionForm([
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
       'price_' . $this->ids['PriceField']['other_amount'] => $this->formatMoneyInput(1234.56),
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['membership_general'],
       'id' => $this->getContributionPageID(),
     ] + $this->getBillingSubmitValues(), $this->getContributionPageID());
-    $form->checkTemplateVariable('amount', 1234.56);
+    // 1234.56 other amount + 100 membership fee.
+    $form->checkTemplateVariable('amount', 1334.56);
   }
 
   /**
