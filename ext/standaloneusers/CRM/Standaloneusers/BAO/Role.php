@@ -15,17 +15,55 @@ class CRM_Standaloneusers_BAO_Role extends CRM_Standaloneusers_DAO_Role {
   public const ANONYMOUS_ROLE_NAME = 'everyone';
 
   /**
+   * Event fired before an action is taken on a Role record.
+   *
+   * Removes unchanged fields which affect cached role options so the post hook
+   * can avoid unnecessary cache clears and managed-entity reconciliation.
+   *
+   * @param \Civi\Core\Event\PreEvent $event
+   */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
+  public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
+    if ($event->action !== 'edit' || !$event->id) {
+      return;
+    }
+    if (!isset($event->params['name']) && !isset($event->params['label']) && !isset($event->params['is_active'])) {
+      return;
+    }
+    $existing = CRM_Core_DAO::executeQuery(
+      'SELECT name, label, is_active FROM civicrm_role WHERE id = %1',
+      [1 => [$event->id, 'Integer']]
+    )->fetchAll()[0] ?? NULL;
+    if (!$existing) {
+      return;
+    }
+    if (isset($event->params['name']) && $event->params['name'] === $existing['name']) {
+      unset($event->params['name']);
+    }
+    if (isset($event->params['label']) && $event->params['label'] === $existing['label']) {
+      unset($event->params['label']);
+    }
+    if (isset($event->params['is_active']) && (bool) $event->params['is_active'] === (bool) $existing['is_active']) {
+      unset($event->params['is_active']);
+    }
+  }
+
+  /**
    * Event fired after an action is taken on a Role record.
    * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
-    // Reset cache
-    Civi::cache('metadata')->clear();
-    // Rebuild role-based search displays if they will be affected by this action
-    if ($event->action === 'delete' || $event->action === 'create' ||
-      ($event->action === 'edit' && (isset($event->params['label']) || isset($event->params['is_active'])))
-    ) {
+    // The cached role options only contain name, label and is_active; changing
+    // permissions does not affect them. Avoid a full metadata-cache flush for
+    // permission-only updates, such as cleanup of stale extension permissions.
+    $affectsRoleOptions = $event->action === 'delete' || $event->action === 'create' ||
+      ($event->action === 'edit' && (
+        isset($event->params['name']) || isset($event->params['label']) || isset($event->params['is_active'])
+      ));
+    if ($affectsRoleOptions) {
+      Civi::cache('metadata')->clear();
+      // Rebuild role-based search displays if they will be affected by this action.
       \Civi\Api4\Managed::reconcile(FALSE)
         ->addModule(E::LONG_NAME)
         ->execute();
