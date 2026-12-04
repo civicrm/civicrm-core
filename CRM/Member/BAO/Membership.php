@@ -199,6 +199,33 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   }
 
   /**
+   * Whether an update changes a date or the type the membership status follows from.
+   *
+   * @param array $params
+   * @param array $stored
+   *   The membership's stored type and dates.
+   *
+   * @return bool
+   */
+  private static function changesStatusBasis(array $params, array $stored): bool {
+    if (!empty($params['membership_type_id']) && (int) $params['membership_type_id'] !== (int) $stored['membership_type_id']) {
+      return TRUE;
+    }
+    foreach (['start_date', 'end_date', 'join_date'] as $dateField) {
+      $value = $params[$dateField] ?? NULL;
+      if (empty($value)) {
+        continue;
+      }
+      $given = $value === 'null' ? NULL : date('Ymd', CRM_Utils_Time::strtotime($value));
+      $current = empty($stored[$dateField]) ? NULL : date('Ymd', CRM_Utils_Time::strtotime($stored[$dateField]));
+      if ($given !== $current) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
    * Takes an associative array and creates a membership object.
    *
    * @param array $params
@@ -233,6 +260,16 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
           $fieldsToLoad[] = $dateField;
         }
       }
+      $isOverride = !empty($params['is_override']);
+      $recalculateStatus = empty($params['id']) || array_key_exists('is_override', $params);
+      if (!$recalculateStatus) {
+        $stored = Membership::get(FALSE)
+          ->addSelect('is_override', 'membership_type_id', 'start_date', 'end_date', 'join_date')
+          ->addWhere('id', '=', $params['id'])
+          ->execute()->single();
+        $isOverride = (bool) $stored['is_override'];
+        $recalculateStatus = self::changesStatusBasis($params, $stored);
+      }
       if (!empty($fieldsToLoad)) {
         $membership = civicrm_api3('Membership', 'getsingle', ['id' => $params['id'], 'return' => $fieldsToLoad]);
         foreach ($fieldsToLoad as $fieldToLoad) {
@@ -261,11 +298,11 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
       $excludeIsAdmin = $params['exclude_is_admin'] ?? FALSE;
 
       //CRM-3724 always skip is_admin if is_override != true.
-      if (!$excludeIsAdmin && empty($params['is_override'])) {
+      if (!$excludeIsAdmin && !$isOverride) {
         $excludeIsAdmin = TRUE;
       }
 
-      if (empty($params['status_id']) && empty($params['is_override'])) {
+      if (empty($params['status_id']) && !$isOverride && $recalculateStatus) {
         $calcStatus = CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate($params['start_date'], $params['end_date'], $params['join_date'],
           'now', $excludeIsAdmin, $params['membership_type_id'] ?? NULL, $params
         );

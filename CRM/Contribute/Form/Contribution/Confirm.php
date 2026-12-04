@@ -1792,12 +1792,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       foreach ($this->getMainContributionLineItems() as $lineItem) {
         if (!empty($lineItem['membership_type_id']) && $lineItem['entity_id']) {
           Membership::update(FALSE)
-            ->setValues([
-              'contribution_recur_id' => $paymentResult['contribution']->contribution_recur_id,
-              // Ouch! It recalculates from Pending to Completed in the BAO
-              // without this! Fix in BAO needed but for now...
-              'skipStatusCal' => TRUE,
-            ])
+            ->addValue('contribution_recur_id', $paymentResult['contribution']->contribution_recur_id)
             ->addWhere('id', '=', $lineItem['entity_id'])->execute();
         }
       }
