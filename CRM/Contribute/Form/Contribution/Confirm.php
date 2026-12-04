@@ -205,8 +205,8 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * @return array|bool
    * @throws \CRM_Core_Exception
    */
-  protected function getExistingMembership(int $membershipTypeID): array|false {
-    $contactID = $this->getOnBehalfID() ?: $this->getContactID();
+   protected function getExistingMembership(int $membershipTypeID, ?int $contactID = NULL): array|false {
+    $contactID = $contactID ?: ($this->getOnBehalfID() ?: $this->getContactID());
     if (!empty($this->_membershipContactID) && $contactID !== $this->_membershipContactID) {
       // We don't really expect this to be true anymore - perhaps we should add logging to confirm this.
       // the $this->_membershipContactID property is probably on it's way out.
@@ -220,12 +220,30 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       $contactID = $this->getDedupeContact();
     }
 
+    if (empty($contactID)) {
+      return FALSE;
+    }
+
     // CRM-7297 - allow membership type to be changed during renewal so long as the parent org of new membershipType
     // is the same as the parent org of an existing membership of the contact
-    return CRM_Member_BAO_Membership::getContactMembership($contactID, $membershipTypeID,
+    $membership = CRM_Member_BAO_Membership::getContactMembership($contactID, $membershipTypeID,
       $this->isTest(), NULL, TRUE
     );
+
+    // If the contact holds an inherited membership, renew the parent owner membership.
+    if (!empty($membership['id'])) {
+      $ownerID = (int) CRM_Core_DAO::singleValueQuery(
+        'SELECT owner_membership_id FROM civicrm_membership WHERE id = %1',
+        [1 => [(int) $membership['id'], 'Integer']]
+      );
+      if ($ownerID > 0) {
+        $membership['id'] = $ownerID;
+      }
+    }
+
+    return $membership;
   }
+
 
   /**
    * Get the contact ID of the organization this submission is being made
@@ -1741,7 +1759,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       if (!$membershipTypeID) {
         continue;
       }
-      if (!$this->getExistingContributionID() && !$this->getExistingMembership($membershipTypeID)) {
+      if (!$this->getExistingContributionID() && !$this->getExistingMembership($membershipTypeID, (int) $contactID)) {
         // NEW Membership, set up as pending and once Contribution is completed, the membership can be finished processing.
         $memParams = [
           'campaign_id' => $this->getCampaignID(),
@@ -1766,7 +1784,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
         $this->_params['membershipID'] = $membership['id'];
       }
       else {
-        $membership = $this->getExistingMembership($membershipTypeID);
+        $membership = $this->getExistingMembership($membershipTypeID, (int) $contactID);
         CRM_Core_BAO_CustomValueTable::postProcess($this->_params, 'civicrm_membership', $membership['id'], 'Membership');
         $this->_params['membershipID'] = $membership['id'];
       }
