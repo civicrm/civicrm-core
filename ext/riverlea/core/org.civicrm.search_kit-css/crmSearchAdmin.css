@@ -374,5 +374,9 @@ crm-search-admin-import {
   right: 0;
 }
 .crm-search-admin-display-header-links {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  column-gap: var(--crm-l-small-3);
   margin-left: auto;
 }
