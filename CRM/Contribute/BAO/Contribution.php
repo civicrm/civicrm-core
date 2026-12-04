@@ -317,6 +317,7 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
     if (empty($params['line_item'])) {
       if ($contributionID) {
         $order = new CRM_Financial_BAO_Order();
+        $order->setContactID(is_numeric($params['contact_id'] ?? NULL) ? (int) $params['contact_id'] : NULL);
         $order->setExistingContributionID($contributionID);
         $order->setOverrideTotalAmount($params['total_amount'] ?? NULL);
         $order->setOverrideFinancialTypeID($params['financial_type_id'] ?? NULL);
@@ -324,6 +325,7 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
       }
       else {
         $order = new CRM_Financial_BAO_Order();
+        $order->setContactID(is_numeric($params['contact_id'] ?? NULL) ? (int) $params['contact_id'] : NULL);
         $order->setDefaultFinancialTypeID($params['financial_type_id'] ?? NULL);
         $order->setPriceSetToDefault('contribution');
         $order->setOverrideTotalAmount((float) ($params['total_amount'] ?? 0));

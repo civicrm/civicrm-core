@@ -1359,6 +1359,10 @@ WHERE  id = %1
    *
    * The static array tax rates is returned
    *
+   * These are the rates configured on the financial accounts. Use
+   * CRM_Financial_BAO_Order::getTaxForLineItem() to get the rate applicable
+   * to a transaction, which extensions may alter.
+   *
    * @return array
    *   array list of tax rates with the financial type
    */

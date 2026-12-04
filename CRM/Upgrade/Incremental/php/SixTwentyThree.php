@@ -29,6 +29,14 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
    */
   public function upgrade_6_23_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
+    $this->addTask('Add column "LineItem.tax_details"', 'alterSchemaField', 'LineItem', 'tax_details', [
+      'title' => ts('Tax Details'),
+      'sql_type' => 'text',
+      'input_type' => 'TextArea',
+      'description' => ts('Breakdown of the tax amount by tax component (rate, amount...), when it differs from the rate of the financial type.'),
+      'add' => '6.23',
+      'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
+    ]);
   }
 
 }

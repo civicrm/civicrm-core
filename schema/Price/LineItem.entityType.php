@@ -232,6 +232,14 @@ return [
         'duplicate_matching',
       ],
     ],
+    'tax_details' => [
+      'title' => ts('Tax Details'),
+      'sql_type' => 'text',
+      'input_type' => 'TextArea',
+      'description' => ts('Breakdown of the tax amount by tax component (rate, amount...), when it differs from the rate of the financial type.'),
+      'add' => '6.23',
+      'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
+    ],
     'membership_num_terms' => [
       'title' => ts('Number of membership terms purchased'),
       'sql_type' => 'int unsigned',

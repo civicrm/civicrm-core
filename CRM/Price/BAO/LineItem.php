@@ -51,7 +51,18 @@ class CRM_Price_BAO_LineItem extends CRM_Price_DAO_LineItem {
       }
     }
     if (isset($params['financial_type_id'], $params['line_total'])) {
-      $params['tax_amount'] = self::getTaxAmountForLineItem($params);
+      $tax = self::getTaxForLineItem($params, $id, [
+        'entity_table' => $entity_table ?? NULL,
+        'entity_id' => $entity_id ?? NULL,
+      ]);
+      $params['tax_amount'] = self::getTaxAmountForLineItem($params, $tax['tax_rate']);
+      if (!empty($tax['tax_details'])) {
+        $params['tax_details'] = CRM_Financial_BAO_Order::allocateTaxAmount($tax['tax_details'], (float) $params['tax_amount']);
+      }
+      elseif ($id || isset($params['tax_details'])) {
+        // Clear details that no longer apply.
+        $params['tax_details'] = '';
+      }
     }
 
     // Is the Contribution a template? If yes, we don't create a legacy MembershipPayment record
@@ -186,6 +197,7 @@ WHERE li.contribution_id = %1";
       li.price_field_value_id,
       li.financial_type_id,
       li.tax_amount,
+      li.tax_details,
       pfv.description';
 
     $condition = "li.entity_id = civicrm_%2.id AND li.entity_table = 'civicrm_%2'";
@@ -244,7 +256,11 @@ WHERE li.contribution_id = %1";
         'price_set_id' => $dao->price_set_id,
       ];
       $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-      if (isset($lineItems[$dao->id]['financial_type_id']) && array_key_exists($lineItems[$dao->id]['financial_type_id'], $taxRates)) {
+      $taxDetails = CRM_Core_DAO::unSerializeField($dao->tax_details, self::SERIALIZE_JSON);
+      if ($taxDetails) {
+        $lineItems[$dao->id]['tax_rate'] = CRM_Financial_BAO_Order::getTaxFromDetails($taxDetails, (int) $dao->financial_type_id)['tax_rate'];
+      }
+      elseif (isset($lineItems[$dao->id]['financial_type_id']) && array_key_exists($lineItems[$dao->id]['financial_type_id'], $taxRates)) {
         // Cast to float so trailing zero decimals are removed for display.
         $lineItems[$dao->id]['tax_rate'] = (float) $taxRates[$lineItems[$dao->id]['financial_type_id']];
       }
@@ -468,8 +484,11 @@ WHERE li.contribution_id = %1";
           }
           $financialType = $values['financial_type_id'];
         }
-        $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-        $taxRate = $taxRates[$financialType] ?? 0;
+        $taxRate = !$financialType ? 0 : CRM_Financial_BAO_Order::getTaxForLineItem([
+          'financial_type_id' => $financialType,
+          'membership_type_id' => $values['membership_type_id'] ?? NULL,
+          'price_field_value_id' => $values['priceFieldValueID'] ?? NULL,
+        ], is_numeric($params['contact_id'] ?? NULL) ? (int) $params['contact_id'] : NULL)['tax_rate'];
         $taxAmount = ($taxRate / 100) * $totalAmount / (1 + ($taxRate / 100));
         $lineItem = [
           'price_field_id' => $values['priceFieldID'],
@@ -645,15 +664,59 @@ WHERE li.contribution_id = %1";
   }
 
   /**
-   * Get the tax rate for the given line item.
+   * Get the tax rate and tax details for the line item being saved.
+   *
+   * Tax details passed in (e.g. calculated by the Order) are used as is, an
+   * empty value meaning the financial type rate. When updating a line item
+   * without changing its financial type the tax already booked is kept.
+   * Otherwise tax listeners are invoked.
    *
    * @param array $params
+   * @param int|null $id
+   * @param array $existingEntity
+   *   entity_table and entity_id, which are not in $params when updating.
+   *
+   * @return array
+   *   Same format as CRM_Financial_BAO_Order::getTaxForLineItem().
+   * @throws \CRM_Core_Exception
+   */
+  protected static function getTaxForLineItem(array $params, ?int $id, array $existingEntity): array {
+    $financialTypeID = (int) $params['financial_type_id'];
+    if (!$financialTypeID) {
+      return ['tax_rate' => 0.0];
+    }
+    if (array_key_exists('tax_details', $params)) {
+      $taxDetails = $params['tax_details'];
+      if (is_string($taxDetails)) {
+        $taxDetails = CRM_Core_DAO::unSerializeField($taxDetails, self::SERIALIZE_JSON);
+      }
+      return CRM_Financial_BAO_Order::getTaxFromDetails($taxDetails ?: NULL, $financialTypeID);
+    }
+    if ($id) {
+      $existing = CRM_Core_DAO::executeQuery('SELECT financial_type_id, tax_details FROM civicrm_line_item WHERE id = %1', [
+        1 => [$id, 'Positive'],
+      ]);
+      if ($existing->fetch() && (int) $existing->financial_type_id === $financialTypeID) {
+        return CRM_Financial_BAO_Order::getTaxFromDetails(CRM_Core_DAO::unSerializeField($existing->tax_details, self::SERIALIZE_JSON), $financialTypeID);
+      }
+    }
+    $lineItem = ['id' => $id] + array_filter($existingEntity) + $params;
+    $contactID = NULL;
+    if (!empty($lineItem['contribution_id']) && isset(CRM_Core_PseudoConstant::getTaxRates()[$financialTypeID])) {
+      $contactID = (int) CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $lineItem['contribution_id'], 'contact_id');
+    }
+    return CRM_Financial_BAO_Order::getTaxForLineItem($lineItem, $contactID ?: NULL);
+  }
+
+  /**
+   * Get the tax amount for the given line item.
+   *
+   * @param array $params
+   * @param float $taxRate
    *
    * @return float
    */
-  protected static function getTaxAmountForLineItem(array $params): float {
-    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-    $taxRate = $taxRates[$params['financial_type_id']] ?? 0;
+  protected static function getTaxAmountForLineItem(array $params, float $taxRate): float {
     if (isset($params['line_total_inclusive'])) {
       // Pseudo-field line_total_inclusive takes precedent as it is only
       // set when we are calculating the rounding back from the inclusive total.

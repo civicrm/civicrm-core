@@ -25,6 +25,7 @@ use Civi\Test\FormWrapper;
  */
 class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   use CRMTraits_PCP_PCPTestTrait;
+  use CRMTraits_Financial_SalesTaxListenerTrait;
   use FormTrait;
 
   protected int $financialTypeID;
@@ -280,6 +281,38 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $this->ids['Contact'][0]]);
     $this->assertArrayNotHasKey('source', $contact);
     $this->assertSame(1, $form->getMailCount());
+  }
+
+  /**
+   * Taxes altered by a listener are recorded and charged with a credit card.
+   */
+  public function testSubmitCreditCardWithSalesTaxListener(): void {
+    $this->addSalesTaxListener(['Donation']);
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    $this->submitContributionForm([
+      'total_amount' => 100,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'contact_id' => $this->ids['Contact'][0],
+      'contribution_status_id' => 1,
+      'credit_card_number' => '4444333322221111',
+      'cvv2' => '123',
+      'credit_card_exp_date' => ['M' => 9, 'Y' => date('Y', strtotime('+ 1 year'))],
+      'credit_card_type' => 'Visa',
+      'billing_first_name' => 'Junko',
+      'billing_last_name' => 'Adams',
+      "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+      "billing_city-$billingLocationTypeID" => 'Mary Knoll',
+      "billing_state_province_id-$billingLocationTypeID" => 1031,
+      "billing_postal_code-$billingLocationTypeID" => 10545,
+      "billing_country_id-$billingLocationTypeID" => 1228,
+      'payment_processor_id' => $this->paymentProcessorID,
+      'currency' => 'USD',
+    ], NULL, 'Live');
+
+    $contributionID = (int) $this->callAPISuccessGetValue('Contribution', ['return' => 'id', 'contact_id' => $this->ids['Contact'][0]]);
+    $this->assertSalesTaxRecorded($contributionID, 14.98);
+    $this->assertPaymentProcessorAmountIncludesTax($contributionID);
+    $this->assertTaxEventsHaveContact($this->ids['Contact'][0]);
   }
 
   /**

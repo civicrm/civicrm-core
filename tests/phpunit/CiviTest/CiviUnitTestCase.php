@@ -3709,8 +3709,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       foreach ($participantPayments as $payment) {
         $this->assertContains($payment['participant_id'], $participants);
       }
-      $this->assertEquals($taxTotal, (float) ($contribution['tax_amount'] ?? 0));
-      $this->assertEquals($total + $taxTotal, $contribution['total_amount']);
+      // Line items are stored in cents, round their sums the same way.
+      $this->assertEquals(round($taxTotal, 2), (float) ($contribution['tax_amount'] ?? 0));
+      $this->assertEquals(round($total + $taxTotal, 2), $contribution['total_amount']);
     }
   }
 
