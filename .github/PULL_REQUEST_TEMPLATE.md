@@ -4,6 +4,8 @@ _Briefly describe this change and the reason for it. Hyperlink relevant discussi
 _**Important:** This section must be written by a human. PRs with AI-written overviews may be rejected._
 _The following sections are optional and can be filled or omitted as appropriate:_
 
+Fixes dev/core#NNNN
+
 Before
 ----------------------------------------
 _What is the old user-interface or technical-contract (as appropriate)?_
