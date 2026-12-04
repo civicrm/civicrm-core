@@ -306,14 +306,14 @@ trait CRM_Contribute_WorkflowMessage_ContributionTrait {
     }
     $this->taxRateBreakdown = [];
     foreach ($this->getLineItems() as $lineItem) {
-      if (!isset($this->taxRateBreakdown[$lineItem['tax_rate']])) {
-        $this->taxRateBreakdown[$lineItem['tax_rate']] = [
+      if (!isset($this->taxRateBreakdown[(string) $lineItem['tax_rate']])) {
+        $this->taxRateBreakdown[(string) $lineItem['tax_rate']] = [
           'amount' => 0,
           'rate' => $lineItem['tax_rate'],
           'percentage' => sprintf('%.2f', $lineItem['tax_rate']),
         ];
       }
-      $this->taxRateBreakdown[$lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'] ?? 0;
+      $this->taxRateBreakdown[(string) $lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'] ?? 0;
     }
     // Remove the rates with no value.
     foreach ($this->taxRateBreakdown as $rate => $details) {
