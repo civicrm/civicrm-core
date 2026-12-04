@@ -42,7 +42,7 @@ class PseudoconstantTest extends Api4TestBase {
   }
 
   public function testOptionValue(): void {
-    $cid = $this->createTestRecord('Contact', ['first_name', 'bill'])['id'];
+    $cid = $this->createTestRecord('Contact', ['first_name' => 'bill'])['id'];
     $subject = uniqid('subject');
     $this->createTestRecord('OptionValue', [
       'option_group_id:name' => 'activity_type',
@@ -148,7 +148,7 @@ class PseudoconstantTest extends Api4TestBase {
   }
 
   public function testAddressOptions(): void {
-    $cid = $this->createTestRecord('Contact', ['first_name', 'addr'])['id'];
+    $cid = $this->createTestRecord('Contact', ['first_name' => 'addr'])['id'];
     $addressData = [
       [
         'contact_id' => $cid,

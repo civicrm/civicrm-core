@@ -12,6 +12,11 @@
 namespace Civi\Api4\Event\Subscriber;
 
 use Civi\API\Event\PrepareEvent;
+use Civi\Api4\Generic\AbstractAction;
+use Civi\Api4\Generic\AbstractCreateAction;
+use Civi\Api4\Generic\AbstractSaveAction;
+use Civi\Api4\Generic\AbstractUpdateAction;
+use Civi\Api4\Generic\BasicReplaceAction;
 
 /**
  * Validate field inputs based on annotations in the action class
@@ -52,6 +57,30 @@ class ValidateFieldsSubscriber extends Generic\AbstractPrepareSubscriber {
         if (!empty($info['deprecated']) && isset($value)) {
           \CRM_Core_Error::deprecatedWarning('APIv4 ' . $apiRequest->getEntityName() . ".$param parameter is deprecated.");
         }
+      }
+      self::checkValueKeys($apiRequest);
+    }
+  }
+
+  /**
+   * Warn about values without a field name, e.g. `['first_name', 'Bob']`: they are never saved.
+   *
+   * @param \Civi\Api4\Generic\AbstractAction $apiRequest
+   */
+  private static function checkValueKeys(AbstractAction $apiRequest): void {
+    if ($apiRequest instanceof AbstractCreateAction || $apiRequest instanceof AbstractUpdateAction) {
+      $records = [$apiRequest->getValues()];
+    }
+    elseif ($apiRequest instanceof AbstractSaveAction || $apiRequest instanceof BasicReplaceAction) {
+      $records = array_merge([$apiRequest->getDefaults()], $apiRequest->getRecords());
+    }
+    else {
+      return;
+    }
+    foreach ($records as $record) {
+      if (is_array($record) && array_filter(array_keys($record), 'is_int')) {
+        \CRM_Core_Error::deprecatedWarning('APIv4 ' . $apiRequest->getEntityName() . '.' . $apiRequest->getActionName() . ' ignores values that have no field name as key.');
+        return;
       }
     }
   }

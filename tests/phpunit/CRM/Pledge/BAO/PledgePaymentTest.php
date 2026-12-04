@@ -9,6 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Pledge;
 use Civi\Api4\PledgePayment;
 
 /**
@@ -25,6 +26,21 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     $this->quickCleanUpFinancialEntities();
     $this->quickCleanup(['civicrm_campaign']);
     parent::tearDown();
+  }
+
+  /**
+   * Completing the contribution for the last pledge payment completes the pledge.
+   */
+  public function testCompletingLastPaymentCompletesPledge(): void {
+    $contactID = $this->individualCreate();
+    $pledgeID = $this->pledgeCreate(['contact_id' => $contactID, 'amount' => 100, 'original_installment_amount' => 100, 'installments' => 1, 'start_date' => 'now']);
+    $orderID = (int) $this->callAPISuccess('Order', 'create', ['contact_id' => $contactID, 'total_amount' => 100, 'financial_type_id' => 'Donation', 'version' => 3])['id'];
+    PledgePayment::update(FALSE)->addWhere('pledge_id', '=', $pledgeID)->setValues(['contribution_id' => $orderID])->execute();
+
+    $this->callAPISuccess('Payment', 'create', ['contribution_id' => $orderID, 'total_amount' => 100, 'version' => 3]);
+
+    $pledge = Pledge::get(FALSE)->addWhere('id', '=', $pledgeID)->addSelect('status_id:name')->execute()->single();
+    $this->assertSame('Completed', $pledge['status_id:name']);
   }
 
   /**
