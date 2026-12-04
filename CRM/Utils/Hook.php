@@ -2710,6 +2710,8 @@ abstract class CRM_Utils_Hook {
    *      If omitted, default to "array('civicrm/a')" for backward compat.
    *      For a utility that should only be loaded on-demand, use "array()".
    *      For a utility that should be loaded in all pages use, "array('*')".
+   *    - deprecated: string|bool, optional deprecation message (or TRUE) to log a warning
+   *        when this module is loaded or required.
    *
    * ```
    * function mymod_civicrm_angularModules(&$angularModules) {

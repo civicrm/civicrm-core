@@ -75,6 +75,9 @@ class Manager {
    *     This will be mapped to "~/moduleName" by crmResource.
    *   - settings: array(string $key => mixed $value)
    *     List of settings to preload.
+   *   - deprecated: string|bool
+   *     Optional deprecation message (or TRUE for a generic message) to log via
+   *     \CRM_Core_Error::deprecatedWarning() when this module is loaded or required.
    */
   public function getModules() {
     $angularModules = $this->cache->get('angularModules') ?? [];
@@ -159,8 +162,16 @@ class Manager {
         if (!isset($allModules[$module])) {
           throw new \CRM_Core_Exception("Unrecognized Angular module {$module}. Please ensure that all Angular modules are declared.");
         }
-        elseif (isset($allModules[$module]['requires'])) {
-          $result = array_unique(array_merge($result, $allModules[$module]['requires']));
+        else {
+          if (!empty($allModules[$module]['deprecated'])) {
+            $message = is_string($allModules[$module]['deprecated'])
+              ? $allModules[$module]['deprecated']
+              : "Angular module '{$module}' is deprecated.";
+            \CRM_Core_Error::deprecatedWarning($message);
+          }
+          if (isset($allModules[$module]['requires'])) {
+            $result = array_unique(array_merge($result, $allModules[$module]['requires']));
+          }
         }
       }
     }
