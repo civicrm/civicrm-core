@@ -79,6 +79,6 @@ We are working towards formally deprecating APIv3. Only fix APIv3 itself for a s
 
 ## Commits
 
-- Lead the commit subject with `dev/core#NNNN` when the work traces to a GitLab issue (issues live at lab.civicrm.org/dev/core).
-- Don't add a Claude-session-link trailer to commit messages — other contributors can't open it.
+- When the commit fixes a GitLab work-item e.g. https://lab.civicrm.org/dev/core/-/work_items/NNNN, append e.g. `fixes dev/core#NNNN` to the commit message.
+- Don't add a Claude-session-link trailer to commit messages.
 - Use `git commit --amend` rather than a new commit when fixing a previous commit that hasn't been pushed yet.
