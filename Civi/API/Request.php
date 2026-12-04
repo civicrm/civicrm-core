@@ -45,6 +45,9 @@ class Request {
         ];
 
       case 4:
+        if (!self::isValidApiName($entity) || !self::isValidApiName($action)) {
+          throw new \Civi\API\Exception\NotImplementedException("API ($entity, $action) does not exist (or the extension it belongs to is not enabled).");
+        }
         $className = CoreUtil::getApiClass($entity);
         $callable = [$className, $action];
         if (!$className || !is_callable($callable)) {
@@ -54,6 +57,9 @@ class Request {
         $args = (array) CoreUtil::getInfoItem($entity, 'class_args');
         /** @var \Civi\Api4\Generic\AbstractAction $apiRequest */
         $apiRequest = call_user_func_array($callable, $args);
+        if (!$apiRequest instanceof \Civi\Api4\Generic\AbstractAction) {
+          throw new \Civi\API\Exception\NotImplementedException("API ($entity, $action) does not exist (or the extension it belongs to is not enabled).");
+        }
         foreach ($params as $name => $param) {
           $apiRequest->set($name, $param);
         }
@@ -87,6 +93,20 @@ class Request {
    */
   public static function normalizeActionName($action) {
     return strtolower(\CRM_Utils_String::munge($action));
+  }
+
+  /**
+   * Is this a plain PHP identifier suitable for an APIv4 entity or action name?
+   *
+   * APIv4 resolves these names to class names and methods. Reject namespace
+   * separators and other path-like characters so request input cannot steer
+   * class_exists() or dynamic dispatch toward unintended classes.
+   *
+   * @param string $name
+   * @return bool
+   */
+  private static function isValidApiName(string $name): bool {
+    return (bool) preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $name);
   }
 
   public static function getNextId(): int {
