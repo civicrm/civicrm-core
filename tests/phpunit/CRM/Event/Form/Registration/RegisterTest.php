@@ -13,6 +13,7 @@ use Civi\Api4\Participant;
 use Civi\Api4\PriceFieldValue;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
+use Civi\Test\Invasive;
 
 /**
  * Class CRM_Event_Form_Registration_RegisterTest
@@ -129,6 +130,53 @@ class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
       return;
     }
     $this->fail('Wait listed users shouldn\'t be allowed to re-register.');
+  }
+
+  /**
+   * The duplicate-registration check must use the role being registered.
+   *
+   * An existing registration only counts as a duplicate when it has the same
+   * participant role as the registration being submitted.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testDuplicateRegistrationCheckUsesSelectedRole(): void {
+    $eventId = $this->eventCreateUnpaid()['id'];
+    $defaultRoleId = (int) \Civi\Api4\Event::get(FALSE)
+      ->addSelect('default_role_id')
+      ->addWhere('id', '=', $eventId)
+      ->execute()
+      ->single()['default_role_id'];
+    $otherRoleId = $defaultRoleId === 1 ? 2 : 1;
+    $contactID = $this->individualCreate([], 'duplicate_registration');
+
+    $this->participantCreate([
+      'event_id' => $eventId,
+      'contact_id' => $contactID,
+      'role_id' => $otherRoleId,
+      'status_id' => $this->getParticipantStatusID('Registered'),
+    ]);
+
+    $wrapper = $this->getTestForm('CRM_Event_Form_Registration_Register', [], [
+      'id' => $eventId,
+      'cid' => $contactID,
+    ]);
+    $wrapper->processForm(FormWrapper::PREPROCESSED);
+    $form = Invasive::get([$wrapper, 'form']);
+
+    $duplicateDetected = FALSE;
+    try {
+      CRM_Event_Form_Registration_Register::checkRegistration(['participant_role' => $otherRoleId], $form);
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $duplicateDetected = TRUE;
+    }
+    $this->assertTrue($duplicateDetected, 'Registering again with the same role should be blocked.');
+
+    $this->assertNull(
+      CRM_Event_Form_Registration_Register::checkRegistration(['participant_role' => $defaultRoleId], $form),
+      'Registering with a different role should not be blocked.'
+    );
   }
 
   /**
