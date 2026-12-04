@@ -87,4 +87,58 @@ class CRM_Member_Form_Task_BatchTest extends CiviUnitTestCase {
     $this->assertSame('100', $memberships[$membership2][$this->getCustomFieldName('text')]);
   }
 
+  /**
+   * A batch update of an owner membership leaves its inherited memberships alone.
+   */
+  public function testBatchSubmitLeavesInheritedMemberships(): void {
+    $employerID = $this->organizationCreate();
+    $employeeID = $this->individualCreate();
+    $relationshipTypeID = (int) CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_RelationshipType', 'Employee of', 'id', 'name_a_b');
+    $this->createTestEntity('Relationship', [
+      'contact_id_a' => $employeeID,
+      'contact_id_b' => $employerID,
+      'relationship_type_id' => $relationshipTypeID,
+    ]);
+    $this->createTestEntity('MembershipType', [
+      'name' => 'Corporate',
+      'duration_unit' => 'year',
+      'duration_interval' => 1,
+      'period_type' => 'rolling',
+      'member_of_contact_id' => $employerID,
+      'financial_type_id:name' => 'Member Dues',
+      'relationship_type_id' => [$relationshipTypeID],
+      'relationship_direction' => ['b_a'],
+    ]);
+    $owner = $this->createTestEntity('Membership', [
+      'contact_id' => $employerID,
+      'membership_type_id:name' => 'Corporate',
+      'join_date' => 'now',
+    ]);
+    $this->createTestEntity('UFGroup', [
+      'name' => 'membership',
+      'title' => 'membership',
+      'extends' => 'Membership',
+    ]);
+    $this->createTestEntity('UFField', [
+      'uf_group_id.name' => 'membership',
+      'name' => 'membership_source',
+      'field_name' => 'membership_source',
+    ]);
+    $this->getTestForm('CRM_Contact_Form_Search_Basic', [
+      'radio_ts' => 'ts_all',
+      'task' => CRM_Member_Task::BATCH_UPDATE,
+    ], ['action' => 1])
+      ->addSubsequentForm('CRM_Member_Form_Task_PickProfile', ['uf_group_id' => $this->ids['UFGroup']['default']])
+      ->addSubsequentForm('CRM_Member_Form_Task_Batch', [
+        'field' => [$owner['id'] => ['membership_source' => 'batch']],
+      ])
+      ->processForm();
+
+    $memberships = \Civi\Api4\Membership::get(FALSE)->addSelect('contact_id', 'source')
+      ->addWhere('membership_type_id:name', '=', 'Corporate')
+      ->execute()->indexBy('contact_id');
+    $this->assertSame('batch', $memberships[$employerID]['source']);
+    $this->assertNull($memberships[$employeeID]['source']);
+  }
+
 }
