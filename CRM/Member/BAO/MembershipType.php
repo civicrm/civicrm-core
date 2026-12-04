@@ -479,11 +479,11 @@ class CRM_Member_BAO_MembershipType extends CRM_Member_DAO_MembershipType {
 
       switch ($membershipTypeDetails['duration_unit']) {
         case 'year':
-          //need to check if the upsell is from rolling to fixed and adjust accordingly
+          // An upsell from rolling to fixed ends where a fixed-period membership
+          // joining the day after the current end would end.
           if ($membershipTypeDetails['period_type'] == 'fixed' && $oldPeriodType == 'rolling') {
-            $month = substr($membershipTypeDetails['fixed_period_start_day'], 0, strlen($membershipTypeDetails['fixed_period_start_day']) - 2);
-            $day = substr($membershipTypeDetails['fixed_period_start_day'], -2);
-            $year += 1;
+            $fixedEnd = self::getDatesForMembershipType($membershipTypeDetails['id'], $logStartDate, NULL, NULL, $numRenewTerms)['end_date'];
+            [$year, $month, $day] = [substr($fixedEnd, 0, 4), substr($fixedEnd, 4, 2), substr($fixedEnd, 6, 2)];
           }
           else {
             $year = $year + ($numRenewTerms * $membershipTypeDetails['duration_interval']);

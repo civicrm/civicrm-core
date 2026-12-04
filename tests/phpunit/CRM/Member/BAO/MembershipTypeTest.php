@@ -272,6 +272,49 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
   }
 
   /**
+   * A renewal from a rolling to a fixed annual type ends where a fixed-period
+   * membership joining the day after the current end would end.
+   *
+   * @dataProvider upsellTermsProvider
+   */
+  public function testGetRenewalDatesUpsellRollingToFixed(int $terms, string $expectedEnd): void {
+    $type = [
+      'member_of_contact_id' => $this->ids['Contact']['organization'],
+      'financial_type_id:name' => 'Member Dues',
+      'duration_unit' => 'year',
+      'duration_interval' => 1,
+    ];
+    $this->createTestEntity('MembershipType', $type + ['name' => 'Rolling', 'period_type' => 'rolling'], 'rolling');
+    $this->createTestEntity('MembershipType', $type + [
+      'name' => 'Fixed',
+      'period_type' => 'fixed',
+      'fixed_period_start_day' => 101,
+      'fixed_period_rollover_day' => 1231,
+    ], 'fixed');
+    $membership = $this->createTestEntity('Membership', [
+      'contact_id' => $this->ids['Contact']['individual'],
+      'membership_type_id' => $this->ids['MembershipType']['rolling'],
+      'join_date' => '2026-03-15',
+      'start_date' => '2026-03-15',
+      'end_date' => '2027-03-14',
+      'status_id:name' => 'Current',
+      'is_override' => TRUE,
+    ]);
+
+    $dates = CRM_Member_BAO_MembershipType::getRenewalDatesForMembershipType($membership['id'], NULL, $this->ids['MembershipType']['fixed'], $terms);
+
+    $this->assertSame('20260315', $dates['start_date']);
+    $this->assertSame($expectedEnd, $dates['end_date']);
+  }
+
+  public static function upsellTermsProvider(): array {
+    return [
+      'one term' => [1, '20271231'],
+      'two terms' => [2, '20281231'],
+    ];
+  }
+
+  /**
    * Test getMembershipTypesByOrg.
    *
    * @throws \CRM_Core_Exception
