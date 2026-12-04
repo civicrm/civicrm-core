@@ -34,6 +34,7 @@ use Civi\Test\FormTrait;
 class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
 
   use CRMTraits_Financial_PriceSetTrait;
+  use CRMTraits_Financial_SalesTaxListenerTrait;
   use FormTrait;
   use ContributionPageTestTrait;
 
@@ -572,6 +573,33 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
     ] + $this->getBillingSubmitValues(), $this->getContributionPageID());
     // 1234.56 other amount + 100 membership fee.
     $form->checkTemplateVariable('amount', 1334.56);
+  }
+
+  /**
+   * Taxes altered by a listener are recorded and charged, with and without membership.
+   *
+   * @param bool $isMembership
+   *
+   * @dataProvider getBooleanDataProvider
+   */
+  public function testSubmitWithSalesTaxListener(bool $isMembership): void {
+    $this->addSalesTaxListener(['Donation', 'Member Dues']);
+    $contactID = $this->createLoggedInUser();
+    $this->contributionPageQuickConfigCreate([], [], FALSE, $isMembership, TRUE, FALSE);
+    $submittedValues = [
+      'id' => $this->getContributionPageID(),
+      'price_' . $this->ids['PriceField']['contribution_amount'] => $this->ids['PriceFieldValue']['contribution_amount_25'],
+    ];
+    if ($isMembership) {
+      $submittedValues['price_' . $this->ids['PriceField']['membership_amount']] = $this->ids['PriceFieldValue']['membership_general'];
+    }
+    $this->submitOnlineContributionForm($submittedValues + $this->getBillingSubmitValues(), $this->getContributionPageID());
+
+    $contributionID = Contribution::get()->addWhere('contribution_page_id', '=', $this->getContributionPageID())->execute()->single()['id'];
+    // 25 * 14.975% and 100 * 14.975%.
+    $this->assertSalesTaxRecorded($contributionID, $isMembership ? 18.72 : 3.74);
+    $this->assertPaymentProcessorAmountIncludesTax($contributionID);
+    $this->assertTaxEventsHaveContact($contactID);
   }
 
   /**

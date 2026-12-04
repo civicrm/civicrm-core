@@ -38,6 +38,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
   use CRMTraits_Custom_CustomDataTrait;
   use CRMTraits_Financial_OrderTrait;
   use CRMTraits_Financial_PriceSetTrait;
+  use CRMTraits_Financial_SalesTaxListenerTrait;
   use FormTrait;
 
   /**
@@ -726,6 +727,42 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'Enter text here',
       'Online signup custom value',
     ]);
+  }
+
+  /**
+   * Taxes altered by a listener are recorded and charged with a credit card.
+   */
+  public function testSubmitCreditCardWithSalesTaxListener(): void {
+    $this->addSalesTaxListener(['Member Dues']);
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    $this->createLoggedInUser();
+    $contactID = $this->ids['Contact']['individual_0'];
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $contactID,
+      'join_date' => date('Y-m-d'),
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
+      'num_terms' => 1,
+      'total_amount' => 100,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+      'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
+      'credit_card_number' => '4111111111111111',
+      'cvv2' => '123',
+      'credit_card_exp_date' => ['M' => '9', 'Y' => date('Y', strtotime('+ 2 years'))],
+      'credit_card_type' => 'Visa',
+      'billing_first_name' => 'Test',
+      'billing_last_name' => 'Last',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
+    ], ['cid' => $contactID, 'mode' => 'test'])->processForm();
+
+    // The total amount of 100 includes the taxes.
+    $contributionID = (int) $this->callAPISuccessGetValue('Contribution', ['return' => 'id', 'contact_id' => $contactID, 'is_test' => TRUE]);
+    $this->assertSalesTaxRecorded($contributionID, 13.02);
+    $this->assertPaymentProcessorAmountIncludesTax($contributionID);
+    $this->assertTaxEventsHaveContact($contactID);
   }
 
   /**

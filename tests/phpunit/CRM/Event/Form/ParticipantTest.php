@@ -30,6 +30,7 @@ class CRM_Event_Form_ParticipantTest extends CiviUnitTestCase {
   use CRMTraits_Financial_OrderTrait;
   use CRMTraits_Financial_PriceSetTrait;
   use CRMTraits_Custom_CustomDataTrait;
+  use CRMTraits_Financial_SalesTaxListenerTrait;
 
   public function tearDown(): void {
     $this->cleanupCustomGroups();
@@ -501,6 +502,21 @@ United States',
     foreach ($expected as $key => $value) {
       $this->assertEquals($value, $lineItem[$key], $key);
     }
+  }
+
+  /**
+   * Taxes altered by a listener are recorded and charged with a credit card.
+   */
+  public function testSubmitWithPaymentAndSalesTaxListener(): void {
+    $this->addSalesTaxListener(['Event Fee']);
+    $paymentProcessorID = $this->processorCreate(['is_test' => 0]);
+    $this->submitForm(['is_monetary' => 1, 'financial_type_id' => $this->getFinancialTypeID('Event Fee')], $this->getSubmitParamsForCreditCardPayment($paymentProcessorID), TRUE, 'live');
+    // The total amount of 20 includes the taxes.
+    $contributionID = (int) $this->callAPISuccessGetValue('Contribution', ['return' => 'id']);
+    $this->assertSalesTaxRecorded($contributionID, 2.6);
+    $this->assertPaymentProcessorAmountIncludesTax($contributionID);
+    $this->assertTaxEventsHaveContact($this->ids['Contact']['event']);
+    $this->assertTaxEventsHaveEvent($this->getEventID('PaidEvent'));
   }
 
   /**

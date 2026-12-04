@@ -23,6 +23,7 @@ use Civi\Api4\StateProvince;
 class CRM_Contribute_Form_AdditionalPaymentTest extends CiviUnitTestCase {
 
   use CRMTraits_Financial_OrderTrait;
+  use CRMTraits_Financial_SalesTaxListenerTrait;
 
   /**
    * Contact ID.
@@ -150,6 +151,22 @@ class CRM_Contribute_Form_AdditionalPaymentTest extends CiviUnitTestCase {
     $this->submitPayment(70, 'live');
     $this->assertEquals($this->_contributionId, $this->paymentProcessorParams['contributionID']);
     $this->assertSame('Annual gala', $this->paymentProcessorParams['description']);
+  }
+
+  /**
+   * Paying the balance of an order with taxes altered by a listener.
+   */
+  public function testCreditCardPaymentWithSalesTaxListener(): void {
+    $this->addSalesTaxListener(['Donation']);
+    // The order total of 100 includes the taxes.
+    $this->createPartiallyPaidOrder();
+    $this->assertSalesTaxRecorded($this->_contributionId, 13.02);
+    $this->assertTaxEventsHaveContact($this->_individualId);
+
+    $this->submitPayment(70, 'live');
+    $this->assertSame(70.0, $this->chargedAmount);
+    $this->checkResults([30, 70], 2);
+    $this->assertSalesTaxRecorded($this->_contributionId, 13.02);
   }
 
   /**
