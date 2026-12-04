@@ -340,22 +340,27 @@
           }
           // Add any facet filter counts
           if (this.getAfformFacets()) {
-            const params = this.getApiParams('facet_counts');
-            crmApi4('SearchDisplay', 'run', params)
-              .then((result) => {
-                if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
-                  return; // Another request started, or the filters changed, after this one
-                }
-
-                this.afFieldset.setFacetCounts(result);
-              })
-              .catch(() => {
-                if (requestId < this._runCount) {
-                  return; // not a problem if a superceded request fails
-                }
-                CRM.alert(ts('Error loading option counts'), null, 'warning');
-                this.afFieldset.setFacetCounts('?');
-              });
+            // If there are 0 rows and no afform filters, all facet counts are 0
+            if (this.rowCount === 0 && angular.equals({}, this.getAfformFilters())) {
+              this.afFieldset.setFacetCounts({});
+            }
+            else {
+              const params = this.getApiParams('facet_counts');
+              crmApi4('SearchDisplay', 'run', params)
+                .then((result) => {
+                  if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
+                    return; // Another request started, or the filters changed, after this one
+                  }
+                  this.afFieldset.setFacetCounts(result);
+                })
+                .catch(() => {
+                  if (requestId < this._runCount) {
+                    return; // not a problem if a superceded request fails
+                  }
+                  CRM.alert(ts('Error loading option counts'), null, 'warning');
+                  this.afFieldset.setFacetCounts('?');
+                });
+            }
           }
           // Run all postRun callbacks on success
           this.onPostRun.forEach(callback => callback.call(this, apiResults, 'success', editedRow));
