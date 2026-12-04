@@ -81,7 +81,10 @@ class CRM_Upgrade_Incremental_php_SixTwelve extends CRM_Upgrade_Incremental_Base
   }
 
   public function createStaffMessage(): ?string {
-    if (CRM_Core_DAO::singleValueQuery('SELECT count(*) FROM civicrm_role WHERE name = "staff"') > 0) {
+    if (
+      CRM_Core_DAO::checkTableExists('civicrm_role') &&
+      CRM_Core_DAO::singleValueQuery('SELECT count(*) FROM civicrm_role WHERE name = "staff"') > 0
+    ) {
       return '<div class="crm-error"><p>' . ts('<strong>Warning</strong>: This system includes the "Staff" role. Please review <a %1>CIVI-SA-2026-03: Extraneous Staff Permission</a>.', [1 => 'href="https://civicrm.org/advisory/civi-sa-2026-03-standalone-extraneous-staff-permission" target="_blank"']) . '</p></div>';
     }
     return NULL;
