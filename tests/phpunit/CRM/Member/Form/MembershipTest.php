@@ -673,6 +673,29 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
+   * dev/core#6994: integer custom fields accept the configured thousand separator.
+   */
+  public function testSubmitIntegerCustomFieldWithThousandSeparator(): void {
+    $this->setCurrencySeparators(' ');
+    $this->createCustomGroupWithFieldOfType(['extends' => 'Membership'], 'int');
+    $this->createLoggedInUser();
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'join_date' => date('Y-m-d'),
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
+      'total_amount' => 50,
+      'financial_type_id' => '',
+      $this->getCustomFieldName('int') => '1 999',
+    ])->processForm();
+
+    $membership = Membership::get(FALSE)
+      ->addSelect($this->getCustomFieldName('int', 4))
+      ->addWhere('contact_id', '=', $this->ids['Contact']['individual_0'])
+      ->execute()->single();
+    $this->assertSame(1999, $membership[$this->getCustomFieldName('int', 4)]);
+  }
+
+  /**
    * Test that custom field data submitted via an online-payment
    * (processor) membership signup is saved against the created
    * membership.

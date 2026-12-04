@@ -82,6 +82,39 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
   }
 
   /**
+   * @dataProvider integerInternationalDataProvider
+   *
+   * @param float|int|string $inputData
+   * @param bool $expectedResult
+   * @param string $thousandSeparator
+   */
+  public function testIntegerInternational(float|int|string $inputData, bool $expectedResult, string $thousandSeparator = ','): void {
+    $this->setCurrencySeparators($thousandSeparator);
+    $this->assertSame($expectedResult, CRM_Utils_Rule::integerInternational($inputData));
+  }
+
+  /**
+   * @return array
+   */
+  public static function integerInternationalDataProvider(): array {
+    return [
+      'integer' => [10, TRUE],
+      'string' => ['1999', TRUE],
+      'negative' => ['-1999', TRUE],
+      'thousand_separated_us' => ['1,999', TRUE],
+      'thousand_separated_euro' => ['1.999', TRUE, '.'],
+      'thousand_separated_space' => ['1 999', TRUE, ' '],
+      'million_separated_space' => ['1 999 999', TRUE, ' '],
+      'rupee-like' => ['1,50,000', TRUE],
+      'decimal_us' => ['1,999.50', FALSE],
+      'decimal_euro' => ['1.999,50', FALSE, '.'],
+      'misplaced_separator' => ['19,99', FALSE],
+      'other_separator' => ['1.999', FALSE],
+      'extra_word' => ['10foo', FALSE],
+    ];
+  }
+
+  /**
    * @return array
    */
   public static function numericDataProvider(): array {
