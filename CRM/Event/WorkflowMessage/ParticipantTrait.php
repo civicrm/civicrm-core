@@ -183,7 +183,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
 
   public function getIsOnWaitlist(): bool {
     if (!isset($this->isOnWaitlist)) {
-      $this->isOnWaitlist = $this->participant['status_id.class'] === 'Waiting';
+      $this->isOnWaitlist = $this->getParticipant()['status_id:name'] === 'On waitlist';
     }
     return $this->isOnWaitlist;
   }
@@ -267,7 +267,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * Get the participant fields we need to load.
    */
   protected function getFieldsToLoadForParticipant(): array {
-    return array_merge($this->getAdditionalFieldsToLoadForParticipant(), ['registered_by_id', 'role_id', 'event_id', 'event_id.event_type_id', 'contact_id', 'status_id.class']);
+    return array_merge($this->getAdditionalFieldsToLoadForParticipant(), ['registered_by_id', 'role_id', 'event_id', 'event_id.event_type_id', 'contact_id', 'status_id:name']);
   }
 
   protected function getAdditionalFieldsToLoadForParticipant(): array {
