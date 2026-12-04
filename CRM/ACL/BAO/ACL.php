@@ -435,11 +435,11 @@ SELECT acl.*
    * Returns NULL if CRM_ACL_BAO_Cache::build (effectively, CRM_ACL_BAO_ACL::getAllByContact)
    * returns no ACLs (active or not) for the contact.
    *
-   * @param string $contactID
+   * @param int|null $contactID
    * @param string $tableName
    * @return NULL|CRM_Core_DAO|object
    */
-  private static function getOrderedActiveACLs(string $contactID, string $tableName) {
+  private static function getOrderedActiveACLs(?int $contactID, string $tableName) {
     $dao = NULL;
     $acls = CRM_ACL_BAO_Cache::build($contactID);
     if (!empty($acls)) {
