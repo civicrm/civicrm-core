@@ -1172,7 +1172,8 @@ WHERE civicrm_event.is_active = 1
           $sendTemplateParams['cc'] = $eventValues['cc_confirm'] ?? NULL;
           $sendTemplateParams['bcc'] = $eventValues['bcc_confirm'] ?? NULL;
 
-          if (Civi::settings()->get('invoice_is_email_pdf') && $contributionID) {
+          // The invoice is for the primary participant, who placed the order.
+          if (Civi::settings()->get('invoice_is_email_pdf') && $contributionID && empty($additional->registered_by_id)) {
             $sendTemplateParams['isEmailPdf'] = TRUE;
           }
           CRM_Core_BAO_MessageTemplate::sendTemplate($sendTemplateParams);

@@ -841,6 +841,18 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * dev/core#6995: only the primary participant's confirmation has the invoice attached.
+   */
+  public function testMailMultipleParticipantInvoiceToPrimaryOnly(): void {
+    $this->enableTaxAndInvoicing();
+    $this->createScenarioMultipleParticipantPendingWithTax();
+    $this->assertCount(3, $this->sentMail);
+    $this->assertStringContainsString('Invoice.pdf', $this->sentMail[0]['body']);
+    $this->assertStringNotContainsString('Invoice.pdf', $this->sentMail[1]['body']);
+    $this->assertStringNotContainsString('Invoice.pdf', $this->sentMail[2]['body']);
+  }
+
+  /**
    * Test online registration for event with no price options selected as per CRM-19964.
    */
   public function testOnlineRegistrationNoPrice(): void {
