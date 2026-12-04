@@ -549,7 +549,11 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
         'total_amount' => CRM_Utils_Money::formatLocaleNumericRoundedForDefaultCurrency($totalAmount),
         'total_amount_numeric' => $totalAmount,
         'auto_renew' => $values['auto_renew'] ?? NULL,
-        'tax_rate' => $values['tax_rate'],
+        'tax_rate' => empty($values['financial_type_id']) ? 0.0 : CRM_Financial_BAO_Order::getTaxForLineItem([
+          'financial_type_id' => $values['financial_type_id'],
+          'membership_type_id' => $key,
+          'line_total' => $totalAmount,
+        ], $this->getContactID())['tax_rate'],
         'has_related' => isset($values['relationship_type_id']),
         'max_related' => $values['max_related'] ?? NULL,
       ];

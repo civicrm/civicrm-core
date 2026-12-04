@@ -17,6 +17,7 @@ use Civi\Api4\OrderCompletionMetadata;
 use Civi\Api4\PriceField;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
+use Civi\Order\Event\AlterTaxRateEvent;
 
 /**
  *
@@ -182,6 +183,34 @@ class CRM_Financial_BAO_Order {
    */
   public function setOrderCompletionMetadata(array $orderCompletionMetadata): void {
     $this->orderCompletionMetadata = $orderCompletionMetadata;
+  }
+
+  /**
+   * The paying contact, when not set through the contribution values.
+   *
+   * Passed to tax listeners, see \Civi\Order\Event\AlterTaxRateEvent.
+   *
+   * @var int|null
+   */
+  protected ?int $contactID = NULL;
+
+  /**
+   * @param int|null $contactID
+   *
+   * @internal use in tested core code only.
+   */
+  public function setContactID(?int $contactID): void {
+    $this->contactID = $contactID;
+  }
+
+  /**
+   * Get the paying contact, if known.
+   *
+   * @return int|null
+   */
+  public function getContactID(): ?int {
+    $contactID = $this->contributionValues['contact_id'] ?? $this->contactID;
+    return is_numeric($contactID) ? (int) $contactID : NULL;
   }
 
   /**
@@ -431,6 +460,7 @@ class CRM_Financial_BAO_Order {
       'OverrideFinancialType' => $this->getOverrideFinancialTypeID(),
       'PriceSelection' => $this->getPriceSelection(),
       'OverrideTotalAmountTaxExclusive' => $this->getOverrideTotalAmountTaxExclusive(),
+      'ContactID' => $this->contactID,
     ];
   }
 
@@ -794,9 +824,36 @@ class CRM_Financial_BAO_Order {
       }
     }
     $this->priceFieldMetadata = $metadata;
+    $this->setTaxOnPriceFieldMetadata();
 
     if ($this->getForm()) {
       CRM_Utils_Hook::buildAmount($this->form->getFormContext(), $this->form, $this->priceFieldMetadata);
+    }
+  }
+
+  /**
+   * Set the tax for this order, e.g. for its contact and event, on the price options.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  protected function setTaxOnPriceFieldMetadata(): void {
+    foreach ($this->priceFieldMetadata as $fieldID => $priceField) {
+      foreach ($priceField['options'] ?? [] as $optionID => $option) {
+        if (empty($option['financial_type_id'])) {
+          continue;
+        }
+        $taxRate = $this->getTaxForOrderLineItem([
+          'financial_type_id' => $option['financial_type_id'],
+          'price_field_id' => $fieldID,
+          'price_field_value_id' => $optionID,
+          'membership_type_id' => $option['membership_type_id'] ?? NULL,
+          'qty' => 1,
+          'unit_price' => $option['amount'],
+          'line_total' => $option['amount'],
+        ])['tax_rate'];
+        $this->priceFieldMetadata[$fieldID]['options'][$optionID]['tax_rate'] = $taxRate;
+        $this->priceFieldMetadata[$fieldID]['options'][$optionID]['tax_amount'] = (float) ($taxRate ? CRM_Contribute_BAO_Contribution_Utils::calculateTaxAmount($option['amount'], $taxRate)['tax_amount'] : 0);
+      }
     }
   }
 
@@ -1201,6 +1258,8 @@ class CRM_Financial_BAO_Order {
       // should not be required at that point.
       $this->setPriceSetIDFromSelectedField($lineItem['price_field_id']);
       $storedTaxAmount = $lineItem['tax_amount'] ?? NULL;
+      $storedTaxDetails = $lineItem['tax_details'] ?? NULL;
+      unset($lineItem['tax_details']);
       // Set any pre-calculation to zero as we will calculate.
       $lineItem['tax_amount'] = 0;
       $isFinancialTypeOverridden = FALSE;
@@ -1208,10 +1267,18 @@ class CRM_Financial_BAO_Order {
         $isFinancialTypeOverridden = (int) $lineItem['financial_type_id'] !== (int) $this->getOverrideFinancialTypeID();
         $lineItem['financial_type_id'] = $this->getOverrideFinancialTypeID();
       }
-      CRM_Financial_BAO_Order::applyTaxToLineItem($lineItem);
-      $taxRate = $lineItem['tax_rate'];
+      if ($storedTaxAmount !== NULL && !$isFinancialTypeOverridden
+        && $this->getExistingContributionID() && !$this->getTemplateContributionID()
+      ) {
+        // Keep the tax already booked on existing line items.
+        $tax = self::getTaxFromDetails($storedTaxDetails, (int) $lineItem['financial_type_id']);
+      }
+      else {
+        $tax = $this->getTaxForOrderLineItem($lineItem);
+      }
+      $lineItem['tax_rate'] = $taxRate = $tax['tax_rate'];
       if ($this->getOverrideTotalAmount() !== FALSE) {
-        $this->addTotalsToLineBasedOnOverrideTotal((int) $lineItem['financial_type_id'], $lineItem);
+        $this->addTotalsToLineBasedOnOverrideTotal((int) $lineItem['financial_type_id'], $lineItem, $taxRate);
       }
       elseif ($taxRate) {
         $lineItem['tax_amount'] = ($taxRate / 100) * $lineItem['line_total'];
@@ -1222,10 +1289,8 @@ class CRM_Financial_BAO_Order {
         $lineItem['membership_num_terms'] = $lineItem['membership_num_terms'] ?: 1;
       }
       $lineItem['title'] = $this->getLineItemTitle($lineItem);
-      CRM_Financial_BAO_Order::applyTaxToLineItem($lineItem);
-      $taxRate = $lineItem['tax_rate'];
       if ($this->getOverrideTotalAmount() !== FALSE) {
-        $this->addTotalsToLineBasedOnOverrideTotal((int) $lineItem['financial_type_id'], $lineItem);
+        $this->addTotalsToLineBasedOnOverrideTotal((int) $lineItem['financial_type_id'], $lineItem, $taxRate);
       }
       elseif ($this->getPriceFieldMetadata($lineItem['price_field_id'])['name'] === 'other_amount'
         // If we are loading an existing contribution then this switcheroo to treat the amount set
@@ -1254,6 +1319,7 @@ class CRM_Financial_BAO_Order {
         $lineItem['tax_amount'] = ($taxRate / 100) * $lineItem['line_total'];
       }
       $lineItem['line_total_inclusive'] = $lineItem['line_total_inclusive'] ?? ($lineItem['line_total'] + $lineItem['tax_amount']);
+      $this->setTaxDetailsOnLineItem($lineItem, $tax['tax_details'] ?? []);
     }
     return $lineItems;
   }
@@ -1409,15 +1475,53 @@ class CRM_Financial_BAO_Order {
    * Get the tax rate for the given financial type.
    *
    * @param int $financialTypeID
+   * @param array $lineItem
+   *   Line item the tax applies to, if any.
    *
    * @return float
+   * @throws \CRM_Core_Exception
    */
-  public function getTaxRate(int $financialTypeID) {
-    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-    if (!isset($taxRates[$financialTypeID])) {
-      return 0;
+  public function getTaxRate(int $financialTypeID, array $lineItem = []): float {
+    return $this->getTaxForOrderLineItem(['financial_type_id' => $financialTypeID] + $lineItem)['tax_rate'];
+  }
+
+  /**
+   * Get the tax rate, and the tax details when provided, for a line of this order.
+   *
+   * @param array $lineItem
+   *
+   * @return array
+   * @throws \CRM_Core_Exception
+   *
+   * @see self::getTaxForLineItem()
+   */
+  protected function getTaxForOrderLineItem(array $lineItem): array {
+    if ($this->getExistingContributionID()) {
+      $lineItem['contribution_id'] ??= $this->getExistingContributionID();
     }
-    return $taxRates[$financialTypeID];
+    $contactID = $this->getContactID();
+    if (!$contactID && is_numeric($lineItem['entity_id.contact_id'] ?? NULL)) {
+      $contactID = (int) $lineItem['entity_id.contact_id'];
+    }
+    $form = $this->getForm();
+    if (!$contactID && $form && is_numeric($form->getContactID())) {
+      $contactID = (int) $form->getContactID();
+    }
+    $eventID = $form && method_exists($form, 'getEventID') ? $form->getEventID() : NULL;
+    return self::getTaxForLineItem($lineItem, $contactID, $eventID ? (int) $eventID : NULL);
+  }
+
+  /**
+   * Set the tax details on the line item, with their amounts, once its tax amount is known.
+   *
+   * The key is always set (empty for the financial type rate) so that the tax
+   * calculated by the order is not recalculated when the line item is saved.
+   *
+   * @param array $lineItem
+   * @param array $taxDetails
+   */
+  protected function setTaxDetailsOnLineItem(array &$lineItem, array $taxDetails): void {
+    $lineItem['tax_details'] = $taxDetails ? self::allocateTaxAmount($taxDetails, (float) $lineItem['tax_amount']) : [];
   }
 
   /**
@@ -1484,7 +1588,9 @@ class CRM_Financial_BAO_Order {
       $lineItem['membership_num_terms'] = 1;
     }
     if ($this->getOverrideTotalAmount() !== FALSE) {
-      $this->addTotalsToLineBasedOnOverrideTotal((int) $lineItem['financial_type_id'], $lineItem);
+      $tax = $this->getTaxForOrderLineItem($lineItem);
+      $this->addTotalsToLineBasedOnOverrideTotal((int) $lineItem['financial_type_id'], $lineItem, $tax['tax_rate']);
+      $this->setTaxDetailsOnLineItem($lineItem, $tax['tax_details'] ?? []);
     }
     else {
       if (!empty($lineItem['price_field_value_id'])) {
@@ -1492,7 +1598,8 @@ class CRM_Financial_BAO_Order {
         $lineItem['price_field_value_id'] = (int) $lineItem['price_field_value_id'];
         $lineItem = array_merge($this->getPriceFieldValueDefaults($lineItem['price_field_value_id']), $lineItem);
       }
-      CRM_Financial_BAO_Order::applyTaxToLineItem($lineItem);
+      $tax = $this->getTaxForOrderLineItem($lineItem);
+      $lineItem['tax_rate'] = $tax['tax_rate'];
       if (isset($lineItem['line_total_inclusive'])) {
         $lineItem['line_total'] = $lineItem['line_total_inclusive'] / (1 + ($lineItem['tax_rate'] / 100));
         $lineItem['tax_amount'] = $lineItem['line_total_inclusive'] - $lineItem['line_total'];
@@ -1506,6 +1613,7 @@ class CRM_Financial_BAO_Order {
         $lineItem['tax_amount'] = ($lineItem['tax_rate'] / 100) * $lineItem['line_total'];
         $lineItem['line_total_inclusive'] = $lineItem['tax_amount'] + $lineItem['line_total'];
       }
+      $this->setTaxDetailsOnLineItem($lineItem, $tax['tax_details'] ?? []);
     }
     if (!empty($lineItem['membership_type_id'])) {
       $lineItem['entity_table'] = 'civicrm_membership';
@@ -1623,11 +1731,13 @@ class CRM_Financial_BAO_Order {
    *
    * @param int $financialTypeID
    * @param array $lineItem
+   * @param float|null $taxRate
+   *   Rate already determined for the line, if any.
    *
    * @return void
    */
-  protected function addTotalsToLineBasedOnOverrideTotal(int $financialTypeID, array &$lineItem): void {
-    $lineItem['tax_rate'] = $taxRate = $this->getTaxRate($financialTypeID);
+  protected function addTotalsToLineBasedOnOverrideTotal(int $financialTypeID, array &$lineItem, ?float $taxRate = NULL): void {
+    $lineItem['tax_rate'] = $taxRate = $taxRate ?? $this->getTaxRate($financialTypeID, $lineItem);
     if ($taxRate) {
       // Total is tax inclusive.
       $taxExclusiveAmount = $this->getOverrideTotalAmountTaxExclusive();
@@ -1740,6 +1850,7 @@ class CRM_Financial_BAO_Order {
         'unit_price',
         'line_total',
         'tax_amount',
+        'tax_details',
         'non_deductible_amount',
         'participant_count',
         'membership_num_terms',
@@ -2247,13 +2358,12 @@ class CRM_Financial_BAO_Order {
     return $lineItem ?? [];
   }
 
-
   /**
    * Set the tax rate, and the tax details when provided, on a line item.
    *
    * Wraps getTaxForLineItem() so callers need a single call. The tax_details
-   * key is only set when an extension provided a breakdown, and is removed
-   * otherwise, so a stale value can never be left on the line item.
+   * key is only set when there is a breakdown, and is removed otherwise, so a
+   * stale value can never be left on the line item.
    *
    * @param array $lineItem
    *   Line item to update. Must contain financial_type_id.
@@ -2276,41 +2386,123 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the tax rate, and optionally the tax details, for a line item.
    *
+   * This is the single place where the applicable tax is determined: the
+   * rate of the financial type, which extensions can alter by listening to
+   * 'civi.financial.alterTaxRate'.
+   *
    * @param array $lineItem
    *   Must contain financial_type_id. line_total is used to compute detail amounts.
    * @param int|null $contactID
    *   The paying contact, if known.
+   * @param int|null $eventID
+   *   The event registered for, if any.
    *
    * @return array
    *   [
    *     'tax_rate' => float,
    *     'tax_details' => [['name' => string, 'rate' => float, 'amount' => float], ...] (optional)
    *   ]
+   *   tax_details is only set when the taxes differ from the financial type rate.
    *
    * @throws \CRM_Core_Exception
    */
-  public static function getTaxForLineItem(array $lineItem, ?int $contactID = NULL): array {
+  public static function getTaxForLineItem(array $lineItem, ?int $contactID = NULL, ?int $eventID = NULL): array {
     $financialTypeID = (int) ($lineItem['financial_type_id'] ?? 0);
     if (!$financialTypeID) {
       throw new CRM_Core_Exception('Line item has no financial_type_id.');
     }
-    $defaultRate = (float) (CRM_Core_PseudoConstant::getTaxRates()[$financialTypeID] ?? 0);
+    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
+    if (!isset($taxRates[$financialTypeID])) {
+      // No sales tax account to book the tax to.
+      return ['tax_rate' => 0.0];
+    }
+    $defaultRate = (float) $taxRates[$financialTypeID];
 
-    $event = new \Civi\Order\Event\AlterTaxRateEvent($lineItem, $contactID, $defaultRate);
+    $event = new AlterTaxRateEvent($lineItem, $contactID, $defaultRate, $eventID);
     \Civi::dispatcher()->dispatch('civi.financial.alterTaxRate', $event);
 
     $result = ['tax_rate' => $event->getTaxRate()];
-
     $taxDetails = $event->getTaxDetails();
+    if (!$taxDetails && $event->getTaxRate() !== $defaultRate) {
+      // Single default entry, so the altered rate is kept with the line item.
+      $taxDetails = [['name' => Civi::settings()->get('tax_term') ?: ts('Sales Tax'), 'rate' => $event->getTaxRate()]];
+    }
     if ($taxDetails) {
       $lineTotal = (float) ($lineItem['line_total'] ?? 0);
-      foreach ($taxDetails as &$tax) {
-        $tax['amount'] = round($lineTotal * $tax['rate'] / 100, 2);
-      }
-      unset($tax);
-      $result['tax_details'] = $taxDetails;
+      $result['tax_details'] = self::allocateTaxAmount($taxDetails, $result['tax_rate'] / 100 * $lineTotal);
     }
     return $result;
+  }
+
+  /**
+   * Get the tax that was applied to a stored line item.
+   *
+   * Tax details are only stored when the taxes differed from the financial
+   * type rate, so without details the financial type rate applies.
+   *
+   * @param array|null $taxDetails
+   * @param int $financialTypeID
+   *
+   * @return array
+   *   Same format as getTaxForLineItem().
+   */
+  public static function getTaxFromDetails(?array $taxDetails, int $financialTypeID): array {
+    if ($taxDetails) {
+      return [
+        'tax_rate' => (float) array_sum(array_column($taxDetails, 'rate')),
+        'tax_details' => array_values($taxDetails),
+      ];
+    }
+    return ['tax_rate' => (float) (CRM_Core_PseudoConstant::getTaxRates()[$financialTypeID] ?? 0)];
+  }
+
+  /**
+   * Split a tax amount between the taxes, prorata of their rates.
+   *
+   * Amounts are rounded to 2 decimals, any rounding difference is put on the
+   * last tax so that they add up to the (rounded) tax amount.
+   *
+   * @param array $taxDetails
+   * @param float $taxAmount
+   *
+   * @return array
+   *   The taxes, with 'amount' set.
+   */
+  public static function allocateTaxAmount(array $taxDetails, float $taxAmount): array {
+    $taxDetails = array_values($taxDetails);
+    $totalRate = (float) array_sum(array_column($taxDetails, 'rate'));
+    $remaining = round($taxAmount, 2);
+    $lastIndex = array_key_last($taxDetails);
+    foreach ($taxDetails as $index => $tax) {
+      if ($index === $lastIndex) {
+        $taxDetails[$index]['amount'] = round($remaining, 2);
+        break;
+      }
+      $amount = $totalRate ? round($taxAmount * $tax['rate'] / $totalRate, 2) : 0.0;
+      $taxDetails[$index]['amount'] = $amount;
+      $remaining -= $amount;
+    }
+    return $taxDetails;
+  }
+
+  /**
+   * Get the tax rates of the financial types that have a sales tax account.
+   *
+   * Equivalent of CRM_Core_PseudoConstant::getTaxRates(), altered by tax listeners.
+   *
+   * @param int|null $contactID
+   *   The paying contact, if known.
+   *
+   * @return array
+   *   Rates keyed by financial type ID.
+   * @throws \CRM_Core_Exception
+   */
+  public static function getTaxRatesForContact(?int $contactID = NULL): array {
+    $taxRates = [];
+    foreach (array_keys(CRM_Core_PseudoConstant::getTaxRates()) as $financialTypeID) {
+      $taxRates[$financialTypeID] = self::getTaxForLineItem(['financial_type_id' => $financialTypeID], $contactID)['tax_rate'];
+    }
+    return $taxRates;
   }
 
   /**

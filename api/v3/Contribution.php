@@ -64,8 +64,14 @@ function civicrm_api3_contribution_create($params) {
     && empty($params['skipLineItem'])
     && empty($params['id'])
   ) {
-    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-    $taxRate = $taxRates[$params['financial_type_id']] ?? 0;
+    $taxRate = 0;
+    if (!empty($params['financial_type_id'])) {
+      $taxRate = CRM_Financial_BAO_Order::getTaxForLineItem([
+        'financial_type_id' => $params['financial_type_id'],
+        'entity_table' => 'civicrm_contribution',
+        'line_total' => $params['total_amount'] ?? 0,
+      ], is_numeric($params['contact_id'] ?? NULL) ? (int) $params['contact_id'] : NULL)['tax_rate'];
+    }
     if ($taxRate) {
       // Be afraid - historically if a contribution was tax then the passed in amount is EXCLUSIVE
       $params['tax_amount'] = $params['total_amount'] * ($taxRate / 100);

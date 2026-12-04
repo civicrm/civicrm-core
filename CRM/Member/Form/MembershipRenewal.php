@@ -250,7 +250,7 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
     }
 
     //CRM-16950
-    $taxRate = $this->getTaxRateForFinancialType($this->allMembershipTypeDetails[$defaults['membership_type_id']]['financial_type_id']);
+    $taxRate = $this->getApplicableTaxRate((int) $this->allMembershipTypeDetails[$defaults['membership_type_id']]['financial_type_id']);
 
     $contactField = $this->addEntityRef('contact_id', ts('Member'), ['create' => TRUE, 'api' => ['extra' => ['email']]], TRUE);
     $contactField->freeze();
@@ -283,7 +283,7 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
         $taxAmount = NULL;
         $totalAmount = $values['minimum_fee'] ?? 0;
         // @todo - feels a bug - we use taxRate from the form default rather than from the specified type?!?
-        if ($this->getTaxRateForFinancialType($values['financial_type_id'])) {
+        if ($this->getApplicableTaxRate((int) $values['financial_type_id'])) {
           $taxAmount = ($taxRate / 100) * ($values['minimum_fee'] ?? 0);
           $totalAmount = $totalAmount + $taxAmount;
         }
