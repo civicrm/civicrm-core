@@ -1177,13 +1177,19 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    *
    * @param CRM_Core_Form $form
    *   The form object.
-   * @param string $type
-   *   The type of custom group we are using.
+   * @param string|array $type
+   *   The entity type(s) the custom groups extend, e.g. ['Contact', 'Individual'].
+   *   Passing a quoted, comma-separated string ("'Contact', 'Individual'") is
+   *   deprecated since 6.22 and will be removed around 6.28 - pass an array.
    *
    * @return array
    * @throws \CRM_Core_Exception
    */
   public static function extractGetParams(&$form, $type) {
+    if (is_string($type) && str_contains($type, "'")) {
+      CRM_Core_Error::deprecatedWarning('Passing a quoted string of types to CRM_Core_BAO_CustomGroup::extractGetParams() is deprecated, pass an array e.g. [\'Contact\', \'Individual\']');
+      $type = explode(',', str_replace([' ', "'"], '', $type));
+    }
     if (empty($_GET)) {
       return [];
     }
