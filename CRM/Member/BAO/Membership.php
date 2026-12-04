@@ -2014,7 +2014,6 @@ WHERE {$whereClause}";
 
     $membershipQuery = Membership::get(FALSE)
       ->addWhere('contact_id', '=', $contactID)
-      ->addWhere('status_id:name', '<>', 'Pending')
       ->addWhere('is_test', '=', $isTest)
       //CRM-4297
       ->addOrderBy('end_date', 'DESC');
@@ -2022,6 +2021,10 @@ WHERE {$whereClause}";
     if ($onlyLifeTime) {
       // membership#14 - use duration_unit for calculating lifetime, not join/end date.
       $membershipQuery->addWhere('membership_type_id.duration_unit', '=', 'lifetime');
+      $membershipQuery->addWhere('status_id.is_current_member', '=', TRUE);
+    }
+    else {
+      $membershipQuery-->addWhere('status_id:name', '<>', 'Pending');
     }
     $memberships = $membershipQuery->execute();
     foreach ($memberships as $membership) {
