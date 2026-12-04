@@ -178,21 +178,22 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * @throws \CRM_Core_Exception
    */
   public function getIsPrimary(): bool {
-    return !$this->getParticipant()['registered_by_id'];
+    return empty($this->getParticipant()['registered_by_id']);
   }
 
   public function getIsOnWaitlist(): bool {
     if (!isset($this->isOnWaitlist)) {
-      $this->isOnWaitlist = $this->participant['status_id.class'] === 'Waiting';
+      $this->isOnWaitlist = ($this->getParticipant()['status_id.class'] ?? NULL) === 'Waiting';
     }
     return $this->isOnWaitlist;
   }
 
   /**
-   * @return int
+   * @return int|null
+   *   NULL until a participant id has been set.
    */
-  public function getPrimaryParticipantID(): int {
-    return $this->participant['registered_by_id'] ?: $this->participantID;
+  public function getPrimaryParticipantID(): ?int {
+    return ($this->getParticipant()['registered_by_id'] ?? NULL) ?: $this->participantID;
   }
 
   /**
@@ -260,7 +261,9 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
         ->addWhere('id', '=', $this->participantID)
         ->setSelect($this->getFieldsToLoadForParticipant())->execute()->first();
     }
-    return $this->participant;
+    // first() is NULL when no participant id has been set, and the declared
+    // return type makes that a TypeError rather than an empty result.
+    return $this->participant ?: [];
   }
 
   /**
