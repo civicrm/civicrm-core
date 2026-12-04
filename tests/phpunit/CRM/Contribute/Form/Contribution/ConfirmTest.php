@@ -2463,6 +2463,37 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * A delayed recurring payment for a separately paid membership leaves the membership pending.
+   */
+  public function testSubmitMembershipBlockIsSeparatePaymentRecurDelayed(): void {
+    $this->createTestEntity('MembershipType', [
+      'name' => 'General',
+      'duration_unit' => 'year',
+      'duration_interval' => 1,
+      'period_type' => 'rolling',
+      'member_of_contact_id' => \CRM_Core_BAO_Domain::getDomain()->contact_id,
+      'financial_type_id:name' => 'Member Dues',
+      'minimum_fee' => 100,
+      'auto_renew' => 1,
+    ]);
+    $this->contributionPageQuickConfigCreate(['is_recur' => TRUE, 'recur_frequency_unit' => 'year'], [], TRUE);
+    $this->setDummyProcessorResult(['payment_status_id' => 2]);
+
+    $this->submitOnlineContributionForm([
+      'price_' . $this->ids['PriceField']['contribution_amount'] => $this->ids['PriceFieldValue']['contribution_amount_15'],
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['membership_general'],
+      'auto_renew' => 1,
+      'is_recur' => 1,
+      'frequency_interval' => 1,
+      'frequency_unit' => 'year',
+    ] + $this->getBillingSubmitValues(), $this->getContributionPageID());
+
+    $membership = Membership::get(FALSE)->addSelect('status_id:name', 'contribution_recur_id')->execute()->single();
+    $this->assertNotNull($membership['contribution_recur_id']);
+    $this->assertSame('Pending', $membership['status_id:name']);
+  }
+
+  /**
    * Test submit recurring membership with immediate confirmation (IATS style).
    *
    * - we process 2 membership transactions against with a recurring contribution against a contribution page with an immediate
