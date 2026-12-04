@@ -53,6 +53,11 @@ class RequestTest extends \CiviUnitTestCase {
     $cases[] = ['MyEntity', 'My+Action', 4];
     $cases[] = ['MyEntity', 'My Action', 4];
     $cases[] = ['MyEntity', '2Action', 4];
+    // Namespace separators and path segments must not be used to resolve arbitrary classes.
+    $cases[] = ['Utils\CoreUtil', 'getApiClass', 4];
+    $cases[] = ['Civi\Api4\Utils\CoreUtil', 'getApiClass', 4];
+    $cases[] = ['MyEntity', 'getFields\\..\\..\\Get', 4];
+    $cases[] = ['MyEntity/Get', 'get', 4];
     return $cases;
   }
 
@@ -66,6 +71,16 @@ class RequestTest extends \CiviUnitTestCase {
   public function testCreateRequest_InvalidEntityAction($inEntity, $inAction, $inVersion) {
     $this->expectException(\Civi\API\Exception\NotImplementedException::class);
     Request::create($inEntity, $inAction, ['version' => $inVersion], NULL);
+  }
+
+  public function testCreateRequest_ValidApi4EntityAction(): void {
+    $apiRequest = Request::create('Contact', 'get', ['version' => 4]);
+    $this->assertInstanceOf(\Civi\Api4\Generic\AbstractAction::class, $apiRequest);
+  }
+
+  public function testCreateRequest_NonActionStaticMethod(): void {
+    $this->expectException(\Civi\API\Exception\NotImplementedException::class);
+    Request::create('Contact', 'getInfo', ['version' => 4]);
   }
 
 }
