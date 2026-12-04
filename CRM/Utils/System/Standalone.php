@@ -374,6 +374,7 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
 
   /**
    * @inheritDoc
+   * @deprecated
    * Authenticate the user against the CMS db.
    *
    * I think this is only used by CLI so setting the session
@@ -393,11 +394,35 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
    * @throws \CRM_Core_Exception.
    */
   public function authenticate($name, $password, $loadCMSBootstrap = FALSE, $realPath = NULL) {
-    $authxLogin = authx_login(['flow' => 'login', 'cred' => 'Basic ' . base64_encode("{$name}:{$password}")]);
+    \CRM_Core_Error::deprecatedWarning("Using CRM_Utils_System::authenticate is deprecated on Standalone - use `cv scr` for command line scripts or authx for http auth");
 
-    // Note: random_int is more appropriate for cryptographical use than mt_rand
-    // The long number is the max 32 bit value.
-    return [$authxLogin['contactId'], $authxLogin['userId'], random_int(0, 2147483647)];
+    if (\Civi::settings()->get('standalone_mfa_enabled')) {
+      throw new \CRM_Core_Exception("Cannot authenticate with password alone as MFA is enabled. CRM_Utils_System::authenticate is deprecated on Standalone - use authx or cv scr");
+    }
+
+    $cred = [
+      'username' => $name,
+      'password' => $password,
+    ];
+    $user = Civi::service('standaloneusers.security')->loadUser($cred);
+
+    if (!$user) {
+      throw new \CRM_Core_Exception("Invalid user: not found");
+    }
+
+    if (!$user['contact_id']) {
+      throw new \CRM_Core_Exception("Invalid user: no contact_id");
+    }
+
+    if (Civi::service('standaloneusers.security')->checkPassword($cred, $user)) {
+      _authx_uf()->loginStateless($user['id']);
+      // Note: random_int is more appropriate for cryptographical use than mt_rand
+      // The long number is the max 32 bit value.
+      return [$user['contact_id'], $user['id'], random_int(0, 2147483647)];
+    }
+    else {
+      throw new \CRM_Core_Exception("Authenticate failed");
+    }
   }
 
   /**
@@ -477,7 +502,6 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
    * For Standalone there shouldn't be anything additional to load at this
    * stage in terms of system services.
    *
-   *
    * This is used by cv and civix, but not I (artfulrobot) think, in the main http requests.
    * External scripts may assume loading a users requires the CMS bootstrap
    * - so we keep support for logging in a user now
@@ -509,19 +533,18 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
       return TRUE;
     }
 
+    \CRM_Core_Error::deprecatedWarning("Loading users with CRM_Utils_System::loadBootStrap is deprecated on Standalone - use `cv scr` for command line scripts or authx for http auth");
+
     try {
       if (!empty($params['uid'])) {
         _authx_uf()->loginStateless($params['uid']);
         return TRUE;
       }
       elseif (!empty($params['name']) && !empty($params['pass'])) {
-        // It seems from looking at the Drupal implementation, that
-        // if given username we expect a correct password.
-
-        /**
-         * @throws CRM_Core_Exception if login unsuccessful
-         */
-        $this->authenticate($params['name'], $params['pass']);
+        $authenticated = $this->authenticate($params['name'], $params['pass']);
+        if (!$authenticated) {
+          throw new \CRM_Core_Exception("Authenticate failed");
+        }
         return TRUE;
       }
       else {
