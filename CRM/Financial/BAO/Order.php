@@ -1218,7 +1218,7 @@ class CRM_Financial_BAO_Order {
       $lineItem['membership_type_id'] ??= NULL;
       if ($lineItem['membership_type_id']) {
         $lineItem['entity_table'] = 'civicrm_membership';
-        $lineItem['membership_num_terms'] = $lineItem['membership_num_terms'] ?:1;
+        $lineItem['membership_num_terms'] = $lineItem['membership_num_terms'] ?: 1;
       }
       $lineItem['title'] = $this->getLineItemTitle($lineItem);
       $lineItem['tax_rate'] = $taxRate = $this->getTaxRate((int) $lineItem['financial_type_id']);
@@ -1410,12 +1410,8 @@ class CRM_Financial_BAO_Order {
    *
    * @return float
    */
-  public function getTaxRate(int $financialTypeID) {
-    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-    if (!isset($taxRates[$financialTypeID])) {
-      return 0;
-    }
-    return $taxRates[$financialTypeID];
+  public function getTaxRate(int $financialTypeID): float {
+    return (float) (CRM_Core_PseudoConstant::getTaxRates()[$financialTypeID] ?? 0);
   }
 
   /**

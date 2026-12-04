@@ -1160,6 +1160,31 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->assertEquals(300, $lineItem['line_total']);
   }
 
+  /**
+   * Test the tax rate shown on the ThankYou page has no trailing zeros.
+   *
+   * The rate is stored as DECIMAL(10,8) so is read from the database as
+   * '7.00000000'.
+   */
+  public function testThankYouPageTaxRateFormat(): void {
+    $paymentProcessorID = $this->processorCreate();
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+    $this->addTaxAccountToFinancialType($this->getFinancialTypeID('Event Fee'), ['tax_rate' => 7]);
+    unset(\Civi::$statics['CRM_Core_PseudoConstant']['taxRates']);
+
+    $form = $this->getFormWrapper([
+      'first_name' => 'k',
+      'last_name' => 'p',
+      'email-Primary' => 'demo@example.com',
+      'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+    ] + $this->getCreditCardParameters($paymentProcessorID), $event['id'])
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
+
+    $lineItems = $form->getTemplateVariable('lineItem')[$this->ids['PriceSet']['PaidEvent']];
+    $this->assertSame(7.0, reset($lineItems)['tax_rate']);
+  }
+
   public function testRegistrationWithoutCiviContributeEnabled(): void {
     $event = $this->eventCreateUnpaid([
       'has_waitlist' => 1,

@@ -325,14 +325,14 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
           if (!isset($participants[$participantID]['tax_rate_breakdown'])) {
             $participants[$participantID]['tax_rate_breakdown'] = [];
           }
-          if (!isset($participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']])) {
-            $participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']] = [
+          if (!isset($participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']])) {
+            $participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']] = [
               'amount' => 0,
               'rate' => $lineItem['tax_rate'],
               'percentage' => sprintf('%.2f', $lineItem['tax_rate']),
             ];
           }
-          $participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'];
+          $participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'];
         }
       }
       elseif ($this->getIsPrimary()) {
