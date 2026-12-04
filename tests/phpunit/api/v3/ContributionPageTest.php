@@ -525,6 +525,34 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
+   * dev/core#6999: submit returns to the caller without redirecting when there is no confirmation page.
+   */
+  public function testSubmitWithoutConfirmPageDoesNotRedirect(): void {
+    $this->contributionPageWithPriceSetCreate(['is_confirm_enabled' => FALSE]);
+    Civi::$statics['CRM_Utils_System_UnitTests']['header'] = [];
+
+    $this->callAPISuccess('ContributionPage', 'submit', $this->getBasicSubmitParams() + ['email-Primary' => 'billy-goat@the-bridge.net']);
+
+    $this->callAPISuccessGetCount('Contribution', ['contribution_page_id' => $this->getContributionPageID()], 1);
+    $this->assertSame([], preg_grep('/^Location:/', Civi::$statics['CRM_Utils_System_UnitTests']['header'] ?? []));
+  }
+
+  /**
+   * dev/core#6999: a failed payment is reported as an API error rather than as success.
+   */
+  public function testSubmitFailedPaymentReturnsError(): void {
+    $this->contributionPageWithPriceSetCreate(['is_confirm_enabled' => FALSE]);
+    \Civi\Payment\System::singleton()->getById($this->ids['PaymentProcessor']['dummy'])
+      ->setDoDirectPaymentResult(['payment_status_id' => 'failed', 'message' => 'Card declined']);
+
+    $this->callAPIFailure('ContributionPage', 'submit',
+      $this->getBillingSubmitValues() + $this->getBasicSubmitParams(),
+      'Card declined'
+    );
+    $this->assertSame([], CRM_Core_Session::singleton()->getStatus());
+  }
+
+  /**
    * Test validating a contribution page submit.
    */
   public function testValidate(): void {
