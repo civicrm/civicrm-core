@@ -593,7 +593,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
     $addParticipantNum = $this->getParticipantIndex();
 
     //user submitted params.
-    $params = $this->controller->exportValues($this->_name);
+    $params = $this->getSubmittedValues();
 
     if (!$this->_allowConfirmation) {
       // check if the participant is already registered
