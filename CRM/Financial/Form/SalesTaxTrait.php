@@ -30,7 +30,7 @@ trait CRM_Financial_Form_SalesTaxTrait {
    * Assign sales tax rates to the template.
    */
   public function assignSalesTaxRates() {
-    $this->assign('taxRates', json_encode(CRM_Core_PseudoConstant::getTaxRates()));
+    $this->assign('taxRates', json_encode($this->getApplicableTaxRates()));
   }
 
   /**
@@ -69,6 +69,34 @@ trait CRM_Financial_Form_SalesTaxTrait {
    */
   public function getTaxRateForFinancialType($financialTypeID) {
     return $this->getTaxRatesForFinancialTypes()[$financialTypeID] ?? NULL;
+  }
+
+  /**
+   * Get the tax rates that apply to this form's contact, as altered by tax listeners.
+   *
+   * @return array
+   *   Rates keyed by financial type ID.
+   */
+  public function getApplicableTaxRates(): array {
+    return CRM_Financial_BAO_Order::getTaxRatesForContact($this->getSalesTaxContactID());
+  }
+
+  /**
+   * @param int $financialTypeID
+   *
+   * @return float|null
+   */
+  public function getApplicableTaxRate(int $financialTypeID): ?float {
+    return $this->getApplicableTaxRates()[$financialTypeID] ?? NULL;
+  }
+
+  /**
+   * Get the paying contact passed to tax listeners, if known.
+   *
+   * @return int|null
+   */
+  protected function getSalesTaxContactID(): ?int {
+    return NULL;
   }
 
 }

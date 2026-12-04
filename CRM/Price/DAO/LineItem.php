@@ -24,6 +24,7 @@
  * @property int|string|null $financial_type_id
  * @property float|string $non_deductible_amount
  * @property float|string $tax_amount
+ * @property string|null $tax_details
  * @property int|string|null $membership_num_terms
  */
 class CRM_Price_DAO_LineItem extends CRM_Core_DAO_Base {

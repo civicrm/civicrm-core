@@ -87,6 +87,7 @@ function civicrm_api3_order_create(array $params): array {
   $params['contribution_status_id'] = 'Pending';
   $order = new CRM_Financial_BAO_Order();
   $order->setDefaultFinancialTypeID($params['financial_type_id'] ?? NULL);
+  $order->setContactID(is_numeric($params['contact_id'] ?? NULL) ? (int) $params['contact_id'] : NULL);
 
   if (!empty($params['line_items']) && is_array($params['line_items'])) {
     foreach ($params['line_items'] as $index => $lineItems) {

@@ -471,11 +471,12 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    *
    * @param int $membershipTypeID
    * @param int $membershipID
+   * @param int|null $contactID
    *
    * @return array|null
    * @throws \CRM_Core_Exception
    */
-  private static function getDefaultLineItem(int $membershipTypeID, int $membershipID): ?array {
+  private static function getDefaultLineItem(int $membershipTypeID, int $membershipID, ?int $contactID = NULL): ?array {
     $priceFieldValue = PriceFieldValue::get(FALSE)
       ->addSelect('id', 'price_field_id', 'label', 'financial_type_id', 'amount')
       ->addWhere('membership_type_id', '=', $membershipTypeID)
@@ -486,9 +487,17 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
     }
     $totalAmount = (float) $priceFieldValue['amount'];
     $financialTypeID = $priceFieldValue['financial_type_id'];
-    $taxRate = CRM_Core_PseudoConstant::getTaxRates()[$financialTypeID] ?? 0;
+    $tax = CRM_Financial_BAO_Order::getTaxForLineItem([
+      'financial_type_id' => $financialTypeID,
+      'entity_table' => 'civicrm_membership',
+      'entity_id' => $membershipID,
+      'membership_type_id' => $membershipTypeID,
+      'price_field_value_id' => $priceFieldValue['id'],
+    ], $contactID);
+    $taxRate = $tax['tax_rate'];
     $taxAmount = ($taxRate / 100) * $totalAmount / (1 + ($taxRate / 100));
     return [
+      'tax_details' => isset($tax['tax_details']) ? CRM_Financial_BAO_Order::allocateTaxAmount($tax['tax_details'], $taxAmount) : [],
       'price_field_id' => $priceFieldValue['price_field_id'],
       'price_field_value_id' => $priceFieldValue['id'],
       'label' => $priceFieldValue['label'],
@@ -2774,6 +2783,7 @@ WHERE {$whereClause}";
         'unit_price' => $recalculatedLine['unit_price'],
         'line_total' => $recalculatedLine['line_total'],
         'tax_amount' => $recalculatedLine['tax_amount'] ?? 0,
+        'tax_details' => $recalculatedLine['tax_details'] ?? [],
         'financial_type_id' => $recalculatedLine['financial_type_id'],
         'membership_num_terms' => $recalculatedLine['membership_num_terms'] ?? 1,
       ])
