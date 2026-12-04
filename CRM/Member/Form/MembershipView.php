@@ -416,6 +416,8 @@ SELECT r.id, c.id as cid, c.display_name as name, c.job_title as comment,
   }
 
   /**
+   * @param int $ownerContactId
+   * @param int $contactId
    * @param list<int|numeric-string> $relationshipTypeIds
    *
    * @return list<string>
