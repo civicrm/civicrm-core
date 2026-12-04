@@ -1838,4 +1838,19 @@ civicrm_relationship.is_active = 1 AND
     return \Civi\Api4\RelationshipType::get(FALSE)->addWhere('name_a_b', '=', 'Employee of')->execute()->single()['id'];
   }
 
+  /**
+   * A table value that is itself a join statement is used as-is.
+   *
+   * The join keyword may be at the very start of the string, in which case
+   * it must not be wrapped in another JOIN ... ON (...) clause.
+   */
+  public function testFromClauseWithJoinAtStartOfTableValue(): void {
+    $tables = [
+      'civicrm_email' => 'JOIN civicrm_email ON civicrm_email.contact_id = contact_a.id',
+    ];
+    $from = CRM_Contact_BAO_Query::fromClause($tables);
+    $this->assertStringContainsString('JOIN civicrm_email ON civicrm_email.contact_id = contact_a.id', $from);
+    $this->assertStringNotContainsString('ON ( JOIN', $from);
+  }
+
 }

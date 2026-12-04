@@ -2653,7 +2653,7 @@ class CRM_Contact_BAO_Query {
 
       if ($value != 1) {
         // if there is already a join statement in value, use value itself
-        if (strpos($value, 'JOIN')) {
+        if (str_contains($value, 'JOIN')) {
           $from .= " $value ";
         }
         else {
