@@ -14,7 +14,9 @@
           self.repeatItem = ctrls[2];
           // Each fieldset item has its own sequence of blocks for a join entity.
           const owner = self.repeatItem || self.afFieldset;
-          owner.joinOffsets ??= {};
+          if (owner.joinOffsets === null || owner.joinOffsets === undefined) {
+            owner.joinOffsets = {};
+          }
           self.offset = owner.joinOffsets[$attr.afJoin] || 0;
           owner.joinOffsets[$attr.afJoin] = self.offset + 1;
         },
