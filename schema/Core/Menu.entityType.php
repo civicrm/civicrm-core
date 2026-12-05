@@ -190,9 +190,10 @@ return [
       'sql_type' => 'int',
       'input_type' => 'Number',
       'required' => TRUE,
-      'description' => ts('Ordering of the menu items in various blocks.'),
+      'description' => ts('Unused deprecated column.'),
       'add' => '2.1',
       'default' => 1,
+      'deprecated' => TRUE,
     ],
     'type' => [
       'title' => ts('Type'),

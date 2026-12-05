@@ -7,7 +7,6 @@
      <access_arguments>import contacts,access CiviCRM</access_arguments>
      <page_type>1</page_type>
      <page_callback>CRM_Import_Controller</page_callback>
-     <weight>400</weight>
   </item>
   <item>
      <path>civicrm/import/contact</path>
@@ -15,7 +14,6 @@
      <access_arguments>import contacts,access CiviCRM</access_arguments>
      <page_type>1</page_type>
      <page_callback>CRM_Import_Controller</page_callback>
-     <weight>410</weight>
   </item>
   <item>
     <path>civicrm/import/contact/summary</path>
@@ -23,7 +21,6 @@
     <access_arguments>access CiviCRM</access_arguments>
     <page_type>1</page_type>
     <page_callback>CRM_Contact_Import_Form_Summary</page_callback>
-    <weight>410</weight>
   </item>
   <item>
     <path>civicrm/import/outcome</path>
@@ -37,7 +34,6 @@
      <access_arguments>import contacts,access CiviCRM</access_arguments>
      <page_type>1</page_type>
      <page_callback>CRM_Import_Controller</page_callback>
-     <weight>420</weight>
   </item>
   <item>
     <path>civicrm/import/contribution</path>
@@ -45,7 +41,6 @@
     <page_callback>CRM_Import_Controller</page_callback>
     <access_arguments>edit contributions</access_arguments>
     <page_type>1</page_type>
-    <weight>520</weight>
   </item>
   <item>
      <path>civicrm/import/custom</path>
@@ -55,7 +50,6 @@
      <page_type>1</page_type>
      <page_callback>CRM_Import_Controller</page_callback>
      <page_arguments>class_prefix=CRM_Custom_Import</page_arguments>
-     <weight>420</weight>
   </item>
   <item>
     <path>civicrm/ajax/status</path>
@@ -69,6 +63,5 @@
     <access_arguments>access CiviCRM</access_arguments>
     <page_type>1</page_type>
     <page_callback>CRM_Import_Form_DataSourceConfig</page_callback>
-    <weight>450</weight>
   </item>
 </menu>

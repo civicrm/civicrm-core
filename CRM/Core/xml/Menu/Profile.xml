@@ -6,7 +6,6 @@
      <access_callback>1</access_callback>
      <page_callback>CRM_Profile_Page_Router</page_callback>
      <is_public>true</is_public>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/profile/create</path>
@@ -14,7 +13,6 @@
      <access_callback>1</access_callback>
      <page_callback>CRM_Profile_Page_Router</page_callback>
      <is_public>true</is_public>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/profile/view</path>

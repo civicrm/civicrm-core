@@ -6,7 +6,6 @@
      <title>CiviCase Dashboard</title>
      <page_callback>CRM_Case_Page_DashBoard</page_callback>
      <page_type>1</page_type>
-     <weight>900</weight>
      <component>CiviCase</component>
   </item>
   <item>
@@ -21,7 +20,6 @@
      <title>Find Cases</title>
      <page_callback>CRM_Case_Controller_Search</page_callback>
      <page_type>1</page_type>
-     <weight>910</weight>
   </item>
   <item>
      <path>civicrm/case/activity</path>
@@ -69,7 +67,6 @@
      <title>CiviCase Settings</title>
      <page_callback>CRM_Admin_Form_Setting_Case</page_callback>
      <adminGroup>CiviCase</adminGroup>
-     <weight>380</weight>
   </item>
   <item>
      <path>civicrm/admin/options/case_type</path>
@@ -79,7 +76,6 @@
      <page_callback>CRM_Core_Page_Redirect</page_callback>
      <page_arguments>url=civicrm/a/#/caseType</page_arguments>
      <adminGroup>CiviCase</adminGroup>
-     <weight>390</weight>
   </item>
   <item>
      <path>civicrm/admin/options/redaction_rule</path>
@@ -88,7 +84,6 @@
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <access_arguments>administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
-     <weight>400</weight>
   </item>
   <item>
      <path>civicrm/admin/options/case_status</path>
@@ -97,7 +92,6 @@
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <access_arguments>administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
-     <weight>400</weight>
   </item>
   <item>
      <path>civicrm/admin/options/encounter_medium</path>
@@ -106,7 +100,6 @@
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <access_arguments>administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
-     <weight>400</weight>
   </item>
   <item>
      <path>civicrm/case/report/print</path>

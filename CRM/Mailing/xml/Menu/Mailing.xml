@@ -7,7 +7,6 @@
     <page_callback>CRM_Mailing_Page_Browse</page_callback>
     <access_arguments>access CiviMail;create mailings;send SMS</access_arguments>
     <page_type>1</page_type>
-    <weight>600</weight>
     <component>CiviMail</component>
   </item>
   <item>
@@ -16,7 +15,6 @@
     <page_callback>CRM_Mailing_Form_Action</page_callback>
     <access_arguments>access CiviMail;create mailings;send SMS</access_arguments>
     <page_type>1</page_type>
-    <weight>600</weight>
     <component>CiviMail</component>
   </item>
   <item>
@@ -26,7 +24,6 @@
     <desc>Configure spool period, throttling and other mailer settings.</desc>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
     <adminGroup>CiviMail</adminGroup>
-    <weight>400</weight>
   </item>
   <item>
     <path>civicrm/admin/component</path>
@@ -35,14 +32,12 @@
     <desc>Configure the header and footer used for mailings. Customize the content of automated Subscribe, Unsubscribe, Resubscribe and Opt-out messages.</desc>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
     <adminGroup>CiviMail</adminGroup>
-    <weight>410</weight>
   </item>
   <item>
     <path>civicrm/admin/component/edit</path>
     <title>Headers, Footers, and Automated Messages</title>
     <page_callback>CRM_Mailing_Form_Component</page_callback>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
-    <weight>411</weight>
   </item>
   <item>
     <path>civicrm/admin/mailSettings</path>
@@ -51,14 +46,12 @@
     <desc>List email accounts.</desc>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
     <adminGroup>CiviMail</adminGroup>
-    <weight>420</weight>
   </item>
   <item>
     <path>civicrm/admin/mailSettings/edit</path>
     <title>Mail Accounts</title>
     <page_callback>CRM_Admin_Form_MailSettings</page_callback>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
-    <weight>420</weight>
   </item>
   <item>
     <path>civicrm/admin/setting/preferences/mailing</path>
@@ -67,7 +60,6 @@
     <desc>Configure global CiviMail behaviors.</desc>
     <access_arguments>access CiviMail,administer CiviCRM</access_arguments>
     <adminGroup>CiviMail</adminGroup>
-    <weight>430</weight>
   </item>
   <item>
     <path>civicrm/mailing/send</path>
@@ -75,7 +67,6 @@
     <page_callback>CRM_Mailing_Controller_Send</page_callback>
     <access_arguments>access CiviMail;create mailings;schedule mailings</access_arguments>
     <page_type>1</page_type>
-    <weight>610</weight>
   </item>
   <item>
     <path>civicrm/mailing/browse/scheduled</path>
@@ -84,7 +75,6 @@
     <page_callback>CRM_Mailing_Page_Browse</page_callback>
     <access_arguments>access CiviMail;approve mailings;create mailings;schedule mailings;send SMS</access_arguments>
     <page_type>1</page_type>
-    <weight>620</weight>
   </item>
   <item>
     <path>civicrm/mailing/browse/unscheduled</path>
@@ -93,7 +83,6 @@
     <page_callback>CRM_Mailing_Page_Browse</page_callback>
     <access_arguments>access CiviMail;create mailings;schedule mailings</access_arguments>
     <page_type>1</page_type>
-    <weight>620</weight>
   </item>
   <item>
     <path>civicrm/mailing/browse/archived</path>
@@ -101,7 +90,6 @@
     <page_callback>CRM_Mailing_Page_Browse</page_callback>
     <access_arguments>access CiviMail;create mailings</access_arguments>
     <page_type>1</page_type>
-    <weight>625</weight>
   </item>
   <item>
     <path>civicrm/mailing/component</path>
@@ -109,7 +97,6 @@
     <page_callback>CRM_Mailing_Page_Component</page_callback>
     <access_arguments>administer CiviCRM</access_arguments>
     <page_type>1</page_type>
-    <weight>630</weight>
   </item>
   <item>
     <path>civicrm/mailing/unsubscribe</path>
@@ -117,7 +104,6 @@
     <page_callback>CRM_Mailing_Page_Unsubscribe</page_callback>
     <access_arguments>access CiviMail subscribe/unsubscribe pages</access_arguments>
     <is_public>true</is_public>
-    <weight>640</weight>
   </item>
   <item>
     <path>civicrm/mailing/resubscribe</path>
@@ -125,7 +111,6 @@
     <page_callback>CRM_Mailing_Page_Resubscribe</page_callback>
     <access_arguments>access CiviMail subscribe/unsubscribe pages</access_arguments>
     <is_public>true</is_public>
-    <weight>645</weight>
   </item>
   <item>
     <path>civicrm/mailing/optout</path>
@@ -133,7 +118,6 @@
     <page_callback>CRM_Mailing_Page_OptOut</page_callback>
     <access_arguments>access CiviMail subscribe/unsubscribe pages</access_arguments>
     <is_public>true</is_public>
-    <weight>650</weight>
   </item>
   <item>
     <path>civicrm/mailing/confirm</path>
@@ -141,7 +125,6 @@
     <page_callback>CRM_Mailing_Page_Confirm</page_callback>
     <access_arguments>access CiviMail subscribe/unsubscribe pages</access_arguments>
     <is_public>true</is_public>
-    <weight>660</weight>
   </item>
   <item>
     <path>civicrm/mailing/subscribe</path>
@@ -149,7 +132,6 @@
     <page_callback>CRM_Mailing_Form_Subscribe</page_callback>
     <access_arguments>access CiviMail subscribe/unsubscribe pages</access_arguments>
     <is_public>true</is_public>
-    <weight>660</weight>
   </item>
   <item>
     <path>civicrm/mailing/report</path>
@@ -157,14 +139,12 @@
     <page_callback>CRM_Mailing_Page_Report</page_callback>
     <access_arguments>access CiviMail;create mailings</access_arguments>
     <path_arguments>mid=%%mid%%</path_arguments>
-    <weight>680</weight>
   </item>
   <item>
     <path>civicrm/mailing/report/event</path>
     <title>Mailing Event</title>
     <page_callback>CRM_Mailing_Page_Event</page_callback>
     <access_arguments>access CiviMail</access_arguments>
-    <weight>695</weight>
   </item>
   <item>
     <path>civicrm/ajax/template</path>
@@ -178,14 +158,12 @@
     <page_callback>CRM_Mailing_Page_View</page_callback>
     <access_arguments>view public CiviMail content;approve mailings</access_arguments>
     <is_public>true</is_public>
-    <weight>800</weight>
   </item>
   <item>
     <path>civicrm/mailing/approve</path>
     <title>Approve Mailing</title>
     <page_callback>CRM_Mailing_Form_Approve</page_callback>
     <access_arguments>access CiviMail;approve mailings</access_arguments>
-    <weight>850</weight>
   </item>
   <item>
     <path>civicrm/contact/view/mailing</path>

@@ -6,7 +6,6 @@
     <access_callback>1</access_callback>
     <page_callback>CRM_Financial_Form_Payment</page_callback>
     <is_public>true</is_public>
-    <weight>0</weight>
   </item>
   <item>
     <path>civicrm/payment/edit</path>

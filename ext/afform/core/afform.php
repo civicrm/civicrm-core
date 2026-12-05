@@ -282,10 +282,10 @@ function afform_civicrm_alterMenu(&$items) {
         'access_arguments' => [["@afform:$name"], 'and'],
         'is_public' => $meta['is_public'] ?? FALSE,
       ];
-      // The 'adminGroup' and 'desc' and 'weight' attributes are used to place links on the `civicrm/admin` screen.
+      // The 'adminGroup' and 'desc' attributes are used to place links on the `civicrm/admin` screen.
       // For the sake of the civicrm_admin_ui extension, keep these attributes.
       $existingItem = $items[$meta['server_route']] ?? [];
-      $existingAttributes = array_intersect_key($existingItem, ['adminGroup' => 1, 'desc' => 1, 'weight' => 1]);
+      $existingAttributes = array_intersect_key($existingItem, ['adminGroup' => 1, 'desc' => 1]);
 
       $items[$meta['server_route']] = $newMenuItem + $existingAttributes;
     }

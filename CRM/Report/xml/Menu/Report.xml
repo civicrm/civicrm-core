@@ -6,7 +6,6 @@
      <page_callback>CRM_Report_Page_Report</page_callback>
      <access_arguments>access CiviReport</access_arguments>
      <page_type>1</page_type>
-     <weight>1200</weight>
      <component>CiviReport</component>
   </item>
   <item>
@@ -21,7 +20,6 @@
      <page_callback>CRM_Report_Page_TemplateList</page_callback>
      <access_arguments>administer Reports</access_arguments>
      <page_type>1</page_type>
-     <weight>1220</weight>
   </item>
   <item>
      <path>civicrm/report/options/report_template</path>
@@ -29,7 +27,6 @@
      <page_callback>CRM_Report_Page_Options</page_callback>
      <access_arguments>administer Reports</access_arguments>
      <page_type>1</page_type>
-     <weight>1241</weight>
   </item>
   <item>
      <path>civicrm/admin/report/register</path>
