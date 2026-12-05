@@ -631,7 +631,7 @@ class CRM_Contact_Page_AJAX {
         foreach ($elements as $key => $element) {
           $elements[$key] = self::_convertToId($element);
         }
-        CRM_Utils_Type::escapeAll($elements, 'Integer');
+        $elements = CRM_Utils_Type::escapeAll($elements, 'Integer');
         Civi::service('prevnext')->markSelection($cacheKey, $actionToPerform, $elements);
       }
       else {
@@ -640,7 +640,7 @@ class CRM_Contact_Page_AJAX {
     }
     elseif ($variableType == 'single') {
       $cId = self::_convertToId($name);
-      CRM_Utils_Type::escape($cId, 'Integer');
+      $cId = CRM_Utils_Type::escape($cId, 'Integer');
       $action = ($state == 'checked') ? 'select' : 'unselect';
       Civi::service('prevnext')->markSelection($cacheKey, $action, $cId);
     }
@@ -680,7 +680,7 @@ class CRM_Contact_Page_AJAX {
     //check pnid is_array or integer
     $whereClause = NULL;
     if (is_array($pnid) && !CRM_Utils_Array::crmIsEmptyArray($pnid)) {
-      CRM_Utils_Type::escapeAll($pnid, 'Positive');
+      $pnid = CRM_Utils_Type::escapeAll($pnid, 'Positive');
       $pnid = implode(', ', $pnid);
       $whereClause = " id IN ( {$pnid} ) ";
     }
