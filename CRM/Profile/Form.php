@@ -1079,7 +1079,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
    *
    */
   public function postProcess() {
-    $params = $this->controller->exportValues($this->_name);
+    $params = $this->getSubmittedValues();
 
     //if the delete record button is clicked
     if ($this->_deleteButtonName) {
