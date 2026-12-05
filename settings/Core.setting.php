@@ -217,7 +217,7 @@ return [
     'name' => 'editor_id',
     'type' => 'String',
     'html_type' => 'select',
-    'default' => 'CKEditor',
+    'default' => 'Textarea',
     'add' => '4.1',
     'title' => ts('Wysiwyg Editor'),
     'pseudoconstant' => [
