@@ -349,6 +349,30 @@ class MailingTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame($this->getContactIDs(['Ann']), $this->getRecipientContactIDs($mailingID));
   }
 
+  /**
+   * A smart group's cache is reused unless refreshGroups is set, but submit
+   * always rebuilds it.
+   */
+  public function testCalculateRecipientsRefreshesSmartGroupsOnlyWhenAsked(): void {
+    $this->createContacts(['Smart1']);
+    $savedSearchID = $this->createTestRecord('SavedSearch', [
+      'api_entity' => 'Contact',
+      'api_params' => ['version' => 4, 'select' => ['id'], 'where' => [['first_name', 'LIKE', 'Smart%']]],
+    ])['id'];
+    $smartGroupID = $this->createTestRecord('Group', ['title' => 'Smart group', 'saved_search_id' => $savedSearchID])['id'];
+    $mailingID = $this->createDraftMailing($smartGroupID);
+
+    // The cache is empty, so it is built either way.
+    $this->assertSame(1, Mailing::calculateRecipients(FALSE)->setId($mailingID)->execute()->single()['recipient_count']);
+    $this->createContacts(['Smart2']);
+    $this->assertSame(1, Mailing::calculateRecipients(FALSE)->setId($mailingID)->execute()->single()['recipient_count']);
+    $this->assertSame(2, Mailing::calculateRecipients(FALSE)->setId($mailingID)->setRefreshGroups(TRUE)->execute()->single()['recipient_count']);
+
+    $this->createContacts(['Smart3']);
+    Mailing::submit(FALSE)->setId($mailingID)->execute();
+    $this->assertSame($this->getContactIDs(['Smart1', 'Smart2', 'Smart3']), $this->getRecipientContactIDs($mailingID));
+  }
+
   public function testCalculateRecipientsRefusedWithoutPermission(): void {
     $this->createLoggedInUser();
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];

@@ -18,8 +18,8 @@ use Civi\Api4\Generic\Result;
 /**
  * Work out who a draft mailing will go to.
  *
- * Refreshes the mailing's smart groups and rebuilds its recipient list from
- * its included and excluded groups and mailings. The mailing is not scheduled.
+ * Rebuilds the mailing's recipient list from its included and excluded groups
+ * and mailings. The mailing is not scheduled.
  *
  * With checkPermissions off, as from cron or the command line, the recipients
  * are everyone in the mailing's groups, not only the contacts the current user
@@ -27,15 +27,29 @@ use Civi\Api4\Generic\Result;
  *
  * @method $this setId(int $id)
  * @method int getId()
+ * @method $this setRefreshGroups(bool $refreshGroups)
+ * @method bool getRefreshGroups()
  */
 class CalculateRecipients extends AbstractAction {
 
   use DraftMailingTrait;
 
+  /**
+   * Rebuild the cache of the mailing's smart groups first.
+   *
+   * Otherwise a smart group's cache is only built when it is empty or has been
+   * flushed, which is enough for a count and much cheaper on a large site.
+   *
+   * @var bool
+   */
+  protected $refreshGroups = FALSE;
+
   public function _run(Result $result) {
     $this->getDraftMailing();
 
-    \CRM_Mailing_BAO_Mailing::refreshMailingGroupCache($this->id, $this->getCheckPermissions());
+    if ($this->refreshGroups) {
+      \CRM_Mailing_BAO_Mailing::refreshMailingGroupCache($this->id, $this->getCheckPermissions());
+    }
     \CRM_Mailing_BAO_Mailing::getRecipients($this->id, $this->getCheckPermissions());
 
     $result[] = [

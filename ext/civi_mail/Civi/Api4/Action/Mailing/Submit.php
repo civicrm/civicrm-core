@@ -22,7 +22,7 @@ use CRM_Mailing_ExtensionUtil as E;
  * Submit a draft mailing for sending.
  *
  * Checks that the mailing can be sent, works out its recipients with
- * Mailing.calculateRecipients and schedules it.
+ * Mailing.calculateRecipients, with its smart groups rebuilt, and schedules it.
  * When the CiviMail workflow is on, the mailing is also approved if the user may
  * approve mailings, and otherwise waits for approval. With checkPermissions off
  * it is always approved.
@@ -87,6 +87,7 @@ class Submit extends AbstractAction {
 
     $recipientCount = Mailing::calculateRecipients($this->getCheckPermissions())
       ->setId($this->id)
+      ->setRefreshGroups(TRUE)
       ->execute()->single()['recipient_count'];
     if (!$recipientCount) {
       throw new \CRM_Core_Exception(E::ts('Mailing has no recipients.'), 'no-recipients');
