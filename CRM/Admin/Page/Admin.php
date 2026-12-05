@@ -49,8 +49,7 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
 
     CRM_Utils_Hook::alterAdminPanel($adminPanel);
     foreach ($adminPanel as $groupId => $group) {
-      if (count($group) == 1) {
-        // Presumably the only thing is the title; remove the section.
+      if (empty($group['fields'])) {
         // This is done here to give the hook a chance to edit the section.
         unset($adminPanel[$groupId]);
       }

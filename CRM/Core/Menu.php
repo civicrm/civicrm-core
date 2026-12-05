@@ -543,12 +543,8 @@ class CRM_Core_Menu {
         $values[$item['adminGroup']] = [];
         $values[$item['adminGroup']]['fields'] = [];
       }
-      $values[$item['adminGroup']]['fields']["{weight}.{$item['title']}"] = $value;
+      $values[$item['adminGroup']]['fields'][] = $value;
       $values[$item['adminGroup']]['component_id'] = $item['component_id'];
-    }
-
-    foreach ($values as $group => $dontCare) {
-      ksort($values[$group]);
     }
 
     \Civi::cache('long')->set('AdminSiteMapLinks', $values);
