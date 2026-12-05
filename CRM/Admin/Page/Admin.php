@@ -31,6 +31,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Configure custom fields to collect and store custom data which is not included in the standard CiviCRM forms.'),
           'url' => 'civicrm/admin/custom/group',
         ],
+        'Profiles' => [
+          'title' => ts('Profiles'),
+          'desc' => ts('Profiles allow you to aggregate groups of fields and include them in your site as input forms, contact display pages, and search and listings features.'),
+          'url' => 'civicrm/admin/uf/group',
+        ],
       ],
     ];
     foreach ($items as &$groupItems) {
