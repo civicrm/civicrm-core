@@ -183,7 +183,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
 
   public function getIsOnWaitlist(): bool {
     if (!isset($this->isOnWaitlist)) {
-      $this->isOnWaitlist = $this->participant['status_id.class'] === 'Waiting';
+      $this->isOnWaitlist = $this->getParticipant()['status_id:name'] === 'On waitlist';
     }
     return $this->isOnWaitlist;
   }
@@ -267,7 +267,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * Get the participant fields we need to load.
    */
   protected function getFieldsToLoadForParticipant(): array {
-    return array_merge($this->getAdditionalFieldsToLoadForParticipant(), ['registered_by_id', 'role_id', 'event_id', 'event_id.event_type_id', 'contact_id', 'status_id.class']);
+    return array_merge($this->getAdditionalFieldsToLoadForParticipant(), ['registered_by_id', 'role_id', 'event_id', 'event_id.event_type_id', 'contact_id', 'status_id:name']);
   }
 
   protected function getAdditionalFieldsToLoadForParticipant(): array {
@@ -325,14 +325,14 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
           if (!isset($participants[$participantID]['tax_rate_breakdown'])) {
             $participants[$participantID]['tax_rate_breakdown'] = [];
           }
-          if (!isset($participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']])) {
-            $participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']] = [
+          if (!isset($participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']])) {
+            $participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']] = [
               'amount' => 0,
               'rate' => $lineItem['tax_rate'],
               'percentage' => sprintf('%.2f', $lineItem['tax_rate']),
             ];
           }
-          $participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'];
+          $participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'];
         }
       }
       elseif ($this->getIsPrimary()) {

@@ -5431,6 +5431,24 @@ civicrm_relationship.start_date > {$today}
   }
 
   /**
+   * Get a number range value for use in SQL.
+   *
+   * Number ranges are monetary amounts, which may be entered in the
+   * site's money format (e.g. '50,5' with a decimal comma).
+   *
+   * @param string|int|float $value
+   *
+   * @return float
+   * @throws \CRM_Core_Exception
+   */
+  private function getNumberRangeSqlValue($value): float {
+    if (!CRM_Utils_Rule::numeric($value)) {
+      $value = CRM_Utils_Rule::cleanMoney($value);
+    }
+    return CRM_Utils_Type::escape($value, 'Float');
+  }
+
+  /**
    * @param $values
    * @param string $tableName
    * @param string $fieldName
@@ -5479,9 +5497,9 @@ civicrm_relationship.start_date > {$today}
         }
       }
 
-      $sqlValue = CRM_Utils_Type::escape($value, 'Float');
+      $sqlValue = $this->getNumberRangeSqlValue($value);
       if ($secondOP) {
-        $sqlSecondValue = CRM_Utils_Type::escape($secondValue, 'Float');
+        $sqlSecondValue = $this->getNumberRangeSqlValue($secondValue);
         $this->_where[$grouping][] = "
 ( {$tableName}.{$dbFieldName} $firstOP {$sqlValue} ) AND
 ( {$tableName}.{$dbFieldName} $secondOP {$sqlSecondValue} )
@@ -5506,7 +5524,7 @@ civicrm_relationship.start_date > {$today}
       $op = '=';
       $phrase = '=';
 
-      $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $op " . CRM_Utils_Type::escape($value, 'Float');
+      $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $op " . $this->getNumberRangeSqlValue($value);
 
       $this->_tables[$tableName] = $this->_whereTables[$tableName] = 1;
       $displayValue = $options ? $options[$value] : $value;
