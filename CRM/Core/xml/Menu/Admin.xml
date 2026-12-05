@@ -44,13 +44,6 @@
      <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
-     <path>civicrm/admin/uf/group</path>
-     <title>Profiles</title>
-     <desc>Profiles allow you to aggregate groups of fields and include them in your site as input forms, contact display pages, and search and listings features.</desc>
-     <page_callback>CRM_UF_Page_Group</page_callback>
-     <adminGroup>Customize Data and Screens</adminGroup>
-  </item>
-  <item>
     <path>civicrm/admin/uf/group/preview</path>
     <title>Preview</title>
     <page_callback>CRM_UF_Form_Preview</page_callback>
