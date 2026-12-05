@@ -336,11 +336,9 @@ class CRM_Contribute_Form_UpdateBilling extends CRM_Contribute_Form_Contribution
       CRM_Core_Session::setStatus($status, $msgTitle, $msgType);
     }
     elseif (!$userID) {
-      if ($status) {
-        CRM_Utils_System::setUFMessage($status);
-      }
       $result = (int) ($updateSubscription && isset($ctype));
       if (isset($tplParams)) {
+        $tplParams['status'] = $status ?? '';
         $session->set('resultParams', $tplParams);
       }
       return CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/contribute/subscriptionstatus',
