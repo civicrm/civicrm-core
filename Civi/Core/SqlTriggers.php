@@ -35,12 +35,12 @@ class SqlTriggers extends \Civi\Core\Service\AutoService {
   private $enqueuedQueries = [];
 
   /**
-   * Build a list of triggers via hook and add them to (err, reconcile them
-   * with) the database.
+   * Build a list of triggers via hook and reconcile them with the database.
    *
-   * @param string $tableName
-   *   the specific table requiring a rebuild; or NULL to rebuild all tables.
+   * @param string|null $tableName
+   *   The specific table requiring a rebuild; or NULL to rebuild all tables.
    * @param bool $force
+   *   Whether to bypass the static column cache when computing logging triggers.
    *
    * @see CRM-9716
    */
@@ -55,24 +55,90 @@ class SqlTriggers extends \Civi\Core\Service\AutoService {
 
     \CRM_Utils_Hook::triggerInfo($info, $tableName);
 
-    // drop all existing triggers on all tables
-    $logging->dropTriggers($tableName);
-
-    // now create the set of new triggers
-    $this->createTriggers($info, $tableName);
+    if (\Civi::settings()->get('logging_no_trigger_permission')) {
+      // Without TRIGGER privilege we cannot inspect existing triggers; emit the
+      // full drop + create script for offline execution.
+      $logging->dropTriggers($tableName);
+      $this->createTriggers($info, $tableName);
+    }
+    else {
+      $this->reconcileTriggers($info, $tableName, $logging);
+    }
     $this->writeEnqueuedQueriesToFile();
   }
 
   /**
    * @param array $info
    *   per hook_civicrm_triggerInfo.
-   * @param string $onlyTableName
+   * @param string|null $onlyTableName
    *   the specific table requiring a rebuild; or NULL to rebuild all tables.
    */
   public function createTriggers($info, $onlyTableName = NULL) {
+    foreach ($this->buildTriggers($info, $onlyTableName) as $trigger) {
+      $this->enqueueQuery("DROP TRIGGER IF EXISTS {$trigger['name']}");
+      $this->enqueueQuery($trigger['sql']);
+    }
+  }
+
+  /**
+   * Reconcile database triggers against desired trigger definitions.
+   *
+   * Drops managed triggers that are no longer desired, creates missing triggers,
+   * and drops and recreates only triggers whose definition, definer, or database
+   * collation has changed.
+   *
+   * @param array $info
+   *   Per hook_civicrm_triggerInfo.
+   * @param string|null $onlyTableName
+   *   The specific table requiring a rebuild; or NULL to rebuild all tables.
+   * @param \CRM_Logging_Schema $logging
+   *   Logging schema instance used to identify managed tables.
+   */
+  protected function reconcileTriggers($info, $onlyTableName, \CRM_Logging_Schema $logging): void {
+    $onlyTableName = ($onlyTableName !== NULL && $onlyTableName !== '') ? $onlyTableName : NULL;
+    $desired = $this->buildTriggers($info, $onlyTableName);
+    $existing = $this->getExistingTriggers();
+    $managedNames = $this->getManagedTriggerNames($onlyTableName, $logging);
+
+    // Drop existing managed triggers that are no longer desired.
+    foreach ($existing as $key => $current) {
+      if (isset($desired[$key])) {
+        continue;
+      }
+      $isManaged = isset($managedNames[$key])
+        || ($onlyTableName === NULL && str_starts_with(strtolower($current['table']), 'civicrm_'));
+      if ($isManaged) {
+        $this->enqueueQuery("DROP TRIGGER IF EXISTS {$current['name']}");
+      }
+    }
+
+    // Create missing triggers and replace only triggers that changed.
+    foreach ($desired as $key => $trigger) {
+      if (isset($existing[$key])) {
+        if ($this->triggerMatches($existing[$key], $trigger)) {
+          continue;
+        }
+        $this->enqueueQuery("DROP TRIGGER IF EXISTS {$existing[$key]['name']}");
+      }
+      $this->enqueueQuery($trigger['sql']);
+    }
+  }
+
+  /**
+   * Build normalized desired trigger definitions from hook_civicrm_triggerInfo data.
+   *
+   * @param array $info
+   *   Per hook_civicrm_triggerInfo.
+   * @param string|null $onlyTableName
+   *   The specific table requiring a rebuild; or NULL to rebuild all tables.
+   *
+   * @return array<string, array{name: string, table: string, when: string, event: string, statement: string, sql: string}>
+   *   Desired triggers keyed by lowercase trigger name.
+   */
+  protected function buildTriggers($info, $onlyTableName = NULL): array {
     // Validate info array, should probably raise errors?
     if (is_array($info) == FALSE) {
-      return;
+      return [];
     }
 
     $triggers = [];
@@ -163,7 +229,7 @@ class SqlTriggers extends \Civi\Core\Service\AutoService {
     // for sites that like to diff this output over time
     // (ie. with the logging_no_trigger_permission setting in place).
     ksort($triggers);
-    // now spit out the sql
+    $result = [];
     foreach ($triggers as $tableName => $tables) {
       if ($onlyTableName != NULL && $onlyTableName != $tableName) {
         continue;
@@ -174,13 +240,102 @@ class SqlTriggers extends \Civi\Core\Service\AutoService {
           $triggerName = "{$validName}_{$whenName}_{$eventName}";
           $body = implode("\n", $parts['variables']) . "\n" . implode("\n", $parts['sql']);
           $body = trim($body);
-          $triggerSQL = "CREATE TRIGGER $triggerName $whenName $eventName ON $tableName FOR EACH ROW BEGIN\n$body\nEND";
-
-          $this->enqueueQuery("DROP TRIGGER IF EXISTS $triggerName");
-          $this->enqueueQuery($triggerSQL);
+          $statement = "BEGIN\n$body\nEND";
+          $result[strtolower($triggerName)] = [
+            'name' => $triggerName,
+            'table' => $tableName,
+            'when' => $whenName,
+            'event' => $eventName,
+            'statement' => $statement,
+            'sql' => "CREATE TRIGGER $triggerName $whenName $eventName ON $tableName FOR EACH ROW $statement",
+          ];
         }
       }
     }
+    return $result;
+  }
+
+  /**
+   * Fetch existing triggers in the current database from information_schema.TRIGGERS.
+   *
+   * @return array<string, array{name: string, table: string, when: string, event: string, statement: string, definer: string, database_collation: string, current_db_user: string, current_db_collation: string}>
+   *   Existing triggers keyed by lowercase trigger name.
+   */
+  protected function getExistingTriggers(): array {
+    $query = "
+      SELECT
+        TRIGGER_NAME AS trigger_name,
+        EVENT_OBJECT_TABLE AS table_name,
+        ACTION_TIMING AS action_timing,
+        EVENT_MANIPULATION AS event_manipulation,
+        ACTION_STATEMENT AS action_statement,
+        DEFINER AS definer,
+        DATABASE_COLLATION AS database_collation,
+        CURRENT_USER() AS current_db_user,
+        @@collation_database AS current_db_collation
+      FROM information_schema.TRIGGERS
+      WHERE TRIGGER_SCHEMA = DATABASE()
+    ";
+    $dao = \CRM_Core_DAO::executeQuery($query, [], TRUE, NULL, FALSE, FALSE);
+    $existing = [];
+    while ($dao->fetch()) {
+      $existing[strtolower($dao->trigger_name)] = [
+        'name' => $dao->trigger_name,
+        'table' => $dao->table_name,
+        'when' => $dao->action_timing,
+        'event' => $dao->event_manipulation,
+        'statement' => $dao->action_statement,
+        'definer' => $dao->definer,
+        'database_collation' => $dao->database_collation,
+        'current_db_user' => $dao->current_db_user,
+        'current_db_collation' => $dao->current_db_collation,
+      ];
+    }
+    return $existing;
+  }
+
+  /**
+   * Compute the set of standard CiviCRM trigger names managed for the given scope.
+   *
+   * @param string|null $tableName
+   *   Specific table being rebuilt, or NULL for all loggable tables.
+   * @param \CRM_Logging_Schema $logging
+   *   Logging schema instance.
+   *
+   * @return array<string, bool>
+   *   Map of lowercase trigger name => TRUE.
+   */
+  protected function getManagedTriggerNames(?string $tableName, \CRM_Logging_Schema $logging): array {
+    $tableNames = $tableName !== NULL ? [$tableName] : array_keys($logging->getLogTableSpec());
+    $managed = [];
+    foreach ($tableNames as $table) {
+      $validName = \CRM_Core_DAO::shortenSQLName($table, 48, TRUE);
+      foreach (['before', 'after'] as $when) {
+        foreach (['insert', 'update', 'delete'] as $event) {
+          $managed[strtolower("{$validName}_{$when}_{$event}")] = TRUE;
+        }
+      }
+    }
+    return $managed;
+  }
+
+  /**
+   * Check whether an existing database trigger matches the desired definition.
+   *
+   * @param array $existing
+   *   Row from getExistingTriggers().
+   * @param array $desired
+   *   Entry from buildTriggers().
+   *
+   * @return bool
+   */
+  protected function triggerMatches(array $existing, array $desired): bool {
+    return $existing['table'] === $desired['table']
+      && strcasecmp($existing['when'], $desired['when']) === 0
+      && strcasecmp($existing['event'], $desired['event']) === 0
+      && $existing['statement'] === $desired['statement']
+      && $existing['definer'] === $existing['current_db_user']
+      && strcasecmp($existing['database_collation'], $existing['current_db_collation']) === 0;
   }
 
   /**
