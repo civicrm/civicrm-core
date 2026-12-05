@@ -895,8 +895,7 @@ EOHTML;
   }
 
   /**
-   * In a repeating fieldset the client numbers join offsets across items,
-   * so the second item's only record arrives at offset 1 behind a NULL.
+   * A sparse submission with a leading NULL still saves the item's join record.
    */
   public function testNonRepeatingJoinInRepeatingFieldset(): void {
     $this->useValues([

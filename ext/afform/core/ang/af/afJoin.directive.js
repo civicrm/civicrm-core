@@ -12,8 +12,11 @@
           const self = ctrls[0];
           self.afFieldset = ctrls[1];
           self.repeatItem = ctrls[2];
-          // Used when there is > 1 block per entity
-          self.offset = self.afFieldset.getJoinOffset($attr.afJoin);
+          // Each fieldset item has its own sequence of blocks for a join entity.
+          const owner = self.repeatItem || self.afFieldset;
+          owner.joinOffsets ??= {};
+          self.offset = owner.joinOffsets[$attr.afJoin] || 0;
+          owner.joinOffsets[$attr.afJoin] = self.offset + 1;
         },
         controller: function($scope) {
           const self = this;
