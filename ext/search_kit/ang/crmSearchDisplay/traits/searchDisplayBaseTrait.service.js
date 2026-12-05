@@ -2,7 +2,7 @@
   "use strict";
 
   // Trait provides base methods and properties common to all search display types
-  angular.module('crmSearchDisplay').factory('searchDisplayBaseTrait', function($timeout, $interval, $sce, crmApi4, crmStatus) {
+  angular.module('crmSearchDisplay').factory('searchDisplayBaseTrait', function($q, $timeout, $interval, $sce, crmApi4, crmStatus) {
 
     // Return a base trait shared by all search display controllers
     // Gets mixed in using angular.extend()
@@ -64,12 +64,13 @@
         ctrl.onInitialize.forEach(callback => callback.call(ctrl, $scope, $element));
 
         // Leading edge only: run the initial search immediately but prevent subsequent launches within 300ms
-        this.getResultsPronto = CRM.utils.debounce(ctrl.runSearch, 300, {leading: true, trailing: false});
+        this.getResultsPronto = CRM.utils.debounce(() => {
+          this.getResultsSoon.cancel();
+          this.runSearch();
+        }, 300, {leading: true, trailing: false});
         // Trailing edge: schedule a search if nothing else happens for 600ms, useful for auto-searching on typing
-        this.getResultsSoon = CRM.utils.debounce(function() {
-          $scope.$apply(function() {
-            ctrl.runSearch();
-          });
+        this.getResultsSoon = CRM.utils.debounce(() => {
+          $scope.$apply(() => this.runSearch());
         }, 600);
 
         // Update totalCount variable if used.
@@ -111,7 +112,10 @@
         }
 
         // When filters are changed, trigger callbacks and refresh search (if there's no search button)
-        function onChangeFilters() {
+        function onChangeFilters(newVal, oldVal) {
+          if (newVal === oldVal) {
+            return;
+          }
           ctrl.page = 1;
           ctrl.rowCount = null;
           ctrl.onChangeFilters.forEach(callback => callback.call(ctrl));
@@ -159,9 +163,7 @@
         // Trigger an event when the searchDisplay has completely (re-)loaded
         this.onPostRun.push(() => $element[0].dispatchEvent(new Event('load')));
 
-        // Set up watches to refresh search results when needed.
-        // Because `angular.$watch` runs immediately as well as on subsequent changes,
-        // this also kicks off the first run of the search (if there's no search button).
+        // Set up watches to refresh search results on subsequent filter or limit changes.
         function setUpWatches() {
           if (ctrl.afFieldset && !isSubsearch) {
             $scope.$watch(ctrl.afFieldset.getFilterValues, onChangeFilters, true);
@@ -172,6 +174,20 @@
           $scope.$watch('$ctrl.filters', onChangeFilters, true);
         }
 
+        let destroyed = false;
+        function startDisplay() {
+          const readyPromise = (ctrl.afFieldset && !isSubsearch) ? ctrl.afFieldset.whenReady() : $q.resolve();
+          readyPromise.then(() => {
+            if (destroyed) {
+              return;
+            }
+            setUpWatches();
+            if (!ctrl.settings.button) {
+              ctrl.getResultsPronto();
+            }
+          });
+        }
+
         // Before testing visibility, ensure the search display tag has a layout box.
         // Because `<crm-search-display-x>` is an unknown tag to browsers, some of them,
         // e.g. Safari, do not assign it a layout box, making visibility indeterminate.
@@ -180,14 +196,14 @@
         // If the search display is visible, go ahead & run it
         let checkVisibility;
         if ($element.is(':visible')) {
-          setUpWatches();
+          startDisplay();
         }
         // Wait until display is visible
         else {
           checkVisibility = $interval(() => {
             if ($element.is(':visible')) {
               $interval.cancel(checkVisibility);
-              setUpWatches();
+              startDisplay();
             }
           }, 250);
         }
@@ -210,6 +226,7 @@
         // Clean up the form handler, visibility poller and pending debounced
         // searches, which are not released by the $scope itself
         $scope.$on('$destroy', () => {
+          destroyed = true;
           if (!isSubsearch) {
             $closestForm.off('crmPopupFormSuccess crmFormSuccess', onFormSuccess);
           }
