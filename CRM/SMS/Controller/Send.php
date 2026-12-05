@@ -30,14 +30,16 @@ class CRM_SMS_Controller_Send extends CRM_Core_Controller {
 
     $mailingID = CRM_Utils_Request::retrieve('mid', 'String', $this);
 
-    // also get the text and html file
+    // Also get the text file. txtFile is the name of a file in uploadDir,
+    // not a path; isValidFileName() rejects any directory component.
     $txtFile = CRM_Utils_Request::retrieveValue('txtFile', 'String');
 
     $config = CRM_Core_Config::singleton();
-    if ($txtFile &&
-      file_exists($config->uploadDir . $txtFile)
-    ) {
-      $this->set('textFilePath', $config->uploadDir . $txtFile);
+    if ($txtFile && CRM_Utils_File::isValidFileName($txtFile)) {
+      $textFilePath = $config->uploadDir . $txtFile;
+      if (file_exists($textFilePath)) {
+        $this->set('textFilePath', $textFilePath);
+      }
     }
 
     $this->_stateMachine = new CRM_SMS_StateMachine_Send($this, $action, $mailingID);
