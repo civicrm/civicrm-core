@@ -29,7 +29,6 @@
     <access_arguments>administer CiviCampaign</access_arguments>
     <adminGroup>CiviCampaign</adminGroup>
     <component>CiviCampaign</component>
-    <weight>1</weight>
   </item>
   <item>
      <path>civicrm/admin/options/campaign_type</path>
@@ -37,7 +36,6 @@
      <desc>categorize your campaigns using campaign types.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>CiviCampaign</adminGroup>
-     <weight>2</weight>
      <component>CiviCampaign</component>
   </item>
   <item>
@@ -46,7 +44,6 @@
      <desc>Define statuses for campaign here.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>CiviCampaign</adminGroup>
-     <weight>3</weight>
      <component>CiviCampaign</component>
   </item>
   <item>
@@ -55,7 +52,6 @@
      <desc>Engagement levels.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>CiviCampaign</adminGroup>
-     <weight>4</weight>
      <component>CiviCampaign</component>
   </item>
   <item>
@@ -64,7 +60,6 @@
      <page_callback>CRM_Admin_Form_Generic</page_callback>
      <desc>Configure global CiviCampaign behaviors.</desc>
      <adminGroup>CiviCampaign</adminGroup>
-     <weight>10</weight>
      <component>CiviCampaign</component>
   </item>
   <item>

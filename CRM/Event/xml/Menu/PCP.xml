@@ -7,7 +7,6 @@
      <path_arguments>context=event</path_arguments>
      <desc>View and manage existing personal campaign pages.</desc>
      <adminGroup>CiviEvent</adminGroup>
-     <weight>362</weight>
   </item>
   <item>
      <path>civicrm/event/manage/pcp</path>
@@ -15,7 +14,6 @@
      <page_callback>CRM_PCP_Form_Event</page_callback>
      <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
      <page_type>1</page_type>
-     <weight>540</weight>
   </item>
   <item>
      <path>civicrm/event/pcp</path>
@@ -29,6 +27,5 @@
      <page_callback>CRM_PCP_Controller_PCP</page_callback>
      <access_arguments>make online contributions</access_arguments>
      <is_public>true</is_public>
-     <weight>0</weight>
   </item>
 </menu>

@@ -12,7 +12,6 @@
      <page_callback>CRM_PCP_Controller_PCP</page_callback>
      <access_arguments>make online contributions</access_arguments>
      <is_public>true</is_public>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/pcp/info</path>

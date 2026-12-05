@@ -12,13 +12,11 @@
     <title>Tell a Friend</title>
     <page_callback>CRM_Friend_Form_Contribute</page_callback>
     <access_arguments>access CiviContribute</access_arguments>
-    <weight>440</weight>
   </item>
   <item>
     <path>civicrm/event/manage/friend</path>
     <title>Tell a Friend</title>
     <page_callback>CRM_Friend_Form_Event</page_callback>
     <access_arguments>access CiviEvent</access_arguments>
-    <weight>940</weight>
   </item>
 </menu>

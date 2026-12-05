@@ -7,7 +7,6 @@
      <page_callback>CRM_Pledge_Page_DashBoard</page_callback>
      <access_arguments>access CiviPledge</access_arguments>
      <page_type>1</page_type>
-     <weight>550</weight>
      <component>CiviPledge</component>
   </item>
   <item>
@@ -16,7 +15,6 @@
      <page_callback>CRM_Pledge_Controller_Search</page_callback>
      <access_arguments>access CiviPledge</access_arguments>
      <page_type>1</page_type>
-     <weight>560</weight>
   </item>
   <item>
      <path>civicrm/contact/view/pledge</path>
@@ -24,7 +22,6 @@
      <title>Pledges</title>
      <page_callback>CRM_Pledge_Page_Tab</page_callback>
      <access_arguments>access CiviPledge</access_arguments>
-     <weight>570</weight>
   </item>
   <item>
      <path>civicrm/pledge/add</path>
@@ -40,6 +37,5 @@
      <title>Pledge Payments</title>
      <page_callback>CRM_Pledge_Page_Payment</page_callback>
      <access_arguments>access CiviPledge</access_arguments>
-     <weight>580</weight>
   </item>
 </menu>

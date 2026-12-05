@@ -8,7 +8,6 @@
      <page_callback>CRM_Custom_Page_Group</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
      <access_arguments>administer CiviCRM data</access_arguments>
-     <weight>10</weight>
   </item>
   <item>
      <path>civicrm/admin/custom/group/edit</path>
@@ -51,7 +50,6 @@
      <desc>Profiles allow you to aggregate groups of fields and include them in your site as input forms, contact display pages, and search and listings features.</desc>
      <page_callback>CRM_UF_Page_Group</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>20</weight>
   </item>
   <item>
     <path>civicrm/admin/uf/group/preview</path>
@@ -62,25 +60,21 @@
      <path>civicrm/admin/uf/group/field/add</path>
      <title>Add Field</title>
      <page_callback>CRM_UF_Form_Field</page_callback>
-     <weight>22</weight>
   </item>
   <item>
      <path>civicrm/admin/uf/group/field/update</path>
      <title>Edit Field</title>
      <page_callback>CRM_UF_Form_Field</page_callback>
-     <weight>23</weight>
   </item>
   <item>
      <path>civicrm/admin/uf/group/add</path>
      <title>New CiviCRM Profile</title>
      <page_callback>CRM_UF_Form_Group</page_callback>
-     <weight>24</weight>
   </item>
   <item>
      <path>civicrm/admin/uf/group/update</path>
      <title>Profile Settings</title>
      <page_callback>CRM_UF_Form_Group</page_callback>
-     <weight>25</weight>
   </item>
   <item>
      <path>civicrm/admin/options/activity_type</path>
@@ -88,7 +82,6 @@
      <desc>CiviCRM has several built-in activity types (meetings, phone calls, emails sent). Track other types of interactions by creating custom activity types here.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>30</weight>
   </item>
   <item>
      <path>civicrm/admin/reltype</path>
@@ -96,7 +89,6 @@
      <desc>Contacts can be linked to each other through Relationships (e.g. Spouse, Employer, etc.). Define the types of relationships you want to record here.</desc>
      <page_callback>CRM_Admin_Page_RelationshipType</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>35</weight>
   </item>
   <item>
      <path>civicrm/admin/reltype/edit</path>
@@ -108,7 +100,6 @@
      <title>Contact Types</title>
      <page_callback>CRM_Admin_Page_ContactType</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>40</weight>
   </item>
   <item>
      <path>civicrm/admin/options/subtype/edit</path>
@@ -121,7 +112,6 @@
      <desc>Options for assigning gender to individual contacts (e.g. Male, Female, Other).</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>45</weight>
   </item>
   <item>
      <path>civicrm/admin/options/individual_prefix</path>
@@ -129,7 +119,6 @@
      <desc>Options for individual contact prefixes (e.g. Ms., Mr., Dr. etc.).</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>50</weight>
   </item>
   <item>
      <path>civicrm/admin/options/individual_suffix</path>
@@ -137,7 +126,6 @@
      <desc>Options for individual contact suffixes (e.g. Jr., Sr. etc.).</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>55</weight>
   </item>
   <item>
      <path>civicrm/admin/locationType</path>
@@ -145,7 +133,6 @@
      <desc>Options for categorizing contact addresses and phone numbers (e.g. Home, Work, Billing, etc.).</desc>
      <page_callback>CRM_Admin_Page_LocationType</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>60</weight>
   </item>
   <item>
      <path>civicrm/admin/locationType/edit</path>
@@ -158,7 +145,6 @@
      <desc>Options for assigning website types to contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>65</weight>
   </item>
   <item>
      <path>civicrm/admin/options/instant_messenger_service</path>
@@ -166,7 +152,6 @@
      <desc>List of IM services which can be used when recording screen-names for contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>70</weight>
   </item>
   <item>
      <path>civicrm/admin/options/mobile_provider</path>
@@ -174,7 +159,6 @@
      <desc>List of mobile phone providers which can be assigned when recording contact phone numbers.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>75</weight>
   </item>
   <item>
     <path>civicrm/admin/options/phone_type</path>
@@ -183,21 +167,18 @@
     Mobile, Fax, Pager)</desc>
     <page_callback>CRM_Admin_Page_Options</page_callback>
     <adminGroup>Customize Data and Screens</adminGroup>
-    <weight>80</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/display</path>
      <title>Display Preferences</title>
      <page_callback>CRM_Admin_Form_Preferences_Display</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>90</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/search</path>
      <title>Search Preferences</title>
      <page_callback>CRM_Admin_Form_Setting_Search</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>95</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/date/edit</path>
@@ -210,7 +191,6 @@
      <desc>Add or remove menu items, and modify the order of items on the navigation menu.</desc>
      <page_callback>CRM_Admin_Page_Navigation</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>100</weight>
   </item>
   <item>
      <path>civicrm/admin/menu/item</path>
@@ -222,7 +202,6 @@
      <desc>Word Replacements.</desc>
      <page_callback>CRM_Admin_Form_WordReplacements</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>105</weight>
   </item>
   <item>
      <path>civicrm/admin/domain</path>
@@ -231,12 +210,11 @@
      <path_arguments>action=update</path_arguments>
      <page_callback>CRM_Contact_Form_Domain</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>10</weight>
   </item>
   <item>
      <!--
         Ideally, civicrm/admin/options/site_email_address would register directly in
-        "Administration Console" (e.g. setting <adminGroup> and <weight>). This legacy redirect would be hidden.
+        "Administration Console" (e.g. setting <adminGroup>). This legacy redirect would be hidden.
         But for quick-fix, this entry does double-duty: providing the "Administration Console"
         stub along with the legacy redirect.
      -->
@@ -246,7 +224,6 @@
      <page_callback>CRM_Core_Page_Redirect</page_callback>
      <page_arguments>url=civicrm/admin/options/site_email_address</page_arguments>
      <adminGroup>Communications</adminGroup>
-     <weight>20</weight>
   </item>
   <item>
      <path>civicrm/admin/messageTemplates</path>
@@ -255,7 +232,6 @@
      <page_callback>CRM_Admin_Page_MessageTemplates</page_callback>
      <adminGroup>Communications</adminGroup>
      <access_arguments>edit message templates;edit user-driven message templates;edit system workflow message templates</access_arguments>
-     <weight>30</weight>
   </item>
   <item>
      <path>civicrm/admin/messageTemplates/add</path>
@@ -263,7 +239,6 @@
      <desc>Add/Edit Message Templates</desc>
      <page_callback>CRM_Admin_Form_MessageTemplates</page_callback>
      <access_arguments>edit message templates;edit user-driven message templates;edit system workflow message templates</access_arguments>
-     <weight>262</weight>
   </item>
   <item>
      <path>civicrm/admin/scheduleReminders</path>
@@ -272,7 +247,6 @@
      <page_callback>CRM_Admin_Page_ScheduleReminders</page_callback>
      <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
-     <weight>40</weight>
   </item>
   <item>
      <path>civicrm/admin/scheduleReminders/edit</path>
@@ -290,7 +264,6 @@
      <desc>One or more preferred methods of communication can be assigned to each contact. Customize the available options here.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>50</weight>
   </item>
   <item>
      <path>civicrm/admin/labelFormats</path>
@@ -298,7 +271,6 @@
      <desc>Configure label sizes and page layouts that are used when printing mailing labels.</desc>
      <page_callback>CRM_Admin_Page_LabelFormats</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>60</weight>
   </item>
   <item>
      <path>civicrm/admin/labelFormats/edit</path>
@@ -311,7 +283,6 @@
      <desc>Configure PDF Page Formats that can be assigned to Message Templates when creating PDF letters.</desc>
      <page_callback>CRM_Admin_Page_PdfFormats</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>70</weight>
   </item>
   <item>
      <path>civicrm/admin/pdfFormats/edit</path>
@@ -324,7 +295,6 @@
      <desc>Options for Communication Style selection.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>75</weight>
   </item>
   <item>
      <path>civicrm/admin/options/email_greeting</path>
@@ -332,7 +302,6 @@
      <desc>Options for assigning email greetings to individual and household contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>80</weight>
   </item>
   <item>
      <path>civicrm/admin/options/postal_greeting</path>
@@ -340,7 +309,6 @@
      <desc>Options for assigning postal greetings to individual and household contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>90</weight>
   </item>
   <item>
      <path>civicrm/admin/options/addressee</path>
@@ -348,28 +316,24 @@
      <desc>Options for assigning addressee to individual, household and organization contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Communications</adminGroup>
-     <weight>100</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/localization</path>
      <title>Language and Region</title>
      <page_callback>CRM_Admin_Form_Setting_Localization</page_callback>
      <adminGroup>Localization</adminGroup>
-     <weight>10</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/address</path>
      <title>Address Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Address</page_callback>
      <adminGroup>Localization</adminGroup>
-     <weight>20</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/date</path>
      <title>Date and Time</title>
      <page_callback>CRM_Admin_Form_Setting_Date</page_callback>
      <adminGroup>Localization</adminGroup>
-     <weight>30</weight>
   </item>
   <item>
      <path>civicrm/admin/options/languages</path>
@@ -377,7 +341,6 @@
      <desc>Options for contact languages.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Localization</adminGroup>
-     <weight>40</weight>
   </item>
   <item>
      <path>civicrm/admin/access</path>
@@ -385,14 +348,12 @@
      <desc>Grant or deny access to actions (view, edit...), features and components.</desc>
      <page_callback>CRM_Admin_Page_Access</page_callback>
      <adminGroup>Users and Permissions</adminGroup>
-     <weight>10</weight>
   </item>
     <item>
      <path>civicrm/admin/access/wp-permissions</path>
      <title>WordPress Access Control</title>
      <desc>Grant access to CiviCRM components and other CiviCRM permissions.</desc>
      <page_callback>CRM_ACL_Form_WordPress_Permissions</page_callback>
-     <weight>10</weight>
   </item>
   <item>
      <path>civicrm/admin/synchUser</path>
@@ -400,7 +361,6 @@
      <desc>Automatically create a CiviCRM contact record for each CMS user record.</desc>
      <page_callback>CRM_Admin_Form_CMSUser</page_callback>
      <adminGroup>Users and Permissions</adminGroup>
-     <weight>20</weight>
   </item>
   <item>
      <path>civicrm/admin/configtask</path>
@@ -409,7 +369,6 @@
      <page_callback>CRM_Admin_Page_ConfigTaskList</page_callback>
      <return_url>civicrm/admin/configtask</return_url>
      <adminGroup>System Settings</adminGroup>
-     <weight>1</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/component</path>
@@ -417,7 +376,6 @@
    <desc>Enable or disable components (e.g. CiviEvent, CiviMember, etc.) for your site based on the features you need. We recommend disabling any components not being used in order to simplify the user interface. You can easily re-enable components at any time from this screen.</desc>
      <page_callback>CRM_Admin_Form_Setting_Component</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>10</weight>
   </item>
   <item>
      <path>civicrm/admin/extensions</path>
@@ -425,7 +383,6 @@
      <page_callback>CRM_Admin_Page_Extensions</page_callback>
      <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
-     <weight>120</weight>
   </item>
   <item>
      <path>civicrm/admin/extensions/upgrade</path>
@@ -438,7 +395,6 @@
      <title>Outbound Email Settings</title>
      <page_callback>CRM_Admin_Form_Setting_Smtp</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>20</weight>
     <access_arguments>administer CiviCRM system</access_arguments>
   </item>
   <item>
@@ -447,7 +403,6 @@
      <desc>Payment Processor setup for CiviCRM transactions</desc>
      <page_callback>CRM_Admin_Page_PaymentProcessor</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>30</weight>
      <access_arguments>administer payment processors</access_arguments>
   </item>
   <item>
@@ -459,7 +414,6 @@
      <title>Mapping and Geocoding</title>
      <page_callback>CRM_Admin_Form_Setting_Mapping</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>40</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/misc</path>
@@ -467,28 +421,24 @@
      <desc>Enable undelete/move to trash feature, detailed change logging.</desc>
      <page_callback>CRM_Admin_Form_Setting_Miscellaneous</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>50</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/path</path>
      <title>Directories</title>
      <page_callback>CRM_Admin_Form_Setting_Path</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>60</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/url</path>
      <title>Resource URLs</title>
      <page_callback>CRM_Admin_Form_Setting_Url</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>70</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/uf</path>
      <title>CMS Database Integration</title>
      <page_callback>CRM_Admin_Form_Setting_UF</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>90</weight>
   </item>
   <item>
      <path>civicrm/admin/options/safe_file_extension</path>
@@ -496,7 +446,6 @@
      <desc>File Extensions that can be considered safe.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>100</weight>
   </item>
   <item>
      <path>civicrm/admin/options</path>
@@ -504,7 +453,6 @@
      <desc>Access all meta-data option groups.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>105</weight>
   </item>
   <item>
      <path>civicrm/admin/mapping</path>
@@ -512,7 +460,6 @@
      <desc>Import and Export mappings allow you to easily run the same job multiple times. This option allows you to rename or delete existing mappings.</desc>
      <page_callback>CRM_Admin_Page_Mapping</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>110</weight>
   </item>
   <item>
      <path>civicrm/admin/mapping/edit</path>
@@ -520,21 +467,18 @@
      <desc>Import and Export mappings allow you to easily run the same job multiple times. This option allows you to rename or delete existing mappings.</desc>
      <page_callback>CRM_Admin_Form_Mapping</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>111</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/debug</path>
      <title>Debugging</title>
      <page_callback>CRM_Admin_Form_Setting_Debugging</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>120</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/multisite</path>
      <title>Multi Site Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
      <adminGroup>System Settings</adminGroup>
-     <weight>130</weight>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/campaign</path>
@@ -561,7 +505,6 @@
      <title>Date Preferences</title>
      <page_callback>CRM_Admin_Page_PreferencesDate</page_callback>
      <adminGroup>Customize Data and Screens</adminGroup>
-     <weight>97</weight>
   </item>
 
   <item>
@@ -577,7 +520,6 @@
      <page_callback>CRM_Admin_Page_Job</page_callback>
      <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
-     <weight>1370</weight>
   </item>
   <item>
      <path>civicrm/admin/job/add</path>
@@ -593,7 +535,6 @@
      <page_callback>CRM_Admin_Page_Job</page_callback>
      <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
-     <weight>1372</weight>
   </item>
   <item>
      <path>civicrm/admin/joblog</path>
@@ -602,7 +543,6 @@
      <page_callback>CRM_Admin_Page_JobLog</page_callback>
      <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
      <adminGroup>Manage</adminGroup>
-     <weight>1380</weight>
   </item>
   <item>
      <path>civicrm/admin/options/grant_type</path>
@@ -610,14 +550,12 @@
      <desc>List of types which can be assigned to Grants. (Enable CiviGrant from Administer > System Settings > Enable Components if you want to track grants.)</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <adminGroup>Option Lists</adminGroup>
-     <weight>385</weight>
   </item>
   <item>
      <path>civicrm/admin/paymentProcessorType</path>
      <title>Payment Processor Type</title>
      <desc>Payment Processor type information</desc>
      <page_callback>CRM_Admin_Page_PaymentProcessorType</page_callback>
-     <weight>390</weight>
   </item>
   <item>
      <path>civicrm/admin</path>
@@ -626,7 +564,6 @@
      <page_type>1</page_type>
      <page_callback>CRM_Admin_Page_Admin</page_callback>
      <is_ssl>true</is_ssl>
-     <weight>9000</weight>
   </item>
   <item>
     <path>civicrm/ajax/navmenu</path>
@@ -654,7 +591,6 @@
      <desc>Price sets allow you to offer multiple options with associated fees (e.g. pre-conference workshops, additional meals, etc.). Configure Price Sets for events which need more than a single set of fee levels.</desc>
      <access_arguments>access CiviContribute;access CiviEvent</access_arguments>
      <adminGroup>Customize</adminGroup>
-     <weight>380</weight>
   </item>
   <item>
      <path>civicrm/admin/price/add</path>
@@ -703,7 +639,6 @@
      <page_callback>CRM_SMS_Page_Provider</page_callback>
      <access_arguments>administer CiviCRM</access_arguments>
      <adminGroup>System Settings</adminGroup>
-     <weight>500</weight>
   </item>
   <item>
      <path>civicrm/admin/sms/provider/edit</path>
@@ -712,7 +647,6 @@
      <page_callback>CRM_SMS_Form_Provider</page_callback>
      <access_arguments>administer CiviCRM</access_arguments>
      <adminGroup>System Settings</adminGroup>
-     <weight>501</weight>
   </item>
   <item>
      <path>civicrm/sms/send</path>
@@ -720,7 +654,6 @@
      <page_callback>CRM_SMS_Controller_Send</page_callback>
      <access_arguments>send SMS</access_arguments>
      <page_type>1</page_type>
-     <weight>610</weight>
   </item>
      <item>
      <path>civicrm/sms/callback</path>
