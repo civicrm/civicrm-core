@@ -2,6 +2,7 @@ Overview
 ----------------------------------------
 _Briefly describe this change and the reason for it. Hyperlink relevant discussions or work-items._
 _**Important:** This section must be written by a human. PRs with AI-written overviews may be rejected._
+_**Important:** If this fixes a security issue, submit it to security@civicrm.org instead. Do not make a PR for it._
 _The following sections are optional and can be filled or omitted as appropriate:_
 
 Fixes dev/core#NNNN

@@ -2,6 +2,10 @@
 
 Important: the name, use and role of the agent must be clearly declared in commits, PRs, etc.
 
+## Security issues
+
+Do not create a PR in the public queue for security issues. Submit it to security@civicrm.org instead.
+
 ## Writing PHPUnit tests
 
 When adding new test methods, use APIv4 and the following test helpers rather than APIv3
