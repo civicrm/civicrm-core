@@ -458,23 +458,24 @@ class CRM_Utils_Weight {
    * @throws CRM_Core_Exception
    */
   public static function fixOrder() {
-    $signature = CRM_Utils_Request::retrieve('_sgn', 'String');
+    $signature = CRM_Utils_Request::retrieve('_sgn', 'String', NULL, FALSE, NULL, 'GET');
     $signer = new CRM_Utils_Signer(CRM_Core_Key::privateKey(), self::$SIGNABLE_FIELDS);
 
-    // Validate $_GET values b/c subsequent code reads $_GET (via CRM_Utils_Request::retrieve)
+    // Validate $_GET values: this endpoint is GET-only, and the values below
+    // are read with method 'GET' to keep them aligned with the signed payload.
     if (!$signer->validate($signature, $_GET)) {
       throw new CRM_Core_Exception('Request signature is invalid');
     }
 
     // Note: Ensure this list matches self::$SIGNABLE_FIELDS
-    $daoName = CRM_Utils_Request::retrieve('dao', 'String');
-    $id = CRM_Utils_Request::retrieve('id', 'Integer');
-    $idName = CRM_Utils_Request::retrieve('idName', 'String');
-    $url = CRM_Utils_Request::retrieve('url', 'String');
-    $filter = CRM_Utils_Request::retrieve('filter', 'String');
-    $src = CRM_Utils_Request::retrieve('src', 'Integer');
-    $dst = CRM_Utils_Request::retrieve('dst', 'Integer');
-    $dir = CRM_Utils_Request::retrieve('dir', 'String');
+    $daoName = CRM_Utils_Request::retrieve('dao', 'String', NULL, FALSE, NULL, 'GET');
+    $id = CRM_Utils_Request::retrieve('id', 'Integer', NULL, FALSE, NULL, 'GET');
+    $idName = CRM_Utils_Request::retrieve('idName', 'String', NULL, FALSE, NULL, 'GET');
+    $url = CRM_Utils_Request::retrieve('url', 'String', NULL, FALSE, NULL, 'GET');
+    $filter = CRM_Utils_Request::retrieve('filter', 'String', NULL, FALSE, NULL, 'GET');
+    $src = CRM_Utils_Request::retrieve('src', 'Integer', NULL, FALSE, NULL, 'GET');
+    $dst = CRM_Utils_Request::retrieve('dst', 'Integer', NULL, FALSE, NULL, 'GET');
+    $dir = CRM_Utils_Request::retrieve('dir', 'String', NULL, FALSE, NULL, 'GET');
     $object = new $daoName();
     $srcWeight = CRM_Core_DAO::getFieldValue($daoName, $src, 'weight', $idName);
     $dstWeight = CRM_Core_DAO::getFieldValue($daoName, $dst, 'weight', $idName);
