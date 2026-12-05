@@ -893,7 +893,7 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
     Contribution::update(FALSE)
       ->addWhere('id', '=', $this->getCurrentRowContributionID())
-      ->setValues(['receipt_date', 'now'])
+      ->setValues(['receipt_date' => 'now'])
       ->execute();
 
     return TRUE;

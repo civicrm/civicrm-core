@@ -837,7 +837,7 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
           // The risk could be a code loop? For now just do for completed.
           $pledgeExpectedStatus = self::calculatePledgeStatus($pledgePayment['pledge_id']);
           if ($pledgeExpectedStatus !== $pledgePayment['pledge_id.status_id']) {
-            Pledge::update(FALSE)->addWhere('id', '=', $pledgePayment['pledge_id'])->setValues(['status_id', '=', $pledgeExpectedStatus])->execute();
+            Pledge::update(FALSE)->addWhere('id', '=', $pledgePayment['pledge_id'])->setValues(['status_id' => $pledgeExpectedStatus])->execute();
           }
         }
       }
