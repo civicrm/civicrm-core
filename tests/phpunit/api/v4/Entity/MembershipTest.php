@@ -98,7 +98,6 @@ class MembershipTest extends Api4TestBase implements TransactionalInterface {
       'domain_id' => 1,
       'financial_type_id:name' => 'Member Dues',
       'is_active' => 1,
-      'sequential' => 1,
       'visibility' => 'Public',
     ]);
     $this->createTestEntity('Contact', ['first_name' => 'Bob', 'contact_type' => 'Individual'], 1);

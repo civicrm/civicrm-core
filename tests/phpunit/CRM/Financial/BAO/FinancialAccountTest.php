@@ -427,8 +427,12 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
     ];
 
     $financialAccount = $this->callAPISuccess('FinancialAccount', 'create', $params);
-    $params['name'] = 'test_financialType1';
-    $financialType = $this->callAPISuccess('FinancialType', 'create', $params);
+    $financialType = $this->callAPISuccess('FinancialType', 'create', [
+      'name' => 'test_financialType1',
+      'is_deductible' => 0,
+      'is_active' => 1,
+      'is_reserved' => 0,
+    ]);
     $relationTypeId = key(CRM_Core_PseudoConstant::accountOptionValues('account_relationship', NULL, " AND v.name LIKE 'Deferred Revenue Account is' "));
     $financialParams = [
       'entity_table' => 'civicrm_financial_type',

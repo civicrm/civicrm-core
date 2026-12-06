@@ -227,7 +227,7 @@ class AbstractRunActionTest extends \PHPUnit\Framework\TestCase implements Headl
 
   public function testDomainConditional(): void {
     Mailing::create()->setValues([
-      'title' => 'Test Mailing' . __FUNCTION__,
+      'name' => 'Test Mailing' . __FUNCTION__,
       'body_html' => 'Test content',
     ])->execute();
     $entity = 'SearchDisplay';

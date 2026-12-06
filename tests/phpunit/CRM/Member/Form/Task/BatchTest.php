@@ -41,21 +41,17 @@ class CRM_Member_Form_Task_BatchTest extends CiviUnitTestCase {
     $this->createTestEntity('UFGroup', [
       'name' => 'membership',
       'title' => 'membership',
-      'extends' => 'Membership',
     ]);
     $this->createTestEntity('UFField', [
       'uf_group_id.name' => 'membership',
-      'name' => 'custom_field',
       'field_name' => $this->getCustomFieldName('text'),
     ]);
     $this->createTestEntity('UFField', [
       'uf_group_id.name' => 'membership',
-      'name' => 'membership_join_date',
       'field_name' => 'membership_join_date',
     ]);
     $this->createTestEntity('UFField', [
       'uf_group_id.name' => 'membership',
-      'name' => 'membership_source',
       'field_name' => 'membership_source',
     ]);
     $this->getTestForm('CRM_Contact_Form_Search_Basic', [

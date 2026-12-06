@@ -326,7 +326,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
       'label' => 'Membership Amount',
       'amount' => 100,
       'financial_type_id:name' => 'Donation',
-      'format.only_id' => TRUE,
       'membership_type_id' => $memType[1],
       'price_field_id' => $field['id'],
     ]);

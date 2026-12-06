@@ -694,7 +694,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
     $params = [
       'name' => 'Dupe Group',
       'title' => 'New Test Dupe Group',
-      'domain_id' => 1,
       'is_active' => 1,
       'visibility' => 'Public Pages',
     ];

@@ -415,7 +415,7 @@ trait Api3TestTrait {
       \CRM_Utils_Array::remove($v3Params, 'domain_id', 'name');
     }
 
-    \CRM_Utils_Array::remove($v3Params, 'options', 'debug', 'version', 'sort', 'offset', 'rowCount', 'check_permissions', 'sequential', 'filters', 'isCurrent');
+    \CRM_Utils_Array::remove($v3Params, 'options', 'debug', 'version', 'sort', 'offset', 'rowCount', 'check_permissions', 'sequential', 'filters', 'isCurrent', 'format.only_id', 'format.is_success');
 
     // Work around ugly hack in v3 Domain api
     if ($v4Entity == 'Domain') {
@@ -568,7 +568,7 @@ trait Api3TestTrait {
       $v3ParamName = strtolower(preg_replace('/(?=[A-Z])/', '_$0', $v4ParamName));
       if (isset($v3Params[$v3ParamName])) {
         $v4Params[$v4ParamName] = $v3Params[$v3ParamName];
-        unset($v3Params[$v3ParamName]);
+        unset($v3Params[$v3ParamName], $v4Params['values'][$v3ParamName]);
         if ($paramInfo['type'][0] == 'bool') {
           $v4Params[$v4ParamName] = (bool) $v4Params[$v4ParamName];
         }

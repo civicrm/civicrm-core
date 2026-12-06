@@ -154,12 +154,12 @@ class api_v3_ParticipantPaymentTest extends CiviUnitTestCase {
    */
   public function testPaymentOnline(): void {
 
-    $pageParams['processor_id'] = $this->processorCreate();
-    $contributionPage = $this->contributionPageCreate($pageParams);
+    $processorID = $this->processorCreate();
+    $contributionPage = $this->contributionPageCreate(['payment_processor' => [$processorID]]);
     $contributionParams = [
       'contact_id' => $this->contactID,
       'contribution_page_id' => $contributionPage['id'],
-      'payment_processor' => $pageParams['processor_id'],
+      'payment_processor' => $processorID,
       'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $contributionID = $this->contributionCreate($contributionParams);
@@ -183,9 +183,10 @@ class api_v3_ParticipantPaymentTest extends CiviUnitTestCase {
    * Check financial records for online Participant pay later scenario.
    */
   public function testPaymentPayLaterOnline(): void {
-    $pageParams['processor_id'] = $this->processorCreate();
-    $pageParams['is_pay_later'] = 1;
-    $contributionPage = $this->contributionPageCreate($pageParams);
+    $contributionPage = $this->contributionPageCreate([
+      'payment_processor' => [$this->processorCreate()],
+      'is_pay_later' => 1,
+    ]);
     $contributionParams = [
       'contact_id' => $this->contactID,
       'contribution_page_id' => $contributionPage['id'],

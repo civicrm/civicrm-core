@@ -292,7 +292,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
       'start_date' => '2010-10-30',
       'end_date' => '',
       'is_active' => 1,
-      'note' => 'note',
     ];
 
     $result = $this->callAPISuccess('relationship', 'create', $params);
@@ -306,9 +305,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('relationship', 'get', ['id' => $result['id']]);
     $values = $result['values'][$result['id']];
     foreach ($params as $key => $value) {
-      if ($key === 'note') {
-        continue;
-      }
       if ($key === 'end_date') {
         $this->assertTrue(empty($values[$key]));
         continue;

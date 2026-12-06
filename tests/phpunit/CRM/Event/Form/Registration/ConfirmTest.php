@@ -666,7 +666,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
    */
   public function testEventFullHandlingMultipleParticipants(): void {
     $paymentProcessorID = $this->paymentProcessorCreate();
-    $this->eventCreatePaid(['max_participants' => 6, 'processor_id' => $paymentProcessorID]);
+    $this->eventCreatePaid(['max_participants' => 6, 'payment_processor' => $paymentProcessorID]);
     $participantCount = [
       'standard' => 1,
       'student' => 4,
@@ -851,7 +851,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'end_date' => date('YmdHis', strtotime('+ 1 year')),
       'registration_start_date' => date('YmdHis', strtotime('- 1 day')),
       'registration_end_date' => date('YmdHis', strtotime('+ 1 year')),
-      'payment_processor_id' => $paymentProcessorID,
+      'payment_processor' => $paymentProcessorID,
       'is_monetary' => TRUE,
       'financial_type_id' => 'Event Fee',
     ];

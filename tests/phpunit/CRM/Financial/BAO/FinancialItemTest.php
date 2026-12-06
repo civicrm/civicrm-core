@@ -51,7 +51,6 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
       'contact_id' => $this->individualCreate(),
       'total_amount' => $price,
       'financial_type_id' => $this->getFinancialTypeID('Donation'),
-      'is_active' => 1,
       'skipLineItem' => 1,
     ]);
     $lParams = [
@@ -94,7 +93,6 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
       'contact_id' => $contactID,
       'total_amount' => $price,
       'financial_type_id' => $this->getFinancialTypeID('Donation'),
-      'is_active' => 1,
       'skipLineItem' => 1,
     ];
 

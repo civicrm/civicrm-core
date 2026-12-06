@@ -137,7 +137,7 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     $params = [
       'subject' => 'this case should fail',
-      'scheduled_date_time' => date('Ymd'),
+      'activity_date_time' => date('Ymd'),
     ];
     $this->callAPIFailure('activity', 'create', $params);
   }
@@ -157,7 +157,7 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
       'status_id' => 1,
       'activity_name' => 'Fubar activity type',
       'activity_type_id' => 5,
-      'scheduled_date_time' => date('Ymd'),
+      'activity_date_time' => date('Ymd'),
     ];
 
     $this->callAPIFailure('activity', 'create', $params);
@@ -215,7 +215,7 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
       'location' => 'Pennsylvania',
       'details' => 'a test activity',
       'status_id' => 1,
-      'activity_name' => 'Test activity type',
+      'activity_type_id' => $this->test_activity_type_value,
     ];
 
     $this->callAPIFailure('activity', 'create', $params);
@@ -935,7 +935,7 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
   public function testActivityUpdateWithoutRequired(): void {
     $this->callAPIFailure('Activity', 'create', [
       'subject' => 'this case should fail',
-      'scheduled_date_time' => date('Ymd'),
+      'activity_date_time' => date('Ymd'),
     ]);
   }
 
@@ -947,7 +947,7 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
       'id' => 'lets break it',
       'activity_name' => 'Meeting',
       'subject' => 'this case should fail',
-      'scheduled_date_time' => date('Ymd'),
+      'activity_date_time' => date('Ymd'),
     ];
 
     $result = $this->callAPIFailure('activity', 'create', $params);
@@ -961,7 +961,7 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
       'id' => 1,
       'activity_name' => 'Test Activity',
       'subject' => 'this case should fail',
-      'scheduled_date_time' => date('Ymd'),
+      'activity_date_time' => date('Ymd'),
       'source_contact_id' => $this->_contactID,
     ];
 
