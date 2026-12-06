@@ -9,6 +9,10 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\EntityBatch;
+use Civi\Api4\FinancialTrxn;
+use Civi\Api4\Membership;
+
 /**
  *  Test APIv3 civicrm_profile_* functions
  *
@@ -51,6 +55,8 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'civicrm_im',
       'civicrm_website',
       'civicrm_email',
+      'civicrm_batch',
+      'civicrm_entity_batch',
     ], TRUE);
     CRM_Core_DAO::executeQuery(" DELETE FROM civicrm_uf_group WHERE id = $this->_profileID OR name = 'test_contact_activity_profile'");
     parent::tearDown();
@@ -625,6 +631,64 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'entity_table' => 'civicrm_membership',
       'entity_id' => $membership['id'],
     ]);
+  }
+
+  /**
+   * The membership fields of the batch entry profile reach the membership.
+   */
+  public function testProfileSubmitMembershipBatchKeepsMembershipFields(): void {
+    $contactID = $this->individualCreate();
+    $this->callAPIV3Success('profile', 'submit', [
+      'profile_id' => 'membership_batch_entry',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'membership_type' => $this->_membershipTypeID,
+      'membership_join_date' => '2020-01-15',
+      'membership_start_date' => '2020-02-01',
+      'membership_end_date' => '2021-01-31',
+      'membership_source' => 'Paper form',
+      'total_amount' => 10,
+      'contribution_status_id' => 1,
+      'receive_date' => '2020-03-01',
+      'contact_id' => $contactID,
+    ]);
+
+    $membership = Membership::get(FALSE)
+      ->addSelect('join_date', 'start_date', 'end_date', 'source')
+      ->addWhere('contact_id', '=', $contactID)
+      ->execute()->single();
+    $this->assertSame('2020-01-15', $membership['join_date']);
+    $this->assertSame('2020-02-01', $membership['start_date']);
+    $this->assertSame('2021-01-31', $membership['end_date']);
+    $this->assertSame('Paper form', $membership['source']);
+  }
+
+  /**
+   * The payment of a membership batch entry goes into the given batch.
+   */
+  public function testProfileSubmitMembershipBatchAddsPaymentToBatch(): void {
+    $contactID = $this->individualCreate();
+    $batch = $this->createTestEntity('Batch', ['title' => 'Paper forms', 'status_id:name' => 'Open']);
+    $this->callAPIV3Success('profile', 'submit', [
+      'profile_id' => 'membership_batch_entry',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'membership_type' => $this->_membershipTypeID,
+      'membership_join_date' => '2020-01-15',
+      'total_amount' => 10,
+      'contribution_status_id' => 1,
+      'contact_id' => $contactID,
+      'batch_id' => $batch['id'],
+    ]);
+
+    $payment = FinancialTrxn::get(FALSE)
+      ->addJoin('EntityFinancialTrxn AS eft', 'INNER', ['eft.financial_trxn_id', '=', 'id'], ['eft.entity_table', '=', '"civicrm_contribution"'])
+      ->addJoin('Contribution AS contribution', 'INNER', ['contribution.id', '=', 'eft.entity_id'])
+      ->addWhere('contribution.contact_id', '=', $contactID)
+      ->addWhere('is_payment', '=', TRUE)
+      ->execute()->single();
+    $this->assertSame($batch['id'], EntityBatch::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_financial_trxn')
+      ->addWhere('entity_id', '=', $payment['id'])
+      ->execute()->single()['batch_id']);
   }
 
   /**
