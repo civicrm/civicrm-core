@@ -108,7 +108,7 @@ class TransactionSubscriberTest extends \CiviUnitTestCase {
   }
 
   public function testForceRollback(): void {
-    $result = $this->callAPISuccess('contact', 'create', [
+    $result = $this->callAPIV3Success('contact', 'create', [
       'contact_type' => 'Individual',
       'first_name' => 'Me',
       'last_name' => 'Myself',
@@ -119,6 +119,64 @@ class TransactionSubscriberTest extends \CiviUnitTestCase {
     $this->assertTrue(is_numeric($result['id']));
     $this->assertDBQuery(0, 'SELECT count(*) FROM civicrm_contact WHERE id = %1', [
       1 => [$result['id'], 'Integer'],
+    ]);
+  }
+
+  public function testRollbackOnError(): void {
+    $this->hookClass->setHook('civicrm_post', function ($op, $objectName) {
+      if ($objectName === 'Individual') {
+        throw new \TypeError('Ruh-roh');
+      }
+    });
+    try {
+      civicrm_api3('Contact', 'create', [
+        'contact_type' => 'Individual',
+        'first_name' => 'Me',
+        'last_name' => 'Myself',
+      ]);
+      $this->fail('The error should reach the caller');
+    }
+    catch (\TypeError $e) {
+    }
+    $this->assertDBQuery(0, "SELECT count(*) FROM civicrm_contact WHERE first_name = 'Me' AND last_name = 'Myself'");
+  }
+
+  public function testGenericReplaceRollsBackOnError(): void {
+    $contactID = $this->individualCreate();
+    $this->hookClass->setHook('civicrm_post', function ($op, $objectName, $objectId, $objectRef) {
+      if ($op === 'create' && $objectName === 'Email' && $objectRef->email === 'second@example.org') {
+        throw new \TypeError('Ruh-roh');
+      }
+    });
+    try {
+      civicrm_api3('Email', 'replace', [
+        'contact_id' => $contactID,
+        'values' => [['email' => 'first@example.org'], ['email' => 'second@example.org']],
+      ]);
+      $this->fail('The error should reach the caller');
+    }
+    catch (\TypeError $e) {
+    }
+    $this->assertDBQuery(0, "SELECT COUNT(*) FROM civicrm_email WHERE email IN ('first@example.org', 'second@example.org')");
+  }
+
+  /**
+   * A PHP error while replacing tags rolls back the tags already added.
+   */
+  public function testEntityTagReplaceRollsBackOnError(): void {
+    $contactID = $this->individualCreate();
+    $keptTagID = $this->tagCreate(['name' => 'Kept'])['id'];
+    $newTagID = $this->tagCreate(['name' => 'New'])['id'];
+    $this->callAPISuccess('EntityTag', 'create', ['entity_id' => $contactID, 'tag_id' => $keptTagID]);
+    $this->hookClass->setHook('civicrm_pre', function ($op, $objectName) {
+      if ($op === 'delete' && $objectName === 'EntityTag') {
+        throw new \TypeError('Ruh-roh');
+      }
+    });
+    $this->callAPIFailure('EntityTag', 'replace', ['entity_id' => $contactID, 'tag_id' => [$newTagID]], 'Ruh-roh');
+    $this->assertDBQuery($keptTagID, 'SELECT GROUP_CONCAT(tag_id) FROM civicrm_entity_tag WHERE entity_table = %1 AND entity_id = %2', [
+      1 => ['civicrm_contact', 'String'],
+      2 => [$contactID, 'Integer'],
     ]);
   }
 

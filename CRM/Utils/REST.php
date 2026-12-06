@@ -72,6 +72,18 @@ class CRM_Utils_REST {
   }
 
   /**
+   * Log a PHP error and report it to the caller by error ID only.
+   *
+   * @param Throwable $e
+   * @return array
+   */
+  private static function phpError(Throwable $e): array {
+    $errorId = CRM_Core_Error::createErrorId();
+    Civi::log()->error("REST Error ({$errorId}): {$e->getMessage()}", ['error_id' => $errorId, 'exception' => $e]);
+    return self::error(ts('Sorry an error occurred and your request was not completed. (Error ID: %1)', [1 => $errorId]));
+  }
+
+  /**
    * Generates values needed for non-error responses.
    * @param array $params
    *
@@ -129,7 +141,8 @@ class CRM_Utils_REST {
       $result = self::error('Could not interpret return values from function.');
     }
 
-    if (!empty($requestParams['json'])) {
+    // An empty params object still asks for JSON.
+    if (!empty($requestParams['json']) || is_array($requestParams['json'] ?? NULL)) {
       if (!empty($requestParams['prettyprint'])) {
         // Don't set content-type header for api explorer output
         return json_encode(array_merge($result), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -243,7 +256,6 @@ class CRM_Utils_REST {
    */
   public static function process(&$args, $params) {
     $params['check_permissions'] = TRUE;
-    $fnName = $apiFile = NULL;
     // clean up all function / class names. they should be alphanumeric and _ only
     for ($i = 1; $i <= 3; $i++) {
       if (!empty($args[$i])) {
@@ -253,15 +265,7 @@ class CRM_Utils_REST {
 
     // incase of ajax functions className is passed in url
     if (isset($params['className'])) {
-      $params['className'] = CRM_Utils_String::munge($params['className']);
-
-      // functions that are defined only in AJAX.php can be called via
-      // rest interface
-      if (!CRM_Core_Page_AJAX::checkAuthz('method', $params['className'], $params['fnName'])) {
-        return self::error('Unknown function invocation.');
-      }
-
-      return call_user_func([$params['className'], $params['fnName']], $params);
+      return self::error('Class function invocation via ajax is not allowed.');
     }
 
     if (!array_key_exists('version', $params)) {
@@ -290,6 +294,9 @@ class CRM_Utils_REST {
     catch (Exception $e) {
       return self::error($e->getMessage());
     }
+    catch (Throwable $e) {
+      return self::phpError($e);
+    }
 
     if ($result === FALSE) {
       return self::error('Unknown error.');
@@ -313,19 +320,10 @@ class CRM_Utils_REST {
       'action' => 1,
     ];
 
-    if (array_key_exists('json', $requestParams) && $requestParams['json'][0] == "{") {
-      $params = json_decode($requestParams['json'], TRUE);
-      if ($params === NULL) {
-        CRM_Utils_JSON::output([
-          'is_error' => 1,
-          0 => 'error_message',
-          1 => 'Unable to decode supplied JSON.',
-        ]);
-      }
-    }
-    // Handle POST requests of content-type application/json.
-    elseif (array_key_exists('json', $requestParams) && is_array($requestParams['json'])) {
-      $params = $requestParams['json'];
+    // `json` holds the call's params, or is a flag such as `1` asking for JSON output.
+    $isOutputFlag = is_scalar($requestParams['json'] ?? NULL) && !str_starts_with(ltrim((string) $requestParams['json']), '{');
+    if (!$isOutputFlag) {
+      $params = self::retrieveJsonParams() ?? [];
     }
     foreach ($requestParams as $n => $v) {
       if (!array_key_exists($n, $skipVars)) {
@@ -363,58 +361,6 @@ class CRM_Utils_REST {
   }
 
   /**
-   * used to load a template "inline", eg. for ajax, without having to build a menu for each template
-   */
-  public static function loadTemplate() {
-    $request = CRM_Utils_Request::retrieve('q', 'String');
-    if (FALSE !== strpos($request, '..')) {
-      die("SECURITY FATAL: the url can't contain '..'. Please report the issue on the forum at civicrm.org");
-    }
-
-    $request = explode('/', $request);
-    $entity = _civicrm_api_get_camel_name($request[2]);
-    $tplfile = _civicrm_api_get_camel_name($request[3]);
-
-    $tpl = 'CRM/' . $entity . '/Page/Inline/' . $tplfile . '.tpl';
-    $smarty = CRM_Core_Smarty::singleton();
-    CRM_Utils_System::setTitle("$entity::$tplfile inline $tpl");
-    if (!$smarty->template_exists($tpl)) {
-      CRM_Utils_System::setHttpHeader("Status", "404 Not Found");
-      die("Can't find the requested template file templates/$tpl");
-    }
-    // special treatmenent, because it's often used
-    if (array_key_exists('id', $_GET)) {
-      // an id is always positive
-      $smarty->assign('id', (int) $_GET['id']);
-    }
-    $pos = strpos(implode(array_keys($_GET)), '<');
-
-    if ($pos !== FALSE) {
-      die("SECURITY FATAL: one of the param names contains &lt;");
-    }
-    $param = array_map('htmlentities', $_GET);
-    unset($param['q']);
-    $smarty->assign("request", $param);
-
-    if (!self::isWebServiceRequest()) {
-
-      $smarty->assign('tplFile', $tpl);
-      $config = CRM_Core_Config::singleton();
-      $content = $smarty->fetch('CRM/common/' . strtolower($config->userFramework) . '.tpl');
-      CRM_Utils_System::appendTPLFile($tpl, $content);
-
-      CRM_Utils_System::theme($content);
-      return;
-    }
-    else {
-      $content = "<!-- .tpl file embedded: $tpl -->\n";
-      CRM_Utils_System::appendTPLFile($tpl, $content);
-      echo $content . $smarty->fetch($tpl);
-      CRM_Utils_System::civiExit();
-    }
-  }
-
-  /**
    * This is a wrapper so you can call an api via json (it returns json too)
    * http://example.org/civicrm/api/json?entity=Contact&action=Get"&json={"contact_type":"Individual","email.get.email":{}}
    * to take all the emails from individuals.
@@ -442,9 +388,7 @@ class CRM_Utils_REST {
     if (empty($requestParams['entity'])) {
       CRM_Utils_JSON::output(civicrm_api3_create_error('missing entity entity'));
     }
-    if (!empty($requestParams['json'])) {
-      $params = json_decode($requestParams['json'], TRUE);
-    }
+    $params = self::retrieveJsonParams();
     $entity = CRM_Utils_String::munge($requestParams['entity'] ?? '');
     $action = CRM_Utils_String::munge($requestParams['action'] ?? '');
     if (!is_array($params)) {
@@ -467,6 +411,9 @@ class CRM_Utils_REST {
     }
     catch (Exception $e) {
       $result = self::error($e->getMessage());
+    }
+    catch (Throwable $e) {
+      $result = self::phpError($e);
     }
 
     echo self::output($result);
@@ -499,6 +446,11 @@ class CRM_Utils_REST {
       CRM_Utils_JSON::output($error);
     }
 
+    if (isset($requestParams['className'])) {
+      echo self::output(self::error('Class function invocation via ajax is not allowed.'));
+      CRM_Utils_System::civiExit();
+    }
+
     $q = $requestParams['fnName'] ?? NULL;
     if (!$q) {
       $entity = $requestParams['entity'] ?? NULL;
@@ -517,11 +469,8 @@ class CRM_Utils_REST {
       $args = explode('/', $q);
     }
 
-    // get the class name, since all ajax functions pass className
-    $className = $requestParams['className'] ?? NULL;
-
     // If the function isn't in the civicrm namespace, reject the request.
-    if (($args[0] != 'civicrm' && count($args) != 3) && !$className) {
+    if ($args[0] != 'civicrm' && count($args) != 3) {
       return self::error('Unknown function invocation.');
     }
 
@@ -539,12 +488,32 @@ class CRM_Utils_REST {
   }
 
   /**
+   * @return array|null
+   *   NULL if `json` is absent; a malformed value ends the request with an API error.
+   */
+  private static function retrieveJsonParams(): ?array {
+    try {
+      return CRM_Utils_Request::retrieveJson('json');
+    }
+    catch (CRM_Core_Exception $e) {
+      CRM_Utils_JSON::output(self::error($e->getMessage()));
+      return NULL;
+    }
+  }
+
+  /**
    * Callback for multiple ajax api calls from CRM.api3()
    * @return array
    */
   public static function processMultiple() {
     $output = [];
-    foreach (json_decode($_REQUEST['json'], TRUE) as $key => $call) {
+    try {
+      $calls = CRM_Utils_Request::retrieveJson('json') ?? [];
+    }
+    catch (CRM_Core_Exception $e) {
+      return self::error($e->getMessage());
+    }
+    foreach ($calls as $key => $call) {
       $args = [
         'civicrm',
         $call[0],

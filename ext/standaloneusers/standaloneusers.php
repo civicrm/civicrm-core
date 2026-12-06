@@ -53,15 +53,8 @@ function standaloneusers_civicrm_config(&$config) {
   // set system timezone based on logged in user
   \CRM_Utils_System::setTimeZone();
 
-  $sess = CRM_Core_Session::singleton();
-
-  if (!empty($sess->get('ufID'))) {
-    // Logged in user is making a request.
-    if (empty($sess->get('lastAccess')) || (time() - $sess->get('lastAccess')) >= 60) {
-      // Once a minute, update the when_last_accessed field
-      CRM_Standaloneusers_BAO_User::updateLastAccessed();
-    }
-  }
+  // update last accessed if appropriate
+  \CRM_Standaloneusers_BAO_User::updateLastAccessed();
 }
 
 /**
@@ -107,14 +100,30 @@ function standaloneusers_civicrm_permission(&$permissions) {
 }
 
 function standaloneusers_civicrm_navigationMenu(&$menu) {
-  _standaloneusers_civix_insert_navigation_menu($menu, 'Administer/Users and Permissions', [
-    'label' => E::ts('Login settings'),
-    'name' => 'standaloneusers_mfa',
-    'url' => 'civicrm/admin/setting/standaloneusers?reset=1',
-    'permission' => 'cms:administer users',
-  ]);
-
   \Civi\Standalone\Utils::alterHomeMenuItems($menu);
+
+  // Disable menu items not relevant to standalone
+  $disableMenuItems = function (&$items) use (&$disableMenuItems) {
+    foreach ($items as &$item) {
+      if (in_array($item['attributes']['url'] ?? NULL, [
+        'civicrm/admin/setting/uf?reset=1',
+        'civicrm/admin/synchUser?reset=1',
+      ], TRUE)) {
+        $item['attributes']['active'] = FALSE;
+      }
+      if (!empty($item['child'])) {
+        $disableMenuItems($item['child']);
+      }
+    }
+  };
+  $disableMenuItems($menu);
+}
+
+/**
+ * Disable menu routes not relevant to standalone
+ */
+function standaloneusers_civicrm_alterMenu(&$items) {
+  unset($items['civicrm/admin/setting/uf'], $items['civicrm/admin/synchUser']);
 }
 
 /**
@@ -151,7 +160,7 @@ function standaloneusers_civicrm_searchKitTasks(array &$tasks, bool $checkPermis
  */
 function standaloneusers_civicrm_alterSettingsMetaData(&$settings) {
   $settings['inheritLocale']['title'] = E::ts('Use User Language');
-  $settings['inheritLocale']['description'] = E::ts('If Yes, the system will use the Language set on the logged-in user\'s record. This can be changed later if using the CiviCRM language switcher.');
+  $settings['inheritLocale']['description'] = E::ts("If Yes, the system will use the Language set on the logged-in user's record. This can be changed later if using the CiviCRM language switcher.");
 
   // below-cms-menu doesn't make sense on Standalone
   unset($settings['menubar_position']['options']['below-cms-menu']);

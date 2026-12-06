@@ -49,14 +49,13 @@ trait CRM_Admin_Form_SettingTrait {
    *
    * @var array
    */
-  private $mandatoryValues = [];
+  private $fixedValues = [];
 
   /**
    * @return array
-   * @see CRM_Core_Form::getMandatoryValues()
    */
   public function getMandatoryValues(): array {
-    return $this->mandatoryValues;
+    return $this->fixedValues;
   }
 
   /**
@@ -136,9 +135,9 @@ trait CRM_Admin_Form_SettingTrait {
    */
   public function getSettingPageFilter() {
     if (!isset($this->_filter)) {
-      // Get the last URL component without modifying the urlPath property.
-      $urlPath = array_values($this->urlPath);
-      $this->_filter = end($urlPath);
+      // Use the menu item whose permission was checked: the request path can carry extra segments.
+      $routePath = explode('/', CRM_Core_Menu::get(implode('/', $this->urlPath))['path'] ?? '');
+      $this->_filter = end($routePath);
     }
     return $this->_filter;
   }
@@ -181,9 +180,9 @@ trait CRM_Admin_Form_SettingTrait {
     $this->assign('settings_fields', $settingMetaData);
     $this->assign('fields', $this->getSettingsOrderedByWeight());
 
-    $mandatory = $this->getMandatoryValues();
-    if ($mandatory) {
-      CRM_Core_Session::setStatus(ts("Some fields are loaded as 'readonly' as they have been set (overridden) in civicrm.settings.php."), '', 'info', ['expires' => 0]);
+    $fixedValues = $this->getMandatoryValues();
+    if ($fixedValues) {
+      CRM_Core_Session::setStatus(ts("Some settings are displayed as read-only because they are system constants, or have values enforced by your site administrator."), '', 'info', ['expires' => 0]);
     }
   }
 
@@ -203,10 +202,18 @@ trait CRM_Admin_Form_SettingTrait {
         $options = [$props['title'] => $props['name']];
       }
 
-      // Disable input when values are overridden in civicrm.settings.php.
-      $mandatory = Civi::settings()->getMandatory($settingName);
-      if ($mandatory !== NULL) {
-        $this->mandatoryValues[$settingName] = $mandatory;
+      // Disable input when values are fixed in civicrm.settings.php or are constants
+      // which cannot be set through UI
+      $fixed = Civi::settings()->isFixed($settingName);
+      if ($fixed) {
+        $value = \Civi::settings()->get($settingName);
+        if ($quickFormType === 'CheckBoxes' && is_array($value)) {
+          $value = array_fill_keys($value, 1);
+        }
+        elseif ($quickFormType === 'CheckBox') {
+          $value = [$settingName => $value];
+        }
+        $this->fixedValues[$settingName] = $value;
       }
 
       $add = 'add' . $quickFormType;

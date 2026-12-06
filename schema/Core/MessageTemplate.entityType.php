@@ -18,6 +18,14 @@ return [
     'update' => 'civicrm/admin/messageTemplates/add?action=update&id=[id]&reset=1',
     'delete' => 'civicrm/admin/messageTemplates?action=delete&id=[id]&reset=1',
   ],
+  'getIndices' => fn() => [
+    'index_workflow_name' => [
+      'fields' => [
+        'workflow_name' => TRUE,
+      ],
+      'add' => '6.20',
+    ],
+  ],
   'getFields' => fn() => [
     'id' => [
       'title' => ts('Message Template ID'),
@@ -128,6 +136,22 @@ return [
       'pseudoconstant' => [
         'option_group_name' => 'pdf_format',
         'key_column' => 'id',
+      ],
+    ],
+    'usage' => [
+      'title' => ts('Usage'),
+      'sql_type' => 'varchar(512)',
+      'input_type' => 'Select',
+      'description' => ts('Optional list of entities (e.g. Case, Activity) this template is relevant to. Used to filter the token picker. NULL/empty means no explicit restriction: for System Workflow templates the schema is derived from the workflow; for User Driven templates it defaults to contact tokens only.'),
+      'add' => '6.21',
+      'default' => NULL,
+      'serialize' => CRM_Core_DAO::SERIALIZE_COMMA,
+      'input_attrs' => [
+        'multiple' => TRUE,
+        'label' => ts('Usage'),
+      ],
+      'pseudoconstant' => [
+        'callback' => ['CRM_Core_BAO_MessageTemplate', 'getTokenEntityOptions'],
       ],
     ],
   ],

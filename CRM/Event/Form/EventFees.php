@@ -22,36 +22,9 @@
 class CRM_Event_Form_EventFees {
 
   /**
-   * Set variables up before form is built.
-   *
-   * @deprecated since 5.69 will be removed around 5.74
-   *
-   * @param CRM_Core_Form $form
-   *
-   * @throws \CRM_Core_Exception
-   */
-  public static function preProcess(&$form) {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
-    //as when call come from register.php
-    if (!$form->_eventId) {
-      $form->_eventId = CRM_Utils_Request::retrieve('eventId', 'Positive', $form);
-    }
-
-    $form->_pId = CRM_Utils_Request::retrieve('participantId', 'Positive', $form);
-    $form->_discountId = CRM_Utils_Request::retrieve('discountId', 'Positive', $form);
-
-    //CRM-6907 set event specific currency.
-    if ($form->_eventId &&
-      ($currency = CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Event', $form->_eventId, 'currency'))
-    ) {
-      CRM_Core_Config::singleton()->defaultCurrency = $currency;
-    }
-  }
-
-  /**
    * This function sets the default values for the form in edit/view mode.
    *
-   * @param \CRM_Event_Form_Participant|\CRM_Event_Form_Registration_AdditionalParticipant|\CRM_Event_Form_Registration_Register $form
+   * @param \CRM_Event_Form_Participant $form
    *
    * @return array
    */
@@ -178,25 +151,7 @@ class CRM_Event_Form_EventFees {
       $form->assign('currency', $defaults['participant_fee_currency']);
     }
 
-    // CRM-4395
-    if ($contriId = $form->get('onlinePendingContributionId')) {
-      $defaults['record_contribution'] = 1;
-      $contribution = new CRM_Contribute_DAO_Contribution();
-      $contribution->id = $contriId;
-      $contribution->find(TRUE);
-      foreach ([
-        'financial_type_id',
-        'payment_instrument_id',
-        'contribution_status_id',
-        'receive_date',
-        'total_amount',
-      ] as $f) {
-        $defaults[$f] = $contribution->$f;
-      }
-    }
-    else {
-      $defaults['contribution_status_id'] = CRM_Core_OptionGroup::getDefaultValue('contribution_status') ?? CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed');
-    }
+    $defaults['contribution_status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed');
     return $defaults;
   }
 

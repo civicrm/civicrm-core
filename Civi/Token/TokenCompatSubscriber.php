@@ -3,7 +3,6 @@ namespace Civi\Token;
 
 use Civi\Token\Event\TokenRenderEvent;
 use Civi\Token\Event\TokenValueEvent;
-use Money\Money;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
@@ -61,6 +60,10 @@ class TokenCompatSubscriber implements EventSubscriberInterface {
         // This token was missed during primary rendering, and it's supposed to be coerced to boolean.
         // Treat an unknown token as false-y.
         return 0;
+      }
+      // If a token with default was missed (e.g. contact.first_name, but there is no contact) use the default.
+      if ($filterParams && $filterParams[0] === 'default') {
+        return $filterParams[1];
       }
       // For historical consistency, we filter out unrecognized tokens.
       return '';

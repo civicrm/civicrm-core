@@ -81,7 +81,7 @@ class CRM_Contact_Form_Search_Custom_TagContributions extends CRM_Contact_Form_S
    *
    * @param int $offset
    * @param int $rowcount
-   * @param string $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $includeContactIDs
    * @param bool $onlyIDs
    *
@@ -166,16 +166,16 @@ WHERE  $where
     $clauses[] = "civicrm_contribution.contact_id = contact_a.id";
 
     if ($this->_formValues['start_date']) {
-      $clauses[] = "civicrm_contribution.receive_date >= '{$this->_formValues['start_date']} 00:00:00'";
+      $clauses[] = "civicrm_contribution.receive_date >= '" . CRM_Utils_Type::escape($this->_formValues['start_date'], 'String') . " 00:00:00'";
     }
 
     if ($this->_formValues['end_date']) {
-      $clauses[] = "civicrm_contribution.receive_date <= '{$this->_formValues['end_date']} 23:59:59'";
+      $clauses[] = "civicrm_contribution.receive_date <= '" . CRM_Utils_Type::escape($this->_formValues['end_date'], 'String') . " 23:59:59'";
     }
 
     $tag = $this->_formValues['tag'] ?? NULL;
     if ($tag) {
-      $clauses[] = "civicrm_entity_tag.tag_id = $tag";
+      $clauses[] = "civicrm_entity_tag.tag_id = " . CRM_Utils_Type::escape($tag, 'Positive');
       $clauses[] = "civicrm_tag.id = civicrm_entity_tag.tag_id";
     }
     else {
@@ -220,7 +220,7 @@ WHERE  $where
   /**
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $returnSQL Not used; included for consistency with parent; SQL is always returned
    *
    * @return string
@@ -247,7 +247,7 @@ WHERE  $where
    * @param string $tableAlias
    */
   public function buildACLClause($tableAlias = 'contact') {
-    list($this->_aclFrom, $this->_aclWhere) = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
+    [$this->_aclFrom, $this->_aclWhere] = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
   }
 
   /**
@@ -267,7 +267,11 @@ WHERE  $where
     ];
     foreach ($formValues as $element => $value) {
       if (in_array($element, $dateFields) && !empty($value)) {
-        $formValues[$element] = date('Y-m-d', strtotime($value));
+        $time = strtotime($value);
+        if ($time === FALSE) {
+          throw new CRM_Core_Exception("Invalid date in $element");
+        }
+        $formValues[$element] = date('Y-m-d', $time);
       }
     }
     return $formValues;

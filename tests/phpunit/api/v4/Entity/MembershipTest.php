@@ -55,7 +55,7 @@ class MembershipTest extends Api4TestBase implements TransactionalInterface {
       MembershipType::save(FALSE)
         ->setRecords($sampleData)
         ->addDefault('domain_id.name', $domain)
-        ->addDefault('financial_type_id', 1)
+        ->addDefault('financial_type_id:name', 'Donation')
         ->addDefault('duration_unit', 'day')
         ->addDefault('period_type', 'rolling')
         ->addDefault('member_of_contact_id', Contact::create(FALSE)
@@ -83,9 +83,9 @@ class MembershipTest extends Api4TestBase implements TransactionalInterface {
     $fields = MembershipType::getFields(FALSE)
       ->setLoadOptions(['name', 'id', 'label'])
       ->execute()->indexBy('name');
-    $this->assertEquals('rolling', $fields['period_type']['options'][0]['name']);
-    $this->assertEquals('rolling', $fields['period_type']['options'][0]['id']);
-    $this->assertEquals('Rolling', $fields['period_type']['options'][0]['label']);
+    $this->assertSame('rolling', $fields['period_type']['options'][0]['name']);
+    $this->assertSame('rolling', $fields['period_type']['options'][0]['id']);
+    $this->assertSame('Rolling', $fields['period_type']['options'][0]['label']);
   }
 
   public function testGetIsMembershipNew() : void {
@@ -96,7 +96,7 @@ class MembershipTest extends Api4TestBase implements TransactionalInterface {
       'period_type' => 'rolling',
       'member_of_contact_id' => 1,
       'domain_id' => 1,
-      'financial_type_id' => 2,
+      'financial_type_id:name' => 'Member Dues',
       'is_active' => 1,
       'sequential' => 1,
       'visibility' => 'Public',
@@ -118,6 +118,72 @@ class MembershipTest extends Api4TestBase implements TransactionalInterface {
     $memberships = Membership::get()->addSelect('status_id.is_new')->execute();
     $this->assertTrue($memberships[0]['status_id.is_new']);
     $this->assertFalse($memberships[1]['status_id.is_new']);
+  }
+
+  /**
+   * An update that names neither status nor override keeps an overridden status.
+   */
+  public function testUpdateKeepsOverriddenStatus(): void {
+    $membership = $this->createGeneralMembership('Current', '2020-01-01', '2020-12-31', TRUE);
+
+    Membership::update()->addWhere('id', '=', $membership['id'])->addValue('source', 'Changed')->execute();
+
+    $updated = Membership::get()->addSelect('status_id:name', 'is_override')->addWhere('id', '=', $membership['id'])->execute()->single();
+    $this->assertSame('Current', $updated['status_id:name']);
+    $this->assertTrue($updated['is_override']);
+  }
+
+  /**
+   * Saving a whole record with unchanged dates keeps a pending status.
+   */
+  public function testSavingUnchangedDatesKeepsPendingStatus(): void {
+    $membership = $this->createGeneralMembership('Pending', date('Y-m-d'), date('Y-m-d', strtotime('+1 year -1 day')));
+
+    Membership::save()->addRecord([
+      'id' => $membership['id'],
+      'join_date' => $membership['join_date'],
+      'start_date' => $membership['start_date'],
+      'end_date' => $membership['end_date'],
+      'source' => 'Changed',
+    ])->execute();
+
+    $this->assertSame('Pending', $this->getStatusName($membership['id']));
+  }
+
+  /**
+   * An update that changes a date recalculates the status.
+   */
+  public function testUpdateChangingEndDateRecalculatesStatus(): void {
+    $membership = $this->createGeneralMembership('Current', '2020-01-01', '2020-12-31');
+
+    Membership::update()->addWhere('id', '=', $membership['id'])->addValue('end_date', '2021-12-31')->execute();
+
+    $this->assertSame('Expired', $this->getStatusName($membership['id']));
+  }
+
+  private function createGeneralMembership(string $status, string $startDate, string $endDate, bool $isOverride = FALSE): array {
+    $this->createTestEntity('MembershipType', [
+      'name' => 'General',
+      'duration_unit' => 'year',
+      'duration_interval' => 1,
+      'period_type' => 'rolling',
+      'member_of_contact_id' => \CRM_Core_BAO_Domain::getDomain()->contact_id,
+      'financial_type_id:name' => 'Member Dues',
+    ]);
+    $this->createTestEntity('Contact', ['first_name' => 'Bob', 'contact_type' => 'Individual']);
+    return $this->createTestEntity('Membership', [
+      'contact_id' => $this->ids['Contact']['default'],
+      'membership_type_id:name' => 'General',
+      'join_date' => $startDate,
+      'start_date' => $startDate,
+      'end_date' => $endDate,
+      'status_id:name' => $status,
+      'is_override' => $isOverride,
+    ]);
+  }
+
+  private function getStatusName(int $membershipID): string {
+    return Membership::get()->addSelect('status_id:name')->addWhere('id', '=', $membershipID)->execute()->single()['status_id:name'];
   }
 
 }

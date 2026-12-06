@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
   angular.module('crmSearchTasks').controller('crmSearchTaskMailing', function($scope, crmApi4, searchTaskBaseTrait, formatForSelect2) {
@@ -10,6 +10,8 @@
     this.mailing = {
       name: '',
       template_type: null,
+      // Workaround CRM-19756 w/template_options.nonce
+      template_options: {nonce: 1},
     };
     this.entityTitle = this.getEntityTitle();
 
@@ -73,4 +75,4 @@
     };
 
   });
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

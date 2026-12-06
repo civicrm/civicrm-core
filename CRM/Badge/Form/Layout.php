@@ -42,11 +42,6 @@ class CRM_Badge_Form_Layout extends CRM_Admin_Form {
     }
 
     $resources = CRM_Core_Resources::singleton();
-    $resources->addSetting(
-      [
-        'kcfinderPath' => CRM_Utils_File::addTrailingSlash(Civi::paths()->getVariable('civicrm.packages', 'url'), '/'),
-      ]
-    );
     $resources->addScriptFile('civicrm', 'templates/CRM/Badge/Form/Layout.js', 1, 'html-header');
 
     $this->applyFilter('__ALL__', 'trim');
@@ -203,8 +198,7 @@ class CRM_Badge_Form_Layout extends CRM_Admin_Form {
     $participantID = CRM_Core_DAO::singleValueQuery('select max(id) from civicrm_participant');
 
     if (!$participantID) {
-      CRM_Core_Session::setStatus(ts('Preview requires at least one event and one participant record.
-       If you are just getting started, you can add a test participant record.'), ts('Preview Requirements'), 'alert');
+      CRM_Core_Session::setStatus(ts('Preview requires at least one event and one participant record. If you are just getting started, you can add a test participant record.'), ts('Preview Requirements'), 'alert');
       return;
     }
 

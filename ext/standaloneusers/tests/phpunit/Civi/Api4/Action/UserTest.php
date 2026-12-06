@@ -8,6 +8,8 @@ use Civi\Api4\User;
 use Civi\Api4\Role;
 use Civi\Api4\UserRole;
 use Civi\Api4\Contact;
+use Civi\Api4\UFField;
+use Civi\Api4\UFGroup;
 
 /**
  * Test the Standaloneusers User Api4 actions
@@ -130,20 +132,20 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
         'contact_type' => 'Individual',
         'display_name' => 'Admin McTest',
       ])->execute()->first()['id'];
-    $params = [
-      'cms_name' => 'user_one',
-      'cms_pass' => 'secret1',
-      'notify' => FALSE,
-      'contact_id' => $this->adminContactID,
-      'email' => 'user_one@example.org',
-    ];
-    $this->adminUserID = \CRM_Core_BAO_CMSUser::create($params, 'email');
+    $this->adminUserID = User::create(FALSE)
+      ->setValues([
+        'username' => 'user_one',
+        'password' => 'secret1',
+        'contact_id' => $this->adminContactID,
+        'uf_name' => 'user_one@example.org',
+      ])
+      ->execute()->first()['id'];
     $this->assertGreaterThan(0, $this->adminUserID);
     $user = User::get(FALSE)->addWhere('id', '=', $this->adminUserID)->execute()->single();
-    $this->assertEquals('user_one', $user['username']);
+    $this->assertSame('user_one', $user['username']);
     $this->assertEquals($this->adminContactID, $user['contact_id']);
     $this->assertEquals($this->adminUserID, $user['uf_id']);
-    $this->assertEquals('user_one@example.org', $user['uf_name']);
+    $this->assertSame('user_one@example.org', $user['uf_name']);
     $this->assertStringStartsWith('$', $user['hashed_password']);
     // The bundled admin role has lots of permissions including 'administer users'.
     $result = UserRole::create(FALSE)
@@ -163,8 +165,14 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
         'contact_type' => 'Individual',
         'display_name' => 'Nonadmin McTest',
       ])->execute()->first()['id'];
-    $params = ['cms_name' => 'nonadmin', 'cms_pass' => 'secret2', 'notify' => FALSE, 'contact_id' => $this->nonAdminContactID, 'email' => 'nonadmin@example.org'];
-    $this->nonAdminUserID = \CRM_Core_BAO_CMSUser::create($params, 'email');
+    $this->nonAdminUserID = User::create(FALSE)
+      ->setValues([
+        'username' => 'nonadmin',
+        'password' => 'secret2',
+        'contact_id' => $this->nonAdminContactID,
+        'uf_name' => 'nonadmin@example.org',
+      ])
+      ->execute()->first()['id'];
     $this->assertGreaterThan(0, $this->nonAdminUserID);
     $this->assertGreaterThan(0, $this->adminUserID);
     $roleID = $this->createNonadminRole();
@@ -322,7 +330,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       ->addValue('hashed_password', '$shhh')
       ->addWhere('id', '=', $user['id'])
       ->execute()->first();
-    $this->assertEquals('$shhh', $updatedUser['hashed_password']);
+    $this->assertSame('$shhh', $updatedUser['hashed_password']);
 
     // Test we can saving a new password. (This also resets the fixture's nonadmin user's password to secret2)
     $updatedUser = User::update(FALSE)
@@ -364,7 +372,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Expected UnauthorizedException got none.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('Not allowed to change hashed_password', $e->getMessage());
+      $this->assertSame('Not allowed to change hashed_password', $e->getMessage());
     }
 
     // If we don't supply OUR correct password, we're not allowed to update the user's password.
@@ -377,7 +385,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Expected UnauthorizedException got none.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('Incorrect password', $e->getMessage());
+      $this->assertSame('Incorrect password', $e->getMessage());
     }
 
     // If we don't supply OUR password at all, we're not allowed to update the user's password.
@@ -389,7 +397,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Expected UnauthorizedException got none.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('Unauthorized', $e->getMessage());
+      $this->assertSame('Unauthorized', $e->getMessage());
     }
 
   }
@@ -423,7 +431,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Expected UnauthorizedException got none.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('Incorrect password', $e->getMessage());
+      $this->assertSame('Incorrect password', $e->getMessage());
     }
 
     // If we don't supply OUR password at all, we're not allowed to update the user's password.
@@ -435,7 +443,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Expected UnauthorizedException got none.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('Unauthorized', $e->getMessage());
+      $this->assertSame('Unauthorized', $e->getMessage());
     }
 
     // We're not allowed to update the admin user's password, since we are not an admin.
@@ -448,7 +456,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Expected UnauthorizedException got none.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals("User.update called without 'cms:administer users' permission and without a where clause limiting to logged-in user.", $e->getMessage());
+      $this->assertSame("User.update called without 'cms:administer users' permission and without a where clause limiting to logged-in user.", $e->getMessage());
     }
 
     // We're allowed to use User.save to update our account, IF we provide our password.
@@ -478,7 +486,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       ])
       ->execute()->first();
     $updatedUser = User::get(FALSE)->addWhere('id', '=', $this->nonAdminUserID)->execute()->first();
-    $this->assertEquals('nonadmin2', $updatedUser['username']);
+    $this->assertSame('nonadmin2', $updatedUser['username']);
 
     // We cannot create via save
     $this->loginUser($this->nonAdminUserID);
@@ -492,7 +500,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("User::save should have thrown exception");
     }
     catch (\Exception $e) {
-      $this->assertEquals("You are not permitted to change other users' accounts.", $e->getMessage());
+      $this->assertSame("You are not permitted to change other users' accounts.", $e->getMessage());
     }
 
     // We cannot update other users via save
@@ -507,10 +515,10 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("User::save should have thrown exception");
     }
     catch (\Exception $e) {
-      $this->assertEquals("You are not permitted to change other users' accounts.", $e->getMessage());
+      $this->assertSame("You are not permitted to change other users' accounts.", $e->getMessage());
     }
     $updatedUser = User::get(FALSE)->addWhere('id', '=', $this->nonAdminUserID)->execute()->first();
-    $this->assertEquals('nonadmin2', $updatedUser['username'], "The save should NOT have updated the nonadmin user; the whole save operation should have been aborted.");
+    $this->assertSame('nonadmin2', $updatedUser['username'], "The save should NOT have updated the nonadmin user; the whole save operation should have been aborted.");
   }
 
   public function testPermissionedSaveAsAdmin() {
@@ -547,7 +555,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("Should not be allowed to delete logged in User");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('ACL check failed', $e->getMessage());
+      $this->assertSame('ACL check failed', $e->getMessage());
     }
 
     // Admin should be able to delete other accounts.
@@ -618,12 +626,12 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
     $this->loginUser($this->nonAdminUserID);
 
     $user = User::get(TRUE)->execute();
-    $this->assertEquals(1, $user->countFetched());
+    $this->assertSame(1, $user->countFetched());
     $this->assertArrayNotHasKey('hashed_password', $user->first());
     $this->assertArrayNotHasKey('password_reset_token', $user->first());
 
     $user = User::get(TRUE)->addWhere('id', '=', $this->adminUserID)->execute();
-    $this->assertEquals(0, $user->countFetched());
+    $this->assertSame(0, $user->countFetched());
 
     $user = User::get(FALSE)->execute();
     $this->assertGreaterThan(1, $user->countFetched());
@@ -650,6 +658,33 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
     }
   }
 
+  /**
+   * Public event registration and contribution pages load their profiles
+   * with CREATE permission, so anonymous visitors need 'profile create'.
+   */
+  public function testAnonymousCanUseProfileForms(): void {
+    $this->assertEmpty(\CRM_Utils_System::getLoggedInUfID());
+    $profileID = UFGroup::create(FALSE)
+      ->setValues([
+        'title' => 'Anonymous profile form',
+        'group_type' => 'Individual,Contact',
+        'is_active' => TRUE,
+      ])
+      ->addChain('field', UFField::create(FALSE)->setValues([
+        'uf_group_id' => '$id',
+        'field_name' => 'email',
+        'field_type' => 'Contact',
+        'label' => 'Email',
+        'is_active' => TRUE,
+      ]))
+      ->execute()->single()['id'];
+
+    $fields = \CRM_Core_BAO_UFGroup::getFields($profileID, FALSE, \CRM_Core_Action::ADD,
+      NULL, NULL, FALSE, NULL, FALSE, NULL, \CRM_Core_Permission::CREATE
+    );
+    $this->assertArrayHasKey('email-Primary', $fields);
+  }
+
   public function testNonAdminCannotChangeRoles() {
     $this->loginUser($this->nonAdminUserID);
 
@@ -666,6 +701,18 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->assertStringContainsString("Authorization failed", $e->getMessage());
     }
 
+    // ...via UserRole.create and pseudoconstant
+    try {
+      UserRole::create(TRUE)
+        ->addValue('user_id', $this->nonAdminUserID)
+        ->addValue('role_id.name', 'admin')
+        ->execute();
+      $this->fail("UserRole::create should have thrown exception");
+    }
+    catch (\Exception $e) {
+      $this->assertStringContainsString("Authorization failed", $e->getMessage());
+    }
+
     // ...via editing own user.
     try {
       User::update(TRUE)
@@ -675,7 +722,19 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("User::update should have thrown exception");
     }
     catch (\Exception $e) {
-      $this->assertEquals("Not allowed to change roles", $e->getMessage());
+      $this->assertSame("Not allowed to change roles", $e->getMessage());
+    }
+
+    // via editing own user and pseudoconstant suffix
+    try {
+      User::update(TRUE)
+        ->addWhere('id', '=', $this->nonAdminUserID)
+        ->addValue('roles:name', ['admin'])
+        ->execute();
+      $this->fail("User::update should have thrown exception");
+    }
+    catch (\Exception $e) {
+      $this->assertSame("Not allowed to change roles", $e->getMessage());
     }
   }
 
@@ -737,7 +796,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
         $this->assertGreaterThan(0, $count, "Admin should find 1+ $entity entities");
       }
       else {
-        $this->assertEquals(0, $count, "Not expecting a session to be present in this context.");
+        $this->assertSame(0, $count, "Not expecting a session to be present in this context.");
         // ^^ This assertion is liable to fail in local testing, but it passes in CI context. Maybe reconsider...?
       }
     }
@@ -774,7 +833,7 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("We were able to delete the '$roleName' role and we should not be allowed to.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('ACL check failed', $e->getMessage());
+      $this->assertSame('ACL check failed', $e->getMessage());
     }
   }
 
@@ -787,8 +846,69 @@ class UserTest extends \PHPUnit\Framework\TestCase implements EndToEndInterface,
       $this->fail("We were able to update the '$roleName' role and we should not be allowed to.");
     }
     catch (\Civi\API\Exception\UnauthorizedException $e) {
-      $this->assertEquals('ACL check failed', $e->getMessage());
+      $this->assertSame('ACL check failed', $e->getMessage());
     }
+  }
+
+  public function testCheckUserNameEmailExists() {
+    $userSystem = \CRM_Core_Config::singleton()->userSystem;
+
+    // Test non-existing username and email
+    $errors = [];
+    $params = [
+      'name' => 'unique_user_' . mt_rand(),
+      'mail' => 'unique_user_' . mt_rand() . '@example.org',
+    ];
+    $userSystem->checkUserNameEmailExists($params, $errors);
+    $this->assertEmpty($errors);
+
+    // Test existing username
+    $errors = [];
+    $params = [
+      'name' => 'nonadmin',
+    ];
+    $userSystem->checkUserNameEmailExists($params, $errors);
+    $this->assertArrayHasKey('cms_name', $errors);
+    $this->assertStringContainsString('nonadmin', $errors['cms_name']);
+
+    // Test existing email
+    $errors = [];
+    $params = [
+      'mail' => 'nonadmin@example.org',
+    ];
+    $userSystem->checkUserNameEmailExists($params, $errors, 'custom_email_field');
+    $this->assertArrayHasKey('custom_email_field', $errors);
+    $this->assertStringContainsString('nonadmin@example.org', $errors['custom_email_field']);
+    $this->assertStringContainsString('civicrm/login/password', $errors['custom_email_field']);
+  }
+
+  public function testSendUserRegistrationEmail() {
+    $mut = new \CiviMailUtils($this, TRUE);
+
+    $contact = \Civi\Api4\Contact::create(FALSE)
+      ->addValue('contact_type', 'Individual')
+      ->addValue('first_name', 'Reg')
+      ->addValue('last_name', 'User')
+      ->execute()->first();
+
+    $params = [
+      'cms_name' => 'reguser_' . mt_rand(),
+      'email' => 'reguser_' . mt_rand() . '@example.org',
+      'contact_id' => $contact['id'],
+      'notify' => TRUE,
+    ];
+
+    $userSystem = \CRM_Core_Config::singleton()->userSystem;
+
+    $userID = $userSystem->createUser($params, 'email');
+    $this->assertNotEmpty($userID);
+
+    $raw = $mut->getMostRecentEmail('raw');
+    $this->assertStringContainsString($params['email'], $raw);
+    $this->assertStringContainsString($params['cms_name'], $raw);
+    $this->assertStringContainsString('civicrm/login/password', $raw);
+    $this->assertStringContainsString('token=', $raw);
+    $mut->stop();
   }
 
 }

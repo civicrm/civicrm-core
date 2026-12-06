@@ -1,6 +1,8 @@
 <?php
 namespace api\v4\Afform;
 
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\Address;
 use Civi\Api4\Afform;
 use Civi\Api4\AfformSubmission;
 use Civi\Api4\Contact;
@@ -12,6 +14,19 @@ use Civi\Api4\Phone;
  * @group headless
  */
 class AfformContactUsageTest extends AfformUsageTestCase {
+
+  /**
+   * @var string|null
+   */
+  private $otherFormName;
+
+  public function tearDown(): void {
+    if ($this->otherFormName) {
+      Afform::revert(FALSE)->addWhere('name', '=', $this->otherFormName)->execute();
+      $this->otherFormName = NULL;
+    }
+    parent::tearDown();
+  }
 
   public static function setUpBeforeClass(): void {
     parent::setUpBeforeClass();
@@ -120,7 +135,7 @@ EOHTML;
       ->setArgs(['dummy_distraction' => ['id' => 1]])
       ->execute()
       ->indexBy('name');
-    $this->assertEquals('Logged In', $prefill['me']['values'][0]['fields']['first_name']);
+    $this->assertSame('Logged In', $prefill['me']['values'][0]['fields']['first_name']);
     $this->assertMatchesRegularExpression('/^User/', $prefill['me']['values'][0]['fields']['last_name']);
 
     $submission = [
@@ -133,8 +148,8 @@ EOHTML;
       ->execute();
 
     $contact = Contact::get(FALSE)->addWhere('id', '=', $cid)->execute()->first();
-    $this->assertEquals('Firsty', $contact['first_name']);
-    $this->assertEquals('Lasty', $contact['last_name']);
+    $this->assertSame('Firsty', $contact['first_name']);
+    $this->assertSame('Lasty', $contact['last_name']);
   }
 
   public function testChainSelect(): void {
@@ -151,7 +166,7 @@ EOHTML;
       ->setJoinEntity('Address')
       ->setValues(['country_id' => \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_Country', 'United States', 'id', 'name')])
       ->execute();
-    $this->assertEquals('Alabama', $result[0]['label']);
+    $this->assertSame('Alabama', $result[0]['label']);
 
     // Get states for UK
     $result = Afform::getOptions()
@@ -161,7 +176,7 @@ EOHTML;
       ->setJoinEntity('Address')
       ->setValues(['country_id' => \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_Country', 'United Kingdom', 'id', 'name')])
       ->execute();
-    $this->assertEquals('Aberdeen City', $result[0]['label']);
+    $this->assertSame('Aberdeen City', $result[0]['label']);
   }
 
   public function testCheckEntityReferenceFieldsReplacement(): void {
@@ -205,24 +220,24 @@ EOHTML;
 
     $this->assertEquals($this->formName, $submission['afform_name']);
     $this->assertIsInt($submission['data']['Activity1'][0]['id']);
-    $this->assertEquals('Individual1', $submission['data']['Activity1'][0]['fields']['subject']);
+    $this->assertSame('Individual1', $submission['data']['Activity1'][0]['fields']['subject']);
     $this->assertIsInt($submission['data']['Individual1'][0]['id']);
     $this->assertEquals($firstName, $submission['data']['Individual1'][0]['fields']['first_name']);
-    $this->assertEquals('site', $submission['data']['Individual1'][0]['fields']['last_name']);
-    $this->assertEquals('This field is set in the data array', $submission['data']['Individual1'][0]['fields']['source']);
+    $this->assertSame('site', $submission['data']['Individual1'][0]['fields']['last_name']);
+    $this->assertSame('This field is set in the data array', $submission['data']['Individual1'][0]['fields']['source']);
 
     // Check that Activity was submitted correctly.
     $activity = \Civi\Api4\Activity::get(FALSE)
       ->addWhere('id', '=', $submission['data']['Activity1'][0]['id'])
       ->execute()->first();
-    $this->assertEquals('Individual1', $activity['subject']);
+    $this->assertSame('Individual1', $activity['subject']);
     $contact = \Civi\Api4\Contact::get()
       ->addWhere('id', '=', $submission['data']['Individual1'][0]['id'])
       ->execute()->first();
     $this->assertEquals($firstName, $contact['first_name']);
-    $this->assertEquals('site', $contact['last_name']);
+    $this->assertSame('site', $contact['last_name']);
     // Check that the data overrides form submission
-    $this->assertEquals('Register A site', $contact['source']);
+    $this->assertSame('Register A site', $contact['source']);
     // Check that the contact and the activity were correctly linked up as per the form.
     $this->getTestRecord('ActivityContact', ['contact_id' => $contact['id'], 'activity_id' => $activity['id']]);
   }
@@ -421,7 +436,7 @@ EOHTML;
       ->execute()->single();
     $this->assertEquals($contact['id'], $submission['data']['Individual1'][0]['id']);
     $this->assertEquals($contact['org.id'], $submission['data']['Organization1'][0]['id']);
-    $this->assertEquals('Organization1', $submission['data']['Individual1'][0]['fields']['employer_id']);
+    $this->assertSame('Organization1', $submission['data']['Individual1'][0]['fields']['employer_id']);
     $this->assertEquals($contact['email_primary'], $submission['data']['Individual1'][0]['joins']['Email'][0]['id']);
     $this->assertEquals($individualEmail, $submission['data']['Individual1'][0]['joins']['Email'][0]['email']);
     $this->assertEquals($locationType, $submission['data']['Individual1'][0]['joins']['Email'][0]['location_type_id']);
@@ -481,7 +496,116 @@ EOHTML;
     $result = \Civi\Api4\Contact::get(FALSE)
       ->addWhere('id', '=', $contact['id'])
       ->execute()->single();
-    $this->assertEquals('New', $result['middle_name']);
+    $this->assertSame('New', $result['middle_name']);
+  }
+
+  public function testDedupeMatchKeepsStoredJoinRecords(): void {
+    $layout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" data="{}" name="Individual1" actions="{create: true, update: true}" security="FBAC" contact-dedupe="Individual.Unsupervised" />
+  <fieldset af-fieldset="Individual1">
+    <af-field name="first_name" />
+    <af-field name="last_name" />
+    <div af-join="Email" data="{is_primary: true}"><af-field name="email" /></div>
+    <div af-join="Address" data="{is_primary: true}"><af-field name="street_address" /></div>
+    <div af-join="Phone"><af-field name="phone" /></div>
+  </fieldset>
+</af-form>
+EOHTML;
+    $this->useValues([
+      'layout' => $layout,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    $email = uniqid('stored') . '@example.org';
+    $contactID = $this->createTestRecord('Individual', ['first_name' => 'Stored', 'last_name' => 'Contact', 'email_primary.email' => $email])['id'];
+    $this->createTestRecord('Address', ['contact_id' => $contactID, 'street_address' => '1 Stored Street', 'is_primary' => TRUE]);
+    $this->createTestRecord('Phone', ['contact_id' => $contactID, 'phone' => '111']);
+    $this->createTestRecord('Phone', ['contact_id' => $contactID, 'phone' => '222']);
+    // Submit as an anonymous visitor, without the administer grant of the test case.
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [];
+
+    Afform::submit()
+      ->setName($this->formName)
+      ->setValues([
+        'Individual1' => [
+          [
+            'fields' => ['first_name' => 'Stored', 'last_name' => 'Contact'],
+            'joins' => [
+              'Email' => [['email' => $email]],
+              'Address' => [['street_address' => '']],
+              'Phone' => [['phone' => '333']],
+            ],
+          ],
+        ],
+      ])
+      ->execute();
+
+    $this->assertCount(1, Address::get(FALSE)->addWhere('contact_id', '=', $contactID)->execute(), 'An empty address block removes nothing.');
+    $this->assertCount(2, Phone::get(FALSE)->addWhere('contact_id', '=', $contactID)->execute(), 'A filled phone block removes no other phone.');
+  }
+
+  public function testSubmissionIdFromClientNeedsAccessToTheSubmission(): void {
+    $this->useValues([
+      'layout' => <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" name="me" actions="{create: true, update: false}" security="FBAC" />
+  <fieldset af-fieldset="me">
+    <af-field name="first_name" />
+    <af-field name="last_name" />
+  </fieldset>
+</af-form>
+EOHTML,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+      'create_submission' => TRUE,
+      'manual_processing' => TRUE,
+    ]);
+    $lastName = uniqid(__FUNCTION__);
+    $values = ['me' => [['fields' => ['first_name' => 'Unapproved', 'last_name' => $lastName]]]];
+    $storedData = ['me' => [['fields' => ['first_name' => 'Stored', 'last_name' => $lastName]]]];
+    $ownSubmission = $this->createTestRecord('AfformSubmission', [
+      'afform_name' => $this->formName,
+      'data' => $storedData,
+      'status_id:name' => 'Pending',
+    ]);
+    $otherFormSubmission = $this->createTestRecord('AfformSubmission', [
+      'afform_name' => 'some_other_form',
+      'data' => $storedData,
+      'status_id:name' => 'Pending',
+    ]);
+    $getSubmission = fn(int $id) => AfformSubmission::get(FALSE)
+      ->addWhere('id', '=', $id)
+      ->addSelect('status_id:name', 'data')
+      ->execute()->single();
+    $submitWithSubmissionId = function (int $id) use ($values) {
+      try {
+        Afform::submit()
+          ->setName($this->formName)
+          ->setArgs(['sid' => $id])
+          ->setValues($values)
+          ->execute();
+        return 'processed';
+      }
+      catch (UnauthorizedException $e) {
+        return 'refused';
+      }
+    };
+
+    // An anonymous visitor cannot complete a submission that awaits approval
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [];
+    $this->assertSame('refused', $submitWithSubmissionId($ownSubmission['id']));
+    $this->assertSame('Pending', $getSubmission($ownSubmission['id'])['status_id:name']);
+
+    // Nobody can complete the submission of another form through this one
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer afform'];
+    $this->assertSame('refused', $submitWithSubmissionId($otherFormSubmission['id']));
+    $this->assertSame(['status_id:name' => 'Pending', 'data' => $storedData], array_diff_key($getSubmission($otherFormSubmission['id']), ['id' => 1]));
+    $this->assertCount(0, Contact::get(FALSE)->addWhere('last_name', '=', $lastName)->execute());
+
+    // A form administrator can
+    $this->assertSame('processed', $submitWithSubmissionId($ownSubmission['id']));
+    $this->assertSame('Processed', $getSubmission($ownSubmission['id'])['status_id:name']);
   }
 
   public function testFormValidationEntityFields(): void {
@@ -550,7 +674,7 @@ EOHTML;
     }
     catch (\CRM_Core_Exception $e) {
       // Should fail required fields missing
-      $this->assertEquals('Last Name has a max length of 20.', $e->getMessage());
+      $this->assertSame('Last Name has a max length of 20.', $e->getMessage());
     }
   }
 
@@ -583,7 +707,7 @@ EOHTML;
     }
     catch (\CRM_Core_Exception $e) {
       // Should fail required fields missing
-      $this->assertEquals('Email is a required field.', $e->getMessage());
+      $this->assertSame('Email is a required field.', $e->getMessage());
     }
 
   }
@@ -639,7 +763,8 @@ EOHTML;
       ->execute()->single();
     $this->assertTrue($stats['submit_enabled']);
     $this->assertFalse($stats['submit_currently_open']);
-    $this->assertEquals(3, $stats['submission_count']);
+    $this->assertSame(3, $stats['submission_count']);
+    $this->assertSame(['submit_enabled', 'submission_count', 'submit_currently_open'], array_keys($stats));
 
     // Prefilling and submitting are no longer allowed.
     try {
@@ -699,7 +824,12 @@ EOHTML;
       ->execute()->single();
     $this->assertTrue($stats['submit_enabled']);
     $this->assertFalse($stats['submit_currently_open']);
-    $this->assertEquals(5, $stats['submission_count']);
+    $this->assertSame(5, $stats['submission_count']);
+    $this->assertSame(['submit_enabled', 'submission_count', 'submit_currently_open'], array_keys($stats));
+
+    // Filtering by submission aggregate fields in WHERE should still work
+    $this->assertCount(0, Afform::get()->addSelect('name')->addWhere('name', '=', $this->formName)->addWhere('submit_currently_open', '=', TRUE)->execute());
+    $this->assertCount(1, Afform::get()->addSelect('name')->addWhere('name', '=', $this->formName)->addWhere('submit_currently_open', '=', FALSE)->addWhere('submission_count', '=', 5)->execute());
 
     // Prefilling and submitting are no longer allowed.
     try {
@@ -783,7 +913,52 @@ EOHTML;
     $this->assertEquals([$contactType], $contact['contact_sub_type']);
   }
 
+  /**
+   * Only a quick-add form takes preset values from the form named as its parent
+   */
+  public function testParentFormValuesOnlyApplyToQuickAddForms(): void {
+    $this->otherFormName = uniqid('otherForm');
+    $layout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" data="{source: '%s', job_title: '%s'}" name="Individual1" actions="{create: true, update: false}" security="FBAC" />
+  <fieldset af-fieldset="Individual1">
+      <af-field name="first_name" />
+      <af-field name="last_name" />
+  </fieldset>
+</af-form>
+EOHTML;
+    Afform::create(FALSE)
+      ->setLayoutFormat('html')
+      ->setValues([
+        'name' => $this->otherFormName,
+        'title' => 'Other form',
+        'layout' => sprintf($layout, 'Other form', 'Set by other form'),
+        'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+      ])
+      ->execute();
+    $this->useValues([
+      'layout' => sprintf($layout, 'This form', 'Set by this form'),
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    $lastName = uniqid(__FUNCTION__);
+
+    Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => [['fields' => ['first_name' => 'Jane', 'last_name' => $lastName]]]])
+      ->setArgs([
+        'parentFormName' => "afform:$this->otherFormName",
+        'parentFormFieldName' => 'Individual1:first_name',
+      ])
+      ->execute();
+
+    $contact = $this->getTestRecord('Individual', ['last_name' => $lastName]);
+    $this->assertSame('This form', $contact['source']);
+    $this->assertSame('Set by this form', $contact['job_title']);
+  }
+
   public function testMultipleLocationJoins(): void {
+    $homeID = $this->getLocationTypeID('Home');
+    $workID = $this->getLocationTypeID('Work');
     $layout = <<<EOHTML
 <af-form ctrl="afform">
   <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="RBAC" url-autofill="1" />
@@ -794,13 +969,13 @@ EOHTML;
         <af-field name="last_name" />
       </div>
     </div>
-    <div af-join="Phone" actions="{update: true, delete: true}" data="{location_type_id: 1}">
+    <div af-join="Phone" actions="{update: true, delete: true}" data="{location_type_id: $homeID}">
       <div class="af-container af-layout-inline">
         <af-field name="phone" defn="{required: false, input_attrs: {}}" />
         <af-field name="phone_ext" />
       </div>
     </div>
-    <div af-join="Phone" actions="{update: true, delete: true}" data="{location_type_id: 2}">
+    <div af-join="Phone" actions="{update: true, delete: true}" data="{location_type_id: $workID}">
       <div class="af-container af-layout-inline">
         <af-field name="phone" defn="{required: false, input_attrs: {}}" />
       </div>
@@ -822,7 +997,7 @@ EOHTML;
 
     $phone2 = $this->createTestRecord('Phone', [
       'phone' => '2-2',
-      'location_type_id' => 2,
+      'location_type_id' => $workID,
       'phone_ext' => '222',
       'contact_id' => $cid,
     ])['id'];
@@ -835,9 +1010,9 @@ EOHTML;
       ->indexBy('name');
 
     $this->assertCount(1, $prefill['Individual1']['values']);
-    $this->assertEquals('One', $prefill['Individual1']['values'][0]['fields']['first_name']);
+    $this->assertSame('One', $prefill['Individual1']['values'][0]['fields']['first_name']);
     $this->assertNull($prefill['Individual1']['values'][0]['joins']['Phone'][0]);
-    $this->assertEquals('2-2', $prefill['Individual1']['values'][0]['joins']['Phone'][1]['phone']);
+    $this->assertSame('2-2', $prefill['Individual1']['values'][0]['joins']['Phone'][1]['phone']);
 
     // Create one new phone, update the other
     $submitValues = [
@@ -863,12 +1038,12 @@ EOHTML;
       ->execute();
 
     $this->assertCount(2, $phoneValues);
-    $this->assertEquals(1, $phoneValues[0]['location_type_id']);
-    $this->assertEquals('1-1-1', $phoneValues[0]['phone']);
-    $this->assertEquals('111', $phoneValues[0]['phone_ext']);
-    $this->assertEquals(2, $phoneValues[1]['location_type_id']);
-    $this->assertEquals('2-2-2', $phoneValues[1]['phone']);
-    $this->assertEquals('222', $phoneValues[1]['phone_ext']);
+    $this->assertSame($homeID, $phoneValues[0]['location_type_id']);
+    $this->assertSame('1-1-1', $phoneValues[0]['phone']);
+    $this->assertSame('111', $phoneValues[0]['phone_ext']);
+    $this->assertSame($workID, $phoneValues[1]['location_type_id']);
+    $this->assertSame('2-2-2', $phoneValues[1]['phone']);
+    $this->assertSame('222', $phoneValues[1]['phone_ext']);
 
     // Create a new contact with no phones
     $cid = $this->createTestRecord('Individual', [
@@ -900,11 +1075,11 @@ EOHTML;
       ->execute();
 
     $this->assertCount(2, $phoneValues);
-    $this->assertEquals(1, $phoneValues[0]['location_type_id']);
-    $this->assertEquals('1', $phoneValues[0]['phone']);
-    $this->assertEquals('111', $phoneValues[0]['phone_ext']);
-    $this->assertEquals(2, $phoneValues[1]['location_type_id']);
-    $this->assertEquals('2', $phoneValues[1]['phone']);
+    $this->assertSame($homeID, $phoneValues[0]['location_type_id']);
+    $this->assertSame('1', $phoneValues[0]['phone']);
+    $this->assertSame('111', $phoneValues[0]['phone_ext']);
+    $this->assertSame($workID, $phoneValues[1]['location_type_id']);
+    $this->assertSame('2', $phoneValues[1]['phone']);
 
     $prefill = Afform::prefill()
       ->setName($this->formName)
@@ -914,13 +1089,50 @@ EOHTML;
       ->indexBy('name');
 
     $this->assertCount(1, $prefill['Individual1']['values']);
-    $this->assertEquals('Two', $prefill['Individual1']['values'][0]['fields']['first_name']);
-    $this->assertEquals('1', $prefill['Individual1']['values'][0]['joins']['Phone'][0]['phone']);
+    $this->assertSame('Two', $prefill['Individual1']['values'][0]['fields']['first_name']);
+    $this->assertSame('1', $prefill['Individual1']['values'][0]['joins']['Phone'][0]['phone']);
     $this->assertEquals($phoneValues[0]['id'], $prefill['Individual1']['values'][0]['joins']['Phone'][0]['id']);
-    $this->assertEquals('111', $prefill['Individual1']['values'][0]['joins']['Phone'][0]['phone_ext']);
-    $this->assertEquals('2', $prefill['Individual1']['values'][0]['joins']['Phone'][1]['phone']);
+    $this->assertSame('111', $prefill['Individual1']['values'][0]['joins']['Phone'][0]['phone_ext']);
+    $this->assertSame('2', $prefill['Individual1']['values'][0]['joins']['Phone'][1]['phone']);
     $this->assertEquals($phoneValues[1]['id'], $prefill['Individual1']['values'][0]['joins']['Phone'][1]['id']);
 
+  }
+
+  /**
+   * The dedupe rule does not replace a contact that autofill already identified.
+   */
+  public function testDedupeKeepsAutofilledCurrentUser(): void {
+    $layout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" data="{}" name="Individual1" actions="{create: true, update: true}" security="FBAC" autofill="user" contact-dedupe="Individual.Unsupervised" />
+  <fieldset af-fieldset="Individual1">
+    <af-field name="last_name" />
+    <div af-join="Email" data="{is_primary: true}"><af-field name="email" /></div>
+  </fieldset>
+</af-form>
+EOHTML;
+    $this->useValues([
+      'layout' => $layout,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    $userID = $this->createLoggedInUser();
+    $otherEmail = uniqid('other') . '@example.org';
+    $otherID = $this->createTestRecord('Individual', ['last_name' => 'Other', 'email_primary.email' => $otherEmail])['id'];
+    // Drop the administer grant of the test case: the user has only "access CiviCRM".
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+
+    Afform::submit()
+      ->setName($this->formName)
+      ->setValues([
+        'Individual1' => [
+          ['fields' => ['last_name' => 'Changed'], 'joins' => ['Email' => [['email' => $otherEmail]]]],
+        ],
+      ])
+      ->execute();
+
+    $this->assertSame('Other', Contact::get(FALSE)->addWhere('id', '=', $otherID)->execute()->single()['last_name']);
+    $this->assertSame('Changed', Contact::get(FALSE)->addWhere('id', '=', $userID)->execute()->single()['last_name']);
   }
 
 }

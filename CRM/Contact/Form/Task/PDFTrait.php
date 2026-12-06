@@ -130,24 +130,13 @@ trait CRM_Contact_Form_Task_PDFTrait {
       TRUE
     );
 
-    $config = CRM_Core_Config::singleton();
-    /** CRM-15883 Suppressing Stationery path field until we switch from DOMPDF to a library that supports it.
-     * if ($config->wkhtmltopdfPath == FALSE) {
-     * $form->add(
-     * 'text',
-     * 'stationery',
-     * ts('Stationery (relative path to PDF you wish to use as the background)'),
-     * array('size' => 25, 'maxlength' => 900, 'onkeyup' => "showUpdateFormatChkBox();"),
-     * FALSE
-     * );
-     * }
-     */
     $this->add('checkbox', 'bind_format', ts('Always use this Page Format with the selected Template'));
     $this->add('checkbox', 'update_format', ts('Update Page Format (this will affect all templates that use this format)'));
 
     $this->assign('useThisPageFormat', ts('Always use this Page Format with the new template?'));
     $this->assign('useSelectedPageFormat', ts('Should the new template always use the selected Page Format?'));
     $this->assign('totalSelectedContacts', !is_null($this->_contactIds) ? count($this->_contactIds) : 0);
+    $this->assign('defaultFormat', CRM_Core_BAO_PdfFormat::getDefaultValues());
 
     $this->add('select', 'document_type', ts('Document Type'), CRM_Core_SelectValues::documentFormat());
     $documentTypes = implode(',', CRM_Core_SelectValues::documentApplicationType());

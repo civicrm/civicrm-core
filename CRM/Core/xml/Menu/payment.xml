@@ -11,7 +11,7 @@
   <item>
     <path>civicrm/payment/edit</path>
     <page_callback>CRM_Financial_Form_PaymentEdit</page_callback>
-    <access_arguments>access CiviContribute</access_arguments>
+    <access_arguments>access CiviContribute,edit contributions</access_arguments>
     <component>CiviContribute</component>
   </item>
 </menu>

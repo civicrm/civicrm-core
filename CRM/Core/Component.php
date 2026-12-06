@@ -71,11 +71,9 @@ class CRM_Core_Component {
       $cr->find(FALSE);
       while ($cr->fetch()) {
         $infoClass = $cr->namespace . '_' . self::COMPONENT_INFO_CLASS;
-        $infoClassFile = str_replace('_', DIRECTORY_SEPARATOR, $infoClass) . '.php';
-        if (!CRM_Utils_File::isIncludable($infoClassFile)) {
+        if (!class_exists($infoClass)) {
           continue;
         }
-        require_once $infoClassFile;
         $infoObject = new $infoClass($cr->name, $cr->namespace, $cr->id);
         if ($infoObject->info['name'] !== $cr->name) {
           throw new CRM_Core_Exception("There is a discrepancy between name in component registry and in info file ({$cr->name}).");
@@ -319,39 +317,6 @@ class CRM_Core_Component {
         $bqr->searchAction($row, $id);
       }
     }
-  }
-
-  /**
-   * Unused function.
-   *
-   * @return array|null
-   *
-   * @deprecated
-   */
-  public static function contactSubTypes() {
-    CRM_Core_Error::deprecatedWarning('unused');
-    return [];
-  }
-
-  /**
-   * Unused function.
-   *
-   * @param string $subType
-   * @param string $op
-   *
-   * @return null|string
-   *
-   * @deprecated
-   */
-  public static function contactSubTypeProperties($subType, $op): ?string {
-    CRM_Core_Error::deprecatedWarning('unused');
-    $properties = self::contactSubTypes();
-    if (array_key_exists($subType, $properties) &&
-      array_key_exists($op, $properties[$subType])
-    ) {
-      return $properties[$subType][$op];
-    }
-    return NULL;
   }
 
   /**

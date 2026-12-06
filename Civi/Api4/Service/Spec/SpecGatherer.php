@@ -12,17 +12,18 @@
 
 namespace Civi\Api4\Service\Spec;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\Service\Spec\Provider\Generic\SpecProviderInterface;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\Core\Service\AutoService;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Civi\Schema\EntityRepository;
 
 /**
  * Class SpecGatherer
  * @package Civi\Api4\Service\Spec
  * @service spec_gatherer
  */
-class SpecGatherer extends AutoService implements EventSubscriberInterface {
+class SpecGatherer extends AutoService {
 
   /**
    * @var \Civi\Api4\Service\Spec\Provider\Generic\SpecProviderInterface[]
@@ -33,16 +34,11 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
 
   private $fieldCache = [];
 
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.cache.metadata.clear' => 'onClearMetadata',
-    ];
-  }
-
   /**
    * When metadata cache flush is requested, internal caches in this service
    * should also be cleared.
    */
+  #[CiviEventListener(event: 'civi.cache.metadata.clear')]
   public function onClearMetadata(): void {
     $this->entityActionValues = [];
     $this->fieldCache = [];
@@ -101,7 +97,7 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
     return json_encode([
       $entityName,
       $actionName,
-      \Civi::settings()->get('lcMessages'),
+      \CRM_Core_I18n::getLocale(),
       array_intersect_key($values, $cacheValueKeys),
     ]);
   }
@@ -138,8 +134,10 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
       }
     }
 
+    // Providers for the parent of a facade also apply to the facade
+    $facadeParent = CoreUtil::resolveFacade($entityName);
     foreach ($this->specProviders as $provider) {
-      if ($provider->applies($entityName, $actionName)) {
+      if ($provider->applies($entityName, $actionName) || ($facadeParent !== $entityName && $provider->applies($facadeParent, $actionName))) {
         $provider->modifySpec($specification);
       }
     }
@@ -155,20 +153,52 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
   }
 
   /**
+   * Find the facade of an entity selected by requested values.
+   *
+   * @param string $entityName
+   *   e.g. 'Contact'
+   * @param \Civi\Api4\Service\Spec\RequestSpec $spec
+   * @return string|null
+   *   e.g. 'Individual' if the requested values include `contact_type = Individual`
+   */
+  private function getFacadeForValues(string $entityName, RequestSpec $spec): ?string {
+    $facadeWheres = [];
+    foreach (EntityRepository::getFacadesOf($entityName) as $facadeName) {
+      $facadeWheres[$facadeName] = EntityRepository::getFacades()[$facadeName]['where'];
+    }
+    // Read the values for every facade before matching, so that the values used (which key the fields cache)
+    // don't depend on which facade matches first
+    $values = [];
+    foreach ($facadeWheres as $where) {
+      foreach (array_keys($where) as $key) {
+        $values[$key] = $spec->hasValue($key) ? $spec->getValue($key) : NULL;
+      }
+    }
+    foreach ($facadeWheres as $facadeName => $where) {
+      foreach ($where as $key => $value) {
+        // Loose comparison as requested values may be strings, but a missing value doesn't match e.g. FALSE
+        if (!isset($values[$key]) || is_array($values[$key]) || $values[$key] != $value) {
+          continue 2;
+        }
+      }
+      return $facadeName;
+    }
+    return NULL;
+  }
+
+  /**
    * @param string $entityName
    * @param \Civi\Api4\Service\Spec\RequestSpec $spec
    */
   private function addCoreFields(string $entityName, RequestSpec $spec) {
-    $entity = \Civi::entity(CoreUtil::isContact($entityName) ? 'Contact' : $entityName);
+    // If values select one of the entity's facades (e.g. contact_type = Individual), use that facade's fields
+    $entity = \Civi::entity($this->getFacadeForValues($entityName, $spec) ?? $entityName);
     $daoClass = $entity->getMeta('class');
     if ($daoClass) {
       $baoClass = \CRM_Core_DAO_AllCoreTables::getBAOClassName($daoClass);
     }
 
     foreach ($entity->getSupportedFields() as $name => $field) {
-      if (isset($field['contact_type']) && $spec->getValue('contact_type') && $field['contact_type'] !== $spec->getValue('contact_type')) {
-        continue;
-      }
       if (!empty($field['component']) && !\CRM_Core_Component::isEnabled($field['component'])) {
         continue;
       }
@@ -210,10 +240,8 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
 
   public function getCustomGroupFilters(RequestSpec $spec): ?array {
     $entityName = $spec->getEntity();
-    // If contact type is given, treat it as the api entity
-    if ($entityName === 'Contact' && $spec->getValue('contact_type')) {
-      $entityName = $spec->getValue('contact_type');
-    }
+    // If values select one of the entity's facades (e.g. contact_type = Individual), use that facade's custom fields
+    $entityName = $this->getFacadeForValues($entityName, $spec) ?? $entityName;
 
     $customInfo = CoreUtil::getCustomGroupExtends($entityName);
     if (!$customInfo) {
@@ -267,7 +295,7 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
     if ($filters === NULL) {
       return;
     }
-    $entity = \Civi::entity(CoreUtil::isContact($entityName) ? 'Contact' : $entityName);
+    $entity = \Civi::entity(CoreUtil::resolveFacade($entityName));
     $customFields = $entity->getCustomFields($filters);
     foreach ($customFields as $name => $customField) {
       $customField['name'] = $name;
@@ -329,7 +357,7 @@ class SpecGatherer extends AutoService implements EventSubscriberInterface {
       'is_active' => TRUE,
       'id' => $customGroup['id'],
     ];
-    $entity = \Civi::entity(CoreUtil::isContact($baseEntityName) ? 'Contact' : $baseEntityName);
+    $entity = \Civi::entity(CoreUtil::resolveFacade($baseEntityName));
     $customFields = $entity->getCustomFields($filters);
     foreach ($customFields as $name => $customField) {
       $field = SpecFormatter::arrayToField($name, $customField, 'Custom_' . $customGroupName);

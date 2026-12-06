@@ -17,6 +17,7 @@
  * @group msgtpl
  */
 class api_v3_MessageTemplateTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   protected $entity = 'MessageTemplate';
   protected $params;
@@ -55,7 +56,7 @@ class api_v3_MessageTemplateTest extends CiviUnitTestCase {
       'workflow_name' => 'contribution_invoice_receipt',
       'is_default' => 1,
     ]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$result['id']]['id']);
   }
 
@@ -68,7 +69,7 @@ class api_v3_MessageTemplateTest extends CiviUnitTestCase {
     $checkDeleted = $this->callAPISuccess($this->entity, 'get', [
       'id' => $entity['id'],
     ]);
-    $this->assertEquals(0, $checkDeleted['count']);
+    $this->assertSame(0, $checkDeleted['count']);
   }
 
   /**
@@ -189,6 +190,27 @@ class api_v3_MessageTemplateTest extends CiviUnitTestCase {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['edit message templates'];
     $this->callAPISuccess('MessageTemplate', 'create', ['id' => $this->ids['MessageTemplate']['workflow'], 'msg_subject' => 'User template updated by edit message permission', 'check_permissions' => TRUE]);
     $this->callAPISuccess('MessageTemplate', 'create', ['id' => $this->ids['MessageTemplate']['user'], 'msg_subject' => 'test msg permission subject backwards compatibility', 'check_permissions' => TRUE]);
+  }
+
+  /**
+   * Test the permission error is translated.
+   */
+  public function testPermissionDeniedMessageIsTranslated(): void {
+    $this->createTestEntity('MessageTemplate', $this->params, 'workflow');
+    $replacement = \Civi\Api4\WordReplacement::create(FALSE)
+      ->setValues([
+        'find_word' => 'Editing or creating system workflow messages requires edit system workflow message templates permission or the edit message templates permission',
+        'replace_word' => 'Translated permission message',
+        'match_type' => 'exactMatch',
+      ])
+      ->execute()->single();
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['edit user-driven message templates'];
+    $this->callAPIFailure('MessageTemplate', 'create', [
+      'id' => $this->ids['MessageTemplate']['workflow'],
+      'msg_subject' => 'test msg permission subject',
+      'check_permissions' => TRUE,
+    ], 'Translated permission message');
+    \Civi\Api4\WordReplacement::delete(FALSE)->addWhere('id', '=', $replacement['id'])->execute();
   }
 
 }

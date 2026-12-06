@@ -68,8 +68,8 @@ class SearchSaveFileTest extends \PHPUnit\Framework\TestCase implements Headless
     // Assert file creation.
     // ---------------------------------
     // Make sure report name is correct.
-    $this->assertEquals('Save File Test', $file->description);
-    $this->assertEquals('application/json', $file->mime_type);
+    $this->assertSame('Save File Test', $file->description);
+    $this->assertSame('application/json', $file->mime_type);
 
     // The following directory and name checks may not be needed if the
     // overall file exists check passes, it would mean these aren't needed.
@@ -100,10 +100,46 @@ class SearchSaveFileTest extends \PHPUnit\Framework\TestCase implements Headless
     $this->assertCount(1, $entityFiles);
 
     // Make sure we are getting back the correct entity_table.
-    $this->assertEquals('civicrm_saved_search', $entityFiles->first()['entity_table']);
+    $this->assertSame('civicrm_saved_search', $entityFiles->first()['entity_table']);
 
     // Make sure the file_id matches.
     $this->assertEquals($file->id, $entityFiles->first()['file_id']);
+  }
+
+  /**
+   * A failure while rendering the file does not leave output buffering open.
+   */
+  public function testSaveCsvFileErrorClosesOutputBuffer() {
+    SavedSearch::create(FALSE)
+      ->setValues([
+        'name' => 'TestContactCsv',
+        'label' => 'TestContactCsv',
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id'],
+          'where' => [],
+        ],
+      ])
+      ->execute();
+    $obLevel = ob_get_level();
+    // The CSV writer rejects a delimiter longer than one character.
+    $swap = \CRM_Utils_AutoClean::swapSettings(['fieldSeparator' => '||']);
+    try {
+      civicrm_api4('SearchDisplay', 'saveFile', [
+        'checkPermissions' => FALSE,
+        'format' => 'csv',
+        'savedSearch' => 'TestContactCsv',
+        'afform' => NULL,
+        'reportName' => 'Save File Test',
+        'fileName' => 'Test_File',
+      ]);
+      $this->fail('Expected an exception from the CSV writer');
+    }
+    catch (\Throwable $e) {
+      $this->assertInstanceOf(\League\Csv\Exception::class, $e);
+    }
+    $this->assertEquals($obLevel, ob_get_level());
   }
 
 }

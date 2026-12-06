@@ -308,6 +308,8 @@ class CRM_Utils_System_Drupal8 extends CRM_Utils_System_DrupalBase {
         'query' => $url['query'],
         'fragment' => $fragment,
         'absolute' => $absolute,
+        // Required for i18n suffixes, ex: example.org/fr/civicrm/example
+        'path_processing' => TRUE,
       ])->toString();
       // Decode %% for better readability, e.g., %%cid%%.
       $url = str_replace('%25%25', '%%', $url);
@@ -564,9 +566,17 @@ class CRM_Utils_System_Drupal8 extends CRM_Utils_System_DrupalBase {
    * @inheritDoc
    */
   public function flush() {
+    $container = \Drupal::getContainer();
+    if ($container->has('civicrm.cache_invalidator')) {
+      // The Drupal integration knows which caches depend on CiviCRM data.
+      $container->get('civicrm.cache_invalidator')->invalidate();
+      return;
+    }
+
     // CiviCRM and Drupal both provide (different versions of) Symfony (and possibly share other classes too).
     // If we call drupal_flush_all_caches(), Drupal will attempt to rediscover all of its classes, use Civicrm's
-    // alternatives instead and then die. Instead, we only clear cache bins and no more.
+    // alternatives instead and then die. Older versions of the Drupal integration do not provide targeted
+    // invalidation, so retain the previous cache-bin clearing behavior as a compatibility fallback.
     foreach (Drupal\Core\Cache\Cache::getBins() as $service_id => $cache_backend) {
       $cache_backend->deleteAll();
     }
@@ -860,6 +870,41 @@ class CRM_Utils_System_Drupal8 extends CRM_Utils_System_DrupalBase {
     $roles = \Drupal\user\Entity\Role::loadMultiple();
     $names = array_map(fn(\Drupal\user\RoleInterface $role) => $role->label(), $roles);
     return $names;
+  }
+
+  /**
+   * @inheritDoc
+   */
+  public function addUfRole(int $ufID, string $role): bool {
+    // The anonymous/authenticated roles are implicit and cannot be assigned;
+    // Drupal\user\Entity\User::addRole() throws for them.
+    if (in_array($role, [\Drupal\user\RoleInterface::ANONYMOUS_ID, \Drupal\user\RoleInterface::AUTHENTICATED_ID], TRUE)) {
+      return FALSE;
+    }
+    $user = \Drupal\user\Entity\User::load($ufID);
+    if (!$user || !\Drupal\user\Entity\Role::load($role)) {
+      return FALSE;
+    }
+    if (!$user->hasRole($role)) {
+      $user->addRole($role);
+      $user->save();
+    }
+    return TRUE;
+  }
+
+  /**
+   * @inheritDoc
+   */
+  public function removeUfRole(int $ufID, string $role): bool {
+    $user = \Drupal\user\Entity\User::load($ufID);
+    if (!$user || !\Drupal\user\Entity\Role::load($role)) {
+      return FALSE;
+    }
+    if ($user->hasRole($role)) {
+      $user->removeRole($role);
+      $user->save();
+    }
+    return TRUE;
   }
 
   /**

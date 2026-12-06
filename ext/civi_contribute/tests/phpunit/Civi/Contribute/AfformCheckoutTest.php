@@ -49,7 +49,7 @@ class AfformCheckoutTest extends TestCase implements HeadlessInterface {
     $layout = <<<HTML
     <af-form ctrl="afform">
       <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="FBAC" />
-      <af-entity type="Contribution" name="Contribution1" label="Contribution 1" data="{contact_id: 'Individual1', financial_type_id: 1, currency: 'USD'}" actions="{create: true, update: false}" security="FBAC" />
+      <af-entity type="Contribution" name="Contribution1" label="Contribution 1" data="{contact_id: 'Individual1', 'financial_type_id:name': 'Donation', currency: 'USD'}" actions="{create: true, update: false}" security="FBAC" />
       <fieldset af-fieldset="Individual1" class="af-container" af-title="Individual 1">
         <div class="af-container">
           <af-field name="first_name" />
@@ -62,6 +62,7 @@ class AfformCheckoutTest extends TestCase implements HeadlessInterface {
           <af-field name="source" />
           <!-- price field for Contribution -->
           <af-field name="default_contribution_amount.contribution_amount" />
+          <af-field name="recur_period:name" />
           <af-field name="checkout_option" />
         </div>
       </fieldset>
@@ -123,7 +124,62 @@ class AfformCheckoutTest extends TestCase implements HeadlessInterface {
     // we set the pending url in startCheckout
     // the session should be pending so that should be our nextUrl
     $nextUrl = $session->getNextUrl();
-    $this->assertEquals(TRUE, \str_starts_with($nextUrl, 'https://now.go.to'));
+    $this->assertTrue(\str_starts_with($nextUrl, 'https://now.go.to'));
+
+    // A payment must not start before the records it pays for are committed
+    $this->assertFalse(TestCheckoutOption::$startedInTransaction);
+  }
+
+  /**
+   * A recurring contribution is linked to its ContributionRecur, with the
+   * schedule set, before checkout starts: payment processors read the
+   * schedule from there to set up the subscription.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testStartCheckoutRecurring(): void {
+    $response = $this->submitCheckoutForm(['recur_period:name' => 'monthly']);
+
+    $this->assertIsInt($response['test_recur']['contribution_recur_id']);
+    $this->assertSame('month', $response['test_recur']['contribution_recur_id.frequency_unit']);
+    $this->assertSame(1, $response['test_recur']['contribution_recur_id.frequency_interval']);
+  }
+
+  /**
+   * A one-off contribution reaches checkout with no ContributionRecur.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testStartCheckoutOneOff(): void {
+    $response = $this->submitCheckoutForm([]);
+
+    $this->assertNull($response['test_recur']['contribution_recur_id']);
+  }
+
+  private function submitCheckoutForm(array $contributionFields): array {
+    return Afform::submit(FALSE)
+      ->setName('testAfformCheckout')
+      ->setValues([
+        'Individual1' => [
+          [
+            'fields' => [
+              'first_name' => 'Test',
+              'last_name' => 'Contact',
+            ],
+          ],
+        ],
+        'Contribution1' => [
+          [
+            'fields' => $contributionFields + [
+              'source' => 'testContributionCreate',
+              'default_contribution_amount.contribution_amount' => 5,
+              'checkout_option' => 'test_checkout_option',
+            ],
+          ],
+        ],
+      ])
+      ->execute()
+      ->single();
   }
 
   /**
@@ -157,7 +213,7 @@ class AfformCheckoutTest extends TestCase implements HeadlessInterface {
       $this->fail('Afform::validate should have failed');
     }
     catch (\CRM_Core_Exception $e) {
-      $this->assertEquals(TRUE, \str_contains($e->getMessage(), 'No payments over 10 USD'));
+      $this->assertTrue(\str_contains($e->getMessage(), 'No payments over 10 USD'));
     }
 
   }
@@ -193,7 +249,7 @@ class AfformCheckoutTest extends TestCase implements HeadlessInterface {
       $this->fail('Afform::submit should have failed because we passed an invalid checkout option');
     }
     catch (\CRM_Core_Exception $e) {
-      $this->assertEquals(TRUE, \str_contains($e->getMessage(), 'No CheckoutOption found with name: invalid_checkout_option'));
+      $this->assertTrue(\str_contains($e->getMessage(), 'No CheckoutOption found with name: invalid_checkout_option'));
     }
 
   }

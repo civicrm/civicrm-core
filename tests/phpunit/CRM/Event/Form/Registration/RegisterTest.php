@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Participant;
+use Civi\Api4\PriceFieldValue;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
 
@@ -18,6 +20,13 @@ use Civi\Test\FormWrapper;
  */
 class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
   use FormTrait;
+  protected $_apiversion = 4;
+
+  public function tearDown(): void {
+    $this->quickCleanup([], TRUE);
+    $this->quickCleanUpFinancialEntities();
+    parent::tearDown();
+  }
 
   /**
    * CRM-19626 - Test minimum value configured for price set.
@@ -51,6 +60,31 @@ class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
     $form->processForm(FormWrapper::VALIDATED);
     $expectedResult = [
       'additional_participants' => 'There is only enough space left on this event for 2 participant(s).',
+    ];
+    $this->assertValidationError($expectedResult);
+  }
+
+  /**
+   * dev/core#6670 A price option configured with a 'count' should count as
+   * that many participants towards the event's max_participants cap.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testValidateEventWithAvailableSpaceUsesPriceOptionCount(): void {
+    $this->eventCreatePaid(['max_participants' => 1]);
+    PriceFieldValue::update(FALSE)
+      ->addWhere('id', '=', $this->ids['PriceFieldValue']['PaidEvent_student'])
+      ->setValues(['count' => 2])
+      ->execute();
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [
+      'email-Primary' => 'someone@example.com',
+      'priceSetId' => $this->ids['PriceSet']['PaidEvent'],
+      'price_' . $this->ids['PriceField']['PaidEvent'] => $this->ids['PriceFieldValue']['PaidEvent_student'],
+      'payment_processor_id' => 0,
+    ], ['id' => $this->getEventID()]);
+    $form->processForm(FormWrapper::VALIDATED);
+    $expectedResult = [
+      '_qf_default' => 'Only 1 Registrations available.',
     ];
     $this->assertValidationError($expectedResult);
   }
@@ -95,6 +129,36 @@ class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
       return;
     }
     $this->fail('Wait listed users shouldn\'t be allowed to re-register.');
+  }
+
+  /**
+   * Unlike testDoubleWaitlistRegistration, a contact resuming their own
+   * pending (pay-later / incomplete-transaction) registration - identified
+   * via the participantId url param, which sets _allowConfirmation - must
+   * NOT be bounced as a duplicate registration by
+   * Register::checkRegistration().
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testResumePendingRegistrationIsNotBouncedAsDuplicate(): void {
+    $event = $this->eventCreateUnpaid();
+    $contactID = $this->individualCreate();
+    $participantID = $this->participantCreate([
+      'event_id' => $event['id'],
+      'contact_id' => $contactID,
+      'status_id.name' => 'Pending from incomplete transaction',
+    ]);
+
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [], [
+      'id' => $this->getEventID(),
+      'cid' => $contactID,
+      'participantId' => $participantID,
+    ]);
+    // Should not throw - unlike testDoubleWaitlistRegistration, this is a
+    // legitimate resume of an existing pending registration, not a fresh
+    // duplicate attempt.
+    $form->processForm(FormWrapper::PREPROCESSED);
+    $this->assertTrue(TRUE);
   }
 
   /**
@@ -224,7 +288,7 @@ class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
 
     // Check how many participants are registered. Should remain 1.
     $count = $this->callAPISuccessGetCount('Participant', ['event_id' => $event['id']]);
-    $this->assertEquals(1, $count, 'Should not exceed the max_participants limit.');
+    $this->assertSame(1, $count, 'Should not exceed the max_participants limit.');
 
     // Also verify that a validation error was present.
     $this->assertNotEmpty($innerForm->_errors, 'Should have validation errors on the form.');
@@ -296,6 +360,66 @@ class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
     $form = $this->getTestForm('CRM_Event_Form_Registration_Register', $submittedValues, ['id' => $event['id']])
       ->addSubsequentForm('CRM_Event_Form_Registration_Confirm');
     $form->processForm();
+  }
+
+  /**
+   * Test that a custom field only on the additional-participant profile is
+   * saved against the additional participant's own record, and not against
+   * the primary registrant's.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRegisterWithParticipantCustomFieldOnAdditionalParticipant(): void {
+    $this->eventCreateUnpaid();
+    $customGroup = $this->createTestEntity('CustomGroup', [
+      'title' => 'Participant Custom Group',
+      'name' => 'ParticipantCustomGroup',
+      'extends' => 'Participant',
+    ]);
+    $customField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $customGroup['id'],
+      'label' => 'Favourite Colour',
+      'name' => 'favourite_colour',
+      'data_type' => 'String',
+      'html_type' => 'Text',
+    ]);
+    $this->createTestEntity('UFField', [
+      'uf_group_id' => $this->ids['UFGroup']['event_pre_additional_event'],
+      'field_name' => 'custom_' . $customField['id'],
+      'field_type' => 'Participant',
+      'label' => 'favourite_colour',
+    ], 'favourite_colour');
+
+    $this->getTestForm('CRM_Event_Form_Registration_Register', [
+      'first_name' => 'Participant1',
+      'last_name' => 'LastName',
+      'email-Primary' => 'participant1@example.com',
+      'additional_participants' => 1,
+    ], ['id' => $this->getEventID()])
+      ->addSubsequentForm('CRM_Event_Form_Registration_AdditionalParticipant', [
+        'first_name' => 'Participant2',
+        'last_name' => 'LastName',
+        'email-Primary' => 'participant2@example.com',
+        'custom_' . $customField['id'] => 'Green',
+      ])
+      ->addSubsequentForm('CRM_Event_Form_Registration_Confirm')
+      ->processForm();
+
+    $participants = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $this->getEventID())
+      ->addSelect('registered_by_id', 'ParticipantCustomGroup.favourite_colour')
+      ->execute();
+
+    $this->assertCount(2, $participants, 'Should have a primary and an additional participant.');
+    foreach ($participants as $participant) {
+      if (empty($participant['registered_by_id'])) {
+        // The primary participant - registered_by_id is only set on additional participants.
+        $this->assertNull($participant['ParticipantCustomGroup.favourite_colour'], 'Primary participant should not have the additional-only custom field value.');
+      }
+      else {
+        $this->assertSame('Green', $participant['ParticipantCustomGroup.favourite_colour'], 'Additional participant should have their own submitted custom field value.');
+      }
+    }
   }
 
 }

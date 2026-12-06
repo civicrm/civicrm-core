@@ -59,13 +59,6 @@
     <page_callback>CRM_UF_Form_Preview</page_callback>
   </item>
   <item>
-     <path>civicrm/admin/uf/group/field</path>
-     <title>CiviCRM Profile Fields</title>
-     <page_callback>CRM_UF_Page_Field</page_callback>
-     <skipBreadcrumb>true</skipBreadcrumb>
-     <weight>21</weight>
-  </item>
-  <item>
      <path>civicrm/admin/uf/group/field/add</path>
      <title>Add Field</title>
      <page_callback>CRM_UF_Form_Field</page_callback>
@@ -88,18 +81,6 @@
      <title>Profile Settings</title>
      <page_callback>CRM_UF_Form_Group</page_callback>
      <weight>25</weight>
-  </item>
-  <item>
-     <path>civicrm/admin/uf/group/copy</path>
-     <title>Profile Copy</title>
-     <page_callback>CRM_UF_Page_Group</page_callback>
-     <weight>26</weight>
-  </item>
-  <item>
-     <path>civicrm/admin/uf/group/setting</path>
-     <title>AdditionalInfo Form</title>
-     <page_callback>CRM_UF_Form_AdvanceSetting</page_callback>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/admin/options/activity_type</path>
@@ -371,7 +352,7 @@
   </item>
   <item>
      <path>civicrm/admin/setting/localization</path>
-     <title>Languages, Currency, Locations</title>
+     <title>Language and Region</title>
      <page_callback>CRM_Admin_Form_Setting_Localization</page_callback>
      <adminGroup>Localization</adminGroup>
      <weight>10</weight>
@@ -385,7 +366,7 @@
   </item>
   <item>
      <path>civicrm/admin/setting/date</path>
-     <title>Date Formats</title>
+     <title>Date and Time</title>
      <page_callback>CRM_Admin_Form_Setting_Date</page_callback>
      <adminGroup>Localization</adminGroup>
      <weight>30</weight>
@@ -651,17 +632,20 @@
     <path>civicrm/ajax/navmenu</path>
     <page_callback>CRM_Admin_Page_AJAX::navMenu</page_callback>
     <access_arguments>access CiviCRM</access_arguments>
+    <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/ajax/menutree</path>
      <page_callback>CRM_Admin_Page_AJAX::menuTree</page_callback>
      <access_arguments>access CiviCRM,administer CiviCRM</access_arguments>
      <page_type>3</page_type>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/ajax/statusmsg</path>
      <page_callback>CRM_Admin_Page_AJAX::getStatusMsg</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/admin/price</path>

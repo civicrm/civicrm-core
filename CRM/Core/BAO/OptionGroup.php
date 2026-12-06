@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -14,7 +16,7 @@
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup implements \Civi\Core\HookInterface {
+class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup {
 
   /**
    * Get the suffixes supported by a given option group.
@@ -46,52 +48,12 @@ class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup implements \Civi
   }
 
   /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return CRM_Core_DAO::setFieldValue('CRM_Core_DAO_OptionGroup', $id, 'is_active', $is_active);
-  }
-
-  /**
-   * Add the Option Group.
-   *
-   * @param array $params
-   *
    * @deprecated
    * @return CRM_Core_DAO_OptionGroup
    */
   public static function add($params) {
-    // This is very similar to CRM_Core_DAO::makeNameFromLabel which would be
-    // called automatically via `self::writeRecord()`
-    // TODO: Check if the differences matter, then deprecate this function and switch to writeRecord.
-    if (empty($params['name']) && empty($params['id'])) {
-      $params['name'] = CRM_Utils_String::titleToVar(strtolower($params['title']));
-    }
-    elseif (!empty($params['name']) && strpos($params['name'], ' ')) {
-      $params['name'] = CRM_Utils_String::titleToVar(strtolower($params['name']));
-    }
-    elseif (!empty($params['name'])) {
-      $params['name'] = strtolower($params['name']);
-    }
-    $optionGroup = new CRM_Core_DAO_OptionGroup();
-    $optionGroup->copyValues($params);
-    $optionGroup->save();
-    return $optionGroup;
-  }
-
-  /**
-   * Delete Option Group.
-   *
-   * @deprecated
-   * @param int $optionGroupId
-   */
-  public static function del($optionGroupId) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    static::deleteRecord(['id' => $optionGroupId]);
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
+    return self::writeRecord($params);
   }
 
   /**
@@ -99,6 +61,7 @@ class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup implements \Civi
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete') {
       // need to delete all option value field before deleting group
@@ -113,6 +76,7 @@ class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup implements \Civi
    * @param \Civi\Core\Event\PostEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     Civi::cache('metadata')->clear();
   }
@@ -209,6 +173,46 @@ class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup implements \Civi
       }
     }
     return \Civi::$statics[__CLASS__]['titles_by_name'];
+  }
+
+  /**
+   * Get the id of an option group from its name.
+   *
+   * @param string $name
+   *
+   * @return int|null
+   *   NULL if no option group has this name.
+   */
+  public static function getIdByName(string $name): ?int {
+    return array_search($name, self::getIdNameMap(), TRUE) ?: NULL;
+  }
+
+  /**
+   * Get the name of an option group from its id.
+   *
+   * @param int $id
+   *
+   * @return string|null
+   *   NULL if no option group has this id.
+   */
+  public static function getNameById(int $id): ?string {
+    return self::getIdNameMap()[$id] ?? NULL;
+  }
+
+  /**
+   * Every option group's name by id, from the metadata cache.
+   *
+   * @return array<int, string>
+   */
+  private static function getIdNameMap(): array {
+    $cache = Civi::cache('metadata');
+    $map = $cache->get('optionGroupIdNameMap');
+    if (!is_array($map)) {
+      $map = CRM_Core_DAO::executeQuery('SELECT `id`, `name` FROM civicrm_option_group')
+        ->fetchMap('id', 'name');
+      $cache->set('optionGroupIdNameMap', $map);
+    }
+    return $map;
   }
 
   /**

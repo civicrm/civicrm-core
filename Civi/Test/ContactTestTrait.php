@@ -3,17 +3,16 @@
 namespace Civi\Test;
 
 use Civi\Api4\Contact;
+use Civi\Api4\Group;
+use Civi\Api4\GroupContact;
+use Civi\Api4\UFMatch;
 
 /**
  * Class ContactTestTrait
  *
  * @package Civi\Test
  *
- * This trait defines a number of helper functions for managing
- * test contacts. Generally, it depends on having access to the
- * API test functions ($this->callAPISuccess()) and to the
- * standard PHPUnit assertions ($this->assertEquals). It should
- * not impose any other requirements for the downstream consumer class.
+ * This trait defines a number of helper functions for managing test contacts.
  */
 trait ContactTestTrait {
 
@@ -42,15 +41,25 @@ trait ContactTestTrait {
       'first_name' => 'Logged In',
       'last_name' => 'User ' . mt_rand(),
       'contact_type' => 'Individual',
-      'domain_id' => \CRM_Core_Config::domainID(),
     ];
     $contactID = $this->individualCreate($params, 'logged_in');
-    $this->callAPISuccess('UFMatch', 'get', ['uf_id' => 6, 'api.UFMatch.delete' => []]);
-    $this->callAPISuccess('UFMatch', 'create', [
-      'contact_id' => $contactID,
-      'uf_name' => 'superman',
-      'uf_id' => 6,
-    ]);
+    try {
+      $existingMatchIDs = (array) UFMatch::get(FALSE)
+        ->addWhere('uf_id', '=', 6)
+        ->execute()
+        ->column('id');
+      if ($existingMatchIDs) {
+        UFMatch::delete(FALSE)->addWhere('id', 'IN', $existingMatchIDs)->execute();
+      }
+      UFMatch::create(FALSE)->setValues([
+        'contact_id' => $contactID,
+        'uf_name' => 'superman',
+        'uf_id' => 6,
+      ])->execute();
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->fail($e->getMessage());
+    }
 
     $session = \CRM_Core_Session::singleton();
     $session->set('userID', $contactID);
@@ -178,7 +187,6 @@ trait ContactTestTrait {
    *   id of contact created
    */
   private function _contactCreate(array $params, string $identifier = 'Contact'): int {
-    $version = $this->_apiversion;
     $defaultVersion = 4;
     // Assume api v4 is the default unless there are no incoming parameters that we
     // can easily ascertain as api v4. (Currently not checking more than email & contact
@@ -198,6 +206,17 @@ trait ContactTestTrait {
       }
     }
     $nonV4Fields = array_diff_key($params, $this->apiV4Fields[$params['contact_type']]);
+    foreach ($nonV4Fields as $key => $value) {
+      if (str_contains($key, '_primary.') || str_contains($key, '_billing.')) {
+        unset($nonV4Fields[$key]);
+      }
+      // PseudoConstant syntax (eg 'gender_id:name') is valid apiv4 for any
+      // field that has options, so check against the base field name too.
+      [$fieldName] = explode(':', $key, 2);
+      if ($fieldName !== $key && isset($this->apiV4Fields[$params['contact_type']][$fieldName])) {
+        unset($nonV4Fields[$key]);
+      }
+    }
     if (!empty($nonV4Fields)) {
       // Let's fall back to the earlier assumption of apiv3
       $defaultVersion = 3;
@@ -206,11 +225,25 @@ trait ContactTestTrait {
       }
     }
 
-    $this->_apiversion = $params['version'] ?? $defaultVersion;
-    $result = $this->callAPISuccess('Contact', 'create', $params);
-    $this->_apiversion = $version;
-    $this->ids['Contact'][$identifier] = (int) $result['id'];
-    return (int) $result['id'];
+    if ((int) ($params['version'] ?? $defaultVersion) === 4) {
+      unset($params['version']);
+      // Callers may pass an option name or label (eg. 'prefix_id' => 'Dr.') for an integer option field.
+      foreach ($params as $name => $value) {
+        $field = $this->apiV4Fields[$params['contact_type']][$name] ?? [];
+        if (!empty($field['options']) && ($field['data_type'] ?? NULL) === 'Integer' && is_string($value) && !is_numeric($value)) {
+          $params[$name] = \CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', $name, $value);
+        }
+      }
+      return $this->createTestEntity('Contact', $params, $identifier)['id'];
+    }
+    try {
+      $contactID = (int) civicrm_api3('Contact', 'create', $params)['id'];
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->fail('Failed to create Contact : ' . $e->getMessage());
+    }
+    $this->ids['Contact'][$identifier] = $contactID;
+    return $contactID;
   }
 
   /**
@@ -223,10 +256,15 @@ trait ContactTestTrait {
     $domain = new \CRM_Core_BAO_Domain();
     $domain->contact_id = $contactID;
     if (!$domain->find(TRUE)) {
-      $this->callAPISuccess('contact', 'delete', [
-        'id' => $contactID,
-        'skip_undelete' => 1,
-      ]);
+      try {
+        Contact::delete(FALSE)
+          ->addWhere('id', '=', $contactID)
+          ->setUseTrash(FALSE)
+          ->execute();
+      }
+      catch (\CRM_Core_Exception $e) {
+        $this->fail($e->getMessage());
+      }
     }
   }
 
@@ -264,11 +302,12 @@ trait ContactTestTrait {
    * @param int $gid
    */
   public function groupDelete($gid) {
-    $params = [
-      'id' => $gid,
-    ];
-
-    $this->callAPISuccess('Group', 'delete', $params);
+    try {
+      Group::delete(FALSE)->addWhere('id', '=', $gid)->execute();
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->fail($e->getMessage());
+    }
   }
 
   /**
@@ -283,20 +322,22 @@ trait ContactTestTrait {
    * @return int
    *   groupId of created group
    */
-  public function groupContactCreate($groupID, $totalCount = 10, $random = FALSE) {
-    $params = ['group_id' => $groupID];
+  public function groupContactCreate($groupID, $totalCount = 10, $random = FALSE): array {
+    $records = [];
     for ($i = 1; $i <= $totalCount; $i++) {
       $contactID = $this->individualCreate([], 0, $random);
-      if ($i == 1) {
-        $params += ['contact_id' => $contactID];
-      }
-      else {
-        $params += ["contact_id.$i" => $contactID];
-      }
+      $records[] = ['group_id' => $groupID, 'contact_id' => $contactID];
     }
-    $result = $this->callAPISuccess('GroupContact', 'create', $params);
-
-    return $result;
+    try {
+      GroupContact::save(FALSE)->setRecords($records)->execute();
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->fail($e->getMessage());
+    }
+    // These are all fresh contacts being added for the first time, so every
+    // record is a genuine addition - matches the v3 GroupContact.create
+    // 'added' count that some callers still check.
+    return ['added' => $totalCount];
   }
 
 }

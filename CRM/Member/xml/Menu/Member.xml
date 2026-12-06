@@ -74,15 +74,10 @@
      <path>civicrm/import/membership</path>
      <title>Import Memberships</title>
      <page_callback>CRM_Import_Controller</page_callback>
-     <access_arguments>access CiviMember,edit memberships</access_arguments>
+     <access_arguments>edit memberships</access_arguments>
      <page_arguments>entity_prefix=Member</page_arguments>
      <page_type>1</page_type>
      <weight>720</weight>
-  </item>
-  <item>
-     <path>civicrm/ajax/memType</path>
-     <page_callback>CRM_Member_Page_AJAX::getMemberTypeDefaults</page_callback>
-     <access_arguments>access CiviCRM,access CiviMember</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/member/membershipType/add</path>

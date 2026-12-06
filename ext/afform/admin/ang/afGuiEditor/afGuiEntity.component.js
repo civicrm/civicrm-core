@@ -26,9 +26,7 @@
       };
 
       $scope.getUnsuffixedName = function(fieldName) {
-        const parts = fieldName.split(':');
-        const baseName = parts[0];
-        return baseName;
+        return (fieldName || '').split(':')[0];
       };
 
       $scope.getFieldMeta = function(fieldName) {
@@ -84,6 +82,43 @@
 
       $scope.getField = afGui.getField;
 
+      /**
+       * Field metadata for one of the entity's preset values.
+       *
+       * A dynamic foreign key only knows which entity it points to once its controlling
+       * field is set - e.g. ContactRole.entity_id is a Contact, an Event or whatever else
+       * entity_table names. Resolve it from the value alongside it so the input can offer
+       * the matching entities on this form.
+       */
+      // Resolved copies are cached so the object identity only changes when the target
+      // entity does; the input widget is rebuilt whenever it changes.
+      const dfkFields = {};
+
+      $scope.getValueField = function(fieldName) {
+        const field = afGui.getField(ctrl.getEntityType(), $scope.getUnsuffixedName(fieldName));
+        const controlField = field && field.input_attrs && field.input_attrs.control_field;
+        if (!field || !controlField || !field.dfk_entities) {
+          return field;
+        }
+        const fkEntity = field.dfk_entities[ctrl.entity.data[controlField]] || null;
+        if (!dfkFields[fieldName] || dfkFields[fieldName].fk_entity !== fkEntity) {
+          dfkFields[fieldName] = Object.assign({}, field, {fk_entity: fkEntity});
+        }
+        return dfkFields[fieldName];
+      };
+
+      /**
+       * A dynamic foreign key cannot be filled in until its controlling field has a value.
+       */
+      $scope.getUnsetControlField = function(fieldName) {
+        const field = afGui.getField(ctrl.getEntityType(), $scope.getUnsuffixedName(fieldName));
+        const controlField = field && field.input_attrs && field.input_attrs.control_field;
+        if (!controlField || !field.dfk_entities || ctrl.entity.data[controlField]) {
+          return null;
+        }
+        return $scope.getMeta().fields[controlField] ? $scope.getMeta().fields[controlField].label : controlField;
+      };
+
       $scope.valuesFields = () => {
         const fields = Object.values($scope.getMeta().fields).map(field => ({
           id: field.name,
@@ -124,7 +159,7 @@
               entityType: entityName,
               afJoin: entityName,
               label: ts('%1 Fields', {1: entity.label}),
-              fields: filterFields(entity.fields)
+              fields: entity.fields ? filterFields(entity.fields) : [],
             });
           }
         });
@@ -137,8 +172,8 @@
 
         function fieldDefaults(field) {
           let name = field.name;
-          // Use :name suffix if available (improves form portability)
-          if (field.options && Array.isArray(field.suffixes) && field.suffixes.includes('name')) {
+          // Use :name suffix if available (improves form portability), except for Boolean fields
+          if (field.data_type !== 'Boolean' && field.options && Array.isArray(field.suffixes) && field.suffixes.includes('name')) {
             name += ':name';
           }
           const tag = {
@@ -154,8 +189,8 @@
         $scope.blockTitles.length = 0;
         Object.entries(afGui.meta.blocks).forEach(([directive, block]) => {
           if ((!search || directive.includes(search) || block.name.toLowerCase().includes(search) || block.title.toLowerCase().includes(search)) &&
-            // A block of type "Contact" also applies to "Individual", "Organization" & "Household".
-            (block.entity_type === ctrl.entity.type || (block.entity_type === 'Contact' && ['Individual', 'Household', 'Organization'].includes(ctrl.entity.type))) &&
+            // A block for an entity also applies to its facades, e.g. a "Contact" block applies to "Individual".
+            [ctrl.entity.type, afGui.resolveFacade(ctrl.entity.type)].includes(block.entity_type) &&
             // Prevent recursion
             block.name !== ctrl.editor.getAfform().name
           ) {
@@ -193,7 +228,7 @@
           ctrl.editor.allowEntityConfig &&
           (!search || fieldsetTitle.toLowerCase().includes(search))
         ) {
-          const fieldsetElement = _.cloneDeep(afGui.meta.elements.fieldset.element);
+          const fieldsetElement = structuredClone(afGui.meta.elements.fieldset.element);
           fieldsetElement['af-fieldset'] = ctrl.entity.name;
           $scope.elementList.push(fieldsetElement);
           $scope.elementTitles.push(fieldsetTitle);
@@ -240,8 +275,8 @@
         if (block['af-join']) {
           return check(ctrl.editor.layout['#children'], (item) => item['af-join'] === block['af-join'] && !(item.data && item.data.location_type_id));
         }
-        const fieldsInBlock = afGui.findRecursive(afGui.meta.blocks[block['#tag']].layout, {'#tag': 'af-field'}).map(field => field.name);
-        return check(ctrl.editor.layout['#children'], (item) => item['#tag'] === 'af-field' && fieldsInBlock.includes(item.name));
+        const fieldsInBlock = afGui.findRecursive(afGui.meta.blocks[block['#tag']].layout, {'#tag': 'af-field'}).map(field => field.name).filter(Boolean);
+        return check(ctrl.editor.layout['#children'], (item) => item['#tag'] === 'af-field' && item.name && fieldsInBlock.includes(item.name));
       };
 
       // Check for a matching item for this entity
@@ -250,7 +285,7 @@
         if (!found) {
           found = {};
         }
-        if (_.find(group, criteria)) {
+        if ((group || []).find(afGui.matches(criteria))) {
           found.match = true;
           return true;
         }
@@ -258,7 +293,7 @@
           if (found.match) {
             return false;
           }
-          if (_.isPlainObject(item)) {
+          if (afGui.isPlainObject(item)) {
             // Recurse through everything but skip fieldsets for other entities
             if (!item['af-join'] && (!item['af-fieldset'] || (item['af-fieldset'] === ctrl.entity.name)) && item['#children']) {
               check(item['#children'], criteria, found);
@@ -282,7 +317,7 @@
       };
 
       this.getFieldId = function(fieldName) {
-        return _.kebabCase(ctrl.entity.name + '-' + fieldName);
+        return CRM.utils.dashCase(ctrl.entity.name + '-' + fieldName);
       };
 
       this.$onInit = function() {
@@ -295,7 +330,7 @@
 
         const behaviorInfo = CRM.afGuiEditor.behaviors[ctrl.getEntityType()] || [];
         ctrl.behaviors = behaviorInfo.reduce((behaviors, behavior) => {
-          const item = _.cloneDeep(behavior);
+          const item = structuredClone(behavior);
           item.options = formatForSelect2(item.modes, 'name', 'label', ['description', 'icon']);
           behaviors.push(item);
           return behaviors;

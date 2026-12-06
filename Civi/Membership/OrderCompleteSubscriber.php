@@ -1,14 +1,15 @@
 <?php
 namespace Civi\Membership;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\Contribution;
 use Civi\Api4\LineItem;
 use Civi\Api4\Membership;
 use Civi\Api4\MembershipType;
+use Civi\Api4\OrderCompletionMetadata;
 use Civi\Core\Service\AutoService;
 use Civi\Core\Service\IsActiveTrait;
 use Civi\Order\Event\OrderCompleteEvent;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Class OrderCompleteSubscriber
@@ -17,18 +18,9 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  *
  * This class provides the default behaviour for updating memberships on completion of contribution (On "Order Complete")
  */
-class OrderCompleteSubscriber extends AutoService implements EventSubscriberInterface {
+class OrderCompleteSubscriber extends AutoService {
 
   use IsActiveTrait;
-
-  /**
-   * @inheritDoc
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.order.complete' => ['onOrderComplete', 0],
-    ];
-  }
 
   /**
    * Default handler for Membership on "Order Complete"
@@ -37,6 +29,7 @@ class OrderCompleteSubscriber extends AutoService implements EventSubscriberInte
    *
    * @param \Civi\Order\Event\OrderCompleteEvent $event
    */
+  #[CiviEventListener(event: 'civi.order.complete')]
   public function onOrderComplete(OrderCompleteEvent $event): void {
     if (!$this->isActive()) {
       return;
@@ -45,7 +38,7 @@ class OrderCompleteSubscriber extends AutoService implements EventSubscriberInte
     try {
       self::updateMembershipBasedOnCompletionOfContribution($event->contributionID, $event->params['effective_date'] ?? NULL);
     }
-    catch (\Exception $e) {
+    catch (\Throwable $e) {
       \Civi::log()->error('civi_membership_order_complete: Error updating membership for contributionID: ' . $event->contributionID . ': ' . $e->getMessage());
     }
   }
@@ -92,12 +85,11 @@ class OrderCompleteSubscriber extends AutoService implements EventSubscriberInte
 
       // Update the membership type with the LineItem membership_type_id for potential membership type changes during renewals
       $membershipLineItem = LineItem::get(FALSE)
-        ->addSelect('price_field_value.membership_type_id', 'membership_num_terms')
+        ->addSelect('id', 'price_field_value.membership_type_id', 'membership_num_terms')
         ->addJoin('PriceFieldValue AS price_field_value', 'LEFT')
         ->addWhere('contribution_id', '=', $contributionID)
         ->addWhere('entity_table', '=', 'civicrm_membership')
         ->addWhere('entity_id', '=', $membership['id'])
-        ->addWhere('contribution_id.contact_id', '=', $membershipParams['contact_id'])
         ->execute()
         ->first();
       if (!empty($membershipLineItem) && !empty($membershipLineItem['price_field_value.membership_type_id'])) {
@@ -141,8 +133,28 @@ class OrderCompleteSubscriber extends AutoService implements EventSubscriberInte
       //we might be renewing membership,
       //so make status override false.
       $membershipParams['is_override'] = FALSE;
-      $membershipParams['status_override_end_date'] = 'null';
-      civicrm_api3('Membership', 'create', $membershipParams);
+      $membershipParams['status_override_end_date'] = NULL;
+      $membershipParams += \CRM_Member_BAO_Membership::getCalculatedDates($membershipParams);
+
+      // An explicit end date (or other membership field) requested via
+      // OrderCompletionMetadata on this line item wins over anything
+      // calculated above - eg. for a user-selected renewal date that
+      // shouldn't be overwritten by the usual date calculation.
+      if (!empty($membershipLineItem['id'])) {
+        $lineItemCompletionMetadata = OrderCompletionMetadata::get(FALSE)
+          ->addWhere('line_item_id', '=', $membershipLineItem['id'])
+          ->addSelect('id', 'metadata')
+          ->execute()
+          ->first();
+        if (!empty($lineItemCompletionMetadata['metadata']['entity'])) {
+          $membershipParams = array_merge($membershipParams, $lineItemCompletionMetadata['metadata']['entity']);
+          OrderCompletionMetadata::delete(FALSE)
+            ->addWhere('id', '=', $lineItemCompletionMetadata['id'])
+            ->execute();
+        }
+      }
+
+      Membership::update(FALSE)->setValues($membershipParams)->execute();
     }
   }
 

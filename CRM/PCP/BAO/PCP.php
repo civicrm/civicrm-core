@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -14,7 +16,7 @@
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_PCP_BAO_PCP extends CRM_PCP_DAO_PCP implements \Civi\Core\HookInterface {
+class CRM_PCP_BAO_PCP extends CRM_PCP_DAO_PCP {
 
   /**
    * The action links that we need to display for the browse screen.
@@ -24,21 +26,13 @@ class CRM_PCP_BAO_PCP extends CRM_PCP_DAO_PCP implements \Civi\Core\HookInterfac
   public static $_pcpLinks = NULL;
 
   /**
-   * @deprecated
-   * @return CRM_PCP_DAO_PCP
-   */
-  public static function create($params) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return self::writeRecord($params);
-  }
-
-  /**
    * Callback for hook_civicrm_pre().
    *
    * @param \Civi\Core\Event\PreEvent $event
    *
    * @throws \CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
     if ($event->action === 'create') {
       // For some reason `status_id` is allowed to be empty
@@ -71,6 +65,21 @@ WHERE  civicrm_pcp.contact_id = civicrm_contact.id
   }
 
   /**
+   * Whether the current user may change a Personal Campaign Page: its owner or an administrator.
+   *
+   * @param int|string $pcpId
+   *
+   * @return bool
+   */
+  public static function checkEditPermission($pcpId): bool {
+    if (CRM_Core_Permission::check('administer CiviCRM')) {
+      return TRUE;
+    }
+    $contactId = CRM_Core_Session::getLoggedInContactID();
+    return $contactId && (int) CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', (int) $pcpId, 'contact_id') === $contactId;
+  }
+
+  /**
    * Return PCP  Block info for dashboard.
    *
    * @param int $contactID
@@ -78,6 +87,8 @@ WHERE  civicrm_pcp.contact_id = civicrm_contact.id
    * @return array
    *   array of Pcp if found
    * @throws \Civi\Core\Exception\DBQueryException
+   *
+   * @deprecated will be replaced by core extension user_dashboard
    */
   public static function getPcpDashboardInfo(int $contactID): array {
     $query = '
@@ -114,9 +125,9 @@ ORDER BY page_type, page_id';
 
       if ($pcpInfoDao->status_id != $approved || $pcpInfoDao->is_active != 1) {
         $class = 'disabled';
-        if (!function_exists('tellafriend_civicrm_config') || !$pcpInfoDao->is_tellfriend_enabled) {
-          $mask -= CRM_Core_Action::DETACH;
-        }
+      }
+      if (isset($pcpLink[CRM_Core_Action::DETACH]) && (!$pcpInfoDao->is_tellfriend_enabled || $pcpInfoDao->status_id != $approved || $pcpInfoDao->is_active != 1)) {
+        $mask -= CRM_Core_Action::DETACH;
       }
 
       if ($pcpInfoDao->is_active == 1) {
@@ -296,62 +307,48 @@ WHERE pcp.id = %1 AND cc.contribution_status_id = %2 AND cc.is_test = 0";
           'name' => ts('Edit Your Page'),
           'url' => 'civicrm/pcp/info',
           'qs' => 'action=update&reset=1&id=%%pcpId%%&component=%%pageComponent%%',
-          'title' => ts('Configure'),
+          'title' => ts('Change the content and appearance of your page'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::UPDATE),
-        ],
-        CRM_Core_Action::DETACH => [
-          'name' => ts('Tell Friends'),
-          'url' => 'civicrm/friend',
-          'qs' => 'eid=%%pcpId%%&blockId=%%pcpBlock%%&reset=1&pcomponent=pcp&component=%%pageComponent%%',
-          'title' => ts('Tell Friends'),
-          'weight' => -15,
         ],
         CRM_Core_Action::VIEW => [
           'name' => ts('URL for this Page'),
           'url' => 'civicrm/pcp/info',
           'qs' => 'reset=1&id=%%pcpId%%&component=%%pageComponent%%',
-          'title' => ts('URL for this Page'),
+          'title' => ts('Copy this link to share directly with your network!'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::VIEW),
         ],
         CRM_Core_Action::BROWSE => [
           'name' => ts('Update Contact Information'),
           'url' => 'civicrm/pcp/info',
           'qs' => 'action=browse&reset=1&id=%%pcpId%%&component=%%pageComponent%%',
-          'title' => ts('Update Contact Information'),
+          'title' => ts('Update your personal contact information'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::BROWSE),
         ],
         CRM_Core_Action::ENABLE => [
           'name' => ts('Enable'),
           'url' => 'civicrm/pcp',
           'qs' => 'action=enable&reset=1&id=%%pcpId%%&component=%%pageComponent%%',
-          'title' => ts('Enable'),
+          'title' => ts('Activate the page (you can de-activate it later)'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::ENABLE),
         ],
         CRM_Core_Action::DISABLE => [
           'name' => ts('Disable'),
           'url' => 'civicrm/pcp',
           'qs' => 'action=disable&reset=1&id=%%pcpId%%&component=%%pageComponent%%',
-          'title' => ts('Disable'),
+          'title' => ts('De-activate the page (you can re-activate it later)'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::DISABLE),
         ],
       ];
 
-      // pcp.user.actions emits a malformed set of $links. But it is locked-in via unit-test, so we'll grandfather
-      // the bad one and fire new variants that are well-formed.
-      CRM_Utils_Hook::links('pcp.user.actions', 'Pcp', $pcpId, self::$_pcpLinks);
-      CRM_Utils_Hook::links('pcp.user.actions.add', 'Pcp', $pcpId, self::$_pcpLinks['add']);
-      CRM_Utils_Hook::links('pcp.user.actions.all', 'Pcp', $pcpId, self::$_pcpLinks['all']);
     }
-    return self::$_pcpLinks;
-  }
-
-  /**
-   * @deprecated
-   * @param int $id
-   */
-  public static function deleteById($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return self::deleteRecord(['id' => $id]);
+    // The hooks run for each page, as listeners may add or remove links depending on the page.
+    $links = self::$_pcpLinks;
+    // pcp.user.actions emits a malformed set of $links. But it is locked-in via unit-test, so we'll grandfather
+    // the bad one and fire new variants that are well-formed.
+    CRM_Utils_Hook::links('pcp.user.actions', 'Pcp', $pcpId, $links);
+    CRM_Utils_Hook::links('pcp.user.actions.add', 'Pcp', $pcpId, $links['add']);
+    CRM_Utils_Hook::links('pcp.user.actions.all', 'Pcp', $pcpId, $links['all']);
+    return $links;
   }
 
   /**
@@ -425,16 +422,16 @@ WHERE pcp.id = %1 AND cc.contribution_status_id = %2 AND cc.is_test = 0";
     $pcpSupporter = CRM_PCP_BAO_PCP::displayName($pcpID);
     switch ($component) {
       case 'event':
-        $pcp_supporter_text = ts('This event registration is being made thanks to the efforts of <strong>%1</strong>, who supports our campaign. ', [1 => $pcpSupporter]);
+        $pcp_supporter_text = ts('This event registration is being made thanks to the efforts of <strong>%1</strong>, who supports our campaign.', [1 => $pcpSupporter]);
         if (!empty($text)) {
-          $pcp_supporter_text .= ts('You can support it as well - once you complete the registration, you will be able to create your own Personal Campaign Page!');
+          $pcp_supporter_text .= ' ' . ts('You can support it as well - once you complete the registration, you will be able to create your own Personal Campaign Page!');
         }
         break;
 
       case 'contribute':
-        $pcp_supporter_text = ts('This contribution is being made thanks to the efforts of <strong>%1</strong>, who supports our campaign. ', [1 => $pcpSupporter]);
+        $pcp_supporter_text = ts('This contribution is being made thanks to the efforts of <strong>%1</strong>, who supports our campaign.', [1 => $pcpSupporter]);
         if (!empty($text)) {
-          $pcp_supporter_text .= ts('You can support it as well - once you complete the donation, you will be able to create your own Personal Campaign Page!');
+          $pcp_supporter_text .= ' ' . ts('You can support it as well - once you complete the donation, you will be able to create your own Personal Campaign Page!');
         }
         break;
     }

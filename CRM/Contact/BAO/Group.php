@@ -1,24 +1,24 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\Api4\Event\AuthorizeRecordEvent;
 use Civi\Api4\Group;
-use Civi\Core\HookInterface;
 
 /**
  *
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterface {
+class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group {
 
   /**
    * @deprecated
@@ -36,12 +36,13 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
    * Incredibly destructive.
    *
    * @param int $id Group id.
+   * @param array $params
    */
-  public static function discard($id) {
+  public static function discard($id, $params = []) {
     if (!$id || !is_numeric($id)) {
       throw new CRM_Core_Exception('Invalid group request attempted');
     }
-    CRM_Utils_Hook::pre('delete', 'Group', $id);
+    CRM_Utils_Hook::pre('delete', 'Group', $id, $params);
 
     $transaction = new CRM_Core_Transaction();
 
@@ -193,7 +194,7 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
    * @param array $returnProperties
    *   Which properties should be included in the returned group objects.
    *   (member_count should be last element.)
-   * @param string $sort
+   * @param string|null $sort
    * @param int $offset
    * @param int $rowCount
    *
@@ -329,19 +330,6 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
   }
 
   /**
-   * @deprecated
-   * Create a new group.
-   *
-   * @param array $params
-   *
-   * @return CRM_Contact_BAO_Group|NULL
-   *   The new group BAO (if created)
-   */
-  public static function create(&$params) {
-    return self::writeRecord($params);
-  }
-
-  /**
    * Takes a sloppy mismash of params and creates two entities: a Group and a SavedSearch
    * Currently only used by unit tests.
    *
@@ -366,7 +354,7 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
       return NULL;
     }
 
-    return self::create($params);
+    return self::writeRecord($params);
   }
 
   /**
@@ -479,6 +467,7 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
     $ssId = $params['saved_search_id'] ?? NULL;
 
     //add mapping record only for search builder saved search
+    // Legacy Search Builder only (deprecated, see CRM_Contact_Form_Search_Builder) - SearchKit is the replacement.
     $mappingId = NULL;
     if ($params['search_context'] == 'builder') {
       //save the mapping for search builder
@@ -532,7 +521,7 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
         'saved_search_id' => $ssId,
       ];
 
-      $smartGroup = self::create($groupParams);
+      $smartGroup = self::writeRecord($groupParams);
       $smartGroupId = $smartGroup->id;
     }
 
@@ -597,7 +586,7 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
         foreach ($groupIds as $gId) {
           $title[] = $allGroups[$gId];
         }
-        $group['title'] .= '<div class="crm-row-parent-name"><em>' . ts('Child of') . '</em>: ' . htmlentities(implode(', ', $title)) . '</div>';
+        $group['title'] .= '<div class="crm-row-parent-name"><em>' . ts('Child of:') . '</em> ' . htmlentities(implode(', ', $title)) . '</div>';
         $value['class'] = array_diff($value['class'], ['crm-row-parent']);
       }
       $group['DT_RowId'] = 'row_' . $value['id'];
@@ -751,6 +740,7 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group implements HookInterfa
           $action -= CRM_Core_Action::DELETE;
           $action -= CRM_Core_Action::UPDATE;
           $action -= CRM_Core_Action::DISABLE;
+          $action -= CRM_Core_Action::ENABLE;
         }
       }
 
@@ -1291,12 +1281,36 @@ WHERE {$whereClause}";
   }
 
   /**
+   * Check if user has permission to create, edit, or delete a reserved group or change its reserved status.
+   *
+   * @param int|null $id
+   * @param bool|int|null $isReserved
+   * @param int|null $userID
+   * @return bool
+   */
+  public static function checkReservedGroupPermission(?int $id = NULL, $isReserved = NULL, ?int $userID = NULL): bool {
+    $wasReserved = $id ? (bool) self::getDbVal('is_reserved', $id) : FALSE;
+    if (($isReserved || $wasReserved) && !CRM_Core_Permission::check('administer reserved groups', $userID)) {
+      return FALSE;
+    }
+    return TRUE;
+  }
+
+  /**
    * Check write access.
    * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
    */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
   public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
     $record = $e->getRecord();
     $userID = $e->getUserID();
+
+    // Users without 'administer reserved groups' can neither change the is_reserved flag nor edit a reserved group.
+    if (!self::checkReservedGroupPermission($record['id'] ?? NULL, $record['is_reserved'] ?? NULL, $userID)) {
+      $e->setAuthorized(FALSE);
+      return;
+    }
+
     // Check create permission (all other actions just rely on gatekeeper permissions)
     if ($e->getActionName() === 'create') {
       $groupType = (array) ($record['group_type:name'] ?? []);
@@ -1318,6 +1332,7 @@ WHERE {$whereClause}";
    * Callback for hook_civicrm_post().
    * @param \Civi\Core\Event\PostEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     unset(Civi::$statics[__CLASS__ . '::filterActiveGroups']);
     /** @var CRM_Contact_DAO_Group $group */
@@ -1409,7 +1424,16 @@ WHERE {$whereClause}";
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
+    if (!empty($event->params['check_permissions'])) {
+      $id = $event->id ?? $event->params['id'] ?? NULL;
+      $isReserved = $event->params['is_reserved'] ?? NULL;
+      if (!self::checkReservedGroupPermission($id, $isReserved)) {
+        throw new CRM_Core_Exception(ts('You do not have permission to alter reserved groups.'));
+      }
+    }
+
     if (in_array($event->action, ['create', 'edit'])) {
       $event->params += [
         'parents_param_provided' => array_key_exists('parents', $event->params),
@@ -1477,6 +1501,29 @@ WHERE {$whereClause}";
         }
       }
     }
+  }
+
+  /**
+   * Validation callback for group_multiple_parents setting.
+   *
+   * @param mixed $value
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  public static function validateGroupMultipleParents($value): bool {
+    if (!$value) {
+      $sql = "SELECT COUNT(*)
+        FROM `civicrm_group`
+        WHERE `parents` LIKE '%,%'";
+      $count = (int) CRM_Core_DAO::singleValueQuery($sql);
+      if ($count > 0) {
+        throw new CRM_Core_Exception(ts('Cannot disable multiple group parents because 1 group with multiple parents exists.', [
+          'count' => $count,
+          'plural' => 'Cannot disable multiple group parents because %count groups with multiple parents exist.',
+        ]));
+      }
+    }
+    return TRUE;
   }
 
 }

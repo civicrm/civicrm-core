@@ -75,8 +75,6 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
 
     $this->_action = CRM_Utils_Request::retrieve('action', 'String', $this, FALSE, 'add', 'REQUEST');
     if ($this->getSurveyID()) {
-      $this->_single = TRUE;
-
       $params = ['id' => $this->_surveyId];
       CRM_Campaign_BAO_Survey::retrieve($params, $surveyInfo);
       $this->_surveyTitle = $surveyInfo['title'];
@@ -96,12 +94,6 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
         'id' => $this->getSurveyID(),
       ]));
     }
-
-    // CRM-11480, CRM-11682
-    // Preload libraries required by the "Questions" tab
-    $this->assign('perm', (bool) CRM_Core_Permission::check('administer CiviCRM'));
-    CRM_UF_Page_ProfileEditor::registerProfileScripts();
-    CRM_UF_Page_ProfileEditor::registerSchemas(['IndividualModel', 'ActivityModel']);
 
     $this->build();
   }
@@ -285,18 +277,8 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
         CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/survey/configure/questions",
           "action=update&reset=1&id={$this->_surveyId}"));
       }
-      if ($this->controller->getButtonName('submit') === "_qf_{$className}_upload_done") {
-        CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/campaign', 'reset=1&subPage=survey'));
-      }
-      elseif ($this->controller->getButtonName('submit') === "_qf_{$className}_upload_next") {
-        $subPage = $this->getNextTab();
-        CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/survey/configure/{$subPage}",
-          "action=update&reset=1&id={$this->_surveyId}"));
-      }
-      else {
-        CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/survey/configure/{$subPage}",
-          "action=update&reset=1&id={$this->_surveyId}"));
-      }
+      CRM_Utils_System::redirect(CRM_Utils_System::url("civicrm/survey/configure/{$subPage}",
+        "action=update&reset=1&id={$this->_surveyId}"));
     }
   }
 
@@ -310,35 +292,6 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
     // hack lets suppress the form rendering for now
     self::$_template->assign('isForm', FALSE);
     return 'CRM/Campaign/Form/Survey/Tab.tpl';
-  }
-
-  /**
-   *
-   * @return int|string
-   */
-  private function getNextTab() {
-    $form = $this;
-    static $next = FALSE;
-    if ($next) {
-      return $next;
-    }
-
-    $tabs = $form->get('tabHeader');
-    if (is_array($tabs)) {
-      $current = FALSE;
-      foreach ($tabs as $subPage => $pageVal) {
-        if ($current) {
-          $next = $subPage;
-          break;
-        }
-        if ($pageVal['current'] === TRUE) {
-          $current = $subPage;
-        }
-      }
-    }
-
-    $next = $next ?: 'main';
-    return $next;
   }
 
 }

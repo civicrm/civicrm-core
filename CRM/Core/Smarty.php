@@ -51,7 +51,7 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
    *
    * @var object
    */
-  static private $_singleton = NULL;
+  private static $_singleton = NULL;
 
   /**
    * Backup frames.
@@ -151,6 +151,7 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
       'configReset' => CRM_Utils_Request::retrieveValue('configReset', 'Integer'),
     ]);
     $this->assign('snippet_type', CRM_Utils_Request::retrieveValue('snippet', 'String'));
+    $this->assign('mainContentWrapperClasses', []);
 
     $tsLocale = CRM_Core_I18n::getLocale();
     $this->assign('tsLocale', $tsLocale);
@@ -276,11 +277,12 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
   }
 
   /**
-   * @deprecated
+   * @deprecated in 5.82 will be removed around 6.28.
    * Directly apply self::setRequiredTemplateTabKeys to the tabHeader
    * variable
    */
   public function addExpectedTabHeaderKeys(): void {
+    CRM_Core_Error::deprecatedFunctionWarning();
     $tabs = $this->getTemplateVars('tabHeader');
     $tabs = self::setRequiredTabTemplateKeys($tabs);
     $this->assign('tabHeader', $tabs);
@@ -326,15 +328,11 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
   public function fetchWith($resource_name, $vars) {
     $this->pushScope($vars);
     try {
-      $result = $this->fetch($resource_name);
+      return $this->fetch($resource_name);
     }
-    catch (Exception $e) {
-      // simulate try { ... } finally { ... }
+    finally {
       $this->popScope();
-      throw $e;
     }
-    $this->popScope();
-    return $result;
   }
 
   /**
@@ -434,6 +432,24 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
       }
     }
     return $this;
+  }
+
+  /**
+   * Adds a css class to the crm-main-content-wrapper div
+   */
+  public function addContentWrapperClass(string $class): void {
+    $classes = $this->getTemplateVars('mainContentWrapperClasses') ?: [];
+    $classes = array_unique(array_merge($classes, [$class]));
+    $this->assign('mainContentWrapperClasses', $classes);
+  }
+
+  /**
+   * Removes a class from the crm-main-content-wrapper div
+   */
+  public function removeContentWrapperClass(string $class): void {
+    $classes = $this->getTemplateVars('mainContentWrapperClasses') ?: [];
+    $classes = array_diff($classes, [$class]);
+    $this->assign('mainContentWrapperClasses', $classes);
   }
 
   /**

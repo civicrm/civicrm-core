@@ -14,6 +14,8 @@
   */
 class CRM_Contact_Form_Task_DeleteTest extends CiviUnitTestCase {
 
+  use \Civi\Test\FormTrait;
+
   /**
    * @var int
    * The contact we are deleting and resurrecting.
@@ -54,13 +56,55 @@ class CRM_Contact_Form_Task_DeleteTest extends CiviUnitTestCase {
 
     $query_params = [1 => [$this->deleted_contact_id, 'Integer']];
     $is_deleted = CRM_Core_DAO::singleValueQuery("SELECT is_deleted FROM civicrm_contact WHERE id = %1", $query_params);
-    $this->assertEquals(1, $is_deleted);
+    $this->assertSame('1', $is_deleted);
 
     $session_status = CRM_Core_Session::singleton()->getStatus();
-    $this->assertEquals('Mr. Delete Me has been moved to the trash.', $session_status[0]['text']);
+    $this->assertSame('Mr. Delete Me has been moved to the trash.', $session_status[0]['text']);
 
     // put settings back
     Civi::settings()->set('contact_undelete', $old_undelete_setting);
+  }
+
+  /**
+   * Deleting from search results is refused when the selection holds a
+   * contact the user may view but not edit.
+   */
+  public function testDeleteFromSearchRequiresEditPermission(): void {
+    $viewOnlyContactID = $this->individualCreate([], 'view_only');
+    $this->createLoggedInUser();
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'delete contacts'];
+    $editable = $this->deleted_contact_id;
+    $this->hookClass->setHook('civicrm_aclWhereClause', function ($type, &$tables, &$whereTables, &$contactID, &$where) use ($editable, $viewOnlyContactID) {
+      $ids = $type == CRM_Core_Permission::EDIT ? [$editable] : [$editable, $viewOnlyContactID];
+      $where = 'contact_a.id IN (' . implode(',', $ids) . ')';
+    });
+
+    $this->getTestForm('CRM_Contact_Form_Search_Basic', ['radio_ts' => 'ts_all'])
+      ->addSubsequentForm('CRM_Contact_Form_Task_Delete', [])
+      ->processForm();
+    $status = CRM_Core_Session::singleton()->getStatus(TRUE);
+    $this->assertStringContainsString('one or more of the selected contacts', $status[0]['text']);
+    $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_contact WHERE is_deleted = 1 AND id IN (%1, %2)', [
+      1 => [$editable, 'Integer'],
+      2 => [$viewOnlyContactID, 'Integer'],
+    ]));
+  }
+
+  /**
+   * Deleting from search results works when every selected contact is editable.
+   */
+  public function testDeleteFromSearchWithEditPermission(): void {
+    $this->createLoggedInUser();
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'delete contacts'];
+    $editable = $this->deleted_contact_id;
+    $this->hookClass->setHook('civicrm_aclWhereClause', function ($type, &$tables, &$whereTables, &$contactID, &$where) use ($editable) {
+      $where = 'contact_a.id = ' . $editable;
+    });
+
+    $this->getTestForm('CRM_Contact_Form_Search_Basic', ['radio_ts' => 'ts_all'])
+      ->addSubsequentForm('CRM_Contact_Form_Task_Delete', [])
+      ->processForm();
+    $this->assertSame(1, (int) CRM_Core_DAO::singleValueQuery('SELECT is_deleted FROM civicrm_contact WHERE id = %1', [1 => [$editable, 'Integer']]));
   }
 
   /**
@@ -85,10 +129,10 @@ class CRM_Contact_Form_Task_DeleteTest extends CiviUnitTestCase {
 
     $query_params = [1 => [$this->deleted_contact_id, 'Integer']];
     $is_deleted = CRM_Core_DAO::singleValueQuery("SELECT is_deleted FROM civicrm_contact WHERE id = %1", $query_params);
-    $this->assertEquals(0, $is_deleted);
+    $this->assertSame('0', $is_deleted);
 
     $session_status = CRM_Core_Session::singleton()->getStatus();
-    $this->assertEquals('Mr. Delete Me has been restored from the trash.', $session_status[0]['text']);
+    $this->assertSame('Mr. Delete Me has been restored from the trash.', $session_status[0]['text']);
 
     // put settings back
     Civi::settings()->set('contact_undelete', $old_undelete_setting);
@@ -122,7 +166,7 @@ class CRM_Contact_Form_Task_DeleteTest extends CiviUnitTestCase {
     $this->assertEmpty($contact_id);
 
     $session_status = CRM_Core_Session::singleton()->getStatus();
-    $this->assertEquals('Mr. Delete Me has been permanently deleted.', $session_status[0]['text']);
+    $this->assertSame('Mr. Delete Me has been permanently deleted.', $session_status[0]['text']);
 
     // put settings back
     Civi::settings()->set('contact_undelete', $old_undelete_setting);
@@ -135,6 +179,9 @@ class CRM_Contact_Form_Task_DeleteTest extends CiviUnitTestCase {
    * not enabled at all.
    */
   public function testDeleteWithoutTrash(): void {
+    // Clear any status messages from earlier.
+    CRM_Core_Session::singleton()->getStatus(TRUE);
+
     $old_undelete_setting = Civi::settings()->get('contact_undelete');
     Civi::settings()->set('contact_undelete', '0');
 
@@ -149,10 +196,8 @@ class CRM_Contact_Form_Task_DeleteTest extends CiviUnitTestCase {
     $contact_id = CRM_Core_DAO::singleValueQuery("SELECT id FROM civicrm_contact WHERE id = %1", $query_params);
     $this->assertEmpty($contact_id);
 
-    // @todo This is currently buggy in the UI. It deletes properly but shows
-    // the wrong message.
-    //$session_status = CRM_Core_Session::singleton()->getStatus();
-    //$this->assertEquals('Mr. Delete Me has been permanently deleted.', $session_status[0]['text']);
+    $session_status = CRM_Core_Session::singleton()->getStatus();
+    $this->assertSame('Mr. Delete Me has been permanently deleted.', $session_status[0]['text']);
 
     // put settings back
     Civi::settings()->set('contact_undelete', $old_undelete_setting);

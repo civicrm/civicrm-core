@@ -1,22 +1,24 @@
 <?php
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 namespace Civi\Api4\Query;
 
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Service\Schema\Joinable\CustomGroupJoinable;
+use Civi\Api4\Service\Schema\Joinable\ExtraJoinable;
 use Civi\Api4\Service\Schema\Joiner;
 use Civi\Api4\Utils\FormattingUtil;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\Api4\Utils\SelectUtil;
+use Civi\Schema\EntityRepository;
 
 /**
  * Constructs SELECT FROM queries for API4 GET actions.
@@ -204,32 +206,6 @@ class Api4SelectQuery extends Api4Query {
   }
 
   /**
-   * Add WHERE clause to query
-   */
-  protected function buildWhereClause() {
-    foreach ($this->getWhere() as $clause) {
-      $sql = $this->treeWalkClauses($clause, 'WHERE');
-      if ($sql) {
-        $this->query->where($sql);
-      }
-    }
-  }
-
-  /**
-   * Add HAVING clause to query
-   *
-   * Every expression referenced must also be in the SELECT clause.
-   */
-  protected function buildHavingClause() {
-    foreach ($this->getHaving() as $clause) {
-      $sql = $this->treeWalkClauses($clause, 'HAVING');
-      if ($sql) {
-        $this->query->having($sql);
-      }
-    }
-  }
-
-  /**
    * Add ORDER BY to query
    */
   protected function buildOrderBy() {
@@ -250,6 +226,28 @@ class Api4SelectQuery extends Api4Query {
           if ($options) {
             asort($options);
             $keys = \CRM_Core_DAO::escapeStrings(array_keys($options));
+
+            // If the field is serialized, sort by the first option
+            if (!empty($field['serialize'])) {
+              $sep = \CRM_Core_DAO::VALUE_SEPARATOR;
+              switch ($field['serialize']) {
+                case \CRM_Core_DAO::SERIALIZE_SEPARATOR_BOOKEND:
+                  $column = "SUBSTRING_INDEX(SUBSTRING($column, 2), '$sep', 1)";
+                  break;
+
+                case \CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED:
+                  $column = "SUBSTRING_INDEX($column, '$sep', 1)";
+                  break;
+
+                case \CRM_Core_DAO::SERIALIZE_COMMA:
+                  $column = "SUBSTRING_INDEX($column, ',', 1)";
+                  break;
+
+                default:
+                  // Other serialization methods cannot be sorted
+                  continue 2;
+              }
+            }
             $column = "FIELD($column, $keys)";
           }
         }
@@ -327,7 +325,13 @@ class Api4SelectQuery extends Api4Query {
         // If flag is set then value must be parsed as an expression
         if ($isExpr && is_string($valueExpr)) {
           $expr = SqlExpression::convert($valueExpr);
-          $valueExpr = in_array($expr->getType(), ['SqlString', 'SqlNumber'], TRUE) ? $expr->getExpr() : NULL;
+          if ($expr->getType() === 'SqlString') {
+            // Strip surrounding quotes
+            $valueExpr = substr($expr->getExpr(), 1, -1);
+          }
+          else {
+            $valueExpr = $expr->getType() === 'SqlNumber' ? $expr->getExpr() : NULL;
+          }
         }
         if (isset($valueExpr)) {
           [$fieldPath] = explode(':', $fieldExpr);
@@ -340,10 +344,14 @@ class Api4SelectQuery extends Api4Query {
       }
     }
     $baoName = CoreUtil::getBAOFromApiName($entityName);
-    $clauses = $baoName::getSelectWhereClause($tableAlias, $entityName, $entityValues);
+    $bao = new $baoName();
+    $rawClauses = $bao->addSelectWhereClause($entityName, NULL, $entityValues);
     if ($stack === NULL) {
       // Track field clauses added to the main entity
-      $this->aclFields = array_keys($clauses);
+      $this->aclFields = array_keys(array_filter($rawClauses));
+      if (isset($rawClauses['id']) && isset($this->apiFieldSpec['contact_id'])) {
+        $this->aclFields[] = 'contact_id';
+      }
     }
     // Dedupe these clauses with ones that have already been applied to the entity being joined on
     else {
@@ -351,23 +359,29 @@ class Api4SelectQuery extends Api4Query {
       $stackPrev = array_pop($stack);
       $lastField = $stackLast;
       if ($stackLast && $stackPrev) {
-        // Implicit join
-        if (str_starts_with($lastField, "$stackPrev.")) {
-          $lastField = substr($lastField, strlen($stackPrev) + 1);
-        }
-        // Explicit join
-        elseif (str_starts_with($lastField, "$tableAlias.")) {
+        if (str_starts_with($lastField, "$tableAlias.")) {
+          $joinPrefix = $tableAlias;
           $lastField = substr($lastField, strlen($tableAlias) + 1);
         }
-        foreach ($clauses as $fieldName => $clause) {
-          if ($fieldName === $lastField && in_array($stackPrev, $this->aclFields, TRUE)) {
-            unset($clauses[$fieldName]);
+        else {
+          $lastField = str_contains($lastField, '.') ? substr(strrchr($lastField, '.'), 1) : $lastField;
+          $joinPrefix = str_contains($stackLast, '.') ? substr($stackLast, 0, strrpos($stackLast, '.')) : $tableAlias;
+        }
+        foreach ($rawClauses as $fieldName => $clause) {
+          if (($fieldName === $lastField || ($fieldName === 'id' && $lastField === 'contact_id')) && (in_array($stackPrev, $this->aclFields, TRUE) || ($stackPrev === 'contact_id' && in_array('id', $this->aclFields, TRUE)))) {
+            if ($fieldName === 'id' && $lastField === 'contact_id' && isset($rawClauses['id'][0]) && is_array($rawClauses['id'][0])) {
+              unset($rawClauses['id'][0]);
+            }
+            else {
+              unset($rawClauses[$fieldName]);
+            }
             $this->aclFields[] = $stackLast;
           }
-          $this->aclFields[] = $stackPrev . '.' . $fieldName;
+          $this->aclFields[] = $joinPrefix . '.' . $fieldName;
         }
       }
     }
+    $clauses = $baoName::formatSelectWhereClauses($rawClauses, $tableAlias, $baoName::getSupportedFields());
     return array_filter($clauses);
   }
 
@@ -408,7 +422,8 @@ class Api4SelectQuery extends Api4Query {
   }
 
   public function getFieldSibling(array $field, string $siblingFieldName) {
-    $prefix = ($field['explicit_join'] ? $field['explicit_join'] . '.' : '') . ($field['implicit_join'] ? $field['implicit_join'] . '.' : '');
+    $prefix = ($field['implicit_join'] ?? $field['explicit_join'] ?? '');
+    $prefix = $prefix ? $prefix . '.' : '';
     return $this->getField($prefix . $siblingFieldName);
   }
 
@@ -423,17 +438,8 @@ class Api4SelectQuery extends Api4Query {
       return CoreUtil::entityExists($entity);
     }
     if (!isset($this->entityAccess[$entity])) {
-      try {
-        $this->entityAccess[$entity] = (bool) civicrm_api4($entity, 'getActions', [
-          'where' => [['name', '=', 'get']],
-          'select' => ['name'],
-        ])->first();
-      }
-      // Anonymous users might not even be allowed to use 'getActions'
-      // Or tne entity might not exist
-      catch (\CRM_Core_Exception $e) {
-        $this->entityAccess[$entity] = FALSE;
-      }
+      $this->entityAccess[$entity] = CoreUtil::entityExists($entity) &&
+        \Civi::service('civi_api_kernel')->runAuthorize($entity, 'get', ['version' => 4]);
     }
     return $this->entityAccess[$entity];
   }
@@ -526,7 +532,7 @@ class Api4SelectQuery extends Api4Query {
     // Used to dedupe acl clauses
     $aclStack = [];
     // See if the ON clause already contains an FK reference to joinEntity
-    $explicitFK = array_filter($joinTree, function($clause) use ($alias, $joinEntityFields, &$aclStack) {
+    $explicitFK = array_filter($joinTree, function($clause) use ($alias, $joinEntity, $joinEntityFields, &$aclStack) {
       [$sideA, $op, $sideB, $isExpr] = array_pad((array) $clause, 4, TRUE);
       if ($op !== '=' || !$isExpr || !is_string($sideB) || !strlen($sideB)) {
         return FALSE;
@@ -536,22 +542,46 @@ class Api4SelectQuery extends Api4Query {
           continue;
         }
         $joinFieldName = str_replace("$alias.", '', $expr);
-        $otherSideField = $this->apiFieldSpec[$clause[$otherSide]] ?? NULL;
-        // Check for explicit link to FK entity (include entity_id for dynamic FKs)
-        if (
-          // FK FROM the other entity
-          !empty($otherSideField['fk_entity']) ||
-          // Unique field - might be a link FROM the other entity
-          // FIXME: This is just guessing. We ought to check the schema for all unique fields
-          in_array($joinFieldName, ['id', 'name'], TRUE) ||
-          // FK field - might be a link TO the other entity
-          !empty($joinEntityFields[$joinFieldName]['dfk_entities']) || !empty($joinEntityFields[$joinFieldName]['fk_entity'])
+        if (!preg_match('/^[_a-z0-9.]+$/i', $clause[$otherSide])) {
+          continue;
+        }
+        $otherSideField = $this->getField($clause[$otherSide]);
+        $otherSideEntity = $otherSideField['entity'] ?? $this->getEntity();
+        // Resolve to table names to accurately compare facade entities like "Individual"
+        $otherSideTable = CoreUtil::getTableName($otherSideEntity);
+        $joinTable = CoreUtil::getTableName($joinEntity);
+
+        $isFK = FALSE;
+        // 1. Other side has FK pointing to joinEntity (e.g. Contact.primary_email_id -> Email.id)
+        if (!empty($otherSideField['fk_entity']) && CoreUtil::getTableName($otherSideField['fk_entity']) === $joinTable) {
+          $isFK = $joinFieldName === ($otherSideField['fk_column'] ?? 'id');
+        }
+        // 2. Joined field has FK pointing to other side entity (e.g. Email.contact_id -> Contact.id)
+        elseif (!empty($joinEntityFields[$joinFieldName]['fk_entity']) && CoreUtil::getTableName($joinEntityFields[$joinFieldName]['fk_entity']) === $otherSideTable) {
+          $isFK = ($otherSideField['name'] ?? $clause[$otherSide]) === ($joinEntityFields[$joinFieldName]['fk_column'] ?? 'id');
+        }
+        // 3. Dynamic FK on joined entity (e.g. ActivityContact.contact_id with dfk_entities)
+        elseif (!empty($joinEntityFields[$joinFieldName]['dfk_entities']) && (in_array($otherSideEntity, $joinEntityFields[$joinFieldName]['dfk_entities'], TRUE) || in_array(CoreUtil::getApiNameFromTableName($otherSideTable), $joinEntityFields[$joinFieldName]['dfk_entities'], TRUE))) {
+          $isFK = TRUE;
+        }
+        // 4. Link to a unique field of joinEntity from a field that is not a known FK (e.g. SepaMandate.entity_id -> Contribution.id)
+        // Counts as explicit so no FK condition is guessed; without $aclStack the joined entity keeps all its ACL clauses.
+        // A literal value is a filter, not a link, so it does not count.
+        elseif ($otherSideField && $this->isUniqueField($joinTable, $joinFieldName)) {
+          return TRUE;
+        }
+        // 5. Both sides reference the same entity (e.g. Email.contact_id = GroupContact.contact_id)
+        // Counts as explicit like case 4, so the joined entity keeps all its ACL clauses.
+        elseif (!empty($otherSideField['fk_entity']) && !empty($joinEntityFields[$joinFieldName]['fk_entity'])
+          && CoreUtil::getTableName($otherSideField['fk_entity']) === CoreUtil::getTableName($joinEntityFields[$joinFieldName]['fk_entity'])
+          && ($otherSideField['fk_column'] ?? 'id') === ($joinEntityFields[$joinFieldName]['fk_column'] ?? 'id')
         ) {
-          // If the join links to a field on another entity
-          if (preg_match('/^[_a-z0-9.]+$/i', $clause[$otherSide])) {
-            $aclStack = [$clause[$otherSide], $expr];
-            return TRUE;
-          }
+          return TRUE;
+        }
+
+        if ($isFK) {
+          $aclStack = [$clause[$otherSide], $expr];
+          return TRUE;
         }
       }
       return FALSE;
@@ -588,6 +618,32 @@ class Api4SelectQuery extends Api4Query {
     }
     $acls = array_values($this->getAclClause($alias, $joinEntity, $aclStack, $joinOn));
     return array_merge($acls, $conditions);
+  }
+
+  /**
+   * Whether one value of the field identifies at most one record: a single-column primary key or unique index.
+   *
+   * @param string|null $tableName
+   * @param string $fieldName
+   * @return bool
+   */
+  private function isUniqueField(?string $tableName, string $fieldName): bool {
+    if ($fieldName === 'id') {
+      return TRUE;
+    }
+    if (!$tableName || !EntityRepository::tableExists($tableName)) {
+      return FALSE;
+    }
+    $entity = \Civi::table($tableName);
+    if ($entity->getMeta('primary_keys') === [$fieldName]) {
+      return TRUE;
+    }
+    foreach ((array) $entity->getMeta('indices') as $index) {
+      if (!empty($index['unique']) && array_keys($index['fields'] ?? []) === [$fieldName]) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   /**
@@ -836,13 +892,7 @@ class Api4SelectQuery extends Api4Query {
       }
     }
 
-    // Used to dedupe acl clauses
-    if (isset($pathArray[0])) {
-      $aclStack = [$explicitJoinPrefix . $pathArray[0]];
-    }
-
     foreach ($joinPath as $joinName => $link) {
-      $aclStack[] = $joinName . '.' . $link->getTargetColumn();
       if (!isset($joinTreeNode[$joinName])) {
         $target = $link->getTargetTable();
         $tableAlias = $link->getAlias() . '_' . ++$this->autoJoinSuffix;
@@ -897,6 +947,12 @@ class Api4SelectQuery extends Api4Query {
         if (!$virtualField) {
           $conditions = $link->getConditionsForJoin($baseTableAlias, $tableAlias, $this->openJoin);
           if ($joinEntity) {
+            // ExtraJoinable uses custom join conditions rather than direct column equality,
+            // so its base column cannot be used to dedupe ACL clauses with the target entity.
+            $aclStack = $link instanceof ExtraJoinable ? [] : [
+              $joinTreeNode['#path'] . $link->getBaseColumn(),
+              $joinTreeNode[$joinName]['#path'] . $link->getTargetColumn(),
+            ];
             $conditions = array_merge($conditions, $this->getAclClause($tableAlias, $joinEntity, $aclStack));
           }
           $this->addJoin('LEFT', $target, $tableAlias, $baseTableAlias, $conditions);

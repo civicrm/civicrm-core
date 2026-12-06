@@ -156,8 +156,6 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
    * @param bool $searchDescendentGroups
    * @param string $searchContext
    * @param null $contextMenu
-   *
-   * @return CRM_Contact_Selector
    */
   public function __construct(
     $customSearchClass,
@@ -556,8 +554,8 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
    *   The row number to start from.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string $sort
-   *   The sql string that describes the sort order.
+   * @param string|CRM_Utils_Sort|null $sort
+   *   The sort order string or object.
    * @param string $output
    *   What should the result set include (web/email/csv).
    *
@@ -793,6 +791,7 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
               'url' => 'civicrm/contact/view/delete',
               'qs' => 'reset=1&cid=%%id%%&restore=1',
               'title' => ts('Restore Contact'),
+              'weight' => 0,
             ],
           ];
           if (CRM_Core_Permission::check('delete contacts')) {
@@ -871,7 +870,7 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
   }
 
   /**
-   * @param CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    *
    * @return string
    */
@@ -908,7 +907,7 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
       $session->set('previousSortID', $currentSortID);
     }
 
-    $pageSize = CRM_Utils_Request::retrieve('crmRowCount', 'Integer', CRM_Core_DAO::$_nullObject, FALSE, 50);
+    $pageSize = CRM_Utils_Request::retrieve('crmRowCount', 'Integer', NULL, FALSE, 50);
     $firstRecord = ($pageNum - 1) * $pageSize;
 
     //for alphabetic pagination selection save
@@ -1034,7 +1033,7 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
   }
 
   /**
-   * @param CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param string $cacheKey
    * @param int $start
    * @param int $end
@@ -1088,7 +1087,7 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
    *   Start for limit clause.
    * @param int $end
    *   End for limit clause.
-   * @param CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param string $cacheKey
    *   Cache key.
    */
@@ -1270,7 +1269,7 @@ class CRM_Contact_Selector extends CRM_Core_Selector_Base implements CRM_Core_Se
         // extract all the location stuff
         foreach ($value as $n => $v) {
           foreach ($v as $n1 => $v1) {
-            if (!strpos('_id', $n1) && $n1 != 'location_type') {
+            if ($n1 != 'location_type') {
               $n = str_replace(' ', '_', $n);
               $properties[] = "{$n}-{$n1}";
             }

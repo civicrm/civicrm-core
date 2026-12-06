@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -18,49 +20,14 @@
 /**
  * Class CRM_Mailing_BAO_MailingAB
  */
-class CRM_Mailing_BAO_MailingAB extends CRM_Mailing_DAO_MailingAB implements \Civi\Core\HookInterface {
-
-  /**
-   * Construct a new mailingab object.
-   *
-   * @params array $params
-   *   Form values.
-   *
-   * @param array $params
-   *
-   * @return CRM_Mailing_DAO_MailingAB
-   */
-  public static function create(&$params) {
-    $transaction = new CRM_Core_Transaction();
-
-    $mailingab = self::writeRecord($params);
-
-    if (is_a($mailingab, 'CRM_Core_Error')) {
-      $transaction->rollback();
-      return $mailingab;
-    }
-    $transaction->commit();
-    return $mailingab;
-  }
-
-  /**
-   * Delete MailingAB and all its associated records.
-   *
-   * @param int $id
-   *   Id of the mail to delete.
-   *
-   * @deprecated
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    static::deleteRecord(['id' => $id]);
-  }
+class CRM_Mailing_BAO_MailingAB extends CRM_Mailing_DAO_MailingAB {
 
   /**
    * Callback for hook_civicrm_post().
    * @param \Civi\Core\Event\PostEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     if ($event->action === 'delete') {
       foreach (['mailing_id_a', 'mailing_id_b', 'mailing_id_c'] as $part) {

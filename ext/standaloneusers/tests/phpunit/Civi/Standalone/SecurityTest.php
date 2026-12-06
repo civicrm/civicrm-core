@@ -80,6 +80,28 @@ class SecurityTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
     $this->assertFalse($security->checkPassword(['password' => 'some other password'], $user));
   }
 
+  public function testAuthxRecognizesInactiveUsers(): void {
+    [, $userID] = $this->createFixtureContactAndUser();
+    $authx = new \Civi\Authx\Standalone();
+
+    $this->assertFalse($authx->getUserIsBlocked($userID));
+
+    User::update(FALSE)
+      ->addValue('is_active', FALSE)
+      ->addWhere('id', '=', $userID)
+      ->execute();
+
+    $this->assertTrue($authx->getUserIsBlocked($userID));
+    $this->assertFalse($authx->getUserIsBlocked(999999999));
+
+    $this->expectException(\Civi\Authx\AuthxException::class);
+    $this->expectExceptionMessage('Cannot login. User is blocked.');
+    authx_login([
+      'useSession' => TRUE,
+      'principal' => ['userId' => $userID],
+    ]);
+  }
+
   public function testPerms() {
     [$contactID, $userID, $security] = $this->createFixtureContactAndUser();
     $ufID = \CRM_Core_BAO_UFMatch::getUFId($contactID);
@@ -136,8 +158,15 @@ class SecurityTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
         'display_name' => 'Admin McDemo',
       ])->execute()->first()['id'];
 
-    $params = ['cms_name' => 'user_one', 'cms_pass' => 'secret1', 'notify' => FALSE, 'contact_id' => $contactID, 'email' => 'user_one@example.org'];
-    $userID = \CRM_Core_BAO_CMSUser::create($params, 'email');
+    $user = User::create(FALSE)
+      ->setValues([
+        'username' => 'user_one',
+        'password' => 'secret1',
+        'contact_id' => $contactID,
+        'uf_name' => 'user_one@example.org',
+      ])
+      ->execute()->first();
+    $userID = $user['id'];
     $this->assertGreaterThan(0, $userID);
     $this->contactID = $contactID;
     $this->userID = $userID;
@@ -192,7 +221,7 @@ class SecurityTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
     $token = PasswordReset::updateToken($userID);
     $decodedToken = \Civi::service('crypto.jwt')->decode($token);
     $this->assertEquals('uid:' . $userID, $decodedToken['sub']);
-    $this->assertEquals(PasswordReset::PASSWORD_RESET_SCOPE, $decodedToken['scope']);
+    $this->assertSame(PasswordReset::PASSWORD_RESET_SCOPE, $decodedToken['scope']);
 
     // Check it works, but only once.
     $extractedUserID = PasswordReset::checkPasswordResetToken($token);
@@ -208,7 +237,7 @@ class SecurityTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
       ->setPassword('fingersCrossed')
       ->execute();
 
-    $this->assertEquals(1, $result['success']);
+    $this->assertSame(1, $result['success']);
     $user = User::get(FALSE)->addWhere('id', '=', $userID)->execute()->single();
     $this->assertTrue($security->checkPassword(['password' => 'fingersCrossed'], $user));
 
@@ -221,7 +250,7 @@ class SecurityTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
       $this->fail("Should not have been able to reuse token");
     }
     catch (\Exception $e) {
-      $this->assertEquals('Invalid token.', $e->getMessage());
+      $this->assertSame('Invalid token.', $e->getMessage());
     }
 
     // Check the message template generation
@@ -231,7 +260,7 @@ class SecurityTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
     $result = $workflow->renderTemplate();
 
     $this->assertMatchesRegularExpression(';https?://[^/]+/civicrm/login/password.*' . $token . ';', $result['html']);
-    $this->assertEquals('Password reset link for Demonstrators Anonymous', $result['subject']);
+    $this->assertSame('Password reset link for Demonstrators Anonymous', $result['subject']);
     $this->assertStringContainsString('This link expires 60 minutes after the date of this email.', $result['html']);
 
     // Fake an expired token

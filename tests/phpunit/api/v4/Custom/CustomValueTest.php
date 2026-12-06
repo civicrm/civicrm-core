@@ -85,9 +85,9 @@ class CustomValueTest extends Api4TestBase {
     $this->assertEquals(['CustomValue', 'DAOEntity'], $entity['type']);
     $this->assertEquals(['id'], $entity['primary_key']);
     $this->assertEquals($customGroup['table_name'], $entity['table_name']);
-    $this->assertEquals('Civi\Api4\CustomValue', $entity['class']);
+    $this->assertSame('Civi\Api4\CustomValue', $entity['class']);
     $this->assertEquals([$group], $entity['class_args']);
-    $this->assertEquals('secondary', $entity['searchable']);
+    $this->assertSame('secondary', $entity['searchable']);
 
     // Retrieve and check the fields of CustomValue = Custom_$group
     $fields = CustomValue::getFields($group, FALSE)->setLoadOptions(TRUE)->execute();
@@ -182,7 +182,7 @@ class CustomValueTest extends Api4TestBase {
       ->execute();
 
     // check if two custom values are created
-    $this->assertEquals(2, count($result));
+    $this->assertSame(2, count($result));
     $expectedResult = [
       [
         'id' => 1,
@@ -226,8 +226,8 @@ class CustomValueTest extends Api4TestBase {
       ->addWhere("id", "=", 1)
       ->execute()
       ->first();
-    $this->assertEquals('b', $result[$colorFieldName]);
-    $this->assertEquals(NULL, $result[$refFieldName]);
+    $this->assertSame('b', $result[$colorFieldName]);
+    $this->assertNull($result[$refFieldName]);
 
     // CASE 3: Test CustomValue::replace
     // create a second contact which will be used to replace the custom values, created earlier
@@ -247,7 +247,7 @@ class CustomValueTest extends Api4TestBase {
     $result = CustomValue::get($group)
       ->addSelect('id', 'entity_id', $colorFieldName, $colorFieldName . ':label', $multiFieldName, $multiFieldName . ':label', $refFieldName)
       ->execute();
-    $this->assertEquals(1, count($result));
+    $this->assertSame(1, count($result));
 
     $expectedResult = [
       [
@@ -281,7 +281,7 @@ class CustomValueTest extends Api4TestBase {
     CustomValue::delete($group)->addWhere("id", "=", 3)->execute();
     $result = CustomValue::get($group)->execute();
     // check that there are no custom values present
-    $this->assertEquals(0, count($result));
+    $this->assertSame(0, count($result));
   }
 
   /**
@@ -312,8 +312,7 @@ class CustomValueTest extends Api4TestBase {
     $links = CustomValue::getLinks($groupName, FALSE)
       ->addValue('id', 3)
       ->execute()->indexBy('ui_action');
-    $this->assertStringContainsString('gid=' . $customGroup['id'], $links['view']['path']);
-    $this->assertStringContainsString('recId=3', $links['view']['path']);
+    $this->assertStringContainsString("civicrm/af/custom/$groupName/view#?Record=3", $links['view']['path']);
 
     CustomGroup::update(FALSE)
       ->addWhere('name', '=', $groupName)
@@ -334,11 +333,11 @@ class CustomValueTest extends Api4TestBase {
         ['name' => 'int', 'html_type' => 'Text', 'data_type' => 'Int'],
         ['name' => 'float', 'html_type' => 'Text', 'data_type' => 'Float', 'default_value' => '11.11'],
         ['name' => 'money', 'html_type' => 'Text', 'data_type' => 'Money'],
-        ['name' => 'memo', 'html_type' => 'Text', 'data_type' => 'Memo'],
-        ['name' => 'date', 'html_type' => 'Date', 'data_type' => 'Date'],
+        ['name' => 'memo', 'html_type' => 'TextArea', 'data_type' => 'Memo'],
+        ['name' => 'date', 'html_type' => 'Select Date', 'data_type' => 'Date'],
         ['name' => 'stateprovince', 'html_type' => 'Select', 'data_type' => 'StateProvince'],
         ['name' => 'country', 'html_type' => 'Select', 'data_type' => 'Country'],
-        ['name' => 'link', 'html_type' => 'Text', 'data_type' => 'Link'],
+        ['name' => 'link', 'html_type' => 'Link', 'data_type' => 'Link'],
         ['name' => 'contactref', 'html_type' => 'Autocomplete-Select', 'data_type' => 'ContactReference'],
         ['name' => 'entityref', 'html_type' => 'Autocomplete-Select', 'data_type' => 'EntityReference', 'fk_entity' => 'Contact'],
       ],
@@ -386,8 +385,8 @@ class CustomValueTest extends Api4TestBase {
       ->addValue('test_nulls.stateprovince', 1234)
       ->addValue('test_nulls.country', 1228)
       ->addValue('test_nulls.link', 'http://example.com')
-      ->addValue('test_nulls.contactref', 1)
-      ->addValue('test_nulls.entityref', 1)
+      ->addValue('test_nulls.contactref', $cid)
+      ->addValue('test_nulls.entityref', $cid)
       ->execute();
 
     $contact = $this->getTestRecord('Contact', $cid, ['test_nulls.*']);
@@ -403,8 +402,8 @@ class CustomValueTest extends Api4TestBase {
     $this->assertSame(1234, $contact['test_nulls.stateprovince']);
     $this->assertSame(1228, $contact['test_nulls.country']);
     $this->assertSame('http://example.com', $contact['test_nulls.link']);
-    $this->assertSame(1, $contact['test_nulls.contactref']);
-    $this->assertSame(1, $contact['test_nulls.entityref']);
+    $this->assertSame($cid, $contact['test_nulls.contactref']);
+    $this->assertSame($cid, $contact['test_nulls.entityref']);
 
     // Update all values back to NULL
     Contact::update(FALSE)
@@ -440,6 +439,114 @@ class CustomValueTest extends Api4TestBase {
     $this->assertSame(NULL, $contact['test_nulls.link']);
     $this->assertSame(NULL, $contact['test_nulls.contactref']);
     $this->assertSame(NULL, $contact['test_nulls.entityref']);
+  }
+
+  /**
+   * Test that Api4 saves Text, Email, and Url custom fields with trimmed values.
+   */
+  public function testTrimStringInputs(): void {
+    $customGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'TestTrim',
+      'name' => 'test_trim',
+      'extends' => 'Contact',
+    ]);
+
+    $this->saveTestRecords('CustomField', [
+      'defaults' => ['custom_group_id.name' => 'test_trim'],
+      'records' => [
+        ['name' => 'text_field', 'label' => 'Text Field', 'html_type' => 'Text', 'data_type' => 'String'],
+        ['name' => 'email_field', 'label' => 'Email Field', 'html_type' => 'Text', 'data_type' => 'String'],
+        ['name' => 'url_field', 'label' => 'Url Field', 'html_type' => 'Link', 'data_type' => 'Link'],
+        ['name' => 'textarea_field', 'label' => 'TextArea Field', 'html_type' => 'TextArea', 'data_type' => 'Memo'],
+      ],
+    ]);
+
+    // Test creating contact with custom field values containing leading/trailing whitespace
+    $cid = $this->createTestRecord('Contact', [
+      'first_name' => 'Johann',
+      'last_name' => 'Tester',
+      'contact_type' => 'Individual',
+      'test_trim.text_field' => '   some text   ',
+      'test_trim.email_field' => '   user@example.com   ',
+      'test_trim.url_field' => '   https://example.com   ',
+      'test_trim.textarea_field' => " \n  indented memo \n",
+    ])['id'];
+
+    $contact = Contact::get(FALSE)
+      ->addSelect('test_trim.*')
+      ->addWhere('id', '=', $cid)
+      ->execute()
+      ->first();
+
+    $this->assertSame('some text', $contact['test_trim.text_field']);
+    $this->assertSame('user@example.com', $contact['test_trim.email_field']);
+    $this->assertSame('https://example.com', $contact['test_trim.url_field']);
+    $this->assertSame(" \n  indented memo \n", $contact['test_trim.textarea_field']);
+
+    // Test updating custom field values with leading/trailing whitespace via Contact::update
+    Contact::update(FALSE)
+      ->addWhere('id', '=', $cid)
+      ->addValue('test_trim.text_field', '   updated text   ')
+      ->addValue('test_trim.email_field', '   updated@example.com   ')
+      ->addValue('test_trim.url_field', '   https://updated.example.com   ')
+      ->execute();
+
+    $contact = Contact::get(FALSE)
+      ->addSelect('test_trim.*')
+      ->addWhere('id', '=', $cid)
+      ->execute()
+      ->first();
+
+    $this->assertSame('updated text', $contact['test_trim.text_field']);
+    $this->assertSame('updated@example.com', $contact['test_trim.email_field']);
+    $this->assertSame('https://updated.example.com', $contact['test_trim.url_field']);
+
+    // Test saving via CustomValue entity directly on a multi-record custom group
+    $multiGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'TestMultiTrim',
+      'name' => 'test_multi_trim',
+      'extends' => 'Contact',
+      'is_multiple' => TRUE,
+    ]);
+
+    $this->saveTestRecords('CustomField', [
+      'defaults' => ['custom_group_id.name' => 'test_multi_trim'],
+      'records' => [
+        ['name' => 'text_field', 'label' => 'Text Field', 'html_type' => 'Text', 'data_type' => 'String'],
+        ['name' => 'email_field', 'label' => 'Email Field', 'html_type' => 'Text', 'data_type' => 'String'],
+        ['name' => 'url_field', 'label' => 'Url Field', 'html_type' => 'Link', 'data_type' => 'Link'],
+      ],
+    ]);
+
+    CustomValue::create('test_multi_trim', FALSE)
+      ->addValue('entity_id', $cid)
+      ->addValue('text_field', '   customvalue text   ')
+      ->addValue('email_field', '   customvalue@example.com   ')
+      ->addValue('url_field', '   https://customvalue.example.com   ')
+      ->execute();
+
+    $customVal = CustomValue::get('test_multi_trim', FALSE)
+      ->addWhere('entity_id', '=', $cid)
+      ->execute()
+      ->first();
+
+    $this->assertSame('customvalue text', $customVal['text_field']);
+    $this->assertSame('customvalue@example.com', $customVal['email_field']);
+    $this->assertSame('https://customvalue.example.com', $customVal['url_field']);
+
+    // Whitespace-only string should be stored as NULL
+    Contact::update(FALSE)
+      ->addWhere('id', '=', $cid)
+      ->addValue('test_trim.text_field', '   ')
+      ->execute();
+
+    $contact = Contact::get(FALSE)
+      ->addSelect('test_trim.text_field')
+      ->addWhere('id', '=', $cid)
+      ->execute()
+      ->first();
+
+    $this->assertNull($contact['test_trim.text_field']);
   }
 
 }

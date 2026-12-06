@@ -81,7 +81,7 @@ WHERE  email = %2
       'method' => 'Email',
       'tracking' => $ue->id,
     ];
-    CRM_Contact_BAO_SubscriptionHistory::create($shParams);
+    CRM_Contact_BAO_SubscriptionHistory::writeRecord($shParams);
 
     $transaction->commit();
 
@@ -128,7 +128,7 @@ WHERE  email = %2
 
     while ($do->fetch()) {
       // @todo this is should be a temporary measure until we stop storing the translated table name in the database
-      if (substr($do->entity_table, 0, 13) === 'civicrm_group') {
+      if (str_starts_with($do->entity_table, 'civicrm_group')) {
         if ($do->group_type === 'Base') {
           $base_groups[$do->entity_id] = NULL;
         }
@@ -136,7 +136,7 @@ WHERE  email = %2
           $groups[$do->entity_id] = NULL;
         }
       }
-      elseif (substr($do->entity_table, 0, 15) === 'civicrm_mailing') {
+      elseif (str_starts_with($do->entity_table, 'civicrm_mailing')) {
         // @todo this is should be a temporary measure until we stop storing the translated table name in the database
         $mailings[] = $do->entity_id;
       }
@@ -157,10 +157,10 @@ WHERE  email = %2
 
       while ($do->fetch()) {
         // @todo this is should be a temporary measure until we stop storing the translated table name in the database
-        if (substr($do->entity_table, 0, 13) === 'civicrm_group') {
+        if (str_starts_with($do->entity_table, 'civicrm_group')) {
           $groups[$do->entity_id] = TRUE;
         }
-        elseif (substr($do->entity_table, 0, 15) === 'civicrm_mailing') {
+        elseif (str_starts_with($do->entity_table, 'civicrm_mailing')) {
           // @todo this is should be a temporary measure until we stop storing the translated table name in the database
           $mailings[] = $do->entity_id;
         }
@@ -232,7 +232,7 @@ WHERE  email = %2
     ];
     $doCached = CRM_Core_DAO::executeQuery($groupsCachedSQL, $groupsParams);
     $doAdded = CRM_Core_DAO::executeQuery($groupsAddedSQL, $groupsParams);
-    $allGroups = $doAdded->fetchAll() + $doCached->fetchAll();
+    $allGroups = array_merge($doAdded->fetchAll(), $doCached->fetchAll());
     if ($return) {
       $returnGroups = [];
       foreach ($allGroups as $group) {
@@ -463,8 +463,8 @@ WHERE  email = %2
    *   Offset.
    * @param int $rowCount
    *   Number of rows.
-   * @param array $sort
-   *   Sort array.
+   * @param string|CRM_Utils_Sort|null $sort
+   *   Sort order string or object.
    *
    * @param null $org_unsubscribe
    * @return array

@@ -24,11 +24,11 @@
     <ver>[civicrm.majorVersion]</ver>
   </compatibility>
   <php_compatibility>
-    <ver>8.0</ver>
     <ver>8.1</ver>
     <ver>8.2</ver>
     <ver>8.3</ver>
     <ver>8.4</ver>
+    <ver>8.5</ver>
   </php_compatibility>
   <smarty_compatibility>
     <ver>5</ver>
@@ -46,9 +46,10 @@
     <mixin>mgd-php@2.0.0</mixin>
     <mixin>entity-types-php@2.0.0</mixin>
     <mixin>smarty@1.0.3</mixin>
+    <mixin>setting-php@1.0.0</mixin>
   </mixins>
   <civix>
     <namespace>CRM/Search</namespace>
-    <format>25.10.2</format>
+    <format>26.10.2</format>
   </civix>
 </extension>

@@ -16,11 +16,12 @@
  */
 
 use Civi\Api4\Event\AuthorizeRecordEvent;
+use Civi\Core\Attribute\CiviEventListener;
 
 /**
  * Business objects for managing custom data values.
  */
-class CRM_Core_BAO_CustomValue extends CRM_Core_DAO implements \Civi\Core\HookInterface {
+class CRM_Core_BAO_CustomValue extends CRM_Core_DAO {
 
   /**
    * Validate a value against a CustomField type.
@@ -153,19 +154,16 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO implements \Civi\Core\HookIn
       return NULL;
     }
     foreach (array_keys($formValues) as $key) {
-      if (substr($key, 0, 7) != 'custom_') {
+      if (!str_starts_with($key, 'custom_')) {
         continue;
       }
       elseif (empty($formValues[$key])) {
         continue;
       }
 
-      $htmlType = CRM_Core_DAO::getFieldValue('CRM_Core_BAO_CustomField',
-        substr($key, 7), 'html_type'
-      );
-      $dataType = CRM_Core_DAO::getFieldValue('CRM_Core_BAO_CustomField',
-        substr($key, 7), 'data_type'
-      );
+      $field = CRM_Core_BAO_CustomField::getField((int) substr($key, 7));
+      $htmlType = $field['html_type'] ?? NULL;
+      $dataType = $field['data_type'] ?? NULL;
 
       if (is_array($formValues[$key])) {
         if (!in_array(key($formValues[$key]), CRM_Core_DAO::acceptedSQLOperators(), TRUE)) {
@@ -191,19 +189,30 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO implements \Civi\Core\HookIn
    *   Custom value ID.
    * @param int $customGroupID
    *   Custom group ID.
+   * @param int|null $checkEntityID
+   *   Optional entity ID to ensure the custom value belongs to.
+   *
+   * @throws \CRM_Core_Exception
    */
-  public static function deleteCustomValue($customValueID, $customGroupID) {
+  public static function deleteCustomValue($customValueID, $customGroupID, ?int $checkEntityID = NULL) {
     // first we need to find custom value table, from custom group ID
-    $tableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupID])['table_name'];
+    $tableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupID])['table_name'] ?? NULL;
+    if (!$tableName) {
+      return;
+    }
 
     // Retrieve the $entityId so we can pass that to the hook.
-    $entityID = (int) CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM {$tableName} WHERE id = %1", [
+    $entityID = (int) CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM `{$tableName}` WHERE id = %1", [
       1 => [$customValueID, 'Integer'],
     ]);
 
+    if ($checkEntityID && $entityID !== $checkEntityID) {
+      throw new CRM_Core_Exception('Custom value does not belong to the specified entity.');
+    }
+
     // delete custom value from corresponding custom value table
-    $sql = "DELETE FROM {$tableName} WHERE id = {$customValueID}";
-    CRM_Core_DAO::executeQuery($sql);
+    $sql = "DELETE FROM `{$tableName}` WHERE id = %1";
+    CRM_Core_DAO::executeQuery($sql, [1 => [$customValueID, 'Integer']]);
 
     CRM_Utils_Hook::custom('delete',
       (int) $customGroupID,
@@ -235,6 +244,7 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO implements \Civi\Core\HookIn
    * Access check for multi-record custom pseudo-entities
    * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
    */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord')]
   public static function on_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
     $groupName = \Civi\Api4\Utils\CoreUtil::getCustomGroupName($e->getEntityName());
     if (!$groupName) {
@@ -247,8 +257,12 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO implements \Civi\Core\HookIn
     $action = $e->getActionName();
 
     // Expecting APIv4-style entity name
-    $extends = \CRM_Core_BAO_CustomGroup::getEntityForGroup($groupName);
-    $id = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $groupName, 'id', 'name');
+    $customGroup = \CRM_Core_BAO_CustomGroup::getGroup(['name' => $groupName]);
+    if (!$customGroup) {
+      throw new \CRM_Core_Exception("Custom group $groupName not found");
+    }
+    $extends = \CRM_Core_BAO_CustomGroup::getEntityFromExtends($customGroup['extends']);
+    $id = $customGroup['id'];
 
     $actionType = $action === 'get' ? CRM_Core_Permission::VIEW : CRM_Core_Permission::EDIT;
     if (!\CRM_Core_BAO_CustomGroup::checkGroupAccess($id, $actionType, $userID)) {
@@ -256,14 +270,25 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO implements \Civi\Core\HookIn
       return;
     }
 
-    $eid = $record['entity_id'] ?? NULL;
-    if (!$eid) {
-      $tableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $groupName, 'table_name', 'name');
-      $eid = CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM `$tableName` WHERE id = " . (int) $record['id']);
+    $delegatedAction = $action === 'get' ? 'get' : 'update';
+    $storedEid = NULL;
+
+    // When referencing an existing record, verify access to the stored target entity
+    if (!empty($record['id'])) {
+      $tableName = $customGroup['table_name'];
+      $storedEid = CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM `$tableName` WHERE id = " . (int) $record['id']);
+      if ($storedEid && !\Civi\Api4\Utils\CoreUtil::checkAccessDelegated($extends, $delegatedAction, ['id' => $storedEid], $userID)) {
+        $e->setAuthorized(FALSE);
+        return;
+      }
+      // entity_id on an existing custom value cannot be reassigned to another entity
+      if ($storedEid && isset($record['entity_id']) && (int) $record['entity_id'] !== (int) $storedEid) {
+        $e->setAuthorized(FALSE);
+        return;
+      }
     }
 
-    // Do we have access to the target record?
-    $delegatedAction = $action === 'get' ? 'get' : 'update';
+    $eid = $record['entity_id'] ?? $storedEid ?? NULL;
     $e->setAuthorized(\Civi\Api4\Utils\CoreUtil::checkAccessDelegated($extends, $delegatedAction, ['id' => $eid], $userID));
   }
 

@@ -16,6 +16,7 @@ use Civi\Api4\Contribution;
  * @group headless
  */
 class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
+  use CRMTraits_Financial_OrderTrait;
 
   public function tearDown(): void {
     $this->quickCleanUpFinancialEntities();
@@ -29,14 +30,14 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
    */
   public function testCreate(): void {
     $contactId = $this->individualCreate();
-    $financialTypeId = 1;
+    $financialTypeId = $this->getFinancialTypeID('Donation');
     $contributionID = $this->contributionCreate([
       'contact_id' => $contactId,
       'financial_type_id' => $financialTypeId,
     ]);
     $params = [
       'contribution_id' => $contributionID,
-      'to_financial_account_id' => 1,
+      'to_financial_account_id' => $this->getFinancialAccountID('Donation'),
       'trxn_date' => 20091021184930,
       'trxn_type' => 'Debit',
       'total_amount' => 10,
@@ -52,7 +53,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
       'Database check on updated financial trxn record.'
     );
 
-    $this->assertEquals($result, 10, 'Verify financial trxn total_amount.');
+    $this->assertSame('10.00', $result, 'Verify financial trxn total_amount.');
   }
 
   /**
@@ -66,7 +67,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $params = [
       'contact_id' => $contactId,
       'currency' => 'USD',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contribution_status_id' => 2,
       'payment_instrument_id' => 1,
       'source' => 'STUDENT',
@@ -86,9 +87,9 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $contribution = $contribution['values'][$contribution['id']];
 
     $totalPaymentAmount = CRM_Core_BAO_FinancialTrxn::getTotalPayments($contribution['id']);
-    $this->assertEquals(0, $totalPaymentAmount, 'Amount not matching.');
+    $this->assertSame(0.0, $totalPaymentAmount, 'Amount not matching.');
 
-    $this->assertEquals(0, Contribution::get()->addWhere('id', '=', $contribution['id'])
+    $this->assertSame(0.0, Contribution::get()->addWhere('id', '=', $contribution['id'])
       ->addSelect('paid_amount')->execute()->first()['paid_amount']);
     $params['id'] = $contribution['id'];
     $params['contribution_status_id'] = 1;
@@ -96,10 +97,10 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'create', $params);
 
     $totalPaymentAmount = CRM_Core_BAO_FinancialTrxn::getTotalPayments($contribution['id']);
-    $this->assertEquals('200.00', Contribution::get()->addWhere('id', '=', $contribution['id'])
+    $this->assertSame(200.0, Contribution::get()->addWhere('id', '=', $contribution['id'])
       ->addSelect('paid_amount')->execute()->first()['paid_amount']);
 
-    $this->assertEquals('200.00', $totalPaymentAmount, 'Amount not matching.');
+    $this->assertSame(200.0, $totalPaymentAmount, 'Amount not matching.');
 
   }
 
@@ -116,7 +117,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     ];
     $this->callAPISuccess('Payment', 'create', $params);
     $totalPaymentAmount = CRM_Core_BAO_FinancialTrxn::getTotalPayments($orderID);
-    $this->assertEquals('250.00', $totalPaymentAmount, 'Amount does not match.');
+    $this->assertSame(250.0, $totalPaymentAmount, 'Amount does not match.');
   }
 
   /**
@@ -130,7 +131,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
       'contact_id' => $this->individualCreate(),
       'receive_date' => '2016-01-20',
       'total_amount' => 622,
-      'financial_type_id' => 4,
+      'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
       'contribution_status_id' => 'Pending',
       'api.Payment.create' => ['total_amount' => 622, 'trxn_date' => '2016-01-20'],
     ];
@@ -158,7 +159,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
       'contact_id' => $this->individualCreate(),
       'receive_date' => '2016-01-20',
       'total_amount' => 100,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $contribution = $this->callAPISuccess('Contribution', 'create', $params);
     $lastFinancialTrxnId = CRM_Core_BAO_FinancialTrxn::getFinancialTrxnId($contribution['id'], 'DESC');
@@ -173,7 +174,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $this->assertFalse(isset($financialTrxn['pan_truncation']));
     $params = [
       'card_type_id' => 2,
-      'pan_truncation' => 4567,
+      'pan_truncation' => '4567',
       'id' => $contribution['id'],
     ];
     $this->callAPISuccess('Contribution', 'create', $params);
@@ -184,8 +185,8 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
         'return' => ['card_type_id', 'pan_truncation'],
       ]
     );
-    $this->assertEquals(2, $financialTrxn['card_type_id']);
-    $this->assertEquals(4567, $financialTrxn['pan_truncation']);
+    $this->assertSame('2', $financialTrxn['card_type_id']);
+    $this->assertSame('4567', $financialTrxn['pan_truncation']);
   }
 
   /**
@@ -199,7 +200,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
       'contact_id' => $cid,
       'receive_date' => '2016-01-20',
       'total_amount' => 100,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $contribution = $this->callAPISuccess('Contribution', 'create', $params);
     $lastFinancialTrxnId = CRM_Core_BAO_FinancialTrxn::getFinancialTrxnId($contribution['id'], 'DESC');
@@ -220,8 +221,8 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
         'return' => ['card_type_id', 'pan_truncation'],
       ]
     );
-    $this->assertEquals($financialTrxn['card_type_id'], 2);
-    $this->assertEquals($financialTrxn['pan_truncation'], 4567);
+    $this->assertSame('2', $financialTrxn['card_type_id']);
+    $this->assertSame('4567', $financialTrxn['pan_truncation']);
   }
 
   /**
@@ -235,7 +236,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $params = [
       'contact_id' => $contactId,
       'currency' => 'USD',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contribution_status_id' => 'Pending',
       'payment_instrument_id' => 4,
       'total_amount' => 300.00,
@@ -251,7 +252,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $this->callAPISuccess('Payment', 'create', $params);
     //amount owed should be one cent
     $amountOwed = CRM_Contribute_BAO_Contribution::getContributionBalance($contribution['id']);
-    $this->assertEquals(0.01, $amountOwed, 'Amount does not match');
+    $this->assertSame(0.01, $amountOwed, 'Amount does not match');
   }
 
   /**
@@ -291,7 +292,7 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
     $cParams = [
       'contact_id' => $contactId,
       'total_amount' => $price,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_active' => 1,
       'payment_instrument_id' => 'Credit Card',
       'fee_amount' => 3,

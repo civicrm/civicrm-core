@@ -41,20 +41,21 @@ class api_v3_OptionGroupTest extends CiviUnitTestCase {
   public function testGetOptionGroupGetFieldsCreateAction(): void {
     $result = $this->callAPISuccess('option_group', 'getfields', ['action' => 'create']);
     $this->assertFalse(empty($result['values']));
-    $this->assertEquals($result['values']['name']['api.unique'], 1);
+    $this->assertSame(1, $result['values']['name']['api.unique']);
   }
 
   public function testGetOptionGroupByID(): void {
-    $result = $this->callAPISuccess('option_group', 'get', ['id' => 1]);
-    $this->assertEquals(1, $result['count']);
-    $this->assertEquals(1, $result['id']);
+    $optionGroupID = $this->getOptionGroupID('preferred_communication_method');
+    $result = $this->callAPISuccess('option_group', 'get', ['id' => $optionGroupID]);
+    $this->assertSame(1, $result['count']);
+    $this->assertEquals($optionGroupID, $result['id']);
   }
 
   public function testGetOptionGroupByName(): void {
     $params = ['name' => 'preferred_communication_method'];
     $result = $this->callAPISuccess('option_group', 'get', $params);
-    $this->assertEquals(1, $result['count']);
-    $this->assertEquals(1, $result['id']);
+    $this->assertSame(1, $result['count']);
+    $this->assertEquals($this->getOptionGroupID('preferred_communication_method'), $result['id']);
   }
 
   public function testGetOptionGroup(): void {
@@ -64,7 +65,7 @@ class api_v3_OptionGroupTest extends CiviUnitTestCase {
 
   public function testGetOptionDoesNotExist(): void {
     $result = $this->callAPISuccess('option_group', 'get', ['name' => 'FSIGUBSFGOMUUBSFGMOOUUBSFGMOOBUFSGMOOIIB']);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
   }
 
   public function testGetOptionCreateSuccess(): void {
@@ -82,7 +83,7 @@ class api_v3_OptionGroupTest extends CiviUnitTestCase {
       ],
     ];
     $result = $this->callAPISuccess('OptionGroup', 'create', $params);
-    $this->assertEquals('civicrm_event.amount.560', $result['values'][0]['name']);
+    $this->assertSame('civicrm_event.amount.560', $result['values'][0]['name']);
     $this->assertTrue(is_int($result['values'][0]['api.OptionValue.create']));
     $this->assertGreaterThan(0, $result['values'][0]['api.OptionValue.create']);
     $this->callAPISuccess('OptionGroup', 'delete', ['id' => $result['id']]);

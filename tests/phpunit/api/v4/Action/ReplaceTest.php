@@ -57,7 +57,7 @@ class ReplaceTest extends Api4TestBase implements TransactionalInterface {
       ],
     ])->column('id');
     [$e0, $e1, $e2] = $this->saveTestRecords('Email', [
-      'defaults' => ['location_type_id' => 1],
+      'defaults' => ['location_type_id:name' => 'Home'],
       'records' => [
         ['contact_id' => $cid2, 'email' => 'nosomany@example.com'],
         ['contact_id' => $cid1, 'email' => 'first@example.com'],
@@ -66,7 +66,7 @@ class ReplaceTest extends Api4TestBase implements TransactionalInterface {
     ])->column('id');
     $replacement = [
       ['email' => 'firstedited@example.com', 'id' => $e1],
-      ['contact_id' => $cid1, 'email' => 'third@example.com', 'location_type_id' => 1],
+      ['contact_id' => $cid1, 'email' => 'third@example.com', 'location_type_id:name' => 'Home'],
     ];
     $replaced = Email::replace()
       ->setRecords($replacement)
@@ -74,36 +74,36 @@ class ReplaceTest extends Api4TestBase implements TransactionalInterface {
       ->setReload(['id', 'email', 'contact_id.sort_name'])
       ->execute()->indexBy('id');
     // Should have saved 2 records
-    $this->assertEquals(2, $replaced->count());
+    $this->assertSame(2, $replaced->count());
     // Should have updated 1 record
-    $this->assertEquals(1, $replaced->countMatched());
+    $this->assertSame(1, $replaced->countMatched());
     // Should have deleted email2
     $this->assertEquals([['id' => $e2]], $replaced->deleted);
     // Check reloaded values
     foreach ($replaced as $id => $item) {
       $expected = $id === $e1 ? 'firstedited@example.com' : 'third@example.com';
       $this->assertEquals($expected, $item['email']);
-      $this->assertEquals('Emails, Lotsa', $item['contact_id.sort_name']);
+      $this->assertSame('Emails, Lotsa', $item['contact_id.sort_name']);
     }
     // Verify contact now has the new email records
     $results = Email::get()
       ->addWhere('contact_id', '=', $cid1)
       ->execute()
       ->indexBy('id');
-    $this->assertEquals('firstedited@example.com', $results[$e1]['email']);
-    $this->assertEquals(2, $results->count());
+    $this->assertSame('firstedited@example.com', $results[$e1]['email']);
+    $this->assertSame(2, $results->count());
     $this->assertArrayNotHasKey($e2, (array) $results);
     $this->assertArrayNotHasKey($e0, (array) $results);
     unset($results[$e1]);
     foreach ($results as $result) {
-      $this->assertEquals('third@example.com', $result['email']);
+      $this->assertSame('third@example.com', $result['email']);
     }
     // Validate our other contact's email did not get deleted
     $c2email = Email::get()
       ->addWhere('contact_id', '=', $cid2)
       ->execute()
       ->first();
-    $this->assertEquals('nosomany@example.com', $c2email['email']);
+    $this->assertSame('nosomany@example.com', $c2email['email']);
   }
 
   public function testCustomValueReplace(): void {
@@ -117,14 +117,14 @@ class ReplaceTest extends Api4TestBase implements TransactionalInterface {
     CustomField::create()
       ->addValue('label', 'Custom1')
       ->addValue('custom_group_id', $customGroup['id'])
-      ->addValue('html_type', 'String')
+      ->addValue('html_type', 'Text')
       ->addValue('data_type', 'String')
       ->execute();
 
     CustomField::create(FALSE)
       ->addValue('label', 'Custom2')
       ->addValue('custom_group_id', $customGroup['id'])
-      ->addValue('html_type', 'String')
+      ->addValue('html_type', 'Text')
       ->addValue('data_type', 'String')
       ->execute();
 
@@ -180,10 +180,10 @@ class ReplaceTest extends Api4TestBase implements TransactionalInterface {
       ->execute()
       ->indexBy('id');
 
-    $this->assertEquals('new one', $newRecords->last()['Custom1']);
-    $this->assertEquals('new two', $newRecords->last()['Custom2']);
-    $this->assertEquals('changed one', $newRecords[$cid1Records[0]['id']]['Custom1']);
-    $this->assertEquals('changed two', $newRecords[$cid1Records[0]['id']]['Custom2']);
+    $this->assertSame('new one', $newRecords->last()['Custom1']);
+    $this->assertSame('new two', $newRecords->last()['Custom2']);
+    $this->assertSame('changed one', $newRecords[$cid1Records[0]['id']]['Custom1']);
+    $this->assertSame('changed two', $newRecords[$cid1Records[0]['id']]['Custom2']);
   }
 
   public function testReplaceEntityTag(): void {

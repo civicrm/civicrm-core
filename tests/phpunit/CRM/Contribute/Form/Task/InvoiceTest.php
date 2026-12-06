@@ -9,8 +9,10 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Activity;
 use Civi\Api4\Address;
 use Civi\Api4\Domain;
+use Civi\Api4\EntityFile;
 
 /**
  *  Test APIv3 civicrm_contribute_* functions
@@ -27,6 +29,7 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
    * Clean up after each test.
    */
   public function tearDown(): void {
+    $_GET = $_REQUEST = [];
     $this->quickCleanUpFinancialEntities();
     $this->revertTemplateToReservedTemplate('contribution_invoice_receipt');
     CRM_Utils_Hook::singleton()->reset();
@@ -51,7 +54,7 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
       'state_province_id' => 'Maine',
       'supplemental_address_1' => 'Back Alley',
       'supplemental_address_2' => 'Left corner',
-      'postal_code' => 90990,
+      'postal_code' => '90990',
       'city' => 'Auckland',
       'country_id' => 'US',
     ]);
@@ -192,7 +195,7 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
   public function testThatInvoiceShowsTheActualContributionCurrencyInsteadOfTheDefaultOne(): void {
     $this->setDefaultCurrency('USD');
     $contactID = Domain::get()->addSelect('contact_id')->execute()->first()['contact_id'];
-    Address::create()->setValues(['contact_id' => $contactID, 'city' => 'Beverley Hills', 'state_province_id:label' => 'California', 'country_id:label' => 'United States', 'postal_code' => 90210])->execute();
+    Address::create()->setValues(['contact_id' => $contactID, 'city' => 'Beverley Hills', 'state_province_id:label' => 'California', 'country_id:label' => 'United States', 'postal_code' => '90210'])->execute();
     Civi::cache('metadata')->clear();
     $this->_individualId = $this->individualCreate();
 
@@ -224,14 +227,14 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
   public function testInvoiceContactFields(): void {
     $this->swapMessageTemplateForTestTemplate('contribution_invoice_receipt');
     $contactID = $this->individualCreate([
-      'postal_code' => 2345,
+      'postal_code' => '2345',
       'street_address' => 'on my street',
       'supplemental_address_1' => 'and more detail',
       'supplemental_address_2' => 'and more',
       'stateProvinceAbbreviation' => 'ME',
       'city' => 'Baltimore',
       'country' => 'US',
-      'external_identifier' => 2345,
+      'external_identifier' => '2345',
     ]);
     $params = [
       'output' => 'pdf_invoice',
@@ -265,6 +268,115 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
       'contribution_status_id' => 1,
     ], $params);
     return (int) $this->callAPISuccess('Contribution', 'create', $contributionParams)['id'];
+  }
+
+  /**
+   * The activity's copy of a downloaded invoice is saved before the PDF is
+   * streamed, so nothing renders a PDF after the response is complete.
+   */
+  public function testDownloadSavesActivityBeforeStreaming(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionID = $this->setupContribution(['contact_id' => $contactID]);
+    try {
+      CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], ['output' => 'pdf_invoice'], [$contactID]);
+      $this->fail('Expected the PDF to be streamed');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertSame('pdf', $e->errorData['output']);
+    }
+    $activity = Activity::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('activity_type_id:name', '=', 'Downloaded Invoice')
+      ->addWhere('target_contact_id', 'CONTAINS', $contactID)
+      ->execute()->single();
+    $this->assertCount(1, EntityFile::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_activity')
+      ->addWhere('entity_id', '=', $activity['id'])
+      ->execute());
+  }
+
+  public function testPDFGenerationPermissionChecks(): void {
+    $params = [
+      'output' => 'pdf_invoice',
+      'forPage' => 1,
+    ];
+
+    $contactID = $this->individualCreate();
+    $this->callAPISuccess('Address', 'create', [
+      'contact_id' => $contactID,
+      'street_address' => '9 Downing Street',
+      'state_province_id' => 'Maine',
+      'supplemental_address_1' => 'Back Alley',
+      'supplemental_address_2' => 'Left corner',
+      'postal_code' => '90990',
+      'city' => 'Auckland',
+      'country_id' => 'US',
+    ]);
+    $contributionParams = [
+      'contact_id' => $contactID,
+      'total_amount' => 100,
+      'financial_type_id' => 'Donation',
+      'source' => 'Donor gift',
+    ];
+    $result = $this->callAPISuccess('Contribution', 'create', $contributionParams);
+    $loggedInContactID = $this->createLoggedInUser();
+    $this->setPermissions(['view my invoices']);
+    $form = $this->getTestForm('CRM_Contribute_Form_Task_Invoice', $params, ['id' => $result['id'], 'cid' => $loggedInContactID]);
+    try {
+      $form->processForm(\Civi\Test\FormWrapper::VALIDATED);
+    }
+    catch (\CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertStringContainsString('Cannot generate invoices for these contributions. Select only your own contributions', $e->getMessage());
+    }
+    $this->setPermissions(['access CiviContribute']);
+    $form->processForm();
+    $this->callAPISuccess('Contribution', 'create', [
+      'id' => $result['id'],
+      'contact_id' => $loggedInContactID,
+    ]);
+    $this->setPermissions(['view my invoices']);
+    $form->processForm();
+  }
+
+  /**
+   * The invoice route checks the cid in the URL; a cid sent by POST must not open another contact's invoice.
+   */
+  public function testViewMyInvoicesRefusesPostedContactId(): void {
+    $otherContactID = $this->individualCreate([], 'other');
+    $otherContributionID = $this->setupContribution(['contact_id' => $otherContactID]);
+    $loggedInContactID = $this->createLoggedInUser();
+    $this->setPermissions(['view my invoices']);
+
+    $this->assertTrue($this->isPrintPDFRefused(['cid' => $loggedInContactID], ['cid' => $otherContactID, 'id' => $otherContributionID]), "Another contact's invoice was printed");
+  }
+
+  public function testViewMyInvoicesPrintsOwnInvoice(): void {
+    $loggedInContactID = $this->createLoggedInUser();
+    $ownContributionID = $this->setupContribution(['contact_id' => $loggedInContactID]);
+    $this->setPermissions(['view my invoices']);
+
+    $this->assertFalse($this->isPrintPDFRefused(['cid' => $loggedInContactID, 'id' => $ownContributionID]), 'The own invoice was refused');
+  }
+
+  /**
+   * Request the invoice route's page callback with the given GET and POST values.
+   */
+  private function isPrintPDFRefused(array $get, array $post = []): bool {
+    $_GET = $get;
+    $_REQUEST = $post + $get;
+    $this->assertTrue(CRM_Core_Permission::checkDownloadInvoice(), 'The route refused the request');
+    ob_start();
+    try {
+      CRM_Contribute_Form_Task_Invoice::getPrintPDF();
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      return str_contains($e->getMessage(), 'Select only your own contributions');
+    }
+    finally {
+      ob_end_clean();
+    }
+    return FALSE;
   }
 
 }

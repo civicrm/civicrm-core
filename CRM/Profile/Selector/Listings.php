@@ -207,6 +207,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
           'url' => 'civicrm/profile/view',
           'qs' => 'reset=1&id=%%id%%&gid=%%gid%%',
           'title' => ts('View Profile Details'),
+          'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::VIEW),
         ];
       }
 
@@ -216,6 +217,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
           'url' => 'civicrm/profile/edit',
           'qs' => 'reset=1&id=%%id%%&gid=%%gid%%',
           'title' => ts('Edit'),
+          'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::UPDATE),
         ];
       }
 
@@ -225,6 +227,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
           'url' => 'user/%%ufID%%',
           'qs' => ' ',
           'title' => ts('View Website Profile'),
+          'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::PROFILE),
         ];
       }
 
@@ -234,6 +237,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
           'url' => 'civicrm/profile/map',
           'qs' => 'reset=1&cid=%%id%%&gid=%%gid%%',
           'title' => ts('Map'),
+          'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::MAP),
         ];
       }
     }
@@ -288,7 +292,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
 
       foreach ($this->_fields as $name => $field) {
         // skip pseudo fields
-        if (substr($name, 0, 9) == 'phone_ext') {
+        if (str_starts_with($name, 'phone_ext')) {
           continue;
         }
 
@@ -403,8 +407,8 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
    *   The row number to start from.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string $sort
-   *   The sql string that describes the sort order.
+   * @param CRM_Utils_Sort|null $sort
+   *   The sort object.
    * @param string $output
    *   What should the result set include (web/email/csv).
    *
@@ -423,8 +427,8 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
       foreach ($vars as $key => $field) {
         $field = $vars[$key];
         $fieldArray = explode('-', $field['name']);
-        $fieldType = $fieldArray['2'] ?? NULL;
-        if (is_numeric($fieldArray['1'] ?? '')) {
+        $fieldType = $fieldArray[2] ?? NULL;
+        if (is_numeric($fieldArray[1] ?? '')) {
           if (!in_array($fieldType, $multipleFields)) {
             $locationType = new CRM_Core_DAO_LocationType();
             $locationType->id = $fieldArray[1];
@@ -491,7 +495,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
 
     foreach ($this->_fields as $key => $field) {
       // skip pseudo fields
-      if (substr($key, 0, 9) == 'phone_ext') {
+      if (str_starts_with($key, 'phone_ext')) {
         continue;
       }
 
@@ -583,7 +587,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
             $result->contact_id
           );
         }
-        elseif (substr($name, -4) == '-url' &&
+        elseif (str_ends_with($name, '-url') &&
           !empty($result->$name)
         ) {
           $url = CRM_Utils_System::fixURL($result->$name);
@@ -737,7 +741,7 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
 
           if ($isSubmitted) {
             $this->_multiRecordTableName
-              = $multiRecordTableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $customGroupId, 'table_name');
+              = $multiRecordTableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupId])['table_name'] ?? NULL;
             if ($multiRecordTableName) {
               return;
             }
@@ -758,8 +762,8 @@ class CRM_Profile_Selector_Listings extends CRM_Core_Selector_Base implements CR
     //get the proper custom value table name
     if ($selectorSet) {
       $this->_multiRecordTableName
-        = $multiRecordTableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $customGroupId, 'table_name');
+        = $multiRecordTableName = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupId])['table_name'] ?? NULL;
     }
-  } //func close
+  }
 
 }

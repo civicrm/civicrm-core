@@ -11,30 +11,22 @@
 
 namespace Civi\Api4\Service;
 
+use Civi\Core\Attribute\CiviEventListener;
 use CRM_Contribute_ExtensionUtil as E;
 use Civi\Core\Event\GenericHookEvent;
 
-/**
- * @service
- * @internal
- */
-class ContributionTasksProvider extends \Civi\Core\Service\AutoSubscriber {
-
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_searchKitTasks' => 'addContributionTasks',
-    ];
-  }
+class ContributionTasksProvider {
 
   /**
    * @param \Civi\Core\Event\GenericHookEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_searchKitTasks')]
   public function addContributionTasks(GenericHookEvent $event): void {
     // FIXME: CRM_Contribute_Task::tasks() should respect `$this->checkPermissions`
     foreach (\CRM_Contribute_Task::tasks() as $id => $task) {
       if (!empty($task['url'])) {
         $path = explode('?', $task['url'], 2)[0];
-        $menu = \CRM_Core_Menu::get($path);
+        $menu = \Civi::router()->get($path);
         $key = $menu ? \CRM_Core_Key::get($menu['page_callback'], TRUE) : '';
 
         $event->tasks['Contribution']['contribution.' . $id] = [

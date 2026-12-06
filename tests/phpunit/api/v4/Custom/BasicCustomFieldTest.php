@@ -25,6 +25,7 @@ use Civi\Api4\Contribution;
 use Civi\Api4\CustomField;
 use Civi\Api4\CustomGroup;
 use Civi\Api4\OptionGroup;
+use Civi\Api4\OptionValue;
 use Civi\Api4\RelationshipCache;
 
 /**
@@ -32,10 +33,7 @@ use Civi\Api4\RelationshipCache;
  */
 class BasicCustomFieldTest extends Api4TestBase {
 
-  public function setUp(): void {
-    \CRM_Core_BAO_ConfigSetting::enableAllComponents();
-    parent::setUp();
-  }
+  protected ?array $enableComponents = ['*'];
 
   /**
    * @throws \CRM_Core_Exception
@@ -49,7 +47,7 @@ class BasicCustomFieldTest extends Api4TestBase {
     $this->createTestRecord('CustomField', [
       'label' => 'MyLink',
       'custom_group_id.name' => 'MyIndividualFields',
-      'html_type' => 'Text',
+      'html_type' => 'Link',
       // Will default to 2047 characters
       'data_type' => 'Link',
       // Test that adding an index works for such a large field
@@ -58,7 +56,7 @@ class BasicCustomFieldTest extends Api4TestBase {
 
     // Individual fields should show up when contact_type = null|Individual but not other contact types
     $getFields = Contact::getFields(FALSE);
-    $this->assertEquals('Custom', $getFields->execute()->indexBy('name')['MyIndividualFields.MyLink']['type']);
+    $this->assertSame('Custom', $getFields->execute()->indexBy('name')['MyIndividualFields.MyLink']['type']);
     $this->assertContains('MyIndividualFields.MyLink', $getFields->setValues(['contact_type' => 'Individual'])->execute()->column('name'));
     $this->assertNotContains('MyIndividualFields.MyLink', $getFields->setValues(['contact_type:name' => 'Household'])->execute()->column('name'));
 
@@ -77,7 +75,7 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->execute()
       ->first();
 
-    $this->assertEquals('http://example.com/?q=123&a=456', $contact['MyIndividualFields.MyLink']);
+    $this->assertSame('http://example.com/?q=123&a=456', $contact['MyIndividualFields.MyLink']);
 
     $veryLongLink = 'http://example.com/?a=' . str_repeat('a', 500) . '&b=' . str_repeat('b', 500) . '&c=' . str_repeat('c', 500) . '&d=' . str_repeat('d', 500);
     Contact::update()
@@ -103,7 +101,7 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->addWhere('id', '=', $contactId)
       ->execute()
       ->first();
-    $this->assertEquals(NULL, $contact['MyIndividualFields.MyLink']);
+    $this->assertNull($contact['MyIndividualFields.MyLink']);
 
     // Disable the field and it disappears from getFields and from the API output.
     CustomField::update(FALSE)
@@ -205,7 +203,7 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->execute()
       ->first();
     $this->assertArrayHasKey('MyContactFields._Color', $contact);
-    $this->assertEquals('Red', $contact['MyContactFields._Color']);
+    $this->assertSame('Red', $contact['MyContactFields._Color']);
 
     // By default custom fields are not returned
     $contact = Contact::get(FALSE)
@@ -227,10 +225,10 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->addWhere('id', '=', $contactId1)
       ->execute()
       ->first();
-    $this->assertEquals('Red', $contact['MyContactFields._Color']);
-    $this->assertEquals('Orange', $contact['MyContactFields_._Color']);
-    $this->assertEquals('Cherry', $contact['MyContactFields._Food']);
-    $this->assertEquals('Tangerine', $contact['MyContactFields_._Food']);
+    $this->assertSame('Red', $contact['MyContactFields._Color']);
+    $this->assertSame('Orange', $contact['MyContactFields_._Color']);
+    $this->assertSame('Cherry', $contact['MyContactFields._Food']);
+    $this->assertSame('Tangerine', $contact['MyContactFields_._Food']);
 
     // Update 1st set and ensure 2st hasn't changed
     Contact::update()
@@ -242,10 +240,10 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->addWhere('id', '=', $contactId1)
       ->execute()
       ->first();
-    $this->assertEquals('Blue', $contact['MyContactFields._Color']);
-    $this->assertEquals('Orange', $contact['MyContactFields_._Color']);
-    $this->assertEquals('Cherry', $contact['MyContactFields._Food']);
-    $this->assertEquals('Tangerine', $contact['MyContactFields_._Food']);
+    $this->assertSame('Blue', $contact['MyContactFields._Color']);
+    $this->assertSame('Orange', $contact['MyContactFields_._Color']);
+    $this->assertSame('Cherry', $contact['MyContactFields._Food']);
+    $this->assertSame('Tangerine', $contact['MyContactFields_._Food']);
 
     $search = Contact::get(FALSE)
       ->addClause('OR', ['MyContactFields._Color', '=', 'Blue'], ['MyContactFields._Food', '=', 'Grapes'])
@@ -323,7 +321,7 @@ class BasicCustomFieldTest extends Api4TestBase {
     $this->createTestRecord('Relationship', [
       'contact_id_a' => $parent,
       'contact_id_b' => $child,
-      'relationship_type_id' => 1,
+      'relationship_type_id:name' => 'Child of',
       "$cgName.PetName" => 'Buddy',
     ]);
 
@@ -334,27 +332,29 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->execute();
 
     $this->assertCount(2, $results);
-    $this->assertEquals('Buddy', $results[0]["$cgName.PetName"]);
+    $this->assertSame('Buddy', $results[0]["$cgName.PetName"]);
+
+    $childOfID = $this->getRelationshipTypeID('Child of');
 
     // Test get via bridge INNER join
     $result = Contact::get(FALSE)
       ->addSelect('relative.display_name', "relative.$cgName.PetName")
       ->addJoin('Contact AS relative', 'INNER', 'RelationshipCache')
       ->addWhere('id', '=', $parent)
-      ->addWhere('relative.relationship_type_id', '=', 1)
+      ->addWhere('relative.relationship_type_id', '=', $childOfID)
       ->execute()->single();
-    $this->assertEquals('Child Tester', $result['relative.display_name']);
-    $this->assertEquals('Buddy', $result["relative.$cgName.PetName"]);
+    $this->assertSame('Child Tester', $result['relative.display_name']);
+    $this->assertSame('Buddy', $result["relative.$cgName.PetName"]);
 
     // Test get via bridge LEFT join
     $result = Contact::get(FALSE)
       ->addSelect('relative.display_name', "relative.$cgName.PetName")
       ->addJoin('Contact AS relative', 'LEFT', 'RelationshipCache')
       ->addWhere('id', '=', $parent)
-      ->addWhere('relative.relationship_type_id', '=', 1)
+      ->addWhere('relative.relationship_type_id', '=', $childOfID)
       ->execute()->single();
-    $this->assertEquals('Child Tester', $result['relative.display_name']);
-    $this->assertEquals('Buddy', $result["relative.$cgName.PetName"]);
+    $this->assertSame('Child Tester', $result['relative.display_name']);
+    $this->assertSame('Buddy', $result["relative.$cgName.PetName"]);
   }
 
   public function testMultipleJoinsToCustomTable(): void {
@@ -387,7 +387,7 @@ class BasicCustomFieldTest extends Api4TestBase {
     $this->createTestRecord('Relationship', [
       'contact_id_a' => $parent,
       'contact_id_b' => $child,
-      'relationship_type_id' => 1,
+      'relationship_type_id:name' => 'Child of',
     ]);
 
     $results = Contact::get(FALSE)
@@ -397,10 +397,10 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->execute();
 
     $this->assertCount(1, $results);
-    $this->assertEquals('Parent', $results[0]['first_name']);
-    $this->assertEquals('Child', $results[0]['child.first_name']);
-    $this->assertEquals('Purple', $results[0]["$cgName.FavColor"]);
-    $this->assertEquals('Cyan', $results[0]["child.$cgName.FavColor"]);
+    $this->assertSame('Parent', $results[0]['first_name']);
+    $this->assertSame('Child', $results[0]['child.first_name']);
+    $this->assertSame('Purple', $results[0]["$cgName.FavColor"]);
+    $this->assertSame('Cyan', $results[0]["child.$cgName.FavColor"]);
   }
 
   /**
@@ -420,7 +420,7 @@ class BasicCustomFieldTest extends Api4TestBase {
     CustomField::create(FALSE)
       ->addValue('label', 'FavColor')
       ->addValue('custom_group_id.name', 'MyIndividualFields')
-      ->addValue('html_type', 'Number')
+      ->addValue('html_type', 'Text')
       ->addValue('data_type', 'Money')
       ->execute();
 
@@ -435,6 +435,33 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->execute();
 
     $this->assertEquals($optionGroupCount, OptionGroup::get(FALSE)->selectRowCount()->execute()->count());
+  }
+
+  /**
+   * Deleting a custom field that uses a reserved option group must not delete the group.
+   */
+  public function testDeleteFieldKeepsReservedOptionGroup(): void {
+    $genderValueCount = OptionValue::get(FALSE)
+      ->addWhere('option_group_id:name', '=', 'gender')
+      ->selectRowCount()->execute()->count();
+    $this->createTestRecord('CustomGroup', [
+      'title' => 'MyGenderFields',
+      'extends' => 'Contact',
+    ]);
+    $field = $this->createTestRecord('CustomField', [
+      'label' => 'MyGender',
+      'custom_group_id.name' => 'MyGenderFields',
+      'html_type' => 'Select',
+      'data_type' => 'Int',
+      'option_group_id:name' => 'gender',
+    ]);
+
+    CustomField::delete(FALSE)->addWhere('id', '=', $field['id'])->execute();
+
+    $this->assertCount(1, OptionGroup::get(FALSE)->addWhere('name', '=', 'gender')->execute());
+    $this->assertSame($genderValueCount, OptionValue::get(FALSE)
+      ->addWhere('option_group_id:name', '=', 'gender')
+      ->selectRowCount()->execute()->count());
   }
 
   /**
@@ -571,9 +598,9 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->addWhere('id', '=', $cid)
       ->execute()->first();
     // Date field should only return date part
-    $this->assertEquals('2025-05-10', $contact["$cgName.DateOnly"]);
+    $this->assertSame('2025-05-10', $contact["$cgName.DateOnly"]);
     // Date time field should return all
-    $this->assertEquals('2025-06-11 12:15:30', $contact["$cgName.DateTime"]);
+    $this->assertSame('2025-06-11 12:15:30', $contact["$cgName.DateTime"]);
   }
 
   public function testExtendsIdFilter(): void {
@@ -591,9 +618,9 @@ class BasicCustomFieldTest extends Api4TestBase {
     $this->assertEquals($fieldUnfiltered['options'], $fieldFilteredByParticipant['options']);
 
     $participantOptions = array_column($fieldFilteredByParticipant['options'], 'grouping', 'name');
-    $this->assertEquals('event_id', $participantOptions['ParticipantEventName']);
-    $this->assertEquals('event_id.event_type_id', $participantOptions['ParticipantEventType']);
-    $this->assertEquals('role_id', $participantOptions['ParticipantRole']);
+    $this->assertSame('event_id', $participantOptions['ParticipantEventName']);
+    $this->assertSame('event_id.event_type_id', $participantOptions['ParticipantEventType']);
+    $this->assertSame('role_id', $participantOptions['ParticipantRole']);
 
     $fieldFilteredByContact = CustomGroup::getFields(FALSE)
       ->setLoadOptions(['id', 'name', 'grouping'])
@@ -611,8 +638,8 @@ class BasicCustomFieldTest extends Api4TestBase {
     $options = array_column($field['options'], 'grouping', 'id');
     $this->assertArrayNotHasKey('ParticipantRole', $options);
     $this->assertArrayHasKey('Participant', $options);
-    $this->assertEquals('contact_sub_type', $options['Individual']);
-    $this->assertEquals('case_type_id', $options['Case']);
+    $this->assertSame('contact_sub_type', $options['Individual']);
+    $this->assertSame('case_type_id', $options['Case']);
 
     // Test contribution type
     $financialType = $this->createTestRecord('FinancialType', [
@@ -673,9 +700,9 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->addWhere('name', '=', 'extends_entity_column_value')
       ->execute()->first();
     $eventOptions = array_column($field['options'], 'label', 'id');
-    $this->assertEquals('Test Fun Event', $eventOptions[$event1['id']]);
-    $this->assertEquals('Test Fun Event2', $eventOptions[$event2['id']]);
-    $this->assertEquals('Test Me Event', $eventOptions[$event3['id']]);
+    $this->assertSame('Test Fun Event', $eventOptions[$event1['id']]);
+    $this->assertSame('Test Fun Event2', $eventOptions[$event2['id']]);
+    $this->assertSame('Test Me Event', $eventOptions[$event3['id']]);
 
     $field = CustomGroup::getFields(FALSE)
       ->setLoadOptions(['id', 'name', 'label'])
@@ -729,14 +756,14 @@ class BasicCustomFieldTest extends Api4TestBase {
       ->addSelect('custom.*')
       ->addWhere('id', '=', $cid)
       ->execute()->first();
-    $this->assertEquals('<em>Hello</em><br />APIv4 & RichText!', $contact["$cgName.RichText"]);
-    $this->assertEquals('<em>Hello</em><br />APIv4 & TextArea!', $contact["$cgName.TextArea"]);
+    $this->assertSame('<em>Hello</em><br />APIv4 & RichText!', $contact["$cgName.RichText"]);
+    $this->assertSame('<em>Hello</em><br />APIv4 & TextArea!', $contact["$cgName.TextArea"]);
 
     // The html should have been stored unescaped
     $dbVal = \CRM_Core_DAO::singleValueQuery("SELECT {$field1['column_name']} FROM {$custom['table_name']}");
-    $this->assertEquals('<em>Hello</em><br />APIv4 & RichText!', $dbVal);
+    $this->assertSame('<em>Hello</em><br />APIv4 & RichText!', $dbVal);
     $dbVal = \CRM_Core_DAO::singleValueQuery("SELECT {$field2['column_name']} FROM {$custom['table_name']}");
-    $this->assertEquals('<em>Hello</em><br />APIv4 & TextArea!', $dbVal);
+    $this->assertSame('<em>Hello</em><br />APIv4 & TextArea!', $dbVal);
 
     // APIv3 should work the same way
     civicrm_api3('Contact', 'create', [
@@ -745,9 +772,51 @@ class BasicCustomFieldTest extends Api4TestBase {
       "custom_{$field2['id']}" => '<em>Hello</em><br />APIv3 & TextArea!',
     ]);
     $dbVal = \CRM_Core_DAO::singleValueQuery("SELECT {$field1['column_name']} FROM {$custom['table_name']}");
-    $this->assertEquals('<em>Hello</em><br />APIv3 & RichText!', $dbVal);
+    $this->assertSame('<em>Hello</em><br />APIv3 & RichText!', $dbVal);
     $dbVal = \CRM_Core_DAO::singleValueQuery("SELECT {$field2['column_name']} FROM {$custom['table_name']}");
-    $this->assertEquals('<em>Hello</em><br />APIv3 & TextArea!', $dbVal);
+    $this->assertSame('<em>Hello</em><br />APIv3 & TextArea!', $dbVal);
+  }
+
+  public function testMismatchedHtmlTypeAndDataType(): void {
+    $this->createTestRecord('CustomGroup', [
+      'title' => 'MyMismatchGroup',
+      'extends' => 'Individual',
+    ]);
+
+    // Test creating with mismatched html_type and data_type
+    try {
+      CustomField::create(FALSE)
+        ->addValue('custom_group_id.name', 'MyMismatchGroup')
+        ->addValue('label', 'MismatchField')
+        ->addValue('data_type', 'Date')
+        ->addValue('html_type', 'Text')
+        ->execute();
+      $this->fail('Expected CRM_Core_Exception was not thrown when creating custom field with mismatched html_type and data_type.');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('Incompatible html_type', $e->getMessage());
+    }
+
+    // Create a valid field
+    $field = CustomField::create(FALSE)
+      ->addValue('custom_group_id.name', 'MyMismatchGroup')
+      ->addValue('label', 'ValidField')
+      ->addValue('data_type', 'String')
+      ->addValue('html_type', 'Text')
+      ->execute()
+      ->first();
+
+    // Test updating with an incompatible html_type
+    try {
+      CustomField::update(FALSE)
+        ->addWhere('id', '=', $field['id'])
+        ->addValue('html_type', 'Select Date')
+        ->execute();
+      $this->fail('Expected CRM_Core_Exception was not thrown when updating custom field with mismatched html_type.');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('Incompatible html_type', $e->getMessage());
+    }
   }
 
   public function hook_custom($op, $groupID, $entityID, &$params) {

@@ -139,16 +139,14 @@ class CRM_Contact_Form_Search_Custom extends CRM_Contact_Form_Search {
    * @return string
    */
   public function getTemplateFileName() {
-
-    $ext = CRM_Extension_System::singleton()->getMapper();
-
-    if ($ext->isExtensionClass(CRM_Utils_System::getClassName($this->_customClass))) {
-      $fileName = $ext->getTemplatePath(CRM_Utils_System::getClassName($this->_customClass)) . '/' . $ext->getTemplateName(CRM_Utils_System::getClassName($this->_customClass));
+    $className = get_class($this->_customClass);
+    if (!str_starts_with($className, 'CRM_') && !str_contains($className, '\\')) {
+      $ext = CRM_Extension_System::singleton()->getMapper();
+      if ($ext->isExtensionClass($className) && $ext->getLegacyExtensionPath($ext->classToKey($className), 'search') !== NULL) {
+        return $ext->getTemplatePath($className) . '/' . $ext->getTemplateName($className);
+      }
     }
-    else {
-      $fileName = $this->_customClass->templateFile();
-    }
-
+    $fileName = $this->_customClass->templateFile();
     return $fileName ?: parent::getTemplateFileName();
   }
 

@@ -9,7 +9,12 @@
  +--------------------------------------------------------------------+
  */
 
-use Civi\Test\Api3TestTrait;
+use Civi\Api4\ContributionRecur;
+use Civi\Api4\LineItem;
+use Civi\Api4\Order;
+use Civi\Api4\Payment;
+use Civi\Api4\PriceField;
+use Civi\Api4\PriceFieldValue;
 
 /**
  * Trait OrderTrait
@@ -17,8 +22,6 @@ use Civi\Test\Api3TestTrait;
  * Trait for setting up orders for tests.
  */
 trait CRMTraits_Financial_OrderTrait {
-
-  use Api3TestTrait;
 
   /**
    * Create a pending membership from a recurring order.
@@ -29,19 +32,18 @@ trait CRMTraits_Financial_OrderTrait {
     $this->createExtraneousContribution();
     $this->ids['contact'][0] = $this->individualCreate();
 
-    $contributionRecur = $this->callAPISuccess('ContributionRecur', 'create', array_merge([
+    $contributionRecur = ContributionRecur::create(FALSE)->setValues([
       'contact_id' => $this->_contactID,
       'amount' => 1000,
-      'sequential' => 1,
       'installments' => 5,
-      'frequency_unit' => 'Month',
+      'frequency_unit:name' => 'month',
       'frequency_interval' => 1,
       'invoice_id' => 'xyz',
-      'contribution_status_id' => 2,
+      'contribution_status_id:name' => 'Pending',
       'payment_processor_id' => reset($this->ids['PaymentProcessor']),
       // processor provided ID - use contact ID as proxy.
       'processor_id' => $this->_contactID,
-    ]));
+    ])->execute()->single();
 
     $orderID = $this->callAPISuccess('Order', 'create', [
       'total_amount' => '200',
@@ -99,13 +101,9 @@ trait CRMTraits_Financial_OrderTrait {
               'qty' => 1,
               'unit_price' => 100,
               'line_total' => 100,
-              'financial_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Donation'),
+              'financial_type_id' => $this->getFinancialTypeID('Donation'),
               'entity_table' => 'civicrm_contribution',
-              'price_field_id' => $this->callAPISuccessGetValue('price_field', [
-                'return' => 'id',
-                'label' => 'Contribution Amount',
-                'options' => ['limit' => 1, 'sort' => 'id DESC'],
-              ]),
+              'price_field_id' => $this->getLatestPriceFieldID('Contribution Amount'),
               'price_field_value_id' => NULL,
             ],
           ],
@@ -145,16 +143,8 @@ trait CRMTraits_Financial_OrderTrait {
     $this->ids['contact'][1] = $this->individualCreate();
     $this->ids['MembershipType'][0] = $this->membershipTypeCreate();
     $this->ids['MembershipType'][1] = $this->membershipTypeCreate(['title' => 'Type 2']);
-    $priceFieldID = $this->callAPISuccessGetValue('price_field', [
-      'return' => 'id',
-      'label' => 'Membership Amount',
-      'options' => ['limit' => 1, 'sort' => 'id DESC'],
-    ]);
-    $generalPriceFieldValueID = $this->callAPISuccessGetValue('price_field_value', [
-      'return' => 'id',
-      'label' => 'General',
-      'options' => ['limit' => 1, 'sort' => 'id DESC'],
-    ]);
+    $priceFieldID = $this->getLatestPriceFieldID('Membership Amount');
+    $generalPriceFieldValueID = $this->getLatestPriceFieldValueID('General');
 
     $orderID = $this->callAPISuccess('Order', 'create', [
       'total_amount' => 400,
@@ -176,7 +166,7 @@ trait CRMTraits_Financial_OrderTrait {
               'qty' => 1,
               'unit_price' => 200,
               'line_total' => 200,
-              'financial_type_id' => 1,
+              'financial_type_id' => $this->getFinancialTypeID('Donation'),
               'entity_table' => 'civicrm_membership',
               'price_field_id' => $priceFieldID,
               'price_field_value_id' => $generalPriceFieldValueID,
@@ -195,7 +185,7 @@ trait CRMTraits_Financial_OrderTrait {
               'qty' => 1,
               'unit_price' => 200,
               'line_total' => 200,
-              'financial_type_id' => 1,
+              'financial_type_id' => $this->getFinancialTypeID('Donation'),
               'entity_table' => 'civicrm_membership',
               'price_field_id' => $priceFieldID,
               'price_field_value_id' => $generalPriceFieldValueID,
@@ -211,13 +201,57 @@ trait CRMTraits_Financial_OrderTrait {
   /**
    * Create an order for an event.
    *
-   * @param array $orderParams
+   * @param array $contributionValues
+   *   Overrides for the contribution values.
    *
    * @throws \CRM_Core_Exception
    */
-  protected function createEventOrder($orderParams = []) {
-    $this->ids['Contribution'][0] = $this->callAPISuccess('Order', 'create', array_merge($this->getParticipantOrderParams(3), $orderParams))['id'];
-    $this->ids['Participant'][0] = $this->callAPISuccessGetValue('ParticipantPayment', ['options' => ['limit' => 1], 'return' => 'participant_id', 'contribution_id' => $this->ids['Contribution'][0]]);
+  protected function createEventOrder(array $contributionValues = []): void {
+    $this->ids['Contribution'][0] = $this->createParticipantOrder($contributionValues)['id'];
+    $this->ids['Participant'][0] = LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $this->ids['Contribution'][0])
+      ->addWhere('entity_table', '=', 'civicrm_participant')
+      ->addSelect('entity_id')
+      ->addOrderBy('id')
+      ->execute()->first()['entity_id'];
+  }
+
+  /**
+   * Create a pending order for two participants (total 300).
+   *
+   * @param array $contributionValues
+   *   Overrides for the contribution values.
+   *
+   * @return array
+   *   The created contribution.
+   *
+   * @noinspection PhpUnhandledExceptionInspection
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  protected function createParticipantOrder(array $contributionValues = []): array {
+    $orderParams = $this->getParticipantOrderParams();
+    return Order::create(FALSE)
+      ->setContributionValues(array_merge($orderParams['contribution_params'], $contributionValues))
+      ->setLineItems($orderParams['line_items'])
+      ->execute()->single();
+  }
+
+  /**
+   * Create a participant order (total 300) with a payment of 150.
+   *
+   * @return array
+   *   The created contribution.
+   *
+   * @noinspection PhpUnhandledExceptionInspection
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  protected function createPartiallyPaidParticipantOrder(): array {
+    $order = $this->createParticipantOrder();
+    Payment::create(FALSE)
+      ->addValue('contribution_id', $order['id'])
+      ->addValue('total_amount', 150)
+      ->execute();
+    return $order;
   }
 
   /**
@@ -230,9 +264,9 @@ trait CRMTraits_Financial_OrderTrait {
     $this->contributionCreate([
       'contact_id' => $this->individualCreate(),
       'is_test' => 1,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'invoice_id' => 'abcd',
-      'trxn_id' => 345,
+      'trxn_id' => '345',
       'receive_date' => '2019-07-25 07:34:23',
     ]);
   }
@@ -248,20 +282,50 @@ trait CRMTraits_Financial_OrderTrait {
         'qty' => 1,
         'unit_price' => 200,
         'line_total' => 200,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'entity_table' => 'civicrm_membership',
-        'price_field_id' => $this->callAPISuccess('price_field', 'getvalue', [
-          'return' => 'id',
-          'label' => 'Membership Amount',
-          'options' => ['limit' => 1, 'sort' => 'id DESC'],
-        ]),
-        'price_field_value_id' => $this->callAPISuccess('price_field_value', 'getvalue', [
-          'return' => 'id',
-          'label' => 'General',
-          'options' => ['limit' => 1, 'sort' => 'id DESC'],
-        ]),
+        'price_field_id' => $this->getLatestPriceFieldID('Membership Amount'),
+        'price_field_value_id' => $this->getLatestPriceFieldValueID('General'),
       ],
     ];
+  }
+
+  /**
+   * Get the id of the most recently created price field with the given label.
+   *
+   * @param string $label
+   *
+   * @return int
+   *
+   * @noinspection PhpUnhandledExceptionInspection
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  protected function getLatestPriceFieldID(string $label): int {
+    return PriceField::get(FALSE)
+      ->addWhere('label', '=', $label)
+      ->addSelect('id')
+      ->addOrderBy('id', 'DESC')
+      ->setLimit(1)
+      ->execute()->single()['id'];
+  }
+
+  /**
+   * Get the id of the most recently created price field value with the given label.
+   *
+   * @param string $label
+   *
+   * @return int
+   *
+   * @noinspection PhpUnhandledExceptionInspection
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  protected function getLatestPriceFieldValueID(string $label): int {
+    return PriceFieldValue::get(FALSE)
+      ->addWhere('label', '=', $label)
+      ->addSelect('id')
+      ->addOrderBy('id', 'DESC')
+      ->setLimit(1)
+      ->execute()->single()['id'];
   }
 
 }

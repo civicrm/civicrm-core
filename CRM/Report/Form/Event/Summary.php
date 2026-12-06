@@ -169,10 +169,15 @@ class CRM_Report_Form_Event_Summary extends CRM_Report_Form {
   }
 
   public function getEventFilter(): string {
-    $eventID = array_filter((array) $this->_params['id_value']);
+    $value = $this->_params['id_value'] ?? NULL;
+    if ((is_string($value) || is_numeric($value)) && strlen($value)) {
+      $value = explode(',', $value);
+    }
+    $eventID = array_filter(array_map(fn($v) => is_string($v) ? trim($v) : $v, (array) $value));
     if (empty($eventID)) {
       return '';
     }
+    $eventID = CRM_Utils_Type::escapeAll($eventID, 'Integer');
     return ' AND civicrm_participant.event_id IN ( ' . implode(',', $eventID) . ') ';
   }
 
@@ -296,9 +301,6 @@ class CRM_Report_Form_Event_Summary extends CRM_Report_Form {
 
     $dao = CRM_Core_DAO::executeQuery($sql);
 
-    //set pager before exicution of query in function participantInfo()
-    $this->setPager();
-
     $rows = $graphRows = [];
     $count = 0;
     while ($dao->fetch()) {
@@ -318,6 +320,8 @@ class CRM_Report_Form_Event_Summary extends CRM_Report_Form {
       }
       $rows[] = $row;
     }
+    $this->setRowsFound($sql, count($rows));
+    $this->setPager();
     if (!empty($rows)) {
       $participant_info = $this->participantInfo();
       foreach ($rows as $key => $value) {

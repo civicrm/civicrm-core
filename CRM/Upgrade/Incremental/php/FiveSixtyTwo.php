@@ -38,7 +38,7 @@ class CRM_Upgrade_Incremental_php_FiveSixtyTwo extends CRM_Upgrade_Incremental_B
 
       if (defined('CIVICRM_SETTINGS_PATH') && CIVICRM_SETTINGS_PATH) {
         $contents = file_get_contents(CIVICRM_SETTINGS_PATH);
-        if (strpos($contents, 'auto_detect_line_endings') !== FALSE) {
+        if (str_contains($contents, 'auto_detect_line_endings')) {
           $preUpgradeMessage .= '<p>' . ts('Your civicrm.settings.php file contains a line to set the php variable `auto_detect_line_endings`. It is deprecated and the line should be removed from the file.') . '</p>';
         }
       }
@@ -50,7 +50,8 @@ class CRM_Upgrade_Incremental_php_FiveSixtyTwo extends CRM_Upgrade_Incremental_B
         $docAnchor = 'target="_blank" href="' . htmlentities($docUrl) . '"';
         if (CRM_Core_DAO::singleValueQuery('SELECT COUNT(id) FROM civicrm_activity WHERE is_current_revision = 0')) {
           // Text copied from FiveFifty Seven
-          $preUpgradeMessage .= '<p>' . ts('Your database contains CiviCase activity revisions which are deprecated and will begin to appear as duplicates in SearchKit/api4/etc.<ul><li>For further instructions see this <a %1>Lab Snippet</a>.</li></ul>', [1 => $docAnchor]) . '</p>';
+          $preUpgradeMessage .= '<p>' . ts('Your database contains CiviCase activity revisions which are deprecated and will begin to appear as duplicates in SearchKit/api4/etc.') . '</p>'
+            . '<ul><li>' . ts('For further instructions see this <a %1>Lab Snippet</a>.', [1 => $docAnchor]) . '</li></ul>';
           // New text explaination as to why we show this again.
           $preUpgradeMessage .= '<p>' . ts('Note: You might have followed these steps already but unfortunately a previous upgrade which started ignoring the setting to create CiviCase Activity revisions failed to account for all the places this functionality existed. This means that either new Revisions have been added since you removed them, or not all were removed.') . '</p>';
         }

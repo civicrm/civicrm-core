@@ -9,6 +9,12 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Contact;
+use Civi\Api4\Email;
+use Civi\Api4\Mailing;
+use Civi\Api4\MailingEventQueue;
+use Civi\Api4\MailingJob;
+
 /**
  * File for the CiviCRM APIv3 job functions
  *
@@ -49,7 +55,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'subject' => 'Accidents in cars cause children',
       'body_text' => 'BEWARE children need regular infusions of toys. Santa knows your {domain.address}. There is no {action.optOutUrl}.',
       'name' => 'mailing name',
-      'created_id' => 1,
+      'created_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
       'groups' => ['include' => [$this->_groupID]],
       'scheduled_date' => 'now',
     ];
@@ -94,11 +100,11 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     ]);
     $mailing = $this->callAPISuccess('Mailing', 'create', $this->_params);
     $this->_mut->assertRecipients([]);
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $mailing = $this->callAPISuccessGetSingle('Mailing', ['id' => $mailing['id'], 'version' => 4]);
     $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($mailing['start_date'])));
     $this->assertNull($mailing['end_date']);
-    $this->assertEquals('Running', $mailing['status']);
+    $this->assertSame('Running', $mailing['status']);
     $this->_mut->assertRecipients($this->getRecipients(1, 2));
     // This is a watered-down test that previously checked the forward action
     $this->_mut->checkAllMailLog([
@@ -115,17 +121,17 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'Content-Transfer-Encoding: 8bit',
     ]);
     CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
-    $this->callAPISuccess('Job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
-    $this->callAPISuccess('Job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
-    $this->callAPISuccess('Job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
-    $this->callAPISuccess('Job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $updatedMailing = $this->callAPISuccessGetSingle('Mailing', ['id' => $mailing['id'], 'version' => 4]);
     $this->assertEquals($mailing['start_date'], $updatedMailing['start_date']);
     $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($updatedMailing['end_date'])));
-    $this->assertEquals('Complete', $updatedMailing['status']);
+    $this->assertSame('Complete', $updatedMailing['status']);
   }
 
   /**
@@ -135,7 +141,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     $this->createContactsInGroup(2, $this->_groupID);
     $this->callAPISuccess('Mailing', 'create', $this->_params);
     $this->callAPISuccess('Contact', 'delete', ['id' => $this->callAPISuccessGetValue('GroupContact', ['return' => 'contact_id', 'options' => ['limit' => 1, 'sort' => 'id DESC']])]);
-    $this->callAPISuccess('job', 'process_mailing');
+    $this->callApiV3Success('Job', 'process_mailing');
     $this->_mut->assertRecipients($this->getRecipients(1, 1));
   }
 
@@ -154,13 +160,187 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'mailerBatchLimit' => 2,
     ]);
     $mailing = $this->callAPISuccess('mailing', 'create', $this->_params);
-    $this->assertEquals(3, $this->callAPISuccess('MailingRecipients', 'get', ['mailing_id' => $mailing['id']])['count']);
+    $this->assertSame(3, $this->callAPISuccess('MailingRecipients', 'get', ['mailing_id' => $mailing['id']])['count']);
     $this->_mut->assertRecipients([]);
     $this->callAPISuccess('Contact', 'create', ['id' => $contactID, 'is_deceased' => 1, 'contact_type' => 'Individual']);
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     // Check that the deceased contact is not found in the mailing.
     $this->_mut->assertRecipients($this->getRecipients(1, 2));
 
+  }
+
+  /**
+   * A contact set to do_not_email after scheduling is neither re-queued nor
+   * emailed, and the mailing still completes.
+   */
+  public function testDoNotEmailRecipientIsSkippedAndMailingCompletes(): void {
+    $this->createContactsInGroup(3, $this->_groupID);
+    $mailing = $this->callAPISuccess('Mailing', 'create', $this->_params);
+    $doNotEmailContactID = Email::get(FALSE)->addWhere('email', '=', 'mail3@nul.example.com')->execute()->single()['contact_id'];
+    Contact::update(FALSE)->addWhere('id', '=', $doNotEmailContactID)->addValue('do_not_email', TRUE)->execute();
+
+    $this->runProcessMailing(3);
+
+    $this->_mut->assertRecipients($this->getRecipients(1, 2));
+    $this->assertSame(0, MailingEventQueue::get(FALSE)
+      ->addWhere('mailing_id', '=', $mailing['id'])
+      ->addWhere('contact_id', '=', $doNotEmailContactID)
+      ->execute()->count());
+    $this->assertSame('Complete', Mailing::get(FALSE)->addWhere('id', '=', $mailing['id'])->execute()->single()['status']);
+  }
+
+  /**
+   * A recipient missing from the initial queue is sent by the stopgap job
+   * and the mailing completes.
+   */
+  public function testRecipientMissingFromQueueIsSentAndMailingCompletes(): void {
+    $this->createContactsInGroup(3, $this->_groupID);
+    Civi::settings()->add(['mailerBatchLimit' => 1]);
+    $mailing = $this->callAPISuccess('Mailing', 'create', $this->_params);
+    $this->runProcessMailing(1);
+    MailingEventQueue::delete(FALSE)
+      ->addWhere('mailing_id', '=', $mailing['id'])
+      ->addWhere('email_id.email', '=', 'mail3@nul.example.com')
+      ->execute();
+
+    $this->runProcessMailing(5);
+
+    $this->_mut->assertRecipients($this->getRecipients(1, 3));
+    $this->assertSame('Complete', Mailing::get(FALSE)->addWhere('id', '=', $mailing['id'])->execute()->single()['status']);
+  }
+
+  /**
+   * A recipient who opts out after the first child job has queued must not
+   * shift the next child job's window and push another recipient out of it.
+   */
+  public function testOptOutBetweenChildJobsSkipsNoRecipient(): void {
+    $this->createContactsInGroup(4, $this->_groupID);
+    Civi::settings()->add(['mailerJobSize' => 2, 'mailerBatchLimit' => 2]);
+    // Child jobs are scheduled a second apart; start in the past so both are due.
+    $mailing = $this->callAPISuccess('Mailing', 'create', ['scheduled_date' => date('YmdHis', strtotime('-1 minute'))] + $this->_params);
+    $this->runProcessMailing(1);
+    $this->_mut->assertRecipients($this->getRecipients(1, 2));
+    Contact::update(FALSE)
+      ->addWhere('email_primary.email', '=', 'mail1@nul.example.com')
+      ->addValue('is_opt_out', TRUE)
+      ->execute();
+
+    $this->runProcessMailing(3);
+
+    $this->_mut->assertRecipients($this->getRecipients(1, 4));
+    $this->assertSame([2, 2], MailingJob::get(FALSE)
+      ->addSelect('job_limit')
+      ->addWhere('mailing_id', '=', $mailing['id'])
+      ->addWhere('job_type', '=', 'child')
+      ->addOrderBy('id')
+      ->execute()->column('job_limit'), 'No stopgap job is needed for skipped recipients');
+    $this->assertSame('Complete', Mailing::get(FALSE)->addWhere('id', '=', $mailing['id'])->execute()->single()['status']);
+  }
+
+  /**
+   * Recipients who become undeliverable after being queued are not sent to.
+   */
+  public function testRecipientUndeliverableAfterQueueingIsNotSent(): void {
+    $this->createContactsInGroup(6, $this->_groupID);
+    Civi::settings()->add(['mailerBatchLimit' => 1]);
+    $this->callAPISuccess('Mailing', 'create', $this->_params);
+    $this->runProcessMailing(1);
+    $this->_mut->assertRecipients($this->getRecipients(1, 1));
+
+    Email::update(FALSE)->addWhere('email', '=', 'mail2@nul.example.com')->addValue('on_hold', 1)->execute();
+    $this->updateContactByEmail('mail3@nul.example.com', ['do_not_email' => TRUE]);
+    $this->updateContactByEmail('mail4@nul.example.com', ['is_deleted' => TRUE]);
+    $this->updateContactByEmail('mail5@nul.example.com', ['is_deceased' => TRUE]);
+
+    $this->runProcessMailing(8);
+
+    $this->_mut->assertRecipients([['mail1@nul.example.com'], ['mail6@nul.example.com']]);
+  }
+
+  /**
+   * The send-time check honours criteria changed by hook_civicrm_alterMailingRecipients.
+   */
+  public function testSendTimeCheckHonoursRecipientHook(): void {
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_alterMailingRecipients', [$this, 'hookAllowDeceased']);
+    $this->createContactsInGroup(2, $this->_groupID);
+    Civi::settings()->add(['mailerBatchLimit' => 1]);
+    $this->callAPISuccess('Mailing', 'create', $this->_params);
+    $this->runProcessMailing(1);
+    $this->updateContactByEmail('mail2@nul.example.com', ['is_deceased' => TRUE]);
+
+    $this->runProcessMailing(3);
+
+    $this->_mut->assertRecipients($this->getRecipients(1, 2));
+  }
+
+  /**
+   * Hook fragments may use the #mailingID placeholder that the queue-time query binds.
+   */
+  public function testSendTimeCheckBindsMailingIdForHookFragments(): void {
+    $this->hookClass->setHook('civicrm_alterMailingRecipients', function ($mailingObject, &$criteria, $context): void {
+      if ($context === 'mailingQuery') {
+        $criteria['same_mailing'] = CRM_Utils_SQL_Select::fragment()->where('r.mailing_id = #mailingID');
+      }
+    });
+    $this->createContactsInGroup(2, $this->_groupID);
+    Civi::settings()->add(['mailerBatchLimit' => 1]);
+    $this->callAPISuccess('Mailing', 'create', $this->_params);
+
+    $this->runProcessMailing(3);
+
+    $this->_mut->assertRecipients($this->getRecipients(1, 2));
+  }
+
+  /**
+   * Editing a running mailing rebuilds its recipient list: a recipient whose address changed gets
+   * exactly one mail, at the address in the rebuilt list.
+   *
+   * The queued row for the old address no longer matches the rebuilt list and is skipped; the new
+   * address is sent only because MailingJob::queueMissingRecipients() queues it.
+   */
+  public function testRecipientListRebuildSendsOnceToCurrentAddress(): void {
+    $this->createContactsInGroup(2, $this->_groupID);
+    Civi::settings()->add(['mailerBatchLimit' => 1]);
+    $mailingID = $this->callAPISuccess('Mailing', 'create', $this->_params)['id'];
+    $this->runProcessMailing(1);
+    $contactID = Email::get(FALSE)->addWhere('email', '=', 'mail2@nul.example.com')->execute()->single()['contact_id'];
+    $this->createTestEntity('Email', ['contact_id' => $contactID, 'email' => 'new2@nul.example.com', 'is_primary' => TRUE]);
+    $this->callAPISuccess('Mailing', 'create', ['id' => $mailingID, 'subject' => 'Edited while running']);
+
+    $this->runProcessMailing(3);
+
+    $this->_mut->assertRecipients([['mail1@nul.example.com'], ['new2@nul.example.com']]);
+  }
+
+  public function hookAllowDeceased(&$mailingObject, &$criteria, $context): void {
+    if ($context === 'mailingQuery') {
+      $criteria['contact_join'] = CRM_Utils_SQL_Select::fragment()->join('c', 'INNER JOIN civicrm_contact c ON (c.id = r.contact_id
+        AND c.is_deleted = 0 AND c.do_not_email = 0 AND c.is_opt_out = 0)');
+    }
+  }
+
+  /**
+   * A test send still reaches an address that is on hold.
+   */
+  public function testTestSendReachesOnHoldAddress(): void {
+    $this->individualCreate(['email' => 'tester@nul.example.com']);
+    Email::update(FALSE)->addWhere('email', '=', 'tester@nul.example.com')->addValue('on_hold', 1)->execute();
+    $mailing = $this->callAPISuccess('Mailing', 'create', ['scheduled_date' => NULL] + $this->_params);
+
+    $this->callAPISuccess('Mailing', 'send_test', ['mailing_id' => $mailing['id'], 'test_email' => 'tester@nul.example.com']);
+
+    $this->_mut->assertRecipients([['tester@nul.example.com']]);
+  }
+
+  private function updateContactByEmail(string $email, array $values): void {
+    Contact::update(FALSE)->addWhere('email_primary.email', '=', $email)->setValues($values)->execute();
+  }
+
+  private function runProcessMailing(int $times): void {
+    for ($i = 0; $i < $times; $i++) {
+      CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
+      $this->callApiV3Success('Job', 'process_mailing', []);
+    }
   }
 
   /**
@@ -187,8 +367,8 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'status' => 'Added',
     ]);
     $mailing = $this->callAPISuccess('mailing', 'create', $this->_params);
-    $this->assertEquals(2, $this->callAPISuccess('MailingRecipients', 'get', ['mailing_id' => $mailing['id']])['count']);
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->assertSame(2, $this->callAPISuccess('MailingRecipients', 'get', ['mailing_id' => $mailing['id']])['count']);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $this->_mut->assertRecipients([['mail1@example.org'], ['mail2@example.org']]);
     // Don't leave data lying around for other tests to screw up on.
     $this->callAPISuccess('Email', 'delete', ['id' => $email1['id']]);
@@ -207,36 +387,62 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     //Create a test mailing and check if the status is set to Scheduled.
     $result = $this->callAPISuccess('mailing', 'create', $this->_params);
     $jobs = $this->callAPISuccess('mailing_job', 'get', ['mailing_id' => $result['id']]);
-    $this->assertEquals('Scheduled', $jobs['values'][$jobs['id']]['status']);
+    $this->assertSame('Scheduled', $jobs['values'][$jobs['id']]['status']);
 
     //Pause the mailing.
     CRM_Mailing_BAO_MailingJob::pause($result['id']);
     $jobs = $this->callAPISuccess('mailing_job', 'get', ['mailing_id' => $result['id']]);
-    $this->assertEquals('Paused', $jobs['values'][$jobs['id']]['status']);
+    $this->assertSame('Paused', $jobs['values'][$jobs['id']]['status']);
     $mailing = $this->callAPISuccessGetSingle('Mailing', ['id' => $result['id'], 'version' => 4]);
-    $this->assertEquals('Paused', $mailing['status']);
+    $this->assertSame('Paused', $mailing['status']);
 
     //Verify if Paused mailing isn't considered in process_mailing job.
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     //Check if mail log is empty.
     $this->_mut->assertMailLogEmpty();
     $jobs = $this->callAPISuccess('mailing_job', 'get', ['mailing_id' => $result['id']]);
-    $this->assertEquals('Paused', $jobs['values'][$jobs['id']]['status']);
+    $this->assertSame('Paused', $jobs['values'][$jobs['id']]['status']);
 
     //Resume should set the status back to Scheduled.
     CRM_Mailing_BAO_MailingJob::resume($result['id']);
     $jobs = $this->callAPISuccess('mailing_job', 'get', ['mailing_id' => $result['id']]);
-    $this->assertEquals('Scheduled', $jobs['values'][$jobs['id']]['status']);
+    $this->assertSame('Scheduled', $jobs['values'][$jobs['id']]['status']);
 
     //Execute the job and it should send the mailing to the recipients now.
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $this->_mut->assertRecipients($this->getRecipients(1, 2));
     // Ensure that loading the report produces no errors.
     $report = CRM_Mailing_BAO_Mailing::report($result['id']);
     // dev/mailing#56 dev/mailing#57 Ensure that for completed mailings the jobs array is not empty.
     $this->assertTrue(!empty($report['jobs']));
     // Ensure that mailing name is correctly stored in the report.
-    $this->assertEquals('mailing name', $report['mailing']['name']);
+    $this->assertSame('mailing name', $report['mailing']['name']);
+  }
+
+  /**
+   * Resuming a mailing paused mid-send delivers the remaining recipients.
+   */
+  public function testResumeAfterPartialSendDeliversRemainingRecipients(): void {
+    $this->createContactsInGroup(6, $this->_groupID);
+    Civi::settings()->add(['mailerBatchLimit' => 2]);
+    $mailing = $this->callAPISuccess('Mailing', 'create', $this->_params);
+    $this->callApiV3Success('Job', 'process_mailing', []);
+    $this->_mut->assertRecipients($this->getRecipients(1, 2));
+
+    CRM_Mailing_BAO_MailingJob::pause($mailing['id']);
+    CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
+    $this->callApiV3Success('Job', 'process_mailing', []);
+    $this->_mut->assertRecipients($this->getRecipients(1, 2));
+
+    CRM_Mailing_BAO_MailingJob::resume($mailing['id']);
+    $this->assertSame('Running', \Civi\Api4\Mailing::get(FALSE)->addWhere('id', '=', $mailing['id'])->execute()->single()['status']);
+    for ($i = 0; $i < 5; $i++) {
+      CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
+      $this->callApiV3Success('Job', 'process_mailing', []);
+    }
+
+    $this->_mut->assertRecipients($this->getRecipients(1, 6));
+    $this->assertSame('Complete', \Civi\Api4\Mailing::get(FALSE)->addWhere('id', '=', $mailing['id'])->execute()->single()['status']);
   }
 
   /**
@@ -253,7 +459,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     $this->callAPISuccess('Setting', 'create', $params);
     //Assert if outbound mail is disabled.
     $mailingBackend = Civi::settings()->get('mailing_backend');
-    $this->assertEquals($mailingBackend['outBound_option'], CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED);
+    $this->assertSame(CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED, $mailingBackend['outBound_option']);
 
     $this->createContactsInGroup(10, $this->_groupID);
     Civi::settings()->add([
@@ -262,7 +468,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     $this->callAPISuccess('mailing', 'create', $this->_params);
     $this->_mut->assertRecipients([]);
     $result = $this->callAPIFailure('job', 'process_mailing', []);
-    $this->assertEquals($result['error_message'], "Job has not been executed as it is a Staging (non-production) environment.");
+    $this->assertSame("Job has not been executed as it is a Staging (non-production) environment.", $result['error_message']);
 
     // Test with runInNonProductionEnvironment param.
     try {
@@ -271,7 +477,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       $this->fail('should not be reachable');
     }
     catch (\CRM_Core_Exception $e) {
-      $this->assertEquals('Outbound mail has been disabled', substr($e->getMessage(), 0, 31));
+      $this->assertSame('Outbound mail has been disabled', substr($e->getMessage(), 0, 31));
       $statuses = CRM_Core_Session::singleton()->getStatus();
       $hasExpectedMessage = FALSE;
       foreach ($statuses as $status) {
@@ -298,7 +504,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
 
     //Assert if outbound mail is still disabled.
     $mailingBackend = Civi::settings()->get('mailing_backend');
-    $this->assertEquals($mailingBackend['outBound_option'], CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED);
+    $this->assertSame(CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED, $mailingBackend['outBound_option']);
 
     // Test in production mode.
     Civi::settings()->set('mailing_backend', $origMailingBackend);
@@ -306,7 +512,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'environment' => 'Production',
     ];
     $this->callAPISuccess('Setting', 'create', $params);
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $this->_mut->assertRecipients($this->getRecipients(1, 2));
   }
 
@@ -525,7 +731,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'apiResults' => $allApiResults,
     ], TRUE));
     $this->_mut->assertRecipients($this->getRecipients(1, $expectedTotal / $settings['mailings'], 'nul.example.com', $settings['mailings']));
-    $this->assertEquals(0, $apiCalls->getRunningCount());
+    $this->assertSame(0, $apiCalls->getRunningCount());
   }
 
   /**
@@ -550,7 +756,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
 
     $this->createContactsInGroup(6, $this->_groupID);
     $mailing = $this->callAPISuccess('mailing', 'create', $this->_params + ['scheduled_id' => $loggedInUserId]);
-    $this->callAPISuccess('Job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $bulkEmailActivity = $this->callAPISuccess('Activity', 'getsingle', [
       'source_record_id' => $mailing['id'],
       'activity_type_id' => 'Bulk Email',
@@ -563,7 +769,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     // to get it to process the other batches.
     CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
 
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $bulkEmailActivity = $this->callAPISuccess('Activity', 'getsingle', [
       'source_record_id' => $mailing['id'],
       'activity_type_id' => 'Bulk Email',
@@ -574,6 +780,25 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
 
     // restore setting
     \Civi::settings()->set('civimail_sync_interval', $old_sync_interval);
+  }
+
+  /**
+   * A PHP error while recording the Bulk Email activity does not abort delivery.
+   */
+  public function testActivityErrorDoesNotAbortDelivery(): void {
+    $schedulerID = $this->individualCreate();
+    $this->createContactsInGroup(3, $this->_groupID);
+    $mailing = $this->callAPISuccess('Mailing', 'create', $this->_params + ['scheduled_id' => $schedulerID]);
+    $this->hookClass->setHook('civicrm_pre', function ($op, $objectName) {
+      if ($op === 'create' && $objectName === 'Activity') {
+        throw new TypeError('Ruh-roh');
+      }
+    });
+    $this->callAPISuccess('Job', 'process_mailing', []);
+    $this->assertDBQuery(3, 'SELECT COUNT(*) FROM civicrm_mailing_event_delivered d
+      INNER JOIN civicrm_mailing_event_queue q ON q.id = d.event_queue_id
+      INNER JOIN civicrm_mailing_job j ON j.id = q.job_id
+      WHERE j.mailing_id = %1', [1 => [$mailing['id'], 'Integer']]);
   }
 
   /**
@@ -615,6 +840,8 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
   }
 
   protected function cleanupMailingTest() {
+    Civi::settings()->set('mailerBatchLimit', 0);
+    Civi::settings()->set('mailerJobSize', 0);
     $this->quickCleanup([
       'civicrm_mailing',
       'civicrm_mailing_job',
@@ -630,7 +857,6 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'civicrm_activity_contact',
       'civicrm_activity',
     ]);
-    Civi::settings()->set('mailerBatchLimit', 0);
   }
 
   /**

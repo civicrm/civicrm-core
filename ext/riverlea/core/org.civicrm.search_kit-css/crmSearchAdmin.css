@@ -4,24 +4,19 @@
 
 /* Searchkit listing */
 
-.crm-search:has(.crm-search-nav-tabs) {
+.crm-search-listing {
   min-width: fit-content;
 }
-.crm-search:has(.crm-search-nav-tabs) .crm-search-display-table table {
-  border-width: 1px 0 0 0;
+.crm-search-listing .panel-heading .nav.nav-tabs {
+  width: auto;
+}
+.crm-search-listing .panel-body {
+  background: var(--crm-tab-bg-active);
+  padding: var(--crm-tab-padding);
+}
+.crm-search-listing .crm-search-display-table table {
   box-shadow: none;
   margin-bottom: 0;
-}
-.crm-container .crm-search-nav-tabs {
-  position: relative;
-  border-radius: var(--crm-tabs-radius) var(--crm-tabs-radius) 0 0;
-  border: var(--crm-tabs-border);
-  border-bottom: 0;
-}
-#bootstrap-theme .crm-search-nav-tabs > div.btn-group {
-  position: absolute;
-  right: var(--crm-l-small);
-  top: var(--crm-l-small);
 }
 #bootstrap-theme .crm-search-admin-search-listing-buttons {
   display: flex;
@@ -76,7 +71,7 @@
   border-right: 0 none;
   box-shadow: 0 1px 1px rgba(0, 0, 0, .05);
 }
-.crm-search ul.nav-stacked li[role=separator] {
+.crm-search ul.nav-stacked li[role="separator"] {
   height: var(--crm-l-medium-2);
   border-top: var(--crm-border);
   margin: var(--crm-l-medium) var(--crm-l-large) 0 var(--crm-l-reg);
@@ -147,7 +142,7 @@
 .crm-search fieldset fieldset {
   padding-top: 0;
   border: var(--crm-border);
-  border-width: 0 1px 1px 1px;
+  border-width: 0 1px 1px;
 }
 #bootstrap-theme.crm-search fieldset legend {
   font-size: inherit;
@@ -242,6 +237,7 @@
   box-shadow: none;
 }
 .crm-search-admin-edit-columns {
+  height: 100%;
   padding: 0;
   border: 0 solid transparent;
 }
@@ -279,9 +275,6 @@
 .crm-search fieldset div.api4-input.ui-sortable-helper {
   background-color: rgba(255, 255, 255, .9);
 }
-.crm-search fieldset div.api4-input.ui-sortable-helper {
-  background-color: rgba(255, 255, 255, .9);
-}
 .crm-search .api4-clause-fieldset fieldset {
   float: right;
   width: calc(100% - 58px);
@@ -302,7 +295,7 @@
   opacity: 1;
 }
 /* For display.settings.limit field */
-.crm-search .checkbox-inline.form-control input[type=number] {
+.crm-search .checkbox-inline.form-control input[type="number"] {
   position: relative;
   top: -5px;
   right: -9px;
@@ -317,9 +310,6 @@
 }
 #bootstrap-theme.crm-search .btn.form-control {
   height: 36px;
-}
-.crm-search-admin-edit-columns {
-  height: 100%;
 }
 .crm-search-admin-edit-columns > fieldset {
   background-color: rgba(255, 255, 255, .8);
@@ -366,7 +356,7 @@ crm-search-admin-tags.btn-group-xs .crm-search-admin-tags-btn-label {
   padding-left: 5px;
   padding-right: 5px;
 }
-.crm-container li .form-inline input[type=color] {
+.crm-container li .form-inline input[type="color"] {
   width: 30px;
   padding: 2px 4px;
 }

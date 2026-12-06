@@ -11,6 +11,7 @@
 namespace Civi\FlexMailer\Listener;
 
 use Civi\Core\Service\AutoService;
+use Civi\Core\Service\IsActiveTrait;
 use Civi\FlexMailer\Event\ComposeBatchEvent;
 
 /**
@@ -39,7 +40,7 @@ class BasicHeaders extends AutoService {
         continue;
       }
 
-      list($verp) = $mailing->getVerpAndUrlsAndHeaders(
+      [$verp] = $mailing->getVerpAndUrlsAndHeaders(
         $e->getJob()->id, $task->getEventQueueId(), $task->getHash());
 
       $mailParams = [];

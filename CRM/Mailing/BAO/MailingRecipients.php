@@ -32,24 +32,13 @@ WHERE  mailing_id = %1
   }
 
   /**
-   * @param int $mailingID
-   * @param null $offset
-   * @param null $limit
+   * Joins on recipients (alias `r`) that keep only those who may be sent to now.
    *
-   * @return Object
+   * @param int $mailingID
+   *
+   * @return array
    */
-  public static function mailingQuery(
-    $mailingID,
-    $offset = NULL, $limit = NULL
-  ) {
-    $limitString = NULL;
-    if ($limit && $offset !== NULL) {
-      $offset = CRM_Utils_Type::escape($offset, 'Int');
-      $limit = CRM_Utils_Type::escape($limit, 'Int');
-
-      $limitString = "LIMIT $offset, $limit";
-    }
-
+  public static function getDeliverableCriteria(int $mailingID): array {
     $isSMSMode = CRM_Core_DAO::getFieldValue('CRM_Mailing_BAO_Mailing', $mailingID, 'sms_provider_id', 'id');
     $mailingObject = new CRM_Mailing_BAO_Mailing();
     $mailingObject->id = $mailingID;
@@ -66,17 +55,36 @@ WHERE  mailing_id = %1
       $criteria['additional_join'] = CRM_Utils_SQL_Select::fragment()->join('e', 'INNER JOIN civicrm_email e ON (r.email_id = e.id AND e.on_hold = 0)');
     }
     CRM_Utils_Hook::alterMailingRecipients($mailingObject, $criteria, 'mailingQuery');
+    return $criteria;
+  }
 
+  /**
+   * @param int $mailingID
+   * @param null $offset
+   * @param null $limit
+   *
+   * @return Object
+   */
+  public static function mailingQuery(
+    $mailingID,
+    $offset = NULL, $limit = NULL
+  ) {
     $sqlObject = CRM_Utils_SQL_Select::from('civicrm_mailing_recipients r')
       ->select('r.contact_id')
       ->select('r.email_id')
       ->select('r.phone_id')
-      ->merge($criteria)
+      ->merge(self::getDeliverableCriteria((int) $mailingID))
       ->where('r.mailing_id = #mailingID')
       ->param('#mailingID', $mailingID)
       ->orderBy('r.id ASC');
-    if ($limitString) {
-      $sqlObject->limit($limit, $offset);
+    if ($limit && $offset !== NULL) {
+      // Page over the unfiltered recipient list: it stays fixed while child jobs run, whereas
+      // deliverability changes (opt-outs, bounces) would shift a window over the filtered rows.
+      $sqlObject->join('page', 'INNER JOIN (
+          SELECT id FROM civicrm_mailing_recipients WHERE mailing_id = #mailingID ORDER BY id LIMIT #limit OFFSET #offset
+        ) page ON page.id = r.id')
+        ->param('#limit', (int) $limit)
+        ->param('#offset', (int) $offset);
     }
     $sql = $sqlObject->toSQL();
     return CRM_Core_DAO::executeQuery($sql);

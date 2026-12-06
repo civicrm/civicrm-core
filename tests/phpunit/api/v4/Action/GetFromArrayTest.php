@@ -36,8 +36,8 @@ class GetFromArrayTest extends Api4TestBase {
       ->setOffset(2)
       ->setLimit(2)
       ->execute();
-    $this->assertEquals(3, $result[0]['field1']);
-    $this->assertEquals(4, $result[1]['field1']);
+    $this->assertSame(3, $result[0]['field1']);
+    $this->assertSame(4, $result[1]['field1']);
 
     // The object's count() method will account for all results, ignoring limit, while the array results are limited
     $this->assertCount(2, (array) $result);
@@ -108,6 +108,11 @@ class GetFromArrayTest extends Api4TestBase {
     $this->assertEquals([2, 6], $result->column('field1'));
 
     $result = MockArrayEntity::get()
+      ->addWhere('field2', '<>', 'yack')
+      ->execute();
+    $this->assertSame([1, 3, 4, 5], $result->column('field1'));
+
+    $result = MockArrayEntity::get()
       ->addWhere('field5', '!=', 'banana')
       ->addWhere('field3', 'IS NOT NULL')
       ->execute();
@@ -166,7 +171,7 @@ class GetFromArrayTest extends Api4TestBase {
     $result = MockArrayEntity::get()
       ->addWhere('field2', 'LIKE', 'ra')
       ->execute();
-    $this->assertEquals(0, count($result));
+    $this->assertSame(0, count($result));
 
     $result = MockArrayEntity::get()
       ->addWhere('field2', 'NOT LIKE', '%ra%')

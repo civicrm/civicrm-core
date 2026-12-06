@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -18,7 +20,7 @@
 /**
  * UF group BAO class.
  */
-class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\HookInterface {
+class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup {
 
   const PUBLIC_VISIBILITY = 1,
     ADMIN_VISIBILITY = 2,
@@ -344,7 +346,7 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
     }
 
     if (empty($fields) && !$validGroup) {
-      throw new CRM_Core_Exception(ts('The requested Profile (gid=%1) is disabled OR it is not configured to be used for \'Profile\' listings in its Settings OR there is no Profile with that ID OR you do not have permission to access this profile. Please contact the site administrator if you need assistance.',
+      throw new CRM_Core_Exception(ts("The requested Profile (gid=%1) is disabled OR it is not configured to be used for 'Profile' listings in its Settings OR there is no Profile with that ID OR you do not have permission to access this profile. Please contact the site administrator if you need assistance.",
         [1 => implode(',', $profileIds)]
       ));
     }
@@ -482,7 +484,7 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
       'skipDisplay' => 0,
       'data_type' => CRM_Utils_Type::getDataTypeFromFieldMetadata($fieldMetaData),
       'bao' => $fieldMetaData['bao'] ?? NULL,
-      'html_type' => $fieldMetaData['html']['type'] ?? NULL,
+      'html_type' => $fieldMetaData['html']['type'] ?? $fieldMetaData['html_type'] ?? NULL,
     ];
 
     // "rule" used to come from the xml schema, but now we fall back to basing it on the html_type.
@@ -502,8 +504,8 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
     $formattedField = CRM_Utils_Date::addDateMetadataToField($fieldMetaData, $formattedField);
 
     //adding custom field property
-    if (substr($field->field_name, 0, 6) == 'custom' ||
-      substr($field->field_name, 0, 14) === 'address_custom'
+    if (str_starts_with($field->field_name, 'custom') ||
+      str_starts_with($field->field_name, 'address_custom')
     ) {
       // if field is not present in customFields, that means the user
       // DOES NOT HAVE permission to access that field
@@ -1064,7 +1066,7 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
           $params[$index] = $details->$name;
         }
         else {
-          if (substr($name, 0, 7) === 'do_not_' || substr($name, 0, 3) === 'is_') {
+          if (str_starts_with($name, 'do_not_') || str_starts_with($name, 'is_')) {
             if ($details->$name) {
               $values[$index] = '[ x ]';
             }
@@ -1125,10 +1127,7 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
                 if ($field['data_type'] == 'ContactReference') {
                   $params[$index] = $values[$index];
                 }
-                if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField',
-                  $cfID, 'is_search_range'
-                )
-                ) {
+                if (CRM_Core_BAO_CustomField::getField($cfID)['is_search_range'] ?? FALSE) {
                   $customFieldName = "{$name}_from";
                 }
               }
@@ -1350,25 +1349,11 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
   }
 
   /**
-   * Delete the profile Group.
-   *
-   * @param int $id
-   *   Profile Id.
-   *
-   * @return bool
-   *
-   * @deprecated
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) static::deleteRecord(['id' => $id]);
-  }
-
-  /**
    * Callback for hook_civicrm_pre().
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete' && $event->id) {
       // Check whether this group contains any profile fields
@@ -1392,6 +1377,7 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
    * @param \Civi\Core\Event\PostEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     Civi::cache('metadata')->clear();
   }
@@ -1404,10 +1390,11 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup implements \Civi\Core\Ho
    * @param array $ids
    *   Deprecated array.
    *
-   *
+   * @deprecated
    * @return object
    */
   public static function add(&$params, $ids = []) {
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
     if (empty($params['id']) && !empty($ids['ufgroup'])) {
       $params['id'] = $ids['ufgroup'];
       CRM_Core_Error::deprecatedWarning('ids parameter is deprecated');
@@ -1792,6 +1779,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
           'name' => ts('Delete Contact Image'),
           'url' => 'civicrm/contact/image',
           'qs' => 'reset=1&id=%%id%%&gid=%%gid%%&action=delete',
+          'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::DELETE),
         ],
       ];
       $deleteURL = CRM_Core_Action::formLink($deleteURL,
@@ -1812,7 +1800,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
       'address_options', TRUE, NULL, TRUE
     );
 
-    if (substr($fieldName, 0, 14) === 'state_province') {
+    if (str_starts_with($fieldName, 'state_province')) {
       $form->addChainSelect($name, ['label' => $title, 'required' => $required]);
       $config = CRM_Core_Config::singleton();
       if (!in_array($mode, [CRM_Profile_Form::MODE_EDIT, CRM_Profile_Form::MODE_SEARCH]) &&
@@ -1822,7 +1810,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
         $form->setDefaults($defaultValues);
       }
     }
-    elseif (substr($fieldName, 0, 7) === 'country') {
+    elseif (str_starts_with($fieldName, 'country')) {
       $form->add('select', $name, $title, CRM_Core_PseudoConstant::country(), $required, $selectAttributes);
       $config = CRM_Core_Config::singleton();
       if (!in_array($mode, [CRM_Profile_Form::MODE_EDIT, CRM_Profile_Form::MODE_SEARCH]) &&
@@ -1832,23 +1820,23 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
         $form->setDefaults($defaultValues);
       }
     }
-    elseif (substr($fieldName, 0, 6) === 'county') {
+    elseif (str_starts_with($fieldName, 'county')) {
       if ($addressOptions['county']) {
         $form->addChainSelect($name, ['label' => $title, 'required' => $required]);
       }
     }
-    elseif (substr($fieldName, 0, 9) === 'image_URL') {
+    elseif (str_starts_with($fieldName, 'image_URL')) {
       if (!isset($attributes['accept'])) {
         $attributes['accept'] = 'image/png, image/jpeg, image/gif';
       }
       $form->add('file', $name, $title, $attributes, $required);
       $form->addUploadElement($name);
     }
-    elseif (substr($fieldName, 0, 2) === 'im') {
+    elseif (str_starts_with($fieldName, 'im')) {
       $form->add('text', $name, $title, $attributes, $required);
       if (!$contactId) {
         if ($usedFor) {
-          if (substr($name, -1) === ']') {
+          if (str_ends_with($name, ']')) {
             $providerName = substr($name, 0, -1) . '-provider_id]';
           }
           $form->add('select', $providerName, NULL,
@@ -1892,7 +1880,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
     elseif (in_array($fieldName, ['gender_id', 'communication_style_id'])) {
       $options = [];
       $pseudoValues = CRM_Contact_DAO_Contact::buildOptions($fieldName);
-      $form->addRadio($name, ts('%1', [1 => $title]), $pseudoValues, ['allowClear' => !$required], '', $required);
+      $form->addRadio($name, $title, $pseudoValues, ['allowClear' => !$required], '', $required);
     }
     elseif ($fieldName === 'prefix_id' || $fieldName === 'suffix_id') {
       $form->addSelect($name, [
@@ -1904,7 +1892,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
       ], $required);
     }
     elseif ($fieldName === 'contact_sub_type') {
-      $gId = $form->get('gid') ?:  $field['group_id'] ?? NULL;
+      $gId = $form->get('gid') ?: $field['group_id'] ?? NULL;
       if ($usedFor == 'onbehalf') {
         $profileType = 'Organization';
       }
@@ -1946,7 +1934,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
     }
     elseif (in_array($fieldName, CRM_Contact_BAO_Contact::$_greetingTypes)) {
       // Get contact type for greeting selector
-      $gId = $form->get('gid') ?:  $field['group_id'] ?? NULL;
+      $gId = $form->get('gid') ?: $field['group_id'] ?? NULL;
       $profileType = CRM_Core_BAO_UFField::getProfileType($gId, TRUE, FALSE, TRUE);
 
       if (!$profileType || in_array($profileType, ['Contact', 'Contribution', 'Participant', 'Membership'])) {
@@ -2007,21 +1995,21 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
         NULL, $title, $name
       );
     }
-    elseif (substr($fieldName, 0, 4) === 'url-') {
+    elseif (str_starts_with($fieldName, 'url-')) {
       $form->add('text', $name, $title, CRM_Core_DAO::getAttribute('CRM_Core_DAO_Website', 'url'), $required);
       $form->addRule($name, ts('Enter a valid website address, such as https://example.org'), 'url');
     }
     // Note should be rendered as textarea
-    elseif (substr($fieldName, -4) == 'note') {
+    elseif (str_ends_with($fieldName, 'note')) {
       $form->add('textarea', $name, $title, $attributes, $required);
     }
-    elseif (substr($fieldName, 0, 6) === 'custom') {
+    elseif (str_starts_with($fieldName, 'custom')) {
       $customFieldID = CRM_Core_BAO_CustomField::getKeyID($fieldName);
       if ($customFieldID) {
         CRM_Core_BAO_CustomField::addQuickFormElement($form, $name, $customFieldID, $required, $search, $title);
       }
     }
-    elseif (substr($fieldName, 0, 14) === 'address_custom') {
+    elseif (str_starts_with($fieldName, 'address_custom')) {
       [$fName, $locTypeId] = CRM_Utils_System::explode('-', $fieldName, 2);
       $customFieldID = CRM_Core_BAO_CustomField::getKeyID(substr($fName, 8));
       if ($customFieldID) {
@@ -2122,7 +2110,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
     elseif ($fieldName == 'signature_text') {
       $form->add('textarea', $name, $title, CRM_Core_DAO::getAttribute('CRM_Core_DAO_Email', $fieldName));
     }
-    elseif (substr($fieldName, -11) == 'campaign_id') {
+    elseif (str_ends_with($fieldName, 'campaign_id')) {
       if (CRM_Core_Component::isEnabled('CiviCampaign')) {
         $campaigns = CRM_Campaign_BAO_Campaign::getCampaigns($form->_componentCampaigns[$contactId] ?? NULL, NULL, TRUE, FALSE);
         $form->add('select', $name, $title,
@@ -2148,7 +2136,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
       );
     }
     else {
-      if (substr($fieldName, 0, 3) === 'is_' or substr($fieldName, 0, 7) === 'do_not_') {
+      if (str_starts_with($fieldName, 'is_') or str_starts_with($fieldName, 'do_not_')) {
         $form->add('advcheckbox', $name, $title, $attributes, $required);
       }
       elseif (($field['html_type'] ?? NULL) === 'Select Date') {
@@ -2226,7 +2214,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
       //start of code to set the default values
       foreach ($fields as $name => $field) {
         // skip pseudo fields
-        if (substr($name, 0, 9) == 'phone_ext') {
+        if (str_starts_with($name, 'phone_ext')) {
           continue;
         }
 
@@ -2523,12 +2511,12 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
   public static function setRegisterDefaults(&$fields, &$defaults) {
     $config = CRM_Core_Config::singleton();
     foreach ($fields as $name => $field) {
-      if (substr($name, 0, 8) == 'country-') {
+      if (str_starts_with($name, 'country-')) {
         if (!empty($config->defaultContactCountry)) {
           $defaults[$name] = $config->defaultContactCountry;
         }
       }
-      elseif (substr($name, 0, 15) == 'state_province-') {
+      elseif (str_starts_with($name, 'state_province-')) {
         if (!empty($config->defaultContactStateProvince)) {
           $defaults[$name] = $config->defaultContactStateProvince;
         }
@@ -2538,8 +2526,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
   }
 
   /**
-   * make a copy of a profile, including
-   * all the fields in the profile
+   * @deprecated since 6.20 will be removed around 6.26
    *
    * @param int $id
    *   The profile id to copy.
@@ -2547,6 +2534,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
    * @return \CRM_Core_DAO
    */
   public static function copy($id) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     $maxId = CRM_Core_DAO::singleValueQuery("SELECT max(id) FROM civicrm_uf_group");
 
     $title = ts('[Copy id %1]', [1 => $maxId + 1]);
@@ -2770,7 +2758,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
         elseif ($key === 'gender') {
           $data['gender_id'] = $value;
         }
-        elseif (substr($key, 0, 6) === 'custom') {
+        elseif (str_starts_with($key, 'custom')) {
           if ($customFieldID = CRM_Core_BAO_CustomField::getKeyID($key)) {
             //fix checkbox
             if ($customFields[$customFieldID]['html_type'] == 'CheckBox') {
@@ -2860,20 +2848,18 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
     }
 
     if (!empty($customFieldIds)) {
-      $query = 'SELECT DISTINCT(cg.id), cg.extends, cg.extends_entity_column_id, cg.extends_entity_column_value FROM civicrm_custom_group cg LEFT JOIN civicrm_custom_field cf ON cf.custom_group_id = cg.id WHERE cg.extends_entity_column_value IS NOT NULL AND cf.id IN (' . implode(',', $customFieldIds) . ')';
-
-      $customGroups = CRM_Core_DAO::executeQuery($query);
-      while ($customGroups->fetch()) {
-        if (!$customGroups->extends_entity_column_value) {
+      foreach ($customFieldIds as $fldId) {
+        $customGroup = CRM_Core_BAO_CustomField::getField($fldId)['custom_group'] ?? NULL;
+        if (empty($customGroup['extends_entity_column_value'])) {
           continue;
         }
 
-        $groupTypeName = "{$customGroups->extends}Type";
-        if ($customGroups->extends == 'Participant' && $customGroups->extends_entity_column_id) {
-          $groupTypeName = CRM_Core_PseudoConstant::getName('CRM_Core_DAO_CustomGroup', 'extends_entity_column_id', $customGroups->extends_entity_column_id);
+        $groupTypeName = "{$customGroup['extends']}Type";
+        if ($customGroup['extends'] == 'Participant' && !empty($customGroup['extends_entity_column_id'])) {
+          $groupTypeName = CRM_Core_PseudoConstant::getName('CRM_Core_DAO_CustomGroup', 'extends_entity_column_id', $customGroup['extends_entity_column_id']);
         }
 
-        foreach (explode(CRM_Core_DAO::VALUE_SEPARATOR, $customGroups->extends_entity_column_value) as $val) {
+        foreach ((array) $customGroup['extends_entity_column_value'] as $val) {
           if ($val) {
             $groupTypeValues[$groupTypeName][$val] = $val;
           }
@@ -2985,7 +2971,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
    * @deprecated in CiviCRM 6.6
    */
   public static function encodeGroupType($coreTypes, $subTypes, $delim = CRM_Core_DAO::VALUE_SEPARATOR) {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
+    CRM_Core_Error::deprecatedFunctionWarning();
     $groupTypeExpr = '';
     if ($coreTypes) {
       $groupTypeExpr .= implode(',', $coreTypes);
@@ -2996,6 +2982,100 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
       }
     }
     return $groupTypeExpr;
+  }
+
+  /**
+   * Extract group_type string into array format
+   *
+   * @param string $groupType
+   *
+   * @return array
+   */
+  public static function extractGroupTypes($groupType) {
+    $returnGroupTypes = [];
+    if (!$groupType) {
+      return $returnGroupTypes;
+    }
+
+    $groupTypeParts = explode(CRM_Core_DAO::VALUE_SEPARATOR, $groupType);
+    foreach (explode(',', $groupTypeParts[0]) as $type) {
+      $returnGroupTypes[$type] = $type;
+    }
+
+    if (!empty($groupTypeParts[1])) {
+      $pseudoSelectors = array_column(CRM_Core_BAO_CustomGroup::getExtendsEntityColumnIdOptions(), NULL, 'name');
+      $extendsOptions = array_column(CRM_Core_BAO_CustomGroup::getCustomGroupExtendsOptions(), NULL, 'id');
+
+      foreach (explode(',', $groupTypeParts[1]) as $typeValue) {
+        $groupTypeValues = $valueLabels = [];
+        $valueParts = explode(':', $typeValue);
+        $subType = $valueParts[0];
+        $typeName = NULL;
+
+        if (isset($pseudoSelectors[$subType])) {
+          $typeName = $pseudoSelectors[$subType]['extends'];
+          $options = CRM_Core_BAO_CustomGroup::getExtendsEntityColumnValueOptions(NULL, [
+            'values' => ['extends_entity_column_id' => $pseudoSelectors[$subType]['id']],
+            'check_permissions' => FALSE,
+          ]);
+          $valueLabels = array_column($options, 'label', 'id');
+        }
+        else {
+          $baseType = str_ends_with($subType, 'Type') ? substr($subType, 0, -4) : $subType;
+          if (isset($extendsOptions[$baseType])) {
+            $typeName = $baseType;
+            $options = CRM_Core_BAO_CustomGroup::getExtendsEntityColumnValueOptions(NULL, [
+              'values' => ['extends' => $typeName],
+              'check_permissions' => FALSE,
+            ]);
+            $valueLabels = array_column($options, 'label', 'id');
+          }
+        }
+
+        if ($typeName) {
+          foreach ($valueParts as $val) {
+            if (CRM_Utils_Rule::integer($val)) {
+              $groupTypeValues[$val] = $valueLabels[$val] ?? NULL;
+            }
+          }
+
+          if (!is_array($returnGroupTypes[$typeName] ?? NULL)) {
+            $returnGroupTypes[$typeName] = [];
+          }
+          $returnGroupTypes[$typeName][$subType] = $groupTypeValues;
+        }
+      }
+    }
+    return $returnGroupTypes;
+  }
+
+  /**
+   * Format 'group_type' field as an array of labels for display
+   *
+   * @param array $groupTypes
+   *   output from self::extractGroupTypes
+   * @return array
+   */
+  public static function formatGroupTypeLabels($groupTypes) {
+    $groupTypesStrings = [];
+    if (!empty($groupTypes)) {
+      $pseudoSelectors = array_column(CRM_Core_BAO_CustomGroup::getExtendsEntityColumnIdOptions(), 'label', 'name');
+      $extendsOptions = array_column(CRM_Core_BAO_CustomGroup::getCustomGroupExtendsOptions(), 'label', 'id');
+
+      foreach ($groupTypes as $groupType => $typeValues) {
+        if (is_array($typeValues)) {
+          foreach ($typeValues as $subType => $subTypeValues) {
+            $baseType = str_ends_with($subType, 'Type') ? substr($subType, 0, -4) : $subType;
+            $label = $pseudoSelectors[$subType] ?? $extendsOptions[$baseType] ?? $extendsOptions[$groupType] ?? $subType;
+            $groupTypesStrings[] = $label . ': ' . implode(', ', $subTypeValues);
+          }
+        }
+        else {
+          $groupTypesStrings[] = $groupType;
+        }
+      }
+    }
+    return $groupTypesStrings;
   }
 
   /**
@@ -3214,8 +3294,7 @@ SELECT  group_id
       }
     }
 
-    //since we don't have names, compare w/ label.
-    $mailingListGroupType = array_search('Mailing List', CRM_Core_OptionGroup::values('group_type'));
+    $mailingListGroupType = (string) CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Mailing List');
 
     //actual processing start.
     foreach ($params['group'] as $groupId => $isSelected) {
@@ -3229,7 +3308,7 @@ SELECT  group_id
         CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Group', $groupId, 'group_type', 'id')
       );
       //get only mailing type group and unset it from params
-      if (in_array($mailingListGroupType, $groupTypes) && !in_array($groupId, $contactGroups)) {
+      if (in_array($mailingListGroupType, $groupTypes, TRUE) && !in_array($groupId, $contactGroups)) {
         $subscribeGroupIds[$groupId] = $groupId;
         unset($params['group'][$groupId]);
       }
@@ -3440,7 +3519,7 @@ SELECT  group_id
     //reformat fields array
     foreach ($fields as $name => $field) {
       //reformat phone and extension field
-      if (substr($field['name'], 0, 13) == 'phone_and_ext') {
+      if (str_starts_with($field['name'], 'phone_and_ext')) {
         $fieldSuffix = str_replace('phone_and_ext-', '', $field['name']);
 
         // retain existing element properties and just update and replace key

@@ -116,15 +116,12 @@ class CRM_Contact_ActionMapping extends \Civi\ActionSchedule\MappingBase {
     }
     else {
       //custom field
-      $customFieldParams = ['id' => substr($selectedValues[0], 7)];
-      $customGroup = $customField = [];
-      \CRM_Core_BAO_CustomField::retrieve($customFieldParams, $customField);
+      $customField = \CRM_Core_BAO_CustomField::getField((int) substr($selectedValues[0], 7));
       $dateDBField = $customField['column_name'];
-      $customGroupParams = ['id' => $customField['custom_group_id'], $customGroup];
-      \CRM_Core_BAO_CustomGroup::retrieve($customGroupParams, $customGroup);
-      $query = \CRM_Utils_SQL_Select::from("{$customGroup['table_name']} e")->param($defaultParams);
+      $tableName = $customField['custom_group']['table_name'];
+      $query = \CRM_Utils_SQL_Select::from("{$tableName} e")->param($defaultParams);
       $query->param([
-        'casAddlCheckFrom' => "{$customGroup['table_name']} e",
+        'casAddlCheckFrom' => "{$tableName} e",
         'casContactIdField' => 'e.entity_id',
         'casEntityIdField' => 'e.id',
         'casContactTableAlias' => NULL,

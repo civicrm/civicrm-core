@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -14,18 +16,7 @@
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping implements \Civi\Core\HookInterface {
-
-  /**
-   * @deprecated
-   * @param array $params
-   * @param array $defaults
-   * @return self|null
-   */
-  public static function retrieve($params, &$defaults) {
-    CRM_Core_Error::deprecatedFunctionWarning('API');
-    return self::commonRetrieve(self::class, $params, $defaults);
-  }
+class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping {
 
   /**
    * Get the list of mappings for a select or select2 element.
@@ -98,10 +89,7 @@ class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping implements \Civi\Core\Ho
   }
 
   /**
-   * Get un-indexed array of the field values for the given mapping id.
-   *
-   * For example if passing a mapping ID & name the returned array would look like
-   *   ['First field name', 'second field name']
+   * @deprecated since 6.22 will be removed around 6.28
    *
    * @param int $mappingID
    * @param string $fieldName
@@ -110,11 +98,12 @@ class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping implements \Civi\Core\Ho
    * @throws \CRM_Core_Exception
    */
   public static function getMappingFieldValues($mappingID, $fieldName) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     return array_merge(CRM_Utils_Array::collect($fieldName, civicrm_api3('MappingField', 'get', ['mapping_id' => $mappingID, 'return' => $fieldName])['values']));
   }
 
   /**
-   * Function returns associated array of elements, that will be passed for search.
+   * @deprecated since 6.22 will be removed around 6.28
    *
    * @param int $smartGroupId
    *   Smart group id.
@@ -123,6 +112,7 @@ class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping implements \Civi\Core\Ho
    *   associated array of elements
    */
   public static function getFormattedFields($smartGroupId) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     $returnFields = [];
 
     //get the fields from mapping table
@@ -455,10 +445,10 @@ class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping implements \Civi\Core\Ho
 
           $value = $params['value'][$key][$k];
 
-          if ($v[0] == 'Contribution' && substr($fldName, 0, 7) != 'custom_'
-            && substr($fldName, 0, 10) != 'financial_'
-            && substr($fldName, 0, 8) != 'payment_') {
-            if (substr($fldName, 0, 13) != 'contribution_') {
+          if ($v[0] == 'Contribution' && !str_starts_with($fldName, 'custom_')
+            && !str_starts_with($fldName, 'financial_')
+            && !str_starts_with($fldName, 'payment_')) {
+            if (!str_starts_with($fldName, 'contribution_')) {
               $fldName = 'contribution_' . $fldName;
             }
           }
@@ -626,6 +616,7 @@ class CRM_Core_BAO_Mapping extends CRM_Core_DAO_Mapping implements \Civi\Core\Ho
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre')]
   public static function on_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete' && $event->entity === 'RelationshipType') {
       // CRM-3323 - Delete mappingField records when deleting relationship type

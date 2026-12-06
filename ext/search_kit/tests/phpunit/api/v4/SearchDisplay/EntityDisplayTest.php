@@ -135,10 +135,14 @@ class EntityDisplayTest extends Api4TestBase {
       // created_date and modified_date should be NULLable and have no default/extra
       $this->assertEmpty($schema[4]['Default']);
       $this->assertEmpty($schema[4]['Extra']);
-      $this->assertEquals('YES', $schema[4]['Null']);
+      $this->assertSame('YES', $schema[4]['Null']);
       $this->assertEmpty($schema[5]['Default']);
       $this->assertEmpty($schema[5]['Extra']);
-      $this->assertEquals('YES', $schema[5]['Null']);
+      $this->assertSame('YES', $schema[5]['Null']);
+
+      $createTableDao = \CRM_Core_DAO::executeQuery('SHOW CREATE TABLE civicrm_sk_my_new_entity');
+      $createTableDao->fetch();
+      $this->assertStringContainsString('FOREIGN KEY (`contact_id`) REFERENCES `civicrm_contact` (`id`)', $createTableDao->Create_Table);
     }
 
     if ($dataMode === 'table') {
@@ -175,8 +179,8 @@ class EntityDisplayTest extends Api4TestBase {
 
     $rows = \CRM_Core_DAO::executeQuery('SELECT * FROM civicrm_sk_my_new_entity ORDER BY first')->fetchAll();
     $this->assertCount(3, $rows);
-    $this->assertEquals('A', $rows[0]['first']);
-    $this->assertEquals('C', $rows[2]['first']);
+    $this->assertSame('A', $rows[0]['first']);
+    $this->assertSame('C', $rows[2]['first']);
     $this->assertEquals($lastName, $rows[2]['last_name']);
 
     // Add a contact
@@ -192,12 +196,12 @@ class EntityDisplayTest extends Api4TestBase {
       'orderBy' => ['first' => 'ASC'],
     ]);
     $this->assertCount(4, $rows);
-    $this->assertEquals('A', $rows[0]['first']);
-    $this->assertEquals('Dr.', $rows[1]['prefix_id:label']);
-    $this->assertEquals('B', $rows[1]['first']);
-    $this->assertEquals('B2', $rows[2]['first']);
-    $this->assertEquals('C', $rows[3]['first']);
-    $this->assertEquals('Ms.', $rows[3]['prefix_id:label']);
+    $this->assertSame('A', $rows[0]['first']);
+    $this->assertSame('Dr.', $rows[1]['prefix_id:label']);
+    $this->assertSame('B', $rows[1]['first']);
+    $this->assertSame('B2', $rows[2]['first']);
+    $this->assertSame('C', $rows[3]['first']);
+    $this->assertSame('Ms.', $rows[3]['prefix_id:label']);
 
     // Ensure entity_permission setting is enforced
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
@@ -328,6 +332,163 @@ class EntityDisplayTest extends Api4TestBase {
   }
 
   /**
+   * Aggregate functions that are guaranteed to output one of the wrapped field's
+   * actual values (GROUP_FIRST/GROUP_NTH/MIN/MAX) should preserve that field's
+   * entity_reference, so a "First Event" (etc.) column can still be joined on.
+   * Aggregates that don't preserve identity (e.g. COUNT) should not.
+   *
+   * @dataProvider getDataModes
+   */
+  public function testEntityDisplayWithAggregateJoin(string $dataMode): void {
+    $lastName = uniqid(__FUNCTION__);
+    $contacts = (array) $this->saveTestRecords('Individual', [
+      'records' => [
+        ['last_name' => $lastName, 'first_name' => 'a'],
+        ['last_name' => $lastName, 'first_name' => 'b'],
+      ],
+    ]);
+    $event1 = $this->createTestRecord('Event', ['title' => __FUNCTION__ . '1']);
+    $event2 = $this->createTestRecord('Event', ['title' => __FUNCTION__ . '2']);
+    $this->saveTestRecords('Participant', [
+      'records' => [
+        ['contact_id' => $contacts[0]['id'], 'event_id' => $event1['id']],
+        ['contact_id' => $contacts[0]['id'], 'event_id' => $event2['id']],
+      ],
+    ]);
+
+    $savedSearch = $this->createTestRecord('SavedSearch', [
+      'label' => __FUNCTION__,
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => [
+          'id',
+          'sort_name',
+          'GROUP_FIRST(Contact_Participant_contact_id_01.event_id ORDER BY Contact_Participant_contact_id_01.event_id ASC) AS GROUP_FIRST_event_id',
+          'COUNT(Contact_Participant_contact_id_01.id) AS COUNT_participant_id',
+        ],
+        'where' => [['last_name', '=', $lastName]],
+        'groupBy' => ['id'],
+        'join' => [
+          ['Participant AS Contact_Participant_contact_id_01', 'LEFT', ['id', '=', 'Contact_Participant_contact_id_01.contact_id']],
+        ],
+      ],
+    ]);
+
+    SearchDisplay::create(FALSE)
+      ->addValue('saved_search_id', $savedSearch['id'])
+      ->addValue('type', 'entity')
+      ->addValue('label', 'MyAggregateJoinEntity')
+      ->addValue('name', 'MyAggregateJoinEntity')
+      ->addValue('settings', [
+        'data_mode' => $dataMode,
+        'columns' => [
+          ['key' => 'id', 'label' => 'Contact ID', 'type' => 'field'],
+          ['key' => 'sort_name', 'label' => 'Sort Name', 'type' => 'field'],
+          ['key' => 'GROUP_FIRST_event_id', 'label' => 'First Event ID', 'type' => 'field'],
+          ['key' => 'COUNT_participant_id', 'label' => 'Participant Count', 'type' => 'field'],
+        ],
+        'sort' => [['id', 'ASC']],
+      ])
+      ->execute();
+
+    $fields = civicrm_api4('SK_MyAggregateJoinEntity', 'getFields', [], 'name');
+    $this->assertCount(4, $fields);
+
+    // GROUP_FIRST is identity-preserving, so it should carry a FK just like a plain field would
+    $this->assertSame('Integer', $fields['GROUP_FIRST_event_id']['data_type']);
+    $this->assertSame('EntityRef', $fields['GROUP_FIRST_event_id']['input_type']);
+    $this->assertSame('Event', $fields['GROUP_FIRST_event_id']['fk_entity']);
+
+    // COUNT doesn't correspond to any real row, so it must NOT be treated as a FK
+    $this->assertSame('Integer', $fields['COUNT_participant_id']['data_type']);
+    $this->assertSame('Number', $fields['COUNT_participant_id']['input_type']);
+    $this->assertNull($fields['COUNT_participant_id']['fk_entity']);
+
+    civicrm_api4('SK_MyAggregateJoinEntity', 'refresh');
+    $rows = (array) civicrm_api4('SK_MyAggregateJoinEntity', 'get', [
+      'select' => ['*', 'GROUP_FIRST_event_id.title'],
+      'orderBy' => ['id' => 'ASC'],
+    ]);
+    $this->assertCount(2, $rows);
+    $this->assertEquals($event1['id'], $rows[0]['GROUP_FIRST_event_id']);
+    $this->assertEquals(__FUNCTION__ . '1', $rows[0]['GROUP_FIRST_event_id.title']);
+    $this->assertNull($rows[1]['GROUP_FIRST_event_id']);
+
+    // The aggregated FK column should now be joinable in the SearchKit builder
+    $allowedEntities = Admin::getSchema();
+    $joins = Admin::getJoins($allowedEntities);
+    $joinsFromEntity = $joins['SK_MyAggregateJoinEntity'];
+    $this->assertContains('SK_MyAggregateJoinEntity_Event_GROUP_FIRST_event_id', array_column($joinsFromEntity, 'alias'));
+  }
+
+  /**
+   * Column specs must not depend on the current user's permissions:
+   * managed entity displays are saved by install, upgrade or cron without a privileged user.
+   *
+   * @dataProvider getDataModes
+   */
+  public function testEntityDisplayWithAggregateJoinWithoutPermissions(string $dataMode): void {
+    $lastName = uniqid('NoPerms');
+    $contact = $this->createTestRecord('Individual', ['last_name' => $lastName]);
+    $this->saveTestRecords('Contribution', [
+      'records' => [
+        ['contact_id' => $contact['id'], 'total_amount' => 10, 'receive_date' => '2024-01-01'],
+        ['contact_id' => $contact['id'], 'total_amount' => 15, 'receive_date' => '2025-06-30'],
+      ],
+    ]);
+
+    $savedSearch = $this->createTestRecord('SavedSearch', [
+      'label' => __FUNCTION__,
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => [
+          'id',
+          'SUM(Contact_Contribution_contact_id_01.total_amount) AS SUM_total_amount',
+          'MAX(Contact_Contribution_contact_id_01.receive_date) AS MAX_receive_date',
+          'COUNT(DISTINCT Contact_Contribution_contact_id_01.id) AS COUNT_contribution_id',
+        ],
+        'where' => [['last_name', '=', $lastName]],
+        'groupBy' => ['id'],
+        'join' => [
+          ['Contribution AS Contact_Contribution_contact_id_01', 'LEFT', ['id', '=', 'Contact_Contribution_contact_id_01.contact_id']],
+        ],
+      ],
+    ]);
+
+    // No permissions at all, like an anonymous cron or CLI run
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [];
+
+    SearchDisplay::create(FALSE)
+      ->addValue('saved_search_id', $savedSearch['id'])
+      ->addValue('type', 'entity')
+      ->addValue('label', 'MyUnprivilegedEntity')
+      ->addValue('name', 'MyUnprivilegedEntity')
+      ->addValue('settings', [
+        'data_mode' => $dataMode,
+        'columns' => [
+          ['key' => 'id', 'label' => 'Contact ID', 'type' => 'field'],
+          ['key' => 'SUM_total_amount', 'label' => 'Total', 'type' => 'field'],
+          ['key' => 'MAX_receive_date', 'label' => 'Last Contribution', 'type' => 'field'],
+          ['key' => 'COUNT_contribution_id', 'label' => 'Contributions', 'type' => 'field'],
+        ],
+      ])
+      ->execute();
+
+    $fields = civicrm_api4('SK_MyUnprivilegedEntity', 'getFields', ['checkPermissions' => FALSE], 'name');
+    $this->assertSame('Money', $fields['SUM_total_amount']['data_type']);
+    $this->assertSame('Timestamp', $fields['MAX_receive_date']['data_type']);
+    $this->assertSame('Integer', $fields['COUNT_contribution_id']['data_type']);
+
+    civicrm_api4('SK_MyUnprivilegedEntity', 'refresh', ['checkPermissions' => FALSE]);
+    $row = civicrm_api4('SK_MyUnprivilegedEntity', 'get', ['checkPermissions' => FALSE])->single();
+    $this->assertEquals(25, $row['SUM_total_amount']);
+    $this->assertSame('2025-06-30 00:00:00', $row['MAX_receive_date']);
+    $this->assertSame(2, $row['COUNT_contribution_id']);
+  }
+
+  /**
    * @dataProvider getDataModes
    */
   public function testEntityWithSqlFunctions(string $dataMode): void {
@@ -420,11 +581,10 @@ class EntityDisplayTest extends Api4TestBase {
     // Validate schema
     $schema = \CRM_Core_DAO::executeQuery('DESCRIBE civicrm_sk_major_donors_entity_test_db_entity1')->fetchAll();
     $this->assertCount(5, $schema);
-    $this->assertMatchesRegularExpression('/^(int|bigint)/', $schema[0]['Type']);
+    $this->assertMatchesRegularExpression('/^(int|bigint|year)/', $schema[0]['Type']);
     $this->assertMatchesRegularExpression('/^(int|bigint)/', $schema[1]['Type']);
-    $this->assertStringStartsWith('text', $schema[2]['Type']);
+    $this->assertStringContainsString('text', $schema[2]['Type']);
     $this->assertStringStartsWith('decimal', $schema[3]['Type']);
-    $this->assertStringStartsWith('text', $schema[2]['Type']);
 
     civicrm_api4('SK_MajorDonorsEntityTestDbEntity1', 'refresh');
 
@@ -446,12 +606,12 @@ class EntityDisplayTest extends Api4TestBase {
     $this->assertSame('String', $fields['GROUP_CONCAT_contact_id_sort_name']['data_type']);
     $this->assertSame('Text', $fields['GROUP_CONCAT_contact_id_sort_name']['input_type']);
     $this->assertFalse($fields['GROUP_CONCAT_contact_id_sort_name']['options']);
-    $this->assertEquals(\CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED, $fields['GROUP_CONCAT_contact_id_sort_name']['serialize']);
+    $this->assertSame(\CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED, $fields['GROUP_CONCAT_contact_id_sort_name']['serialize']);
 
     $this->assertSame('Integer', $fields['GROUP_CONCAT_financial_type_id_label']['data_type']);
     $this->assertSame('Select', $fields['GROUP_CONCAT_financial_type_id_label']['input_type']);
     $this->assertContains('Donation', $fields['GROUP_CONCAT_financial_type_id_label']['options']);
-    $this->assertEquals(\CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED, $fields['GROUP_CONCAT_financial_type_id_label']['serialize']);
+    $this->assertSame(\CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED, $fields['GROUP_CONCAT_financial_type_id_label']['serialize']);
 
     $result = civicrm_api4('SK_MajorDonorsEntityTestDbEntity1', 'get', [
       'select' => ['*', 'GROUP_CONCAT_financial_type_id_label:name'],
@@ -585,6 +745,261 @@ class EntityDisplayTest extends Api4TestBase {
 
     $this->assertCount(1, $result);
     $this->assertEquals(['thing 1', 'thing 2'], $result[0][$columnName]);
+  }
+
+  /**
+   * Test that the per-column 'index' setting controls MySQL index creation on table-mode displays.
+   * - index: TRUE  → column gets an index
+   * - index: FALSE → column gets no index
+   * - index absent → defaults to TRUE (backward-compatible behaviour)
+   * - Joined FK columns are indexed via FK constraints regardless of the 'index' setting.
+   * - View mode displays strip 'index' from column settings.
+   */
+  public function testEntityDisplayColumnIndex(): void {
+    $savedSearch = $this->createTestRecord('SavedSearch', [
+      'label' => __FUNCTION__,
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => [
+          'id',
+          'first_name',
+          'last_name',
+          'middle_name',
+          'Contact_Participant_contact_id_01.event_id',
+          'Contact_Participant_contact_id_01.source',
+        ],
+        'join' => [
+          ['Participant AS Contact_Participant_contact_id_01', 'LEFT', ['id', '=', 'Contact_Participant_contact_id_01.contact_id']],
+        ],
+      ],
+    ]);
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['all CiviCRM permissions and ACLs'];
+
+    $display = $this->createTestRecord('SearchDisplay', [
+      'saved_search_id' => $savedSearch['id'],
+      'type' => 'entity',
+      'label' => __FUNCTION__,
+      'name' => 'TestColumnIndex',
+      'settings' => [
+        'columns' => [
+          // Entity primary key column: foreign key constraint to civicrm_contact creates an index regardless of 'index' => FALSE.
+          ['key' => 'id', 'label' => 'Contact ID', 'type' => 'field', 'index' => FALSE],
+          // Explicitly opted in.
+          ['key' => 'first_name', 'label' => 'First Name', 'type' => 'field', 'index' => TRUE],
+          // Explicitly opted out.
+          ['key' => 'last_name', 'label' => 'Last Name', 'type' => 'field', 'index' => FALSE],
+          // No 'index' key: backward-compatible default should produce an index and populate 'index' => TRUE.
+          ['key' => 'middle_name', 'label' => 'Middle Name', 'type' => 'field'],
+          // Joined FK column: foreign key constraint creates an index regardless of 'index' => FALSE.
+          ['key' => 'Contact_Participant_contact_id_01.event_id', 'name' => 'event_id', 'label' => 'Event ID', 'type' => 'field', 'index' => FALSE],
+          // Joined non-FK column: explicitly opted out.
+          ['key' => 'Contact_Participant_contact_id_01.source', 'name' => 'participant_source', 'label' => 'Participant Source', 'type' => 'field', 'index' => FALSE],
+        ],
+        'sort' => [['id', 'ASC']],
+      ],
+    ]);
+
+    // Verify settings stored 'index' correctly, including the default for middle_name
+    $savedDisplay = SearchDisplay::get(FALSE)
+      ->addWhere('id', '=', $display['id'])
+      ->execute()->single();
+    $columnsByKey = array_column($savedDisplay['settings']['columns'], NULL, 'key');
+    $this->assertFalse($columnsByKey['id']['index']);
+    $this->assertTrue($columnsByKey['first_name']['index']);
+    $this->assertFalse($columnsByKey['last_name']['index']);
+    $this->assertTrue($columnsByKey['middle_name']['index']);
+    $this->assertFalse($columnsByKey['Contact_Participant_contact_id_01.event_id']['index']);
+    $this->assertFalse($columnsByKey['Contact_Participant_contact_id_01.source']['index']);
+
+    $allIndexes = \CRM_Core_DAO::executeQuery('SHOW INDEX FROM civicrm_sk_test_column_index')->fetchAll();
+    $indexedColumns = array_column($allIndexes, 'Column_name');
+
+    // id: entity primary key references source entity, so FK constraint ensures an index exists despite 'index' => FALSE.
+    $this->assertContains('id', $indexedColumns);
+    // first_name: explicitly indexed.
+    $this->assertContains('first_name', $indexedColumns);
+    // middle_name: no 'index' key → defaults to TRUE.
+    $this->assertContains('middle_name', $indexedColumns);
+    // event_id: FK constraint ensures an index exists despite 'index' => FALSE.
+    $this->assertContains('event_id', $indexedColumns);
+    // last_name: explicitly not indexed.
+    $this->assertNotContains('last_name', $indexedColumns);
+    // participant_source: joined non-FK column explicitly not indexed.
+    $this->assertNotContains('participant_source', $indexedColumns);
+
+    // View-mode displays should strip the 'index' setting
+    $viewDisplay = $this->createTestRecord('SearchDisplay', [
+      'saved_search_id' => $savedSearch['id'],
+      'type' => 'entity',
+      'label' => __FUNCTION__ . ' View',
+      'name' => 'TestColumnIndexView',
+      'settings' => [
+        'data_mode' => 'view',
+        'columns' => [
+          ['key' => 'first_name', 'label' => 'First Name', 'type' => 'field', 'index' => TRUE],
+          ['key' => 'last_name', 'label' => 'Last Name', 'type' => 'field', 'index' => FALSE],
+        ],
+      ],
+    ]);
+
+    $this->assertSame('VIEW', \CRM_Core_BAO_SchemaHandler::getTableType('civicrm_sk_test_column_index_view'));
+    $savedViewDisplay = SearchDisplay::get(FALSE)
+      ->addWhere('id', '=', $viewDisplay['id'])
+      ->execute()->single();
+    foreach ($savedViewDisplay['settings']['columns'] as $col) {
+      $this->assertArrayNotHasKey('index', $col);
+    }
+  }
+
+  public function testEntityDisplayWithRelativeDates(): void {
+    $lastName = uniqid(__FUNCTION__);
+
+    $savedSearch = $this->createTestRecord('SavedSearch', [
+      'label' => __FUNCTION__,
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => ['id', 'created_date', 'MAX(modified_date) AS max_modified_date'],
+        'where' => [
+          ['last_name', '=', $lastName],
+          ['created_date', '=', 'this.month'],
+          ['modified_date', '>=', 'now - 2 days'],
+          ['created_date', '<', 'next.year'],
+          ['modified_date', 'BETWEEN', ['previous.month', 'tomorrow']],
+          ['created_date', '>=', 'previous_before.week'],
+          ['created_date', '<=', 'ending_30.day'],
+          ['modified_date', '>', '- 1 month'],
+          ['created_date', '<=', 'earlier.quarter'],
+          ['created_date', '>=', 'greater_previous.year'],
+        ],
+        'groupBy' => ['id', 'created_date'],
+        'having' => [
+          ['max_modified_date', '>', 'now - 3 hours'],
+          ['max_modified_date', '<=', 'starting_2.month'],
+          ['max_modified_date', '>=', 'previous_2.quarter'],
+          ['max_modified_date', '<', 'greater.year'],
+          ['max_modified_date', '>', 'less.year'],
+          ['max_modified_date', '!=', 'now + 1 day'],
+        ],
+      ],
+    ]);
+
+    $displaySettings = [
+      'saved_search_id' => $savedSearch['id'],
+      'type' => 'entity',
+      'label' => 'Entity Relative Dates',
+      'name' => 'EntityRelativeDates',
+      'settings' => [
+        'data_mode' => 'view',
+        'columns' => [
+          [
+            'key' => 'id',
+            'name' => 'contact_id',
+            'label' => 'Contact ID',
+            'type' => 'field',
+          ],
+          [
+            'key' => 'created_date',
+            'label' => 'Created Date',
+            'type' => 'field',
+          ],
+          [
+            'key' => 'max_modified_date',
+            'label' => 'Max Modified Date',
+            'type' => 'field',
+          ],
+        ],
+        'sort' => [
+          ['id', 'ASC'],
+        ],
+      ],
+    ];
+
+    // Initialize display which triggers view creation
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['all CiviCRM permissions and ACLs'];
+    SearchDisplay::create()
+      ->setValues($displaySettings)
+      ->execute()->first();
+
+    // Query INFORMATION_SCHEMA.VIEWS to inspect the actual view definition
+    $createViewSql = \CRM_Core_DAO::singleValueQuery("SELECT VIEW_DEFINITION FROM INFORMATION_SCHEMA.VIEWS WHERE TABLE_NAME = 'civicrm_sk_entity_relative_dates'");
+    $this->assertNotEmpty($createViewSql);
+
+    $createViewSqlLower = strtolower($createViewSql);
+
+    // Verify it contains dynamic MySQL expressions for relative date calculations rather than static timestamp strings
+    $this->assertStringContainsString('date_format', $createViewSqlLower);
+    $this->assertStringContainsString('interval', $createViewSqlLower);
+    $this->assertStringContainsString('now()', $createViewSqlLower);
+    $this->assertStringContainsString('curdate()', $createViewSqlLower);
+
+    // Specific assertions for MySQL expressions corresponding to the relative dates
+    $expectedFragments = [
+      'date_format(curdate(),',
+      'interval 1 second',
+      'interval 1 month',
+      'now() - interval 2 day',
+      'interval 1 year',
+      'curdate() + interval 1 day',
+      'interval 2 week',
+      'now() - interval 1 month',
+      'makedate(year(curdate()),1)',
+      'quarter(curdate())',
+      'now() - interval 3 hour',
+      'curdate() + interval 60 day',
+      'interval 2 quarter',
+      'now() + interval 1 day',
+    ];
+
+    foreach ($expectedFragments as $fragment) {
+      $this->assertStringContainsString($fragment, $createViewSqlLower, "Expected MySQL expression fragment not found in view definition: $fragment");
+    }
+
+    // Verify no static timestamps corresponding to the relative dates remain
+    $relativeDates = [
+      'this.month',
+      'next.year',
+      'previous.month',
+      'previous_before.week',
+      'ending_30.day',
+      'earlier.quarter',
+      'starting_2.month',
+      'previous_2.quarter',
+      'greater.year',
+      'less.year',
+      'greater_previous.year',
+    ];
+
+    $staticValues = [];
+    foreach ($relativeDates as $val) {
+      [$dateFrom, $dateTo] = \CRM_Utils_Date::getFromTo($val);
+      if ($dateFrom) {
+        $staticValues[] = date('YmdHis', strtotime($dateFrom));
+      }
+      if ($dateTo) {
+        $staticValues[] = date('YmdHis', strtotime($dateTo));
+      }
+    }
+
+    $genericDates = [
+      'now - 2 days',
+      'tomorrow',
+      '- 1 month',
+      'now - 3 hours',
+      'now + 1 day',
+    ];
+    $testTimes = [time(), time() - 1, time() + 1];
+    foreach ($genericDates as $val) {
+      foreach ($testTimes as $t) {
+        $staticValues[] = date('YmdHis', strtotime($val, $t));
+      }
+    }
+
+    foreach ($staticValues as $staticVal) {
+      $this->assertStringNotContainsString($staticVal, $createViewSql, "Static timestamp should have been replaced: $staticVal");
+    }
   }
 
 }

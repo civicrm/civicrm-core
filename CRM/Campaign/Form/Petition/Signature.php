@@ -209,7 +209,7 @@ class CRM_Campaign_Form_Petition_Signature extends CRM_Core_Form {
     $this->petition = [];
     CRM_Campaign_BAO_Survey::retrieve($params, $this->petition);
     if (empty($this->petition)) {
-      CRM_Core_Error::statusBounce(ts('Petition doesn\'t exist.'));
+      CRM_Core_Error::statusBounce(ts("Petition doesn't exist."));
     }
     if ($this->petition['is_active'] == 0) {
       $this->assign('isActive', FALSE);
@@ -293,7 +293,7 @@ class CRM_Campaign_Form_Petition_Signature extends CRM_Core_Form {
             CRM_Core_BAO_CustomField::setProfileDefaults($customFieldID,
               $name,
               $this->_defaults,
-              $this->_contactId,
+              NULL,
               $this->_mode
             );
           }
@@ -596,7 +596,7 @@ class CRM_Campaign_Form_Petition_Signature extends CRM_Core_Form {
 
         foreach ($fields as $key => $field) {
           // if state or country in the profile, create map
-          list($prefixName, $index) = CRM_Utils_System::explode('-', $key, 2);
+          [$prefixName, $index] = CRM_Utils_System::explode('-', $key, 2);
 
           CRM_Core_BAO_UFGroup::buildProfile($this, $field, CRM_Profile_Form::MODE_CREATE, $contactID, TRUE);
         }

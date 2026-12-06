@@ -204,14 +204,6 @@
      <weight>930</weight>
   </item>
   <item>
-     <path>civicrm/event/manage/friend</path>
-     <title>Tell a Friend</title>
-     <page_callback>CRM_Friend_Form_Event</page_callback>
-     <access_arguments>access CiviEvent</access_arguments>
-     <is_ssl>true</is_ssl>
-     <weight>940</weight>
-  </item>
-  <item>
      <path>civicrm/event/manage/reminder</path>
      <title>Schedule Reminders</title>
      <page_callback>CRM_Event_Form_ManageEvent_ScheduleReminders</page_callback>
@@ -239,7 +231,7 @@
     <path>civicrm/import/participant</path>
     <title>Import Participants</title>
     <page_callback>CRM_Import_Controller</page_callback>
-    <access_arguments>access CiviEvent,edit event participants</access_arguments>
+    <access_arguments>edit event participants</access_arguments>
     <page_type>1</page_type>
     <weight>840</weight>
   </item>
@@ -287,16 +279,6 @@
     <page_callback>CRM_Event_Form_Participant_Delete</page_callback>
     <access_arguments>delete in CiviEvent</access_arguments>
     <weight>4</weight>
-  </item>
-  <item>
-     <path>civicrm/ajax/eventFee</path>
-     <page_callback>CRM_Event_Page_AJAX::eventFee</page_callback>
-     <access_arguments>access CiviCRM,access CiviEvent</access_arguments>
-  </item>
-  <item>
-     <path>civicrm/ajax/locBlock</path>
-     <page_callback>CRM_Core_Page_AJAX_Location::getLocBlock</page_callback>
-     <access_arguments>access CiviEvent</access_arguments>
   </item>
   <item>
     <path>civicrm/event/participant/feeselection</path>

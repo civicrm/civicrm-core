@@ -7,6 +7,7 @@
   box-shadow: var(--crm-shadow-popup);
   color: var(--crm-text-color);
   padding: var(--crm-dialog-padding);
+  min-width: fit-content;
 }
 .crm-container.ui-dialog .ui-dialog-header,
 .crm-container.ui-dialog .ui-dialog-titlebar,
@@ -48,6 +49,8 @@
   margin: 0;
   right: unset !important /* vs inline - ie CiviCase Actiity View */;
   top: unset;
+  width: var(--crm-dialog-header-size);
+  height: var(--crm-dialog-header-size);
 }
 .crm-container.ui-dialog .ui-dialog-titlebar .ui-state-hover .ui-icon,
 .crm-container.ui-dialog .ui-dialog-titlebar .ui-state-focus .ui-icon,
@@ -80,15 +83,14 @@
   max-height: calc(100vh - 280px) !important; /* vs JQuery */
   height: calc(100% - 94px) !important;
   width: 100% !important;
+  max-width: 100vw;
+  overflow: scroll;
   border-radius: var(--crm-dialog-radius);
   background: var(--crm-dialog-body-bg-color);
   color: var(--crm-text-color);
   margin: var(--crm-dialog-padding) 0;
   position: relative;
   padding: var(--crm-dialog-body-padding);
-}
-.crm-container.ui-dialog:has(.ui-dialog-buttonpane) .ui-dialog-content {
-  margin-bottom: calc(var(--crm-btn-height) + var(--crm-l-medium) + var(--crm-l-medium));
 }
 .crm-container.ui-dialog .ui-dialog-content .crm-container {
   background: var(--crm-dialog-bg-color);
@@ -127,8 +129,9 @@
   display: flex;
   padding: 0;
   margin: 0;
-  position: absolute;
+  position: relative;
   width: 100%;
+  min-width: fit-content;
   bottom: 0;
   left: 0;
 }
@@ -138,7 +141,7 @@
   gap: var(--crm-l-medium);
   padding: var(--crm-l-medium);
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 .crm-container.ui-dialog .buttons.pull-right {
   display: flex;
@@ -178,8 +181,7 @@
 #crm-notification-container div.ui-notify-message-style.error {
   border-color: var(--crm-notify-danger-color);
 }
-#crm-notification-container div.ui-notify-message-style.alert,
-#crm-notification-container div.ui-notify-message-style.warning {
+#crm-notification-container div.ui-notify-message-style:is(.alert,.warning) {
   border-color: var(--crm-notify-warning-color);
 }
 #crm-notification-container div.ui-notify-message-style.success {
@@ -188,8 +190,11 @@
 #crm-notification-container div.ui-notify-message-style.info {
   border-color: var(--crm-notify-info-color);
 }
+#crm-notification-container div.notify-content {
+  padding-left: 1.75rem;
+}
 #crm-notification-container div.ui-notify-message:last-child {
-  margin-bottom: 0;
+  margin-block: var(--crm-l-medium) 0;
 }
 #crm-notification-container div.ui-notify-message h1 {
   font-size: var(--crm-font-size);
@@ -197,17 +202,22 @@
   margin: 0 2ch var(--crm-l-medium) 0;
   color: var(--crm-notify-color);
 }
+#crm-notification-container div.ui-notify-message h1::before {
+  width: 1.75rem;
+  display: inline-block;
+  margin: 0 !important;
+  position: relative;
+}
 #crm-notification-container div.ui-notify-message h1:empty {
   float: left;
   margin: 0;
 }
-#crm-notification-container div.ui-notify-message-style,
 #crm-notification-container div.ui-notify-message .notify-content :is(p,ul,ol) {
   color: var(--crm-notify-color);
+  margin-block: var(--crm-l-medium);
 }
 #crm-notification-container div.ui-notify-message .notify-content :is(ul,ol) {
   padding-left: var(--crm-l-reg-2);
-  margin-block: var(--crm-l-medium);
 }
 #crm-notification-container div.ui-notify-message-style a.ui-button.ui-widget,
 #crm-notification-container div.ui-notify-message-style a.ui-button.ui-widget:hover,

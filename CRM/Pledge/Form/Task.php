@@ -42,10 +42,12 @@ class CRM_Pledge_Form_Task extends CRM_Core_Form_Task {
   /**
    * Common pre-processing.
    *
-   * @param CRM_Pledge_Form_Task $form
+   * @param CRM_Core_Form_Task $form
    */
   public static function preProcessCommon(&$form) {
-    $form->_pledgeIds = [];
+    if ($form instanceof self) {
+      $form->_pledgeIds = [];
+    }
 
     $values = $form->controller->exportValues('Search');
 
@@ -76,7 +78,10 @@ class CRM_Pledge_Form_Task extends CRM_Core_Form_Task {
       $form->assign('totalSelectedPledges', count($ids));
     }
 
-    $form->_pledgeIds = $form->_componentIds = $ids;
+    $form->_componentIds = $ids;
+    if ($form instanceof self) {
+      $form->_pledgeIds = $ids;
+    }
     $form->setNextUrl('pledge');
   }
 

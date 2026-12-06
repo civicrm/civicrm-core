@@ -215,6 +215,17 @@ class Afform extends Generic\AbstractEntity {
           'data_type' => 'Integer',
         ],
         [
+          'name' => 'authx_timeout',
+          'title' => E::ts('Token Timeout'),
+          'data_type' => 'Integer',
+          'permission' => ['all CiviCRM permissions and ACLs'],
+        ],
+        [
+          'name' => 'authx_redirect',
+          'title' => E::ts('Token Redirect'),
+          'permission' => ['all CiviCRM permissions and ACLs'],
+        ],
+        [
           'name' => 'tags',
           'title' => E::ts('Tags'),
           'pseudoconstant' => [
@@ -260,6 +271,10 @@ class Afform extends Generic\AbstractEntity {
         [
           'name' => 'redirect',
           'title' => E::ts('Post-Submit Page'),
+        ],
+        [
+          'name' => 'verification_redirect',
+          'title' => E::ts('Post-Verification Page'),
         ],
         [
           'name' => 'submit_enabled',
@@ -329,8 +344,19 @@ class Afform extends Generic\AbstractEntity {
           'default_value' => 'redirect_to_url',
         ],
         [
+          'name' => 'verification_confirmation_type',
+          'title' => E::ts('Verification Confirmation Type'),
+          'pseudoconstant' => ['optionGroupName' => 'afform_confirmation_type'],
+          'default_value' => 'redirect_to_url',
+        ],
+        [
           'name' => 'confirmation_message',
           'title' => E::ts('Confirmation Message'),
+          'input_type' => 'Text',
+        ],
+        [
+          'name' => 'verification_confirmation_message',
+          'title' => E::ts('Verification Confirmation Message'),
           'input_type' => 'Text',
         ],
         [
@@ -460,6 +486,8 @@ class Afform extends Generic\AbstractEntity {
   public static function getInfo() {
     $info = parent::getInfo();
     $info['primary_key'] = ['name'];
+    $info['label_field'] = 'title';
+    $info['paths'] = ['update' => 'civicrm/admin/afform#/edit/[id]'];
     return $info;
   }
 

@@ -62,9 +62,9 @@ class CRM_Core_I18n {
   }
 
   /**
-   * A PHP-gettext instance for string translation;
+   * A translator instance for string translation;
    * should stay null if the strings are not to be translated (en_US).
-   * @var object
+   * @var \PhpMyAdmin\MoTranslator\Translator|\CRM_Core_I18n_NativeGettext|null
    */
   private $_phpgettext = NULL;
 
@@ -165,12 +165,8 @@ class CRM_Core_I18n {
    * @param string $locale
    */
   protected function setPhpGettextLocale($locale) {
-    require_once 'PHPgettext/streams.php';
-    require_once 'PHPgettext/gettext.php';
-
     $mo_file = CRM_Core_I18n::getResourceDir() . $locale . DIRECTORY_SEPARATOR . 'LC_MESSAGES' . DIRECTORY_SEPARATOR . 'civicrm.mo';
-    $streamer = new FileReader($mo_file);
-    $this->_phpgettext = new gettext_reader($streamer);
+    $this->_phpgettext = new \PhpMyAdmin\MoTranslator\Translator($mo_file);
     $this->_extensioncache['civicrm'] = $this->_phpgettext;
   }
 
@@ -389,13 +385,17 @@ class CRM_Core_I18n {
       if (!empty($domain)) {
         // It might be prettier to cast to an array, but this is high-traffic stuff.
         if (is_array($domain)) {
+          // A domain that lacks the string answers with the original, which for a plural is $plural.
+          $untranslated = (isset($count, $plural) && $count != 1) ? $plural : $text;
+          $translated = NULL;
           foreach ($domain as $d) {
             $candidate = $this->crm_translate_raw($text, $d, $count, $plural, $context);
-            if ($candidate != $text) {
-              $text = $candidate;
+            if ($candidate != $untranslated) {
+              $translated = $candidate;
               break;
             }
           }
+          $text = $translated ?? $untranslated;
         }
         else {
           $text = $this->crm_translate_raw($text, $domain, $count, $plural, $context);
@@ -470,7 +470,7 @@ class CRM_Core_I18n {
       if (isset($count, $plural)) {
 
         if ($this->_phpgettext) {
-          $text = $this->_phpgettext->ngettext($text, $plural, (int) $count);
+          $text = $this->_phpgettext->ngettext((string) $text, (string) $plural, (int) $count);
         }
         else {
           // if the locale's not set, we do ngettext work by hand
@@ -480,17 +480,14 @@ class CRM_Core_I18n {
           }
         }
 
-        // expand %count in translated string to $count
-        $text = strtr($text, ['%count' => $count]);
-
         // if not plural, but the locale's set, translate
       }
-      elseif ($this->_phpgettext) {
+      elseif ($this->_phpgettext && $text !== NULL && $text !== '') {
         if ($context) {
-          $text = $this->_phpgettext->pgettext($context, $text);
+          $text = $this->_phpgettext->pgettext((string) $context, (string) $text);
         }
         else {
-          $text = $this->_phpgettext->translate($text);
+          $text = $this->_phpgettext->gettext((string) $text);
         }
       }
     }
@@ -512,7 +509,7 @@ class CRM_Core_I18n {
    *   the translated string
    */
   public function translate($string) {
-    return ($this->_phpgettext) ? $this->_phpgettext->translate($string) : $string;
+    return ($this->_phpgettext && $string !== NULL && $string !== '') ? $this->_phpgettext->gettext((string) $string) : $string;
   }
 
   /**
@@ -596,10 +593,11 @@ class CRM_Core_I18n {
           $this->_extensioncache[$key] = $domain;
         }
         else {
-          // phpgettext
+          // motranslator
           $mo_file = $path . $this->locale . DIRECTORY_SEPARATOR . 'LC_MESSAGES' . DIRECTORY_SEPARATOR . $domain . '.mo';
-          $streamer = new FileReader($mo_file);
-          $this->_extensioncache[$key] = $streamer->length() ? new gettext_reader($streamer) : NULL;
+          $this->_extensioncache[$key] = (is_readable($mo_file) && filesize($mo_file) > 0)
+            ? new \PhpMyAdmin\MoTranslator\Translator($mo_file)
+            : NULL;
         }
       }
       catch (CRM_Extension_Exception $e) {
@@ -756,7 +754,7 @@ class CRM_Core_I18n {
    *
    * @return string
    */
-  public static  function getContactDefaultLanguage() {
+  public static function getContactDefaultLanguage() {
     $language = Civi::settings()->get('contact_default_language');
     if (empty($language) || $language === '*default*') {
       $language = civicrm_api3('setting', 'getvalue', [
@@ -788,11 +786,15 @@ class CRM_Core_I18n {
     if (defined('CIVI_SETUP') || isset(Civi\Test::$statics['testPreInstall'])) {
       return [];
     }
+    // Standalone translates settings metadata during boot, before the DSN exists: don't cache that.
+    if (!defined('CIVICRM_DSN')) {
+      return [];
+    }
 
     // FIXME: Is there a constant we can reference instead of hardcoding en_US?
     $replacementsLocale = $this->locale ?: 'en_US';
     if ((!isset(Civi::$statics[__CLASS__]) || !array_key_exists($replacementsLocale, Civi::$statics[__CLASS__]))) {
-      if (defined('CIVICRM_DSN') && !CRM_Core_Config::isUpgradeMode()) {
+      if (!CRM_Core_Config::isUpgradeMode()) {
         Civi::$statics[__CLASS__][$replacementsLocale] = CRM_Core_BAO_WordReplacement::getLocaleCustomStrings($replacementsLocale);
       }
       else {
@@ -806,13 +808,17 @@ class CRM_Core_I18n {
     if (defined('CIVI_SETUP') || isset(Civi\Test::$statics['testPreInstall'])) {
       return [];
     }
+    // Standalone translates settings metadata during boot, before the DSN exists: don't cache that.
+    if (!defined('CIVICRM_DSN')) {
+      return [];
+    }
 
     // FIXME: Is there a constant we can reference instead of hardcoding en_US?
     $replacementsLocale = $this->locale ?: 'en_US';
     // temporary to avoid collision with word replacements
     $translationReplacement = 'tr-' . $replacementsLocale;
     if ((!isset(Civi::$statics[__CLASS__]) || !array_key_exists($translationReplacement, Civi::$statics[__CLASS__]))) {
-      if (defined('CIVICRM_DSN') && !CRM_Core_Config::isUpgradeMode() && CRM_Core_BAO_Domain::isDBVersionAtLeast('6.7.beta')) {
+      if (!CRM_Core_Config::isUpgradeMode() && CRM_Core_BAO_Domain::isDBVersionAtLeast('6.7.beta')) {
         Civi::$statics[__CLASS__][$translationReplacement] = CRM_Core_BAO_TranslationSource::getTranslationSources($replacementsLocale);
       }
       else {

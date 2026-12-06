@@ -106,6 +106,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
 
     $this->_paymentProcessors = $this->get('paymentProcessors');
     $this->preProcessPaymentOptions();
+    $this->validateSeparateMembershipPaymentSupport();
     // If the in-use payment processor is the Dummy processor we assign the name so that a test warning is displayed.
     $this->assign('dummyTitle', $this->getPaymentProcessorValue('payment_processor_type_id.class') === 'CRM_Dummy' ? $this->getPaymentProcessorValue('payment_processor_type_id.front_end_title') : '');
 
@@ -126,7 +127,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
 
     $this->assign('reset', CRM_Utils_Request::retrieve('reset', 'Boolean'));
     $this->assign('mainDisplay', CRM_Utils_Request::retrieve('_qf_Main_display', 'Boolean',
-      CRM_Core_DAO::$_nullObject));
+      NULL));
 
     if (!empty($this->_pcpInfo['id']) && !empty($this->_pcpInfo['intro_text'])) {
       $this->assign('intro_text', $this->_pcpInfo['intro_text']);
@@ -215,7 +216,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     }
 
     // to process Custom data that are appended to URL
-    $getDefaults = CRM_Core_BAO_CustomGroup::extractGetParams($this, "'Contact', 'Individual', 'Contribution'");
+    $getDefaults = CRM_Core_BAO_CustomGroup::extractGetParams($this, ['Contact', 'Individual', 'Contribution']);
     $this->_defaults = array_merge($this->_defaults, $getDefaults);
 
     $config = CRM_Core_Config::singleton();
@@ -233,6 +234,20 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     if ($this->_priceSetId) {
       if ($this->getFormContext() === 'membership') {
         $existingMembershipTypeID = $this->getRenewableMembershipValue('membership_type_id');
+        // Every membership type the contact already holds, rather than only the
+        // one left in 'RenewableMembership' by buildMembershipBlock() - which
+        // define()s inside its loop over membership types, so the last existing
+        // membership overwrites the earlier ones.
+        //
+        // On a price set whose membership field is a CheckBox a contact can hold
+        // several memberships at once, and a renewal link should arrive with all
+        // of them ticked. Pre-ticking only one silently drops the rest: the
+        // member pays the reduced total and the memberships that were left off
+        // are never renewed.
+        //
+        // A Radio field can only carry one value, so the last match still wins
+        // there and the behaviour is unchanged.
+        $existingMembershipTypeIDs = $this->getRenewableMembershipTypeIDs();
         $selectedCurrentMemTypes = [];
         foreach ($this->_priceSet['fields'] as $key => $val) {
           foreach ($val['options'] as $keys => $priceFieldOption) {
@@ -247,7 +262,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
               // The value sent via URL get's higher priority.
               break;
             }
-            if ($existingMembershipTypeID && $existingMembershipTypeID === $priceFieldOption['membership_type_id']
+            if ($opMemTypeId && in_array($opMemTypeId, $existingMembershipTypeIDs, TRUE)
               && !in_array($opMemTypeId, $selectedCurrentMemTypes)
             ) {
               CRM_Price_BAO_PriceSet::setDefaultPriceSetField($priceFieldName, $keys, $val['html_type'], $this->_defaults);
@@ -270,7 +285,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
               if (!CRM_Core_BAO_CustomGroup::checkCustomField($customFieldID, ['Membership'])
               ) {
                 CRM_Core_BAO_CustomField::setProfileDefaults($customFieldID, $name, $this->_defaults,
-                  $existingMembershipTypeID, CRM_Profile_Form::MODE_REGISTER
+                  $this->getRenewableMembershipValue('id'), CRM_Profile_Form::MODE_REGISTER
                 );
               }
             }
@@ -1016,7 +1031,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
       empty($fields['pcp_is_anonymous']) &&
       ($fields['pcp_roll_nickname'] ?? NULL) == ''
     ) {
-      $errors['pcp_roll_nickname'] = ts('Please enter a name to include in the Honor Roll, or select \'contribute anonymously\'.');
+      $errors['pcp_roll_nickname'] = ts("Please enter a name to include in the Honor Roll, or select 'contribute anonymously'.");
     }
 
     // return if this is express mode
@@ -1088,7 +1103,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
       $greetingType = $fields[$greeting] ?? NULL;
       if ($greetingType) {
         $customizedValue = CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', $greeting . '_id', 'Customized');
-        if ($customizedValue == $greetingType && empty($fielse[$greeting . '_custom'])) {
+        if ($customizedValue == $greetingType && empty($fields[$greeting . '_custom'])) {
           $errors[$greeting . '_custom'] = ts('Custom %1 is a required field if %1 is of type Customized.',
             [1 => ucwords(str_replace('_', " ", $greeting))]
           );
@@ -1166,7 +1181,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *
    * @throws \CRM_Core_Exception
    */
-  public function submit($params) {
+  private function submit($params) {
     //carry campaign from profile.
     if (array_key_exists('contribution_campaign_id', $params)) {
       $params['campaign_id'] = $params['contribution_campaign_id'];
@@ -1235,7 +1250,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     $this->set('invoiceID', $invoiceID);
     $params['invoiceID'] = $invoiceID;
     $title = !empty($this->_values['frontend_title']) ? $this->_values['frontend_title'] : $this->_values['title'];
-    $params['description'] = ts('Online Contribution') . ': ' . ((!empty($this->_pcpInfo['title']) ? $this->_pcpInfo['title'] : $title));
+    $params['description'] = !empty($this->_pcpInfo['title']) ? $this->_pcpInfo['title'] : $title;
     $params['button'] = $this->controller->getButtonName();
     // required only if is_monetary and valid positive amount
     if ($this->_values['is_monetary'] &&
@@ -1304,8 +1319,12 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     $confirmForm->mainProcess();
     $qfKey = $this->controller->_key;
 
-    // redirect to thank you page
-    CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/contribute/transact', "_qf_ThankYou_display=1&qfKey=$qfKey", TRUE, NULL, FALSE));
+    // redirect to specified thank you page if set, or default quickform thank you page
+    $redirectUrl = match ($this->_values['thankyou_mode']) {
+      'redirect' => $this->_values['thankyou_redirect_url'],
+      default => \CRM_Utils_System::url('civicrm/contribute/transact', "_qf_ThankYou_display=1&qfKey=$qfKey", TRUE, NULL, FALSE),
+    };
+    CRM_Utils_System::redirect($redirectUrl);
   }
 
   /**
@@ -1357,22 +1376,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
       CRM_Core_Error::statusBounce(ts('Returning since contribution has already been handled.'));
     }
     return $paymentBalance;
-  }
-
-  /**
-   * Function for unit tests on the postProcess function.
-   *
-   * @deprecated - we are ditching this approach in favour of 'full form flow'
-   * = ie simulating postProcess.
-   *
-   * @param array $params
-   *
-   * @throws \CRM_Core_Exception
-   */
-  public function testSubmit($params) {
-    $_SERVER['REQUEST_METHOD'] = 'GET';
-    $this->controller = new CRM_Contribute_Controller_Contribution();
-    $this->submit($params);
   }
 
   /**
@@ -1442,7 +1445,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
       ];
       $validProfile = CRM_Core_BAO_UFGroup::checkValidProfile($this->_values['honoree_profile_id'], $requiredProfileFields[$profileContactType]);
       if (!$validProfile) {
-        CRM_Core_Error::statusBounce(ts('This contribution page has been configured for contribution on behalf of honoree and the required fields of the selected honoree profile are disabled or doesn\'t exist.'));
+        CRM_Core_Error::statusBounce(ts("This contribution page has been configured for contribution on behalf of honoree and the required fields of the selected honoree profile are disabled or doesn't exist."));
       }
 
       $softCreditTypes = CRM_Core_OptionGroup::values("soft_credit_type", FALSE);
@@ -1804,6 +1807,27 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   }
 
   /**
+   * Get the membership type IDs of every membership the contact can renew here.
+   *
+   * Lifetime memberships are excluded because they are not renewable and
+   * buildMembershipBlock() removes them from the offered options, so pre-ticking
+   * one would select an option the form does not present.
+   *
+   * @return int[]
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function getRenewableMembershipTypeIDs(): array {
+    $membershipTypeIDs = [];
+    foreach ($this->getExistingMemberships() as $membership) {
+      if ($membership['membership_type_id.duration_unit:name'] !== 'lifetime') {
+        $membershipTypeIDs[] = (int) $membership['membership_type_id'];
+      }
+    }
+    return $membershipTypeIDs;
+  }
+
+  /**
    * @return int
    */
   private function getAutoRenewOption(): int {
@@ -1888,7 +1912,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     // remove component related fields
     foreach ($this->_fields as $name => $fieldInfo) {
       //don't set custom data Used for Contribution (CRM-1344)
-      if (substr($name, 0, 7) === 'custom_') {
+      if (str_starts_with($name, 'custom_')) {
         $id = substr($name, 7);
         if (!CRM_Core_BAO_CustomGroup::checkCustomField($id, [
           'Contribution',
@@ -1898,7 +1922,7 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
         }
         // ignore component fields
       }
-      elseif (array_key_exists($name, $contribFields) || (substr($name, 0, 11) === 'membership_') || (substr($name, 0, 13) == 'contribution_')) {
+      elseif (array_key_exists($name, $contribFields) || (str_starts_with($name, 'membership_')) || (str_starts_with($name, 'contribution_'))) {
         continue;
       }
       $fields[$name] = $fieldInfo;

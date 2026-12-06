@@ -76,7 +76,7 @@ class CRM_Contact_Form_Task_PrintMailingLabelTest extends CiviUnitTestCase {
     // No merge handling is done on the token - this test was added to lock
     // in token merge handling as at the time of writing, not to weigh in on
     // or change behaviour.
-    $this->assertEquals('Mr. Anthony J. Collins II
+    $this->assertSame('Mr. Anthony J. Collins II
 Mr. Antonia J. D`souza II
 Main Street 231
 Brummen, 6971 BN
@@ -90,7 +90,7 @@ NETHERLANDS S', $rows[$this->ids['Contact']['collins']][0]);
     \Civi::settings()->set('mailing_format', $this->getDefaultMailingFormat());
     $this->createTestAddresses();
     $rows = $this->submitForm([
-      'location_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', 'Work'),
+      'location_type_id' => $this->getLocationTypeID('Work'),
     ]);
     // Check that the non-primary phone has been appended - ie the one with 0 for non-primary at the end.
     $this->assertEquals($this->getExpectedAddress('souza', FALSE), $rows[$this->ids['Contact']['souza']][0]);
@@ -118,6 +118,52 @@ NETHERLANDS S', $rows[$this->ids['Contact']['collins']][0]);
       // ensure that the address printed in the mailing label is always primary if 'location_type_id' - none (as Primary) is chosen
       $this->assertStringContainsString($addresses[$contactID]['primary']['street_address'], $rows[$contactID][0]);
     }
+  }
+
+  /**
+   * Test that an offset adds blank labels before the first contact.
+   */
+  public function testMailingLabelOffset(): void {
+    $this->createTestAddresses();
+    $rows = $this->submitForm(['offset' => 2]);
+    $this->assertCount(4, $rows);
+    // Blank labels must come first so the first positions on the sheet are left empty.
+    $this->assertEquals([-1, -2], array_slice(array_keys($rows), 0, 2));
+    $this->assertEquals([''], $rows[-1]);
+    $this->assertEquals([''], $rows[-2]);
+    $this->assertEquals($this->getExpectedAddress('souza'), $rows[$this->ids['Contact']['souza']][0]);
+    $this->assertEquals($this->getExpectedAddress('collins'), $rows[$this->ids['Contact']['collins']][0]);
+  }
+
+  /**
+   * Test the order labels are placed on the sheet.
+   *
+   * Format 3475 has 3 columns and 8 rows, so 2 labels stay on the first
+   * row when filling across, and in the first column when filling down.
+   */
+  public function testMailingLabelFillAcross(): void {
+    $this->createTestAddresses();
+
+    $pdf = $this->submitFormGetPdf([]);
+    $this->assertSame(0, $pdf->countX);
+    $this->assertSame(2, $pdf->countY);
+
+    $pdf = $this->submitFormGetPdf(['fill_across' => 1]);
+    $this->assertSame(2, $pdf->countX);
+    $this->assertSame(0, $pdf->countY);
+  }
+
+  /**
+   * @param array $submitValues
+   *
+   * @return \CRM_Utils_PDF_Label
+   */
+  protected function submitFormGetPdf(array $submitValues): CRM_Utils_PDF_Label {
+    $criteria = ['radio_ts' => 'ts_all', ['contact_id', 'IN', $this->ids['Contact']]];
+    $form = $this->getTestForm('CRM_Contact_Form_Search_Basic', $criteria)
+      ->addSubsequentForm('CRM_Contact_Form_Task_Label', ['label_name' => 3475] + $submitValues);
+    $form->processForm();
+    return $form->getException()->errorData['pdf'];
   }
 
   /**

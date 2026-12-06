@@ -1,5 +1,5 @@
 /* global require, monaco */
-(function(angular, $, _) {
+(function(angular, $) {
   angular.module('crmMonaco', CRM.angRequires('crmMonaco'));
 
   // "crmMonaco" is a basic skeletal directive.
@@ -34,7 +34,7 @@
               enabled: false
             },
             automaticLayout: true,
-            scrollbar: {
+            scrollbar: angular.extend({
               useShadows: false,
               verticalHasArrows: true,
               horizontalHasArrows: true,
@@ -43,7 +43,7 @@
               verticalScrollbarSize: 17,
               horizontalScrollbarSize: 17,
               arrowSize: 30
-            }
+            }, options.scrollbar)
           });
 
           heightPct = options.crmHeightPct || heightPct;
@@ -65,7 +65,7 @@
             editor.setModel({ original: originalModel, modified: modifiedModel });
 
             // Important -- how to propagate changes back to angular
-            editor.getModifiedEditor().onDidChangeModelContent(_.debounce(function () {
+            editor.getModifiedEditor().onDidChangeModelContent(CRM.utils.debounce(function () {
               $scope.$apply(function () {
                 ngModel.$setViewValue(modifiedModel.getValue());
               });
@@ -83,7 +83,7 @@
           else {
             editor = monaco.editor.create(editorEl[0], options);
 
-            editor.onDidChangeModelContent(_.debounce(function () {
+            editor.onDidChangeModelContent(CRM.utils.debounce(function () {
               $scope.$apply(function () {
                 ngModel.$setViewValue(editor.getValue());
               });
@@ -100,6 +100,11 @@
             $scope.$watch($parse($attr.ngDisabled), function (disabled) {
               editor.updateOptions({ readOnly: disabled });
             });
+          }
+
+          if (options.crmHeightLines) {
+            var codeEditor = originalMessage ? editor.getModifiedEditor() : editor;
+            editorEl.height(options.crmHeightLines * codeEditor.getOption(monaco.editor.EditorOption.lineHeight));
           }
 
           crmMonaco.editor = editor;
@@ -128,4 +133,4 @@
     };
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

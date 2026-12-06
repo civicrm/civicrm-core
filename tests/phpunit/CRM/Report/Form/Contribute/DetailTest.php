@@ -90,7 +90,7 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     }
     $reportObj = $this->getReportObject($reportClass, $inputParams);
     $pager = $reportObj::getTemplate()->getTemplateVars('pager');
-    $this->assertEquals(2, $pager->_response['numPages'], 'Pages in Pager');
+    $this->assertSame(2, $pager->_response['numPages'], 'Pages in Pager');
   }
 
   /**
@@ -146,6 +146,8 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    */
   public function testMultipleSoftCredits(): void {
     $this->quickCleanup($this->_tablesToTruncate);
+    // Truncating civicrm_contact removes the domain contacts, which the financial accounts point at.
+    $this->createDomainContacts();
 
     $solParams = [
       'first_name' => 'Solicitor 1',
@@ -199,7 +201,7 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     ], $input);
     $rows = $this->callAPISuccess('ReportTemplate', 'getrows', $params)['values'];
     $this->assertCount(1, $rows);
-    $this->assertEquals('$ 150.00', $rows[0]['civicrm_contribution_total_amount']);
+    $this->assertSame('$ 150.00', $rows[0]['civicrm_contribution_total_amount']);
 
     $statistics = $this->callAPISuccess('ReportTemplate', 'getstatistics', $params)['values'];
     $this->assertEquals([
@@ -266,6 +268,8 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    */
   public function testContributeDetailReportWithNewColumnFromCustomTable(): void {
     $this->quickCleanup($this->_tablesToTruncate);
+    // Truncating civicrm_contact removes the domain contacts, which the financial accounts point at.
+    $this->createDomainContacts();
 
     $solParams = [
       'first_name' => 'Solicitor 1',
@@ -336,7 +340,7 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     $rows = $this->callAPISuccess('ReportTemplate', 'getrows', $params)['values'];
 
     $this->assertCount(1, $rows);
-    $this->assertEquals('some_title', $rows[0]['civicrm_value_extension_tng55_extension_tng55_title']);
+    $this->assertSame('some_title', $rows[0]['civicrm_value_extension_tng55_extension_tng55_title']);
 
   }
 

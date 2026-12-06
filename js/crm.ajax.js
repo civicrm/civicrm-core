@@ -3,7 +3,7 @@
  * @see https://docs.civicrm.org/dev/en/latest/api/interfaces/#ajax
  * @see https://docs.civicrm.org/dev/en/latest/framework/ajax/
  */
-(function($, CRM, _, undefined) {
+(function($, CRM, undefined) {
   /**
    * @param string path
    * @param string|object query
@@ -40,7 +40,7 @@
       url = tplURL[mode].replace('%2Fcrmajax-placeholder-url-path', encodeURIComponent(frag[0]));
     }
 
-    if (_.isEmpty(query)) {
+    if (!query || (typeof query === 'object' && !Object.keys(query).length)) {
       url = url.replace(/[?&]civicrm-placeholder-url-query=1/, '');
     } else {
       url = url.replace('civicrm-placeholder-url-query=1', typeof query === 'string' ? query : $.param(query));
@@ -92,7 +92,7 @@
           calls: JSON.stringify(entity)
         })
           .done(function(data) {
-            _.each(data, function(item, key) {
+            Object.entries(data).forEach(([key, item]) => {
               data[key] = arrayObject(item);
             });
             resolve(data);
@@ -622,7 +622,7 @@
   };
   /**
    * An event callback for CRM.popup or a standalone function to refresh the content around a given element
-   * @param e {event|selector}
+   * @param e {*} an event, or anything jQuery accepts (selector, element, jQuery object)
    */
   CRM.refreshParent = function(e) {
     // Use e.target if input smells like an event, otherwise assume it's a jQuery selector
@@ -666,7 +666,7 @@
         // small delay to allow contents to render
         window.setTimeout(function() {
           var currentHeight = $wrapper.outerHeight(),
-            padding = currentHeight - $dialog.height(),
+            padding = currentHeight - $dialog.innerHeight(),
             newHeight = $dialog.prop('scrollHeight') + padding,
             menuHeight = $('#civicrm-menu').outerHeight();
           if ($('body').hasClass('crm-menubar-below-cms-menu')) {
@@ -675,13 +675,19 @@
           var maxHeight = $(window).height() - menuHeight;
           newHeight = newHeight > maxHeight ? maxHeight : newHeight;
           if (newHeight > (currentHeight + 15)) {
-            $dialog.dialog('option', {
-              position: {my: 'center', at: 'center center+' + (menuHeight / 2), of: window},
-              height: newHeight
-            });
+            var at = $wrapper.css(['top', 'left']);
+            $dialog.dialog('option', 'height', newHeight);
+            // A theme's !important height can keep the dialog from growing. Setting the height re-applies the
+            // stored position, so a dialog that did not grow is put back where it was
+            if ($wrapper.outerHeight() > currentHeight + 1) {
+              $dialog.dialog('option', 'position', {my: 'center', at: 'center center+' + (menuHeight / 2), of: window});
+            }
+            else {
+              $wrapper.css(at);
+            }
           }
         }, 500);
       });
   });
 
-}(jQuery, CRM, _));
+}(jQuery, CRM));

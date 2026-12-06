@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
   angular.module('crmSearchDisplayTable').component('crmSearchDisplayTable', {
@@ -17,7 +17,7 @@
     controller: function($scope, $element, searchDisplayBaseTrait, searchDisplayTasksTrait, searchDisplaySortableTrait, searchDisplayEditableTrait, crmApi4, crmStatus) {
       const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
         // Mix in copies of traits to this controller
-        ctrl = angular.extend(this, _.cloneDeep(searchDisplayBaseTrait), _.cloneDeep(searchDisplayTasksTrait), _.cloneDeep(searchDisplaySortableTrait), _.cloneDeep(searchDisplayEditableTrait));
+        ctrl = angular.extend(this, CRM.utils.cloneDeep(searchDisplayBaseTrait), CRM.utils.cloneDeep(searchDisplayTasksTrait), CRM.utils.cloneDeep(searchDisplaySortableTrait), CRM.utils.cloneDeep(searchDisplayEditableTrait));
 
       this.$onInit = function() {
         let tallyParams;
@@ -28,7 +28,7 @@
         if (ctrl.settings.tally) {
           ctrl.onPreRun.push(function (apiCalls) {
             ctrl.tally = null;
-            tallyParams = _.cloneDeep(apiCalls.run[2]);
+            tallyParams = structuredClone(apiCalls.run[2]);
           });
 
           ctrl.onPostRun.push(function (apiResults, status) {
@@ -120,12 +120,13 @@
           .then(function(newWeights) {
             const weightColumn = ctrl.settings.columns.findIndex(col => col.key === weightField);
             ctrl.results.forEach(function(row) {
-              if (row.key in newWeights) {
-                row.data[weightField] = newWeights[row.key];
+              const primaryKey = (typeof row.key === 'string' && row.key.includes(',')) ? row.key.split(',')[0] : row.key;
+              if (primaryKey in newWeights) {
+                row.data[weightField] = newWeights[primaryKey];
                 // If there is a column containing 'weight' as a value, update it and
                 // hope it doesn't use rewrite or any advanced formatting; 'cause this is but a simple refresh function
                 if (weightColumn >= 0) {
-                  row.columns[weightColumn].val = newWeights[row.key];
+                  row.columns[weightColumn].val = newWeights[primaryKey];
                   // Break reference to trigger an Angular view refresh
                   row.columns[weightColumn] = JSON.parse(angular.toJson(row.columns[weightColumn]));
                 }
@@ -262,4 +263,4 @@
     }
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

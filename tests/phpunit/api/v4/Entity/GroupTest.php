@@ -22,12 +22,15 @@ namespace api\v4\Entity;
 use api\v4\Api4TestBase;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Group;
+use Civi\Api4\GroupContact;
 use Civi\Test\TransactionalInterface;
 
 /**
  * @group headless
  */
 class GroupTest extends Api4TestBase implements TransactionalInterface {
+
+  protected ?array $enableComponents = ['*'];
 
   public function testGetFields(): void {
     $fields = Group::getFields(FALSE)
@@ -40,12 +43,13 @@ class GroupTest extends Api4TestBase implements TransactionalInterface {
 
   public function testSmartGroupCache(): void {
     \Civi::settings()->set('smartGroupCacheTimeout', 5);
+    $contact = $this->createTestRecord('Contact', ['first_name' => 'Smarty']);
     $savedSearch = $this->createTestRecord('SavedSearch', [
       'api_entity' => 'Contact',
       'api_params' => [
         'version' => 4,
         'select' => ['id'],
-        'where' => [],
+        'where' => [['first_name', '=', 'Smarty']],
       ],
     ]);
     $smartGroup = $this->createTestRecord('Group', [
@@ -73,14 +77,19 @@ class GroupTest extends Api4TestBase implements TransactionalInterface {
       ->addWhere('id', 'IN', $groupIds)
       ->execute();
     $this->assertCount(2, $refresh);
+    $refreshedIds = array_column((array) $refresh, 'id');
+    $this->assertEqualsCanonicalizing([$smartGroup['id'], $parentGroup['id']], $refreshedIds);
 
     $get = Group::get(FALSE)->addWhere('id', 'IN', $groupIds)
-      ->addSelect('id', 'cache_date', 'cache_expired')
+      ->addSelect('id', 'cache_date', 'cache_expired', 'contact_count')
       ->execute()->indexBy('id');
     $this->assertNull($get[$childGroup['id']]['cache_date']);
     $this->assertFalse($get[$childGroup['id']]['cache_expired']);
     $this->assertNotNull($get[$smartGroup['id']]['cache_date']);
     $this->assertFalse($get[$smartGroup['id']]['cache_expired']);
+    $this->assertNotNull($get[$parentGroup['id']]['cache_date']);
+    $this->assertFalse($get[$parentGroup['id']]['cache_expired']);
+    $this->assertSame(1, $get[$smartGroup['id']]['contact_count']);
 
     // Pretend the group was refreshed 6 minutes ago
     $lastRefresh = date('YmdHis', strtotime("-6 minutes"));
@@ -95,11 +104,44 @@ class GroupTest extends Api4TestBase implements TransactionalInterface {
     $this->assertFalse($get[$childGroup['id']]['cache_expired']);
     $this->assertNotNull($get[$smartGroup['id']]['cache_date']);
     $this->assertTrue($get[$smartGroup['id']]['cache_expired']);
+
+    // Adding another contact and re-refreshing should update cache and contact_count
+    $newSmarty = $this->createTestRecord('Contact', ['first_name' => 'Smarty']);
+
+    // Also add contact to child group
+    GroupContact::create(FALSE)
+      ->addValue('group_id', $childGroup['id'])
+      ->addValue('contact_id', $newSmarty['id'])
+      ->execute();
+
+    Group::refresh(FALSE)
+      ->addWhere('id', '=', $smartGroup['id'])
+      ->execute();
+
+    $updatedGroups = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$smartGroup['id'], $parentGroup['id']])
+      ->addSelect('id', 'cache_expired', 'contact_count')
+      ->execute()->indexBy('id');
+    $this->assertFalse($updatedGroups[$smartGroup['id']]['cache_expired']);
+    $this->assertSame(2, $updatedGroups[$smartGroup['id']]['contact_count']);
+
+    // Contact was added to child group but cache wasn't refreshed for that group
+    $this->assertSame(0, $updatedGroups[$parentGroup['id']]['contact_count']);
+
+    // Now refresh it
+    Group::refresh(FALSE)
+      ->addWhere('id', '=', $parentGroup['id'])
+      ->execute();
+
+    $updatedGroups = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$parentGroup['id']])
+      ->addSelect('id', 'cache_expired', 'contact_count')
+      ->execute()->indexBy('id');
+    $this->assertSame(1, $updatedGroups[$parentGroup['id']]['contact_count']);
   }
 
   public function testCreate(): void {
     \Civi::settings()->set('civimail_workflow', TRUE);
-    \CRM_Core_BAO_ConfigSetting::enableAllComponents();
     $this->createLoggedInUser();
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
       'access CiviCRM',
@@ -263,23 +305,98 @@ class GroupTest extends Api4TestBase implements TransactionalInterface {
 
     $this->assertCount(5, $herarchical);
     $this->assertEquals($parent2['id'], $herarchical[0]['id']);
-    $this->assertEquals(0, $herarchical[0]['_depth']);
+    $this->assertSame(0, $herarchical[0]['_depth']);
     // Parent 2 has 2 descendents; child2 and subChild
-    $this->assertEquals(2, $herarchical[0]['_descendents']);
+    $this->assertSame(2, $herarchical[0]['_descendents']);
     $this->assertEquals($child2['id'], $herarchical[1]['id']);
-    $this->assertEquals(1, $herarchical[1]['_depth']);
-    $this->assertEquals(1, $herarchical[1]['_descendents']);
+    $this->assertSame(1, $herarchical[1]['_depth']);
+    $this->assertSame(1, $herarchical[1]['_descendents']);
     $this->assertEquals($subChild['id'], $herarchical[2]['id']);
-    $this->assertEquals(2, $herarchical[2]['_depth']);
-    $this->assertEquals(0, $herarchical[2]['_descendents']);
+    $this->assertSame(2, $herarchical[2]['_depth']);
+    $this->assertSame(0, $herarchical[2]['_descendents']);
     // Parent1 comes after parent2, alphabetically
     $this->assertEquals($parent1['id'], $herarchical[3]['id']);
-    $this->assertEquals(0, $herarchical[3]['_depth']);
-    $this->assertEquals(1, $herarchical[3]['_descendents']);
+    $this->assertSame(0, $herarchical[3]['_depth']);
+    $this->assertSame(1, $herarchical[3]['_descendents']);
     // Parent 1 has 1 descendent; child1
     $this->assertEquals($child1['id'], $herarchical[4]['id']);
-    $this->assertEquals(1, $herarchical[4]['_depth']);
-    $this->assertEquals(0, $herarchical[4]['_descendents']);
+    $this->assertSame(1, $herarchical[4]['_depth']);
+    $this->assertSame(0, $herarchical[4]['_descendents']);
+
+    // Test paginated hierarchical queries with deferred hydration of extra fields
+    $page1 = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$parent1['id'], $parent2['id'], $child1['id'], $child2['id'], $subChild['id']])
+      ->addSelect('id', 'title', '_depth', '_descendents')
+      ->addOrderBy('title')
+      ->setLimit(2)
+      ->setOffset(0)
+      ->execute();
+
+    $this->assertCount(2, $page1);
+    $this->assertSame($parent2['id'], $page1[0]['id']);
+    $this->assertSame($parent2['title'], $page1[0]['title']);
+    $this->assertSame(0, $page1[0]['_depth']);
+    $this->assertSame(2, $page1[0]['_descendents']);
+    $this->assertSame($child2['id'], $page1[1]['id']);
+    $this->assertSame($child2['title'], $page1[1]['title']);
+    $this->assertSame(1, $page1[1]['_depth']);
+
+    $page2 = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$parent1['id'], $parent2['id'], $child1['id'], $child2['id'], $subChild['id']])
+      ->addSelect('id', 'title', '_depth', '_descendents')
+      ->addOrderBy('title')
+      ->setLimit(2)
+      ->setOffset(2)
+      ->execute();
+
+    $this->assertCount(2, $page2);
+    $this->assertSame($subChild['id'], $page2[0]['id']);
+    $this->assertSame($subChild['title'], $page2[0]['title']);
+    $this->assertSame(2, $page2[0]['_depth']);
+    $this->assertSame($parent1['id'], $page2[1]['id']);
+    $this->assertSame($parent1['title'], $page2[1]['title']);
+    $this->assertSame(0, $page2[1]['_depth']);
+
+    // Test ordering by an expression alias in a paginated query with deferred hydration
+    $pageWithAlias = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$parent1['id'], $parent2['id'], $child1['id'], $child2['id'], $subChild['id']])
+      ->addSelect('id', 'title', '_depth', '_descendents', 'UPPER(title) AS upper_title')
+      ->addOrderBy('upper_title', 'ASC')
+      ->setLimit(2)
+      ->setOffset(0)
+      ->execute();
+
+    $this->assertCount(2, $pageWithAlias);
+    $this->assertSame($parent2['id'], $pageWithAlias[0]['id']);
+    $this->assertSame(strtoupper($parent2['title']), $pageWithAlias[0]['upper_title']);
+
+    // Ensure language parameter does not leak locale when hydration occurs
+    $localeBefore = \CRM_Core_I18n::getLocale();
+    Group::get(FALSE)
+      ->setLanguage('fr_FR')
+      ->addWhere('id', 'IN', [$parent1['id'], $parent2['id']])
+      ->addSelect('id', 'title', '_depth')
+      ->setLimit(1)
+      ->execute();
+    $this->assertSame($localeBefore, \CRM_Core_I18n::getLocale());
+
+    // Test row_count with two-phase hydration and limit, plus re-executing the same Get object
+    $query = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$parent1['id'], $parent2['id'], $child1['id'], $child2['id'], $subChild['id']])
+      ->addSelect('title', 'contact_count', 'row_count', '_depth')
+      ->addOrderBy('title')
+      ->setLimit(2);
+    $withRowCount = $query->execute();
+    $this->assertCount(2, $withRowCount);
+    $this->assertSame(5, $withRowCount->countMatched());
+    $this->assertArrayHasKey('title', $withRowCount[0]);
+    $this->assertArrayHasKey('contact_count', $withRowCount[0]);
+
+    $reexecuted = $query->execute();
+    $this->assertCount(2, $reexecuted);
+    $this->assertSame(5, $reexecuted->countMatched());
+    $this->assertArrayHasKey('title', $reexecuted[0]);
+    $this->assertArrayHasKey('contact_count', $reexecuted[0]);
   }
 
   public function testAddRemoveParents(): void {
@@ -335,6 +452,149 @@ class GroupTest extends Api4TestBase implements TransactionalInterface {
       ->addSelect('parents')
       ->execute()->single();
     $this->assertEquals([$parent2['id']], $get['parents']);
+  }
+
+  public function testReservedGroupPermissions(): void {
+    $this->createLoggedInUser();
+
+    $reservedGroup = Group::create(FALSE)
+      ->addValue('title', 'Reserved Group ' . uniqid())
+      ->addValue('is_reserved', TRUE)
+      ->execute()->single();
+
+    $unreservedGroup = Group::create(FALSE)
+      ->addValue('title', 'Regular Group ' . uniqid())
+      ->addValue('is_reserved', FALSE)
+      ->execute()->single();
+
+    // User has permission to edit normal groups, but NOT reserved groups
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit groups',
+      'view all contacts',
+    ];
+
+    // Allowed to modify regular group
+    Group::update(TRUE)
+      ->addWhere('id', '=', $unreservedGroup['id'])
+      ->addValue('title', 'Regular Group Updated')
+      ->execute();
+
+    // User cannot modify reserved group
+    try {
+      Group::update(TRUE)
+        ->addWhere('id', '=', $reservedGroup['id'])
+        ->addValue('title', 'Hacked Title')
+        ->execute();
+      $this->fail('User without "administer reserved groups" should not be able to update a reserved group.');
+    }
+    catch (UnauthorizedException $e) {
+      $this->addToAssertionCount(1);
+    }
+
+    // User cannot un-reserve a reserved group
+    try {
+      Group::update(TRUE)
+        ->addWhere('id', '=', $reservedGroup['id'])
+        ->addValue('is_reserved', FALSE)
+        ->execute();
+      $this->fail('User without "administer reserved groups" should not be able to un-reserve a reserved group.');
+    }
+    catch (UnauthorizedException $e) {
+      $this->addToAssertionCount(1);
+    }
+
+    // User cannot delete reserved group
+    try {
+      Group::delete(TRUE)
+        ->addWhere('id', '=', $reservedGroup['id'])
+        ->execute();
+      $this->fail('User without "administer reserved groups" should not be able to delete a reserved group.');
+    }
+    catch (UnauthorizedException $e) {
+      $this->addToAssertionCount(1);
+    }
+
+    // User cannot make a normal group reserved
+    try {
+      Group::update(TRUE)
+        ->addWhere('id', '=', $unreservedGroup['id'])
+        ->addValue('is_reserved', TRUE)
+        ->execute();
+      $this->fail('User without "administer reserved groups" should not be able to make a group reserved.');
+    }
+    catch (UnauthorizedException $e) {
+      $this->addToAssertionCount(1);
+    }
+
+    // User cannot create a reserved group
+    try {
+      Group::create(TRUE)
+        ->addValue('title', 'New Reserved Group ' . uniqid())
+        ->addValue('is_reserved', TRUE)
+        ->execute();
+      $this->fail('User without "administer reserved groups" should not be able to create a reserved group.');
+    }
+    catch (UnauthorizedException $e) {
+      $this->addToAssertionCount(1);
+    }
+
+    // User CAN update an unreserved group explicitly passing is_reserved = FALSE
+    Group::update(TRUE)
+      ->addWhere('id', '=', $unreservedGroup['id'])
+      ->addValue('is_reserved', FALSE)
+      ->execute();
+
+    // User cannot save/update a reserved group via Group::save
+    try {
+      Group::save(TRUE)
+        ->addRecord(['id' => $reservedGroup['id'], 'title' => 'Hacked via Save'])
+        ->execute();
+      $this->fail('User without "administer reserved groups" should not be able to save a reserved group.');
+    }
+    catch (UnauthorizedException $e) {
+      $this->addToAssertionCount(1);
+    }
+
+    // Verify checkAccess API reflects permissions
+    $this->assertFalse(Group::checkAccess()->setAction('update')->setValues(['id' => $reservedGroup['id']])->execute()->single()['access']);
+    $this->assertFalse(Group::checkAccess()->setAction('delete')->setValues(['id' => $reservedGroup['id']])->execute()->single()['access']);
+    $this->assertTrue(Group::checkAccess()->setAction('update')->setValues(['id' => $unreservedGroup['id']])->execute()->single()['access']);
+
+    // Now grant "administer reserved groups" permission
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit groups',
+      'view all contacts',
+      'administer reserved groups',
+    ];
+
+    // User CAN update reserved group
+    $updated = Group::update(TRUE)
+      ->addWhere('id', '=', $reservedGroup['id'])
+      ->addValue('title', 'Legit Admin Update')
+      ->execute()->single();
+    $this->assertSame('Legit Admin Update', $updated['title']);
+
+    // User CAN un-reserve a group
+    $unreserved = Group::update(TRUE)
+      ->addWhere('id', '=', $reservedGroup['id'])
+      ->addValue('is_reserved', FALSE)
+      ->execute()->single();
+    $this->assertFalse($unreserved['is_reserved']);
+
+    // User CAN create a reserved group
+    $newReserved = Group::create(TRUE)
+      ->addValue('title', 'Admin Reserved Group ' . uniqid())
+      ->addValue('is_reserved', TRUE)
+      ->execute()->single();
+    $this->assertTrue($newReserved['is_reserved']);
+
+    // User CAN delete reserved group
+    $deleted = Group::delete(TRUE)
+      ->addWhere('id', '=', $newReserved['id'])
+      ->execute();
+    $this->assertCount(1, $deleted);
   }
 
 }

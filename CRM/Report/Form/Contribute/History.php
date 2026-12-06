@@ -234,12 +234,14 @@ class CRM_Report_Form_Contribute_History extends CRM_Report_Form {
             'operatorType' => CRM_Report_Form::OP_SELECT,
             'options' => $optionYear,
             'default' => '',
+            'type' => CRM_Utils_Type::T_INT,
           ],
           'other_year' => [
             'title' => ts('Other Years'),
             'operatorType' => CRM_Report_Form::OP_SELECT,
             'options' => $optionYear,
             'default' => '',
+            'type' => CRM_Utils_Type::T_INT,
           ],
           'receive_date' => ['operatorType' => CRM_Report_Form::OP_DATE],
           'receipt_date' => ['operatorType' => CRM_Report_Form::OP_DATE],
@@ -585,10 +587,10 @@ class CRM_Report_Form_Contribute_History extends CRM_Report_Form {
 
   public function fixReportParams() {
     if (!empty($this->_params['this_year_value'])) {
-      $this->_referenceYear['this_year'] = $this->_params['this_year_value'];
+      $this->_referenceYear['this_year'] = CRM_Utils_Type::escape($this->_params['this_year_value'], 'Integer');
     }
     if (!empty($this->_params['other_year_value'])) {
-      $this->_referenceYear['other_year'] = $this->_params['other_year_value'];
+      $this->_referenceYear['other_year'] = CRM_Utils_Type::escape($this->_params['other_year_value'], 'Integer');
     }
   }
 
@@ -614,17 +616,14 @@ class CRM_Report_Form_Contribute_History extends CRM_Report_Form {
     $this->limit();
     $getContacts = "SELECT {$this->_aliases['civicrm_contact']}.id as cid, SUM({$this->_aliases['civicrm_contribution']}.total_amount) as civicrm_contribution_total_amount_sum {$this->_from} {$this->_where} {$addWhere} GROUP BY {$this->_aliases['civicrm_contact']}.id {$this->_having}";
 
-    // Run it without limit/offset first to get the right number of rows for
-    // the pager.
-    CRM_Core_DAO::executeQuery($getContacts);
-    $this->setPager();
-
     $getContacts .= ' ' . $this->_limit;
     $dao = CRM_Core_DAO::executeQuery($getContacts);
 
     while ($dao->fetch()) {
       $contactIds[] = $dao->cid;
     }
+    $this->setRowsFound($getContacts, count($contactIds));
+    $this->setPager();
 
     $relationshipRows = [];
     if (empty($contactIds)) {
@@ -633,7 +632,7 @@ class CRM_Report_Form_Contribute_History extends CRM_Report_Form {
 
     $primaryContributions = $this->buildContributionRows($contactIds);
 
-    list($relationshipRows, $relatedContactIds) = $this->buildRelationshipRows($contactIds);
+    [$relationshipRows, $relatedContactIds] = $this->buildRelationshipRows($contactIds);
 
     if (empty($relatedContactIds)) {
       $rows = $primaryContributions;

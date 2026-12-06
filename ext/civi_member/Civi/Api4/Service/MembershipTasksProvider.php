@@ -11,29 +11,21 @@
 
 namespace Civi\Api4\Service;
 
+use Civi\Core\Attribute\CiviEventListener;
 use CRM_Member_ExtensionUtil as E;
 use Civi\Core\Event\GenericHookEvent;
 
-/**
- * @service
- * @internal
- */
-class MembershipTasksProvider extends \Civi\Core\Service\AutoSubscriber {
-
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_searchKitTasks' => 'addMembershipTasks',
-    ];
-  }
+class MembershipTasksProvider {
 
   /**
    * @param \Civi\Core\Event\GenericHookEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_searchKitTasks')]
   public function addMembershipTasks(GenericHookEvent $event): void {
     foreach (\CRM_Member_Task::tasks() as $id => $task) {
       if (!empty($task['url'])) {
         $path = explode('?', $task['url'], 2)[0];
-        $menu = \CRM_Core_Menu::get($path);
+        $menu = \Civi::router()->get($path);
         $key = $menu ? \CRM_Core_Key::get($menu['page_callback'], TRUE) : '';
 
         $event->tasks['Membership']['membership.' . $id] = [

@@ -250,7 +250,7 @@ WHERE  cachekey     = %3 AND
     }
 
     $query = "
-SELECT SQL_CALC_FOUND_ROWS {$selectString}
+SELECT {$selectString}
 FROM   civicrm_prevnext_cache pn
        {$join}
        $where
@@ -302,7 +302,7 @@ FROM   civicrm_prevnext_cache pn
    * @return bool
    */
   public static function is_serialized($string) {
-    return (@CRM_Utils_String::unserialize($string) !== FALSE);
+    return (CRM_Utils_String::unserialize($string) !== FALSE);
   }
 
   /**

@@ -9,9 +9,12 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Contribution;
+use Civi\Api4\LineItem;
 use Civi\Api4\Membership;
 use Civi\Api4\MembershipLog;
 use Civi\Api4\MembershipStatus;
+use Civi\Api4\Relationship;
 use Civi\Test\ContributionPageTestTrait;
 use Civi\Api4\Payment;
 
@@ -38,6 +41,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
    * This method is called after a test is executed.
    */
   public function tearDown(): void {
+    Relationship::delete(FALSE)->addWhere('id', '>', 0)->execute();
     $this->quickCleanUpFinancialEntities();
     parent::tearDown();
   }
@@ -62,7 +66,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
       'period_type' => 'rolling',
       'name' => 'Organization Membership Type' . ($withRelationship ? '1' : '0'),
       'title' => 'Organization Membership Type',
-      'relationship_type_id' => ($withRelationship) ? 5 : NULL,
+      'relationship_type_id' => ($withRelationship) ? $this->getRelationshipTypeID('Employee of') : NULL,
       'relationship_direction' => ($withRelationship) ? 'b_a' : NULL,
       'max_related' => $maxRelated ?: NULL,
     ], 'organization');
@@ -112,7 +116,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     // Check count of related memberships. It should be one for individual contact.
     $relatedMembershipsCount = $this->getRelatedMembershipsCount($this->ids['Membership']['first']);
-    $this->assertEquals(1, $relatedMembershipsCount, 'Related membership count should be 1.');
+    $this->assertSame(1, $relatedMembershipsCount, 'Related membership count should be 1.');
 
     // Update membership by changing it's type. New membership type is without relationship.
     $membership["membership_type_id"] = $membershipTypeWithoutRelationship["id"];
@@ -122,7 +126,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     // Check count of related memberships again. It should be zero as we changed the membership type.
     $relatedMembershipsCount = $this->getRelatedMembershipsCount($membership["id"]);
-    $this->assertEquals(0, $relatedMembershipsCount, 'Related membership count should be 0.');
+    $this->assertSame(0, $relatedMembershipsCount, 'Related membership count should be 0.');
   }
 
   /**
@@ -255,6 +259,60 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test deleting membership payments with and without preserving contributions.
+   */
+  public function testDeleteMembershipPayment(): void {
+    $contactId = $this->individualCreate();
+    $membership1 = $this->createTestEntity('Membership', [
+      'contact_id' => $contactId,
+      'membership_type_id:name' => 'General',
+      'status_id' => $this->_membershipStatusID,
+    ], 'm1');
+    $contribution1 = $this->createTestEntity('Contribution', [
+      'contact_id' => $contactId,
+      'financial_type_id:name' => 'Member Dues',
+      'total_amount' => 100,
+    ], 'c1');
+    CRM_Member_BAO_MembershipPayment::create([
+      'membership_id' => $membership1['id'],
+      'contribution_id' => $contribution1['id'],
+      'isSkipLineItem' => TRUE,
+    ]);
+
+    CRM_Member_BAO_MembershipPayment::deleteMembershipPayment($membership1['id'], FALSE);
+
+    $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery(
+      'SELECT COUNT(*) FROM civicrm_membership_payment WHERE membership_id = %1',
+      [1 => [$membership1['id'], 'Integer']]
+    ));
+    $this->assertSame(0, Contribution::get(FALSE)->addWhere('id', '=', $contribution1['id'])->execute()->count());
+
+    $membership2 = $this->createTestEntity('Membership', [
+      'contact_id' => $contactId,
+      'membership_type_id:name' => 'General',
+      'status_id' => $this->_membershipStatusID,
+    ], 'm2');
+    $contribution2 = $this->createTestEntity('Contribution', [
+      'contact_id' => $contactId,
+      'financial_type_id:name' => 'Member Dues',
+      'total_amount' => 100,
+    ], 'c2');
+    CRM_Member_BAO_MembershipPayment::create([
+      'membership_id' => $membership2['id'],
+      'contribution_id' => $contribution2['id'],
+      'isSkipLineItem' => TRUE,
+    ]);
+
+    CRM_Member_BAO_MembershipPayment::deleteMembershipPayment($membership2['id'], TRUE);
+
+    $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery(
+      'SELECT COUNT(*) FROM civicrm_membership_payment WHERE membership_id = %1',
+      [1 => [$membership2['id'], 'Integer']]
+    ));
+    $this->assertSame(1, Contribution::get(FALSE)->addWhere('id', '=', $contribution2['id'])->execute()->count());
+  }
+
+  /**
    * @throws \CRM_Core_Exception
    */
   public function testGetContactMembership(): void {
@@ -352,7 +410,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     ];
     $membership = $this->callAPISuccess('Membership', 'create', $params);
 
-    $this->assertEquals('Anderson, Anthony II', CRM_Member_BAO_Membership::sortName($membership['id']));
+    $this->assertSame('Anderson, Anthony II', CRM_Member_BAO_Membership::sortName($membership['id']));
   }
 
   /**
@@ -403,6 +461,55 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
+   * Renew membership with change in membership type, where the membership id
+   * cannot coincidentally equal the id of the contribution the renewal creates.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRenewMembershipIdsDoNotCollide(): void {
+    // Add a contribution & a couple of memberships so the id will not be 1 & will differ from membership id.
+    // This saves us from 'accidental success'.
+    $this->membershipTypeCreate(['title' => 'Student']);
+    $this->contributionCreate(['contact_id' => $this->individualCreate()]);
+    $this->contactMembershipCreate(['contact_id' => $this->ids['Contact']['individual_0']]);
+    $this->contactMembershipCreate(['contact_id' => $this->ids['Contact']['individual_0'], 'membership_type_id' => 'Student']);
+
+    $this->individualCreate([], 'renewer');
+    $joinDate = $startDate = date("Ymd", strtotime(date("Ymd") . " -6 month"));
+    $endDate = date("Ymd", strtotime($joinDate . " +1 year -1 day"));
+    $params = [
+      'contact_id' => $this->ids['Contact']['renewer'],
+      'membership_type_id:name' => 'General',
+      'join_date' => $joinDate,
+      'start_date' => $startDate,
+      'end_date' => $endDate,
+      'source' => 'Payment',
+      'is_override' => 1,
+      'status_id:name' => 'Current',
+    ];
+
+    $this->createTestEntity('Membership', $params, 'membership');
+
+    $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['renewer']]);
+
+    $this->contributionPageQuickConfigCreate();
+    $this->submitOnlineContributionForm([
+      'contact_id' => $this->ids['Contact']['renewer'],
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['membership_general'],
+    ] + $this->getBillingSubmitValues());
+
+    $lineItem = LineItem::get(FALSE)
+      ->addWhere('contribution_id.contact_id', '=', $this->ids['Contact']['renewer'])
+      ->execute()->single();
+    $this->assertEquals($this->ids['Membership']['membership'], $lineItem['entity_id'], 'Line item should be linked to the membership being renewed.');
+
+    $membershipRenewed = Membership::get()->addWhere('id', '=', $this->ids['Membership']['membership'])
+      ->execute()->single();
+    $endDate = date("Y-m-d", strtotime($membership['end_date'] . " +1 year"));
+    $this->assertEquals($endDate, $membershipRenewed['end_date'], 'Verify correct end date is calculated after membership renewal');
+  }
+
+  /**
    * Renew stale membership.
    *
    * @throws \CRM_Core_Exception
@@ -421,7 +528,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     ]);
 
     $membership = Membership::get()->addSelect('status_id:name')->execute()->single();
-    $this->assertEquals('Grace', $membership['status_id:name'], 'Verify correct status id is calculated.');
+    $this->assertSame('Grace', $membership['status_id:name'], 'Verify correct status id is calculated.');
 
     $this->contributionPageQuickConfigCreate();
     $this->submitOnlineContributionForm([
@@ -430,7 +537,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     ] + $this->getBillingSubmitValues(), NULL, ['mid' => $membership['id']]);
 
     $membership = Membership::get()->addSelect('status_id:name')->execute()->single();
-    $this->assertEquals('Current', $membership['status_id:name'], 'Verify correct status id is calculated.');
+    $this->assertSame('Current', $membership['status_id:name'], 'Verify correct status id is calculated.');
   }
 
   /**
@@ -538,7 +645,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     $createdMembershipID = $this->callAPISuccess('Membership', 'create', $params)['id'];
 
-    $this->callAPISuccess('Job', 'process_membership');
+    $this->callApiV3Success('Job', 'process_membership');
 
     $membershipAfterProcess = civicrm_api3('Membership', 'get', [
       'sequential' => 1,
@@ -547,7 +654,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     ])['values'][0];
 
     $this->assertEquals($createdMembershipID, $membershipAfterProcess['id']);
-    $this->assertEquals(1, $membershipAfterProcess['is_override']);
+    $this->assertSame('1', $membershipAfterProcess['is_override']);
 
     // Check that MembershipLog was created and is correct
     $latestMembershipLog = MembershipLog::get(FALSE)
@@ -695,7 +802,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     $contributions = $this->callAPISuccess('Contribution', 'get', ['sequential' => 1])['values'];
     $this->assertCount(2, $contributions);
-    $this->assertEquals('Debit Card', CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', $contributions[1]['payment_instrument_id']));
+    $this->assertSame('Debit Card', CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', $contributions[1]['payment_instrument_id']));
     $this->validateAllPayments();
     $this->validateAllContributions();
   }
@@ -709,16 +816,17 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     $this->restoreMembershipTypes();
     $form = new CRM_Core_Form();
     $values = CRM_Member_BAO_Membership::buildMembershipTypeValues($form);
+    $generalTypeID = CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'membership_type_id', 'General');
     $this->assertEquals([
-      'id' => 1,
+      'id' => $generalTypeID,
       'minimum_fee' => 100.00,
       'name' => 'General',
       'is_active' => TRUE,
       'description' => 'Regular annual membership.',
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'auto_renew' => 0,
-      'member_of_contact_id' => $values[1]['member_of_contact_id'],
-      'relationship_type_id' => [7],
+      'member_of_contact_id' => $values[$generalTypeID]['member_of_contact_id'],
+      'relationship_type_id' => [$this->getRelationshipTypeID('Head of Household for')],
       'relationship_direction' => ['b_a'],
       'max_related' => NULL,
       'duration_unit' => 'year',
@@ -735,7 +843,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
       'receipt_text_renewal' => NULL,
       'title' => 'General',
       'frontend_title' => 'General',
-    ], $values[1]);
+    ], $values[$generalTypeID]);
   }
 
   /**
@@ -798,7 +906,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
       'version'            => 4,
     ]);
     $membership = $membership['values'][$membership["id"]];
-    $this->assertEquals(0, $this->getRelatedMembershipsCount($membership["id"]), 'Related membership count should be 0.');
+    $this->assertSame(0, $this->getRelatedMembershipsCount($membership["id"]), 'Related membership count should be 0.');
 
     // Create relationship between organization and individual contacts.
     $employees = $this->createContacts(5);
@@ -809,15 +917,15 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
         'contact_id_a'         => $contactID,
         'contact_id_b'         => $employerId,
         'is_active'            => 1,
-      ]);
+      ], 'employee_' . $contactID);
     }
     $this->deleteRelatedMemberships($membership["id"]);
-    $this->assertEquals(0, $this->getRelatedMembershipsCount($membership["id"]), 'Related membership count should be 0.');
+    $this->assertSame(0, $this->getRelatedMembershipsCount($membership["id"]), 'Related membership count should be 0.');
 
     // Create related memberships for first and last contact.
     $relatedMembership1 = $this->createRelatedMembershipForContact($employees[0], $membership);
     $relatedMembership2 = $this->createRelatedMembershipForContact($employees[4], $membership);
-    $this->assertEquals(2, $this->getRelatedMembershipsCount($membership["id"]), 'Related membership count should be 2.');
+    $this->assertSame(2, $this->getRelatedMembershipsCount($membership["id"]), 'Related membership count should be 2.');
 
     // Reset statics.
     unset(Civi::$statics[CRM_Member_BAO_Membership::class]['related_contacts']);
@@ -830,7 +938,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     // Assert nothing has changed.
     $relatedMembershipsCount = $this->getRelatedMembershipsCount($membership["id"]);
-    $this->assertEquals(2, $relatedMembershipsCount, "Related membership count should still be 2, but found $relatedMembershipsCount");
+    $this->assertSame(2, $relatedMembershipsCount, "Related membership count should still be 2, but found $relatedMembershipsCount");
     $this->assertMembershipExists($relatedMembership1['id']);
     $this->assertMembershipExists($relatedMembership2['id']);
   }
@@ -872,7 +980,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     // Check count of related memberships. It should be one for individual contact.
     $relatedMembershipsCount = $this->getRelatedMembershipsCount($membership["id"]);
-    $this->assertEquals(1, $relatedMembershipsCount, 'Related membership count should be 1.');
+    $this->assertSame(1, $relatedMembershipsCount, 'Related membership count should be 1.');
 
     $relatedMembership = $this->callAPISuccess("Membership", "getsingle", [
       'owner_membership_id' => $membership["id"],
@@ -882,7 +990,117 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
     $this->callAPISuccess('Relationship', 'delete', ['id' => $this->ids['Relationship']['default']]);
     $relatedMembershipsCount = $this->getRelatedMembershipsCount($membership["id"]);
-    $this->assertEquals(0, $relatedMembershipsCount, 'Related membership count should be 0.');
+    $this->assertSame(0, $relatedMembershipsCount, 'Related membership count should be 0.');
+  }
+
+  /**
+   * Test done to verify bug dev/core#6702 remains fixed.
+   *
+   * Reactivating a relationship (e.g. 'Employee of') used to fatal with
+   * "Expected to find one Membership record, but there were multiple" if the
+   * owning contact (e.g. the employer) held more than one membership.
+   *
+   * This happened because CRM_Member_Utils_RelationshipProcessor::setMemberships()
+   * includes the joined field 'owner_membership_id.contact_id' (and a derived
+   * 'owner_contact_id') on every fetched membership row, and these keys were not
+   * filtered out before being passed to Membership::save() in
+   * CRM_Contact_BAO_Relationship::addInheritedMembership(). APIv4 then tried to
+   * resolve 'owner_membership_id' via a lookup on Membership.contact_id, which
+   * fatals if that contact has more than one membership.
+   *
+   * https://lab.civicrm.org/dev/core/-/issues/6702
+   */
+  public function testReactivatingRelationshipWithMultipleOwnerMembershipsDoesNotFatal(): void {
+    $membershipOrganizationId = $this->organizationCreate();
+    $employerId = $this->organizationCreate();
+
+    $membershipTypeWithRelationship = $this->createMembershipType($membershipOrganizationId, TRUE);
+    $membership = $this->createTestEntity('Membership', [
+      'membership_type_id' => $membershipTypeWithRelationship['id'],
+      'contact_id' => $employerId,
+      'status_id' => $this->_membershipStatusID,
+    ], 'owner');
+
+    // Give the employer a second, unrelated membership - this is what makes a
+    // lookup of "the Membership belonging to this contact" ambiguous.
+    $otherMembershipType = $this->createMembershipType($this->organizationCreate());
+    $this->createTestEntity('Membership', [
+      'membership_type_id' => $otherMembershipType['id'],
+      'contact_id' => $employerId,
+      'status_id' => $this->_membershipStatusID,
+    ], 'other');
+
+    $employeeId = $this->individualCreate();
+    $relationship = $this->createTestEntity('Relationship', [
+      'relationship_type_id:name' => 'Employee of',
+      'contact_id_a' => $employeeId,
+      'contact_id_b' => $employerId,
+      'is_active' => 1,
+    ]);
+    $this->assertSame(1, $this->getRelatedMembershipsCount($membership['id']));
+
+    // Deactivate then reactivate the relationship - this is the flow that
+    // triggered the fatal error.
+    Relationship::update(FALSE)
+      ->addWhere('id', '=', $relationship['id'])
+      ->setValues(['is_active' => 0])
+      ->execute();
+    Relationship::update(FALSE)
+      ->addWhere('id', '=', $relationship['id'])
+      ->setValues(['is_active' => 1])
+      ->execute();
+
+    $relatedMembership = Membership::get(FALSE)
+      ->addWhere('contact_id', '=', $employeeId)
+      ->addWhere('owner_membership_id', '=', $membership['id'])
+      ->execute()->single();
+    $this->assertEquals($membership['id'], $relatedMembership['owner_membership_id']);
+  }
+
+  /**
+   * A status update must expire the inherited membership of every contact
+   * whose relationship has ended, not only the first one processed.
+   */
+  public function testStatusJobExpiresInheritedMembershipOfEveryPastRelationship(): void {
+    $employerID = $this->organizationCreate();
+    $currentEmployeeID = $this->individualCreate([], 'current');
+    $formerEmployeeIDs = [$this->individualCreate([], 'former1'), $this->individualCreate([], 'former2')];
+    $this->createTestEntity('Relationship', [
+      'relationship_type_id:name' => 'Employee of',
+      'contact_id_a' => $currentEmployeeID,
+      'contact_id_b' => $employerID,
+      'is_active' => 1,
+    ], 'current');
+    foreach ($formerEmployeeIDs as $formerEmployeeID) {
+      $this->createTestEntity('Relationship', [
+        'relationship_type_id:name' => 'Employee of',
+        'contact_id_a' => $formerEmployeeID,
+        'contact_id_b' => $employerID,
+        'end_date' => date('Y-m-d', strtotime('-1 year')),
+        'is_active' => 1,
+      ], 'former_' . $formerEmployeeID);
+    }
+
+    $membership = $this->createTestEntity('Membership', [
+      'membership_type_id' => $this->createMembershipType($this->organizationCreate(), TRUE)['id'],
+      'contact_id' => $employerID,
+      'join_date' => date('Y-m-d', strtotime('-6 months')),
+      'start_date' => date('Y-m-d', strtotime('-6 months')),
+      'end_date' => date('Y-m-d', strtotime('+6 months')),
+      'status_id:name' => 'New',
+      'skipStatusCal' => TRUE,
+    ], 'owner');
+
+    $this->callAPISuccess('Job', 'process_membership', []);
+
+    $inherited = Membership::get(FALSE)
+      ->addSelect('contact_id', 'status_id:name', 'status_id.is_current_member')
+      ->addWhere('owner_membership_id', '=', $membership['id'])
+      ->execute()->indexBy('contact_id');
+    $this->assertSame('Current', $inherited[$currentEmployeeID]['status_id:name']);
+    foreach ($formerEmployeeIDs as $formerEmployeeID) {
+      $this->assertFalse($inherited[$formerEmployeeID]['status_id.is_current_member'], "Former employee $formerEmployeeID");
+    }
   }
 
   /**

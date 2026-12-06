@@ -107,7 +107,7 @@ class CRM_Contribute_BAO_Query extends CRM_Core_BAO_Query {
       if (empty($query->_params[$id][0])) {
         continue;
       }
-      if (substr($query->_params[$id][0], 0, 13) == 'contribution_' || substr($query->_params[$id][0], 0, 10) == 'financial_'  || substr($query->_params[$id][0], 0, 8) == 'payment_') {
+      if (str_starts_with($query->_params[$id][0], 'contribution_') || str_starts_with($query->_params[$id][0], 'financial_') || str_starts_with($query->_params[$id][0], 'payment_')) {
         if ($query->_mode == CRM_Contact_BAO_Query::MODE_CONTACTS) {
           $query->_useDistinct = TRUE;
         }
@@ -399,18 +399,18 @@ class CRM_Contribute_BAO_Query extends CRM_Core_BAO_Query {
         return;
 
       case 'contribution_membership_id':
-        $query->_where[$grouping][] = " civicrm_membership.id $op $value";
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_membership.id', $op, $value, 'Integer');
         $query->_tables['contribution_membership'] = $query->_whereTables['contribution_membership'] = 1;
 
         return;
 
       case 'contribution_participant_id':
-        $query->_where[$grouping][] = " civicrm_participant.id $op $value";
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_participant.id', $op, $value, 'Integer');
         $query->_tables['contribution_participant'] = $query->_whereTables['contribution_participant'] = 1;
         return;
 
       case 'contribution_pcp_display_in_roll':
-        $query->_where[$grouping][] = " civicrm_contribution_soft.pcp_display_in_roll $op '$value'";
+        $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause('civicrm_contribution_soft.pcp_display_in_roll', $op, $value, 'String');
         if ($value) {
           $query->_qill[$grouping][] = ts("Personal Campaign Page Honor Roll");
         }
@@ -571,8 +571,8 @@ class CRM_Contribute_BAO_Query extends CRM_Core_BAO_Query {
         break;
 
       case 'contribution_membership':
-        $from = " $side  JOIN civicrm_membership_payment ON civicrm_membership_payment.contribution_id = civicrm_contribution.id";
-        $from .= " $side  JOIN civicrm_membership ON civicrm_membership_payment.membership_id = civicrm_membership.id ";
+        $from = " $side  JOIN civicrm_line_item ON civicrm_line_item.contribution_id = civicrm_contribution.id AND civicrm_line_item.entity_table = 'civicrm_membership'";
+        $from .= " $side  JOIN civicrm_membership ON civicrm_line_item.entity_id = civicrm_membership.id ";
         break;
 
       case 'civicrm_campaign':

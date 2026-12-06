@@ -174,12 +174,6 @@
                     <td class="label" style="vertical-align: top;">{$form.cancel_reason.label}</td>
                     <td>{$form.cancel_reason.html}</td>
                   </tr>
-                  {if array_key_exists('refund_trxn_id', $form)}
-                    <tr id="refundTrxnID">
-                      <td class="label" style="vertical-align: top;">{$form.refund_trxn_id.label}</td>
-                      <td>{$form.refund_trxn_id.html}</td>
-                    </tr>
-                  {/if}
                 </table>
               </fieldset>
             </td>
@@ -288,8 +282,6 @@
               <td class="label">{$form.pcp_made_through_id.label}</td>
               <td>
                 {$form.pcp_made_through_id.html} &nbsp;
-                <div class="description">{ts}Search for the Personal Campaign Page by the fund-raiser's last name or email address.{/ts}</div>
-
                 <div class="spacer"></div>
                 <div class="crm-contribution-form-block-pcp_details">
                   <table class="crm-contribution-form-table-credit_to_pcp">
@@ -312,7 +304,6 @@
           </table>
         </div>
       </details>
-      {include file="CRM/Contribute/Form/PCP.js.tpl"}
     {/if}
     <!-- end of PCP -->
 
@@ -393,8 +384,6 @@
               $("#email-receipt", $form).hide();
               $("#is_email_receipt", $form).removeAttr('checked');
             }
-          showHideByValue('is_email_receipt', '', 'receiptDate', 'table-row', 'radio', true);
-          showHideByValue('is_email_receipt', '', 'fromEmail', 'table-row', 'radio', false);
           }
         });
 

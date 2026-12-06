@@ -28,6 +28,7 @@ class api_v3_GrantTest extends TestCase implements HeadlessInterface, Transactio
   use Api3TestTrait;
   use ContactTestTrait;
   use Test\EntityTrait;
+  use \Civi\Test\LookupHelperTrait;
 
   protected $_apiversion = 3;
   protected array $params;
@@ -71,7 +72,7 @@ class api_v3_GrantTest extends TestCase implements HeadlessInterface, Transactio
       'sequential' => 1,
       'full_name' => "civi_contribute",
     ])['values'][0];
-    $this->assertEquals('installed', $civiContribute['status']);
+    $this->assertSame('installed', $civiContribute['status']);
   }
 
   /**
@@ -91,7 +92,7 @@ class api_v3_GrantTest extends TestCase implements HeadlessInterface, Transactio
   public function testCreateGrant(): void {
     $result = $this->callAPISuccess('Grant', 'create', $this->params);
     $this->ids['Grant'][0] = $result['id'];
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$result['id']]['id']);
   }
 
@@ -171,14 +172,37 @@ class api_v3_GrantTest extends TestCase implements HeadlessInterface, Transactio
     ]);
     $this->createTestEntity('Grant', $this->params);
     $contribution = $this->callAPISuccessGetSingle('Contribution', []);
-    $this->assertEquals('NZD', $contribution['currency']);
+    $this->assertSame('NZD', $contribution['currency']);
+  }
+
+  /**
+   * Explicitly returning a field whose column name is shared with civicrm_grant
+   * must still read it from civicrm_contribution.
+   */
+  public function testContributionGetExplicitReturnOfSharedFieldName(): void {
+    $financialTypeID = $this->getFinancialTypeID('Donation');
+    $contributionID = $this->createTestEntity('Contribution', [
+      'contact_id' => $this->individualCreate(),
+      'currency' => 'NZD',
+      'total_amount' => 5,
+      'financial_type_id' => $financialTypeID,
+    ])['id'];
+
+    $this->assertEquals($financialTypeID, $this->callAPISuccessGetValue('Contribution', [
+      'id' => $contributionID,
+      'return' => 'financial_type_id',
+    ]));
+    $this->assertSame('NZD', $this->callAPISuccessGetValue('Contribution', [
+      'id' => $contributionID,
+      'return' => 'currency',
+    ]));
   }
 
   public function testDeleteGrant(): void {
     $result = $this->callAPISuccess($this->_entity, 'create', $this->params);
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $result['id']]);
     $checkDeleted = $this->callAPISuccess($this->_entity, 'get', ['id' => $result['id']]);
-    $this->assertEquals(0, $checkDeleted['count']);
+    $this->assertSame(0, $checkDeleted['count']);
   }
 
   /**
@@ -217,7 +241,7 @@ class api_v3_GrantTest extends TestCase implements HeadlessInterface, Transactio
       'contact_sub_type_op' => 'in',
       'contact_sub_type_value' => ['Student'],
     ]);
-    $this->assertEquals(1, $rows['count']);
+    $this->assertSame(1, $rows['count']);
   }
 
 }

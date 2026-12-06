@@ -80,9 +80,9 @@ class AfformTest extends AfformTestCase implements TransactionalInterface {
     $this->assertEquals($get($originalMetadata, 'placement') ?? [], $get($result[0], 'placement'), $message);
     $this->assertEquals($get($originalMetadata, 'permission'), $get($result[0], 'permission'), $message);
     $this->assertTrue(is_array($result[0]['layout']), $message);
-    $this->assertEquals(TRUE, $get($result[0], 'has_base'), $message);
-    $this->assertEquals(FALSE, $get($result[0], 'has_local'), $message);
-    $this->assertEquals('org.civicrm.afform-mock', $get($result[0], 'base_module'), $message);
+    $this->assertTrue($get($result[0], 'has_base'), $message);
+    $this->assertFalse($get($result[0], 'has_local'), $message);
+    $this->assertSame('org.civicrm.afform-mock', $get($result[0], 'base_module'), $message);
     $checkDashlet($originalMetadata);
 
     $message = 'After updating with Afform.create, the revised data should be returned';
@@ -93,7 +93,7 @@ class AfformTest extends AfformTestCase implements TransactionalInterface {
       ->addValue('placement', empty($originalMetadata['placement']) ? ['dashboard_dashlet'] : [])
       ->execute();
     $this->assertEquals($formName, $result[0]['name'], $message);
-    $this->assertEquals('The temporary description', $result[0]['description'], $message);
+    $this->assertSame('The temporary description', $result[0]['description'], $message);
 
     $message = 'After updating, the Afform.get API should return blended data';
     $result = Afform::get()
@@ -101,14 +101,14 @@ class AfformTest extends AfformTestCase implements TransactionalInterface {
       ->addWhere('name', '=', $formName)->execute();
     $this->assertEquals($formName, $result[0]['name'], $message);
     $this->assertEquals($get($originalMetadata, 'title'), $get($result[0], 'title'), $message);
-    $this->assertEquals('The temporary description', $get($result[0], 'description'), $message);
+    $this->assertSame('The temporary description', $get($result[0], 'description'), $message);
     $this->assertNotEquals($get($originalMetadata, 'placement'), $get($result[0], 'placement'), $message);
     $this->assertEquals($get($originalMetadata, 'server_route'), $get($result[0], 'server_route'), $message);
     $this->assertEquals(['access foo', 'access bar'], $get($result[0], 'permission'), $message);
     $this->assertTrue(is_array($result[0]['layout']), $message);
-    $this->assertEquals(TRUE, $get($result[0], 'has_base'), $message);
-    $this->assertEquals(TRUE, $get($result[0], 'has_local'), $message);
-    $this->assertEquals('org.civicrm.afform-mock', $get($result[0], 'base_module'), $message);
+    $this->assertTrue($get($result[0], 'has_base'), $message);
+    $this->assertTrue($get($result[0], 'has_local'), $message);
+    $this->assertSame('org.civicrm.afform-mock', $get($result[0], 'base_module'), $message);
     $checkDashlet($result[0]);
 
     Afform::revert()->addWhere('name', '=', $formName)->execute();
@@ -123,9 +123,9 @@ class AfformTest extends AfformTestCase implements TransactionalInterface {
     $this->assertEquals($get($originalMetadata, 'permission'), $get($result[0], 'permission'), $message);
     $this->assertEquals($get($originalMetadata, 'placement') ?? [], $get($result[0], 'placement'), $message);
     $this->assertTrue(is_array($result[0]['layout']), $message);
-    $this->assertEquals(TRUE, $get($result[0], 'has_base'), $message);
-    $this->assertEquals(FALSE, $get($result[0], 'has_local'), $message);
-    $this->assertEquals('org.civicrm.afform-mock', $get($result[0], 'base_module'), $message);
+    $this->assertTrue($get($result[0], 'has_base'), $message);
+    $this->assertFalse($get($result[0], 'has_local'), $message);
+    $this->assertSame('org.civicrm.afform-mock', $get($result[0], 'base_module'), $message);
 
     $checkDashlet($originalMetadata);
   }
@@ -346,6 +346,47 @@ class AfformTest extends AfformTestCase implements TransactionalInterface {
     $this->assertArrayNotHasKey('confirmation_message', $result[0]);
 
     Afform::revert()->addWhere('name', '=', $formName)->execute();
+  }
+
+  public function testEmbedCycleIsRejected(): void {
+    $setLayout = fn(string $name, string $layout) => Afform::update()
+      ->addWhere('name', '=', $name)
+      ->setLayoutFormat('html')
+      ->setValues(['layout' => $layout])
+      ->execute();
+
+    try {
+      // mockPage embeds mock-bare-file and mock-foo by default; embedding an
+      // unrelated form is fine.
+      $setLayout('mockPage', '<div><mock-foo/></div>');
+
+      try {
+        $setLayout('mockPage', '<div><mock-page/></div>');
+        $this->fail('Expected a form embedding itself to be rejected');
+      }
+      catch (\CRM_Core_Exception $e) {
+        $this->assertStringContainsString('mockPage', $e->getMessage());
+      }
+
+      // Indirect: mockPage embeds mock-foo, so mockFoo may not embed mock-page.
+      try {
+        $setLayout('mockFoo', '<div><mock-page/></div>');
+        $this->fail('Expected an indirect embed cycle to be rejected');
+      }
+      catch (\CRM_Core_Exception $e) {
+        $this->assertStringContainsString('mockFoo', $e->getMessage());
+        $this->assertStringContainsString('mockPage', $e->getMessage());
+      }
+
+      // The rejected saves must not have been written.
+      $layout = Afform::get()->addWhere('name', '=', 'mockPage')->addSelect('layout')
+        ->setLayoutFormat('html')->execute()->single()['layout'];
+      $this->assertStringContainsString('<mock-foo', $layout);
+      $this->assertStringNotContainsString('<mock-page', $layout);
+    }
+    finally {
+      Afform::revert()->addWhere('name', 'IN', ['mockPage', 'mockFoo'])->execute();
+    }
   }
 
 }

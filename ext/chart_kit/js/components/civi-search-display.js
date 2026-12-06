@@ -1,4 +1,4 @@
-(function (api4, $, _) {
+(function (api4, $) {
 
   CRM.components = CRM.components || {};
 
@@ -6,6 +6,8 @@
 
     /* jshint ignore:start */
     static observedAttributes = ['filters'];
+    // Whether the row count is reported to a contact summary tab or `onTotalCount`
+    static reportsRowCount = true;
     /* jshint ignore:end */
 
     constructor() {
@@ -17,6 +19,7 @@
       this.onChangeFilters = [];
       this.onPreRun = [];
       this.onPostRun = [];
+      this.onTotalCount = [];
       this._runCount = 0;
       // Bound once: the listener runs on afFieldset, so a bare
       // _onChangeFilters loses `this`, and .bind() breaks removal.
@@ -91,10 +94,6 @@
       return this.getJsonAttribute('filters');
     }
 
-    get totalCount() {
-      return this.getAttribute('total-count');
-    }
-
     getResultsPronto() {
       if (this.justRun) {
         // if just run, dont run again
@@ -107,14 +106,15 @@
 
     getResultsSoon() {
       clearTimeout(this.nextRun);
-      this.nextRun = setTimeout(() => this.runSearch(), 600);
+      // Angular keeps a detached copy of a compiled template, whose attribute changes schedule runs too
+      this.nextRun = setTimeout(() => this.isConnected && this.runSearch(), 600);
     }
 
     // common functionality for the controller's $onInit function
     // TODO: move to connectedCallback and use super
     initializeDisplay() {
       this.limit = this.settings.limit;
-      this.sort = this.settings.sort ? _.cloneDeep(this.settings.sort) : [];
+      this.sort = this.settings.sort ? structuredClone(this.settings.sort) : [];
       this.uniqueId = Math.floor(Math.random() * 10e10);
       this.placeholders = [];
       const placeholderCount = 'placeholder' in this.settings ? this.settings.placeholder : 5;
@@ -122,34 +122,31 @@
         this.placeholders.push({});
       }
 
-      // Update totalCount variable if used.
-      // Integrations can pass in `total-count="somevar" to keep track of the number of results returned
+      // Report the number of results if used.
+      // Integrations can push a callback to `onTotalCount` to keep track of the number of results returned
       // FIXME: Additional hack to directly update tabHeader for contact summary tab. It would be better to
-      // decouple the contactTab code into a separate directive that checks totalCount.
-      let contactTab = this.closest('.crm-contact-page .ui-tabs-panel');
-      // Only the first display in a tab gets to control the count
-      if (contactTab && (this === document.querySelector(contactTab.getAttribute('id') + ' [search][display]'))) {
-        contactTab = null;
-      }
-      let hasCounter = contactTab || this.hasOwnProperty('totalCount');
-
-  //  if (hasCounter) {
-  //    $scope.$watch('$ctrl.rowCount', function(rowCount) {
-  //      // Update totalCount only if no user filters are set
-  //      if (typeof rowCount === 'number' && angular.equals({}, this.getAfformFilters())) {
-  //        setTotalCount(rowCount);
-  //      }
-  //    });
-  //  }
+      // decouple the contactTab code into a separate directive that uses onTotalCount.
+      const isSubsearch = this.closest('.crm-search-col-type-subsearch');
+      const tabPanel = this.closest('.crm-contact-page .ui-tabs-panel');
+      const firstDisplay = tabPanel ? tabPanel.querySelector('[search][display]') : null;
+      // Only the first display in a tab gets to control the count; its Angular wrapper element counts as this display
+      const contactTab = firstDisplay && (firstDisplay === this || firstDisplay === this.parentElement) && (CRM.tabHeader?.hasCount?.(tabPanel.id.replace('contact-', '#tab_')) !== false) ? tabPanel.id : null;
+      // Callbacks are added after the element connects, so this is checked when a count is due
+      const hasCounter = () => !isSubsearch && this.constructor.reportsRowCount && (contactTab || this.onTotalCount.length);
 
       const setTotalCount = (rowCount) => {
-        if (this.hasOwnProperty('totalCount')) {
-          this.totalCount = rowCount;
-        }
+        this.onTotalCount.forEach((callback) => callback(rowCount));
         if (contactTab) {
           CRM.tabHeader.updateCount(contactTab.replace('contact-', '#tab_'), rowCount);
         }
       };
+
+      this.onPostRun.push((apiResults, status) => {
+        // Update totalCount only if no user filters are set
+        if (status === 'success' && hasCounter() && typeof this.rowCount === 'number' && !this.hasAfformFilters()) {
+          setTotalCount(this.rowCount);
+        }
+      });
 
 
       // Popup forms in this display or surrounding Afform trigger a refresh
@@ -218,7 +215,7 @@
       // - or afform filters are present which would interfere with an accurate total
       // (wait a brief timeout to allow more important things to happen first)
       setTimeout(() => {
-        if (hasCounter && (!(this.loading || this.results) || !Object.keys(this.getAfformFilters()).length)) {
+        if (hasCounter() && (!(this.loading || this.results) || this.hasAfformFilters())) {
           const params = this.getApiParams('row_count');
           // Exclude afform filters
           params.filters = this.filters;
@@ -254,6 +251,18 @@
       return this.afFieldsetCtrl ? this.afFieldsetCtrl.getFilterValues() : {};
     }
 
+    // ngModel sets invalid input to undefined, which applies no filter
+    hasAfformFilters() {
+      return Object.values(this.getAfformFilters()).some((value) => value !== undefined);
+    }
+
+    // Name of the Afform this display is embedded in, which lets SearchDisplay.run
+    // apply the form's filters and permissions (including its secret-link token).
+    // A display placed directly in a submission form has no afFieldset, so fall back to the afForm.
+    getAfformName() {
+      return this.afFieldsetCtrl?.getFormName() ?? angular.element(this).controller('afForm')?.getFormMeta().name ?? null;
+    }
+
     // Generate params for the SearchDisplay.run api
     getApiParams(mode) {
       return {
@@ -264,7 +273,7 @@
         limit: this.limit,
         seed: this.uniqueId,
         filters: this.getFilters(),
-        afform: this.afFieldsetCtrl ? this.afFieldsetCtrl.getFormName() : null
+        afform: this.getAfformName()
       };
     }
 
@@ -344,4 +353,4 @@
     }
   };
 
-})(CRM.api4, CRM.$, CRM._);
+})(CRM.api4, CRM.$);

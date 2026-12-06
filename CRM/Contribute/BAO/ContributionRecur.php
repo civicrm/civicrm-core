@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Brick\Money\Money;
@@ -19,7 +20,7 @@ use Civi\Api4\LineItem;
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Contribute_BAO_ContributionRecur extends CRM_Contribute_DAO_ContributionRecur implements Civi\Core\HookInterface {
+class CRM_Contribute_BAO_ContributionRecur extends CRM_Contribute_DAO_ContributionRecur {
 
   /**
    * Create recurring contribution.
@@ -62,6 +63,7 @@ class CRM_Contribute_BAO_ContributionRecur extends CRM_Contribute_DAO_Contributi
    * Event fired before modifying an IM.
    * @param \Civi\Core\Event\PreEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if (in_array($event->action, ['create', 'edit'])) {
       // make sure we're not creating a new recurring contribution with the same transaction ID
@@ -81,6 +83,7 @@ class CRM_Contribute_BAO_ContributionRecur extends CRM_Contribute_DAO_Contributi
    * Event fired after modifying a recurring contribution.
    * @param \Civi\Core\Event\PostEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     if ($event->action !== 'edit') {
       return;
@@ -634,7 +637,7 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
    * @param int $targetContributionId
    */
   public static function copyCustomValues($recurId, $targetContributionId) {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
+    CRM_Core_Error::deprecatedFunctionWarning();
     if ($recurId && $targetContributionId) {
       // get the initial contribution id of recur id
       $sourceContributionId = CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $recurId, 'id', 'contribution_recur_id');
@@ -855,6 +858,7 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
    * @param string $effectiveDate
    *
    * @throws \CRM_Core_Exception
+   * @internal
    */
   public static function updateOnNewPayment($recurringContributionID, string $paymentStatus, string $effectiveDate = 'now') {
     if (!in_array($paymentStatus, ['Completed', 'Failed'])) {
@@ -874,9 +878,18 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
       $updatedRecurParams['contribution_status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_ContributionRecur', 'contribution_status_id', 'In Progress');
     }
     if ($paymentStatus == 'Failed') {
-      $updatedRecurParams['failure_count'] = $existingRecur['failure_count'];
+      $updatedRecurParams['failure_count'] = (int) $existingRecur['failure_count'] + 1;
     }
     $updatedRecurParams['modified_date'] = date('Y-m-d H:i:s');
+
+    // A payment can still arrive after cancellation, e.g. one already submitted to the bank.
+    // Recording it must not undo the cancellation or schedule further payments.
+    if ($existingRecur['contribution_status_id:name'] === 'Cancelled') {
+      ContributionRecur::save(FALSE)
+        ->setRecords([$updatedRecurParams])
+        ->execute();
+      return;
+    }
 
     if (!empty($existingRecur['installments']) && self::isComplete($recurringContributionID, $existingRecur['installments'])) {
       // Update Recur to "Completed"
@@ -884,7 +897,7 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
       $updatedRecurParams['next_sched_contribution_date'] = NULL;
       $updatedRecurParams['end_date'] = 'now';
     }
-    else {
+    elseif ($paymentStatus === 'Completed') {
       // Only update next sched date if it's empty or up to 48 hours away because payment processors may be managing
       // the scheduled date themselves as core did not previously provide any help. This check can possibly be removed
       // as it's unclear if it actually is helpful...
@@ -1009,6 +1022,7 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
   /**
    * @implements CRM_Utils_Hook::fieldOptions
    */
+  #[CiviEventListener(event: '&hook_civicrm_fieldOptions')]
   public static function hook_civicrm_fieldOptions($entity, $field, &$options, $params) {
     // This faithfully recreates the hack in the above buildOptions() function, appending _test to the name of test processors,
     // which allows `CRM_Utils_TokenConsistencyTest::testContributionRecurTokenConsistency` to pass.

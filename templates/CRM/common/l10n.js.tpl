@@ -25,6 +25,7 @@
   CRM.config.allowAlertAutodismissal = {$allowAlertAutodismissal|@json_encode nofilter};
   CRM.config.resourceCacheCode = {$resourceCacheCode|@json_encode nofilter};
   CRM.config.quickAdd = {$quickAdd|@json_encode nofilter};
+  CRM.config.weekBegins = {$weekBegins};
 
   // Merge entityRef settings
   CRM.config.entityRef = $.extend({ldelim}{rdelim}, {$entityRef|@json_encode nofilter}, CRM.config.entityRef || {ldelim}{rdelim});
@@ -116,7 +117,6 @@
     // but there will be no overall message. Currently the container is only available on backoffice pages.
     if ($('#crm-notification-container').length) {
       $.each(validator.errorList, function(k, error) {
-        $(error.element).parents('.crm-custom-accordion.collapsed').crmAccordionToggle();
         $(error.element).parents('.crm-custom-accordion').prop('open', true);
         $(error.element).crmError(error.message);
       });

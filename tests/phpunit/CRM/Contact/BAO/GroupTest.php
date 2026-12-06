@@ -9,8 +9,10 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Domain;
 use Civi\Api4\Group;
 use Civi\Api4\SavedSearch;
+use Civi\Api4\Setting;
 
 /**
  * Test class for CRM_Contact_BAO_Group BAO
@@ -19,6 +21,10 @@ use Civi\Api4\SavedSearch;
  * @group headless
  */
 class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
+
+  use CRMTraits_Custom_CustomDataTrait;
+
+  protected $_apiversion = 4;
 
   /**
    * Tears down the fixture, for example, closes a network connection.
@@ -83,8 +89,8 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
       'title' => 'Child Group C',
       'description' => 'Child Group C',
       'parents' => [
-        $group1->id => 1,
-        $group2->id => 1,
+        $group1->id,
+        $group2->id,
       ],
     ]);
     $group3 = CRM_Contact_BAO_Group::writeRecord($params);
@@ -95,7 +101,7 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
     ];
     $groupsHierarchy = CRM_Contact_BAO_Group::getGroupsHierarchy($params, NULL, '&nbsp;&nbsp;', TRUE);
     // check if child group is present in the tree with formatted group title prepended with spacer '&nbsp;&nbsp;'
-    $this->assertEquals('&nbsp;&nbsp;Child Group C', $groupsHierarchy[$group3->id]);
+    $this->assertSame('&nbsp;&nbsp;Child Group C', $groupsHierarchy[$group3->id]);
 
     // Disable parent group A and ensure that child group C is not present as both of its parent groups are disabled
     CRM_Contact_BAO_Group::writeRecord([
@@ -137,7 +143,7 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
       'visibility' => 'User and User Admin Only',
       'is_active' => 1,
       'parents' => [
-        $group2->id => 1,
+        $group2->id,
       ],
       'group_type' => ['2' => 1],
     ];
@@ -182,7 +188,7 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
       'saved_search_id' => $savedSearchID,
       'parents' => [$parentGroupID],
     ])->execute()->first()['id'];
-    $this->callAPISuccess('Contact', 'get', ['group' => $childGroupID]);
+    $this->callApiV3Success('Contact', 'get', ['group' => $childGroupID]);
   }
 
   /**
@@ -226,6 +232,37 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
   public function loadSavedSearches() {
     foreach (glob(dirname(__FILE__) . "/SavedSearchDataSets/*.sql") as $file) {
       CRM_Utils_File::sourceSQLFile(NULL, $file);
+    }
+    // The data sets come from sites with the standard location type ids
+    // (1 = Home ... 5 = Billing), so map those to this database's ids.
+    $locationTypeIDs = [];
+    foreach (['Home', 'Work', 'Main', 'Other', 'Billing'] as $index => $name) {
+      $locationTypeIDs[$index + 1] = $this->getLocationTypeID($name);
+    }
+    foreach ($locationTypeIDs as $legacyID => $locationTypeID) {
+      CRM_Core_DAO::executeQuery('UPDATE civicrm_mapping_field SET location_type_id = %1 WHERE location_type_id = %2', [
+        1 => [$locationTypeID, 'Integer'],
+        2 => [$legacyID, 'Integer'],
+      ]);
+    }
+    $savedSearches = CRM_Core_DAO::executeQuery('SELECT id, form_values FROM civicrm_saved_search WHERE form_values IS NOT NULL');
+    while ($savedSearches->fetch()) {
+      $formValues = CRM_Utils_String::unserialize($savedSearches->form_values);
+      if (!is_array($formValues['mapper'] ?? NULL)) {
+        continue;
+      }
+      foreach ($formValues['mapper'] as &$mapperRows) {
+        foreach ($mapperRows as &$mapperRow) {
+          if (isset($mapperRow[2], $locationTypeIDs[$mapperRow[2]])) {
+            $mapperRow[2] = (string) $locationTypeIDs[$mapperRow[2]];
+          }
+        }
+      }
+      unset($mapperRows, $mapperRow);
+      CRM_Core_DAO::executeQuery('UPDATE civicrm_saved_search SET form_values = %1 WHERE id = %2', [
+        1 => [serialize($formValues), 'String'],
+        2 => [$savedSearches->id, 'Integer'],
+      ]);
     }
   }
 
@@ -273,25 +310,25 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
     ];
     $group1 = CRM_Contact_BAO_Group::writeRecord($params);
 
-    $domain1 = $this->callAPISuccess('Domain', 'get', ['id' => 1]);
+    $domain1 = Domain::get(FALSE)->addWhere('id', '=', 1)->execute()->single();
     $params2 = [
       'name' => uniqid(),
       'title' => 'Group B',
       'description' => 'Group Two',
       'visibility' => 'User and User Admin Only',
       'is_active' => 1,
-      'organization_id' => $domain1['values'][1]['contact_id'],
+      'organization_id' => $domain1['contact_id'],
     ];
     $group2 = CRM_Contact_BAO_Group::writeRecord($params2);
 
-    $domain2 = $this->callAPISuccess('Domain', 'get', ['id' => 2]);
+    $domain2 = Domain::get(FALSE)->addWhere('id', '=', 2)->execute()->single();
     $params3 = [
       'name' => uniqid(),
       'title' => 'Group C',
       'description' => 'Group Three',
       'visibility' => 'User and User Admin Only',
       'is_active' => 1,
-      'organization_id' => $domain2['values'][2]['contact_id'],
+      'organization_id' => $domain2['contact_id'],
     ];
     $group3 = CRM_Contact_BAO_Group::writeRecord($params3);
     $params2['id'] = $group2->id;
@@ -302,14 +339,8 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
    * Ensure that when hidden smart group is created, wildcard string value is not ignored
    */
   public function testHiddenSmartGroup(): void {
-    $customGroup = $this->customGroupCreate();
-    $fields = [
-      'label' => 'testFld',
-      'data_type' => 'String',
-      'html_type' => 'Text',
-      'custom_group_id' => $customGroup['id'],
-    ];
-    $customFieldID = CRM_Core_BAO_CustomField::create($fields)->id;
+    $this->createCustomGroupWithFieldOfType([], 'text');
+    $customFieldID = $this->getCustomFieldID('text');
 
     $contactID = $this->individualCreate(['custom_' . $customFieldID => 'abc']);
 
@@ -322,8 +353,8 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
     ];
     [$smartGroupID, $savedSearchID] = CRM_Contact_BAO_Group::createHiddenSmartGroup($hiddenSmartParams);
 
-    $mailingID = $this->callAPISuccess('Mailing', 'create', [])['id'];
-    $this->callAPISuccess('MailingGroup', 'create', [
+    $mailingID = $this->createTestEntity('Mailing', [])['id'];
+    $this->createTestEntity('MailingGroup', [
       'mailing_id' => $mailingID,
       'group_type' => 'Include',
       'entity_table' => 'civicrm_group',
@@ -331,8 +362,8 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
     ]);
 
     CRM_Mailing_BAO_Mailing::getRecipients($mailingID);
-    $recipients = $this->callAPISuccess('MailingRecipients', 'get', ['mailing_id' => $mailingID]);
-    $this->assertEquals(1, $recipients['count'], 'Check recipient count');
+    $recipients = $this->callApiV3Success('MailingRecipients', 'get', ['mailing_id' => $mailingID]);
+    $this->assertSame(1, $recipients['count'], 'Check recipient count');
   }
 
   /**
@@ -358,7 +389,7 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
     CRM_Contact_BAO_Group::writeRecord($newParams);
 
     // Check it against original array, except description.
-    $result = $this->callAPISuccess('Group', 'getsingle', ['id' => $group->id]);
+    $result = Group::get(FALSE)->addWhere('id', '=', $group->id)->execute()->single();
     foreach ($checkParams as $key => $value) {
       if ($key === 'description') {
         $this->assertEquals($newParams[$key], $result[$key], "$key doesn't match");
@@ -371,6 +402,51 @@ class CRM_Contact_BAO_GroupTest extends CiviUnitTestCase {
     // Check recent items list.
     $recentItems = CRM_Utils_Recent::get();
     $this->assertEquals($checkParams['title'], $recentItems[0]['title']);
+  }
+
+  /**
+   * Test validation callback for group_multiple_parents setting.
+   */
+  public function testValidateGroupMultipleParents(): void {
+    // Should be able to toggle the setting when no groups have multiple parents
+    Setting::set(FALSE)->addValue('group_multiple_parents', TRUE)->execute();
+    $this->assertTrue(Civi::settings()->get('group_multiple_parents'));
+
+    Setting::set(FALSE)->addValue('group_multiple_parents', FALSE)->execute();
+    $this->assertFalse(Civi::settings()->get('group_multiple_parents'));
+
+    $parent1 = $this->createTestEntity('Group', ['title' => 'Parent 1'], 'parent1');
+    $parent2 = $this->createTestEntity('Group', ['title' => 'Parent 2'], 'parent2');
+    $this->createTestEntity('Group', [
+      'title' => 'Child 1',
+      'parents' => [$parent1['id'], $parent2['id']],
+    ], 'child1');
+
+    // Should still be able to enable the setting
+    Setting::set(FALSE)->addValue('group_multiple_parents', TRUE)->execute();
+    $this->assertTrue(Civi::settings()->get('group_multiple_parents'));
+
+    // Should not be able to disable the setting when groups with multiple parents exist
+    try {
+      Setting::set(FALSE)->addValue('group_multiple_parents', FALSE)->execute();
+      $this->fail('Expected CRM_Core_Exception not thrown');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertSame('Cannot disable multiple group parents because 1 group with multiple parents exists.', $e->getMessage());
+    }
+
+    $this->createTestEntity('Group', [
+      'title' => 'Child 2',
+      'parents' => [$parent1['id'], $parent2['id']],
+    ], 'child2');
+
+    try {
+      Setting::set(FALSE)->addValue('group_multiple_parents', FALSE)->execute();
+      $this->fail('Expected CRM_Core_Exception not thrown');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertSame('Cannot disable multiple group parents because 2 groups with multiple parents exist.', $e->getMessage());
+    }
   }
 
 }

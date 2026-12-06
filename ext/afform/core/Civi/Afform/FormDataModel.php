@@ -20,6 +20,7 @@ class FormDataModel {
     'actions' => ['create' => TRUE, 'update' => TRUE],
     'min' => 1,
     'max' => 1,
+    'af-repeat' => FALSE,
   ];
 
   /**
@@ -43,6 +44,12 @@ class FormDataModel {
    *   Ex: $secureApi4s['spouse'] = function($entity, $action, $params){...};
    */
   protected $secureApi4s = [];
+
+  /**
+   * @var string[]
+   *   Directive names of the embedded afforms currently being parsed, innermost last.
+   */
+  private $embedStack = [];
 
   public function __construct($layout) {
     $root = AHQ::makeRoot($layout);
@@ -157,27 +164,25 @@ class FormDataModel {
       }
       $nodeAfIfConditions = $afIfConditions;
       if (!empty($node['af-if'])) {
-        $conditional = substr($node['af-if'], 1, -1);
-        $nodeAfIfConditions[] = json_decode(html_entity_decode($conditional));
+        $nodeAfIfConditions[] = self::parseExpression($node['af-if']);
       }
       if ($node['#tag'] === 'af-field' && $nodeAfIfConditions) {
         $node['af-if'] = $nodeAfIfConditions;
       }
 
       if ($node['#tag'] === 'af-field' && !empty($node['af-required'])) {
-        $conditional = substr($node['af-required'], 1, -1);
-        $node['af-required'] = [json_decode(html_entity_decode($conditional))];
+        $node['af-required'] = self::parseExpression($node['af-required']);
       }
 
       if ($node['#tag'] === 'af-field' && !empty($node['af-disabled'])) {
-        $conditional = substr($node['af-disabled'], 1, -1);
-        $node['af-disabled'] = [json_decode(html_entity_decode($conditional))];
+        $node['af-disabled'] = self::parseExpression($node['af-disabled']);
       }
 
       if (isset($node['af-fieldset'])) {
         $entity = $node['af-fieldset'] ?? NULL;
         $searchDisplay = $entity ? NULL : $this->findSearchDisplay($node);
         if ($entity && isset($node['af-repeat'])) {
+          $this->entities[$entity]['af-repeat'] = TRUE;
           $this->entities[$entity]['min'] = $node['min'] ?? 0;
           $this->entities[$entity]['max'] = $node['max'] ?? NULL;
         }
@@ -214,13 +219,16 @@ class FormDataModel {
       elseif (!empty($node['#children'])) {
         $this->parseFields($node['#children'], $entity, $join, $searchDisplay, $nodeAfIfConditions);
       }
-      // Recurse into embedded blocks
-      if (isset($this->blocks[$node['#tag']])) {
+      // Recurse into embedded blocks, unless doing so would revisit a form that is
+      // already being parsed further up the stack, which would never terminate.
+      if (isset($this->blocks[$node['#tag']]) && !in_array($node['#tag'], $this->embedStack, TRUE)) {
         if (!isset($this->blocks[$node['#tag']]['layout'])) {
           $this->blocks[$node['#tag']] = Afform::get(FALSE)->setSelect(['name', 'layout'])->addWhere('name', '=', $this->blocks[$node['#tag']]['name'])->execute()->first();
         }
         if (!empty($this->blocks[$node['#tag']]['layout'])) {
+          $this->embedStack[] = $node['#tag'];
           $this->parseFields($this->blocks[$node['#tag']]['layout'], $entity, $join, $searchDisplay, $nodeAfIfConditions);
+          array_pop($this->embedStack);
         }
       }
     }
@@ -267,7 +275,6 @@ class FormDataModel {
       'select' => $select,
       'loadOptions' => [
         'id',
-        'label',
         ...array_keys(\CRM_Core_SelectValues::optionAttributes()),
       ],
       // If the admin included this field on the form, then it's OK to get metadata about the field regardless of user permissions.
@@ -381,8 +388,9 @@ class FormDataModel {
    */
   public function findSearchDisplay(array $node): ?string {
     foreach (AHQ::getTags($node, Utils::getSearchDisplayTags()) as $display) {
-      $this->searchDisplays[$display['display-name']]['searchName'] = $display['search-name'];
-      return $display['display-name'];
+      $key = $display['search-name'] . (empty($display['display-name']) ? '' : '.' . $display['display-name']);
+      $this->searchDisplays[$key]['searchName'] = $display['search-name'];
+      return $key;
     }
     return NULL;
   }
@@ -407,6 +415,74 @@ class FormDataModel {
    */
   public function getSearchDisplay(string $displayName): ?array {
     return $this->searchDisplays[$displayName] ?? NULL;
+  }
+
+  /**
+   * Get the canonical representation of an expression
+   *
+   * Handles backwards compatibility with angularjs-ish expressions
+   *
+   * @return array|string
+   */
+  public static function parseExpression(string $expression) {
+    $expression = \trim($expression, '()');
+    $expression = \html_entity_decode($expression);
+    try {
+      $parsed = \json_decode($expression);
+      if (is_array($parsed)) {
+        $expression = $parsed;
+      }
+    }
+    catch (\Throwable $e) {
+      // wasnt a JSON array, no worries
+    }
+    $expression = self::replaceAngularTerms($expression);
+    return $expression;
+  }
+
+  /**
+   * Data references previously stored in quoteless javascript array notation
+   * are converted to our token format:
+   * - Individual1[0][fields][first_name] => [Individual1.0.first_name]
+   * - Individual1[1][joins][Email][0][location_type_id] => [Individual1.0.Email.0.location_type_id:name]
+   *
+   * Strings that have been double JSON-encoded are extracted:
+   * - '"John"' => 'John'
+   *
+   * Likewise, Arrays that have been double JSON-encoded:
+   * - '["a","b"]' => ["a", "b"]
+   *
+   * Likewise, JS booleans:
+   * - 'false' => false
+   *
+   * But *don't* overextract other JSON scalars:
+   * - '123' =x=> 123
+   *
+   * @todo at some point in the distance future this could be removed
+   */
+  private static function replaceAngularTerms(mixed $expression) {
+    if (is_array($expression)) {
+      return array_map(fn ($item) => self::replaceAngularTerms($item), $expression);
+    }
+    if (is_string($expression)) {
+      if (\str_contains($expression, '[joins]') || \str_contains($expression, '[fields]')) {
+        $expression = \str_replace(']', '', $expression);
+        $expression = \str_replace('[', '.', $expression);
+        $expression = \str_replace('.fields.', '.', $expression);
+        $expression = \str_replace('.joins.', '.', $expression);
+        $expression = "[{$expression}]";
+      }
+      try {
+        $parsed = \json_decode($expression);
+        if (is_array($parsed) || \is_string($parsed) || \is_bool($parsed)) {
+          $expression = $parsed;
+        }
+      }
+      catch (\Throwable $e) {
+        // not JSON, no worries
+      }
+    }
+    return $expression;
   }
 
 }

@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
   angular.module('afGuiEditor').component('afGuiClause', {
@@ -56,7 +56,7 @@
 
       this.addClause = function(value) {
         if (value) {
-          ctrl.clauses.push([value, '=', '""']);
+          ctrl.clauses.push([value, '=', '']);
         }
       };
 
@@ -74,4 +74,4 @@
     }
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

@@ -17,6 +17,7 @@
  * @author Walt Haas <walt@dharmatech.org> (801) 534-1262
  */
 
+use Civi\Api4\FinancialItem;
 use Civi\Api4\FinancialType;
 use Civi\Api4\LineItem;
 use Civi\Api4\Membership;
@@ -24,6 +25,7 @@ use Civi\Api4\MembershipType;
 use Civi\Api4\Order;
 use Civi\Api4\PriceFieldValue;
 use Civi\Test\FormTrait;
+use Civi\Test\FormWrapper;
 
 /**
  *  Test CRM_Member_Form_Membership functions.
@@ -33,6 +35,7 @@ use Civi\Test\FormTrait;
  */
 class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
 
+  use CRMTraits_Custom_CustomDataTrait;
   use CRMTraits_Financial_OrderTrait;
   use CRMTraits_Financial_PriceSetTrait;
   use FormTrait;
@@ -114,12 +117,15 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * Clean up after each test.
    */
   public function tearDown(): void {
+    $this->cleanupCustomGroups();
     $this->quickCleanUpFinancialEntities();
     $this->quickCleanup(
       [
         'civicrm_relationship',
         'civicrm_uf_match',
         'civicrm_email',
+        'civicrm_custom_group',
+        'civicrm_custom_field',
       ]
     );
     $this->callAPISuccess('Contact', 'delete', ['id' => $this->ids['Contact']['organization'], 'skip_undelete' => TRUE]);
@@ -270,7 +276,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'join_date' => date('Y-m-d'),
       'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
       'is_override' => TRUE,
-      'status_id' => 1,
+      'status_id' => $this->getMembershipStatusID('New'),
       'status_override_end_date' => date('Y-m-d'),
     ];
     $files = [];
@@ -287,13 +293,13 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'join_date' => date('Y-m-d'),
       'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
       'is_override' => CRM_Member_StatusOverrideTypes::UNTIL_DATE,
-      'status_id' => 1,
+      'status_id' => $this->getMembershipStatusID('New'),
     ];
     $files = [];
     $membershipForm = new CRM_Member_Form_Membership();
     $validationResponse = CRM_Member_Form_Membership::formRule($params, $files, $membershipForm);
     $this->assertIsArray($validationResponse);
-    $this->assertEquals('Please enter the Membership override end date.', $validationResponse['status_override_end_date']);
+    $this->assertSame('Please enter the Membership override end date.', $validationResponse['status_override_end_date']);
   }
 
   /**
@@ -453,6 +459,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @dataProvider getThousandSeparators
    */
   public function testSubmit(string $thousandSeparator): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
 
     $this->setCurrencySeparators($thousandSeparator);
     $this->createLoggedInUser();
@@ -467,8 +474,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'num_terms' => 2,
       'source' => '',
       'total_amount' => $this->formatMoneyInput(1234.56),
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'soft_credit_type_id' => '',
       'soft_credit_contact_id' => '',
       'from_email_address' => '"Demonstrators Anonymous" <info@example.org>',
@@ -482,11 +488,11 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'credit_card_type' => 'Visa',
       'billing_first_name' => 'Test',
       'billing_last_name' => 'Last',
-      'billing_street_address-5' => '10 Test St',
-      'billing_city-5' => 'Test',
-      'billing_state_province_id-5' => '1003',
-      'billing_postal_code-5' => '90210',
-      'billing_country_id-5' => '1228',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
       'send_receipt' => TRUE,
       'receipt_text' => 'Receipt text',
     ];
@@ -518,8 +524,8 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
         'return' => ['card_type_id', 'pan_truncation'],
       ]
     );
-    $this->assertEquals(1, $financialTrxn['card_type_id']);
-    $this->assertEquals(1111, $financialTrxn['pan_truncation']);
+    $this->assertSame('1', $financialTrxn['card_type_id']);
+    $this->assertSame('1111', $financialTrxn['pan_truncation']);
 
     $this->callAPISuccessGetCount('LineItem', [
       'entity_id' => $membership['id'],
@@ -530,7 +536,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->_checkFinancialRecords([
       'id' => $contribution['id'],
       'total_amount' => 1234.56,
-      'financial_account_id' => 2,
+      'financial_account_id' => $this->getFinancialAccountID('Member Dues'),
       'payment_instrument_id' => $this->callAPISuccessGetValue('PaymentProcessor', [
         'id' => $this->ids['PaymentProcessor']['dummy'],
         'return' => 'payment_instrument_id',
@@ -550,7 +556,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     ], CRM_Core_Session::singleton()->getStatus());
 
     // Check if Membership is set to New.
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'New'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('New'), $membership['status_id']);
   }
 
   /**
@@ -578,7 +584,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
 
     // Check if Membership is set to New.
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'New'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('New'), $membership['status_id']);
 
     $this->assertMailSentCount(0);
   }
@@ -602,7 +608,124 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
 
     // Check if Membership is set to New.
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'New'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('New'), $membership['status_id']);
+  }
+
+  /**
+   * Test the back-office membership submission still works when CiviContribute
+   * is disabled, since CRM_Member_Form_Membership::submit() calls getOrder()
+   * unconditionally (unlike CRM_Event_Form_Participant, which guards it with
+   * getPriceSetID()).
+   *
+   * @see testSubmitPaidNoPayment
+   */
+  public function testSubmitPaidNoPaymentWithoutCiviContributeEnabled(): void {
+    $this->createLoggedInUser();
+    CRM_Core_BAO_ConfigSetting::disableComponent('CiviContribute');
+    try {
+      $this->getTestForm('CRM_Member_Form_Membership', [
+        'contact_id' => $this->ids['Contact']['individual_0'],
+        'join_date' => date('Y-m-d'),
+        'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
+        'total_amount' => 50,
+        'from_email_address' => '"Demonstrators Anonymous" <info@example.org>',
+        'send_receipt' => TRUE,
+        'receipt_text' => 'Receipt text',
+        'financial_type_id' => '',
+      ])->processForm();
+    }
+    finally {
+      CRM_Core_BAO_ConfigSetting::enableComponent('CiviContribute');
+    }
+
+    // Check if Membership is set to New.
+    $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
+    $this->assertEquals($this->getMembershipStatusID('New'), $membership['status_id']);
+  }
+
+  /**
+   * Test that custom field data submitted for a back-office membership
+   * signup with no online payment processor is saved against the created
+   * membership.
+   *
+   * This goes through the direct CRM_Member_BAO_Membership::create() path
+   * in CRM_Member_Form_Membership::submit() (no $this->_mode).
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitWithCustomDataNoPayment(): void {
+    $this->createCustomGroupWithFieldOfType(['extends' => 'Membership']);
+    $this->createLoggedInUser();
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'join_date' => date('Y-m-d'),
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
+      'total_amount' => 50,
+      'financial_type_id' => '',
+      $this->getCustomFieldName('text') => 'Back office signup custom value',
+    ])->processForm();
+
+    $membership = Membership::get(FALSE)
+      ->addSelect($this->getCustomFieldName('text', 4))
+      ->addWhere('contact_id', '=', $this->ids['Contact']['individual_0'])
+      ->execute()->single();
+    $this->assertSame('Back office signup custom value', $membership[$this->getCustomFieldName('text', 4)]);
+  }
+
+  /**
+   * Test that custom field data submitted via an online-payment
+   * (processor) membership signup is saved against the created
+   * membership.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitWithCustomDataAndPayment(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    $this->createCustomGroupWithFieldOfType(['extends' => 'Membership']);
+    $this->createLoggedInUser();
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'cid' => $this->ids['Contact']['individual_0'],
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'join_date' => date('Y-m-d'),
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
+      'auto_renew' => '0',
+      'max_related' => '',
+      'num_terms' => 1,
+      'source' => '',
+      'total_amount' => $this->formatMoneyInput(50),
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+      'from_email_address' => '"Demonstrators Anonymous" <info@example.org>',
+      'send_receipt' => TRUE,
+      'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
+      'credit_card_number' => '4111111111111111',
+      'cvv2' => '123',
+      'credit_card_exp_date' => [
+        'M' => '9',
+        'Y' => date('Y', strtotime('+2 years')),
+      ],
+      'credit_card_type' => 'Visa',
+      'billing_first_name' => 'Test',
+      'billing_last_name' => 'Last',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
+      $this->getCustomFieldName('text') => 'Online signup custom value',
+    ], ['mode' => 'test'])->processForm();
+
+    $membership = Membership::get(FALSE)
+      ->addSelect($this->getCustomFieldName('text', 4))
+      ->addWhere('is_test', '=', TRUE)
+      ->addWhere('contact_id', '=', $this->ids['Contact']['individual_0'])
+      ->execute()->single();
+    $this->assertSame('Online signup custom value', $membership[$this->getCustomFieldName('text', 4)]);
+
+    // The custom field's label and value should be assigned to, and rendered by, the receipt.
+    $this->assertMailSentContainingStrings([
+      'Enter text here',
+      'Online signup custom value',
+    ]);
   }
 
   /**
@@ -616,7 +739,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->createLoggedInUser();
     // Step 1: Create a Membership via backoffice whose with 50.00 payment
     $this->getTestForm('CRM_Member_Form_Membership', [
-      'cid' => $this->ids['Contact']['individual_0'],
+      'contact_id' => $this->ids['Contact']['individual_0'],
       'join_date' => date('Y-m-d'),
       'start_date' => '',
       'end_date' => '',
@@ -625,21 +748,21 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'record_contribution' => 1,
       'total_amount' => 50,
       'receive_date' => date('Y-m-d', time()) . ' 20:36:00',
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed'),
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
     ])->processForm();
 
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
     // check the membership status after partial payment, if its Pending
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membership['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membership['status_id']));
     $contribution = $this->callAPISuccessGetSingle('Contribution', [
       'contact_id' => $this->ids['Contact']['individual_0'],
     ]);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
-    $this->assertEquals(50.00, $contribution['total_amount']);
-    $this->assertEquals(50.00, $contribution['net_amount']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
+    $this->assertSame('50.00', $contribution['total_amount']);
+    $this->assertSame('50.00', $contribution['net_amount']);
 
     // Step 2: Change the membership type whose minimum free is less than earlier membership
     $secondMembershipType = $this->createTestEntity('MembershipType', [
@@ -652,23 +775,21 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'period_type' => 'fixed',
       'fixed_period_start_day' => '101',
       'fixed_period_rollover_day' => '1231',
-      'relationship_type_id' => 20,
-      'financial_type_id' => 2,
+      'financial_type_id:name' => 'Member Dues',
     ]);
     Civi::settings()->set('update_contribution_on_membership_type_change', TRUE);
 
     $params = [
-      'cid' => $this->ids['Contact']['individual_0'],
+      'contact_id' => $this->ids['Contact']['individual_0'],
       'join_date' => date('Y-m-d'),
       'start_date' => '',
       'end_date' => '',
       // This format reflects the first number being the organisation & the 25 being the type.
       'membership_type_id' => [$this->ids['Contact']['organization'], $secondMembershipType['id']],
-      'status_id' => 1,
+      'status_id' => $this->getMembershipStatusID('New'),
       'receive_date' => date('Y-m-d', time()) . ' 20:36:00',
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
     ];
 
@@ -683,11 +804,11 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     ]);
     $payment = CRM_Contribute_BAO_Contribution::getPaymentInfo($membership['id'], 'membership', FALSE);
     // Check the contribution status on membership type change whose minimum fee was less than earlier membership
-    $this->assertEquals('Pending refund', $contribution['contribution_status']);
+    $this->assertSame('Pending refund', $contribution['contribution_status']);
     // Earlier paid amount
-    $this->assertEquals(50, $payment['paid']);
+    $this->assertSame(50.0, $payment['paid']);
     // balance remaining
-    $this->assertEquals(-25, $payment['balance']);
+    $this->assertSame(-25.0, $payment['balance']);
 
     //Update to lifetime membership.
     $params['membership_type_id'] = [$this->ids['Contact']['organization'], $this->ids['MembershipType']['lifetime']];
@@ -699,6 +820,242 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
     $this->assertEquals($this->ids['MembershipType']['lifetime'], $membership['membership_type_id']);
     $this->assertTrue(empty($membership['end_date']), 'Lifetime Membership on the individual has an End date.');
+  }
+
+  /**
+   * A financial item belonging to a DIFFERENT contribution must not be
+   * reversed just because its line item shares a price_field_value_id with
+   * a line being omitted from the contribution actually being edited.
+   *
+   * This is the same signup as testContributionUpdateOnMembershipTypeChange(),
+   * but with a second, independent contribution added against the same
+   * membership before the type change - eg. a separately recorded extra
+   * payment that happens to reuse AnnualFixed's price option. The type
+   * change below edits the LATEST contribution (the second one) and cancels
+   * AnnualFixed's price_field_value_id there, which is correct. Previously,
+   * getAdjustedFinancialItemsToRecord() matched financial items to reverse
+   * purely on price_field_value_id, with no check that the line item it was
+   * about to reverse belonged to the contribution actually being edited - so
+   * the FIRST, untouched contribution's settled financial item was wrongly
+   * reversed too.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testMembershipTypeChangeDoesNotReverseAnotherContributionsFinancialItem(): void {
+    $this->createLoggedInUser();
+    // Step 1: Create a Membership via backoffice with a 50.00 payment.
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'join_date' => date('Y-m-d'),
+      'start_date' => '',
+      'end_date' => '',
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
+      'record_contribution' => 1,
+      'total_amount' => 50,
+      'receive_date' => date('Y-m-d', time()) . ' 20:36:00',
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed'),
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+      'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
+    ])->processForm();
+
+    $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0'], 'version' => 4]);
+    $firstContribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->ids['Contact']['individual_0'], 'version' => 4]);
+
+    // The line item the signup recorded for AnnualFixed - reused below for a
+    // second, independent contribution against the same membership.
+    $annualFixedLine = LineItem::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_membership')
+      ->addWhere('entity_id', '=', $membership['id'])
+      ->addWhere('contribution_id', '=', $firstContribution['id'])
+      ->execute()->single();
+
+    // Step 1.5: an independent second contribution against the SAME
+    // membership that happens to reuse AnnualFixed's price_field_value_id -
+    // eg. a second, separately recorded payment. The line item and financial
+    // item are built directly (rather than via Order.create) so the line
+    // item attaches to the EXISTING membership instead of creating a new one.
+    $secondContribution = $this->createTestEntity('Contribution', [
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'financial_type_id' => $annualFixedLine['financial_type_id'],
+      'total_amount' => 50,
+      'currency' => 'USD',
+      'receive_date' => date('Y-m-d', strtotime('+1 day')) . ' 20:36:00',
+      'contribution_status_id:name' => 'Completed',
+    ], 'second');
+    $secondLineItem = $this->createTestEntity('LineItem', [
+      'entity_table' => 'civicrm_membership',
+      'entity_id' => $membership['id'],
+      'contribution_id' => $secondContribution['id'],
+      'price_field_id' => $annualFixedLine['price_field_id'],
+      'price_field_value_id' => $annualFixedLine['price_field_value_id'],
+      'label' => $annualFixedLine['label'],
+      'qty' => 1,
+      'unit_price' => $annualFixedLine['unit_price'],
+      'line_total' => $annualFixedLine['unit_price'],
+      'financial_type_id' => $annualFixedLine['financial_type_id'],
+    ], 'second');
+    $incomeAccountID = CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(
+      $annualFixedLine['financial_type_id'],
+      'Income Account is'
+    );
+    $this->createTestEntity('FinancialItem', [
+      'transaction_date' => $secondContribution['receive_date'],
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'amount' => $annualFixedLine['unit_price'],
+      'currency' => 'USD',
+      'entity_table' => 'civicrm_line_item',
+      'entity_id' => $secondLineItem['id'],
+      'description' => $annualFixedLine['label'],
+      'status_id:name' => 'Paid',
+      'financial_account_id' => $incomeAccountID,
+    ], 'second');
+
+    // Step 2: Change the membership type away from AnnualFixed. This edits
+    // the LATEST contribution's line items (the second one), and should only
+    // ever touch that contribution's financial items.
+    $secondMembershipType = $this->createTestEntity('MembershipType', [
+      'domain_id' => 1,
+      'name' => 'Second Test Membership',
+      'member_of_contact_id' => $this->ids['Contact']['organization'],
+      'duration_unit' => 'month',
+      'minimum_fee' => 25,
+      'duration_interval' => 1,
+      'period_type' => 'fixed',
+      'fixed_period_start_day' => '101',
+      'fixed_period_rollover_day' => '1231',
+      'financial_type_id:name' => 'Member Dues',
+    ]);
+    Civi::settings()->set('update_contribution_on_membership_type_change', TRUE);
+
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'join_date' => date('Y-m-d'),
+      'start_date' => '',
+      'end_date' => '',
+      'membership_type_id' => [$this->ids['Contact']['organization'], $secondMembershipType['id']],
+      'status_id' => $this->getMembershipStatusID('New'),
+      'receive_date' => date('Y-m-d', strtotime('+1 day')) . ' 20:36:00',
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+      'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
+    ], [
+      'id' => $membership['id'],
+      'action' => 2,
+    ])->processForm();
+
+    // The FIRST contribution's AnnualFixed financial item must be untouched -
+    // it belongs to a contribution nobody asked to edit.
+    $firstContributionFinancialItems = FinancialItem::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_line_item')
+      ->addWhere('entity_id', '=', $annualFixedLine['id'])
+      ->execute();
+    $this->assertCount(
+      1,
+      $firstContributionFinancialItems,
+      'The first contribution is untouched by the type change on the second - it should still have exactly its one original financial item, not a spurious reversal.'
+    );
+  }
+
+  /**
+   * CRM_Member_Form_Membership::addPriceFieldByMembershipType() only ever
+   * sets the membership-type field in the values passed to
+   * changeFeeSelections(). A contribution can carry other line items that
+   * submission never touches - eg. an add-on "Contribution" price field on
+   * the same price set - and
+   * CRM_Contribute_BAO_FinancialProcessor::classifyLineItemChanges() treats a
+   * price field value absent from those values as having been deselected,
+   * cancelling its line item even though nobody touched it.
+   * addLineItemsNotYetRepresented() is what carries that untouched line item
+   * forward unchanged, while still letting the old membership type's own
+   * line get cancelled as expected.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testMembershipTypeChangePreservesUntouchedContributionField(): void {
+    $this->createLoggedInUser();
+    $this->setUpMembershipBlockPriceSet();
+    $priceSetID = $this->getPriceSetID('membership_block');
+    $membershipFieldID = $this->ids['PriceField']['membership'];
+    $contributionFieldID = $this->ids['PriceField']['contribution'];
+
+    $order = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $this->ids['Contact']['individual_0'],
+        'financial_type_id:name' => 'Member Dues',
+        'contribution_status_id:name' => 'Completed',
+        'receive_date' => date('Y-m-d') . ' 00:00:00',
+      ])
+      ->addLineItem([
+        'entity_table' => 'civicrm_membership',
+        'entity_id.membership_type_id' => $this->ids['MembershipType']['AnnualFixed'],
+        'entity_id.contact_id' => $this->ids['Contact']['individual_0'],
+        'entity_id.join_date' => date('Y-m-d'),
+        'entity_id.start_date' => date('Y-m-d'),
+        'entity_id.end_date' => date('Y-m-d', strtotime('+1 year')),
+        'price_field_id' => $membershipFieldID,
+        'price_field_value_id' => $this->ids['PriceFieldValue']['membership_annualfixed'],
+        'qty' => 1,
+        'unit_price' => 50,
+      ])
+      // The untouched, still-active add-on selection.
+      ->addLineItem([
+        'entity_table' => 'civicrm_contribution',
+        'price_field_id' => $contributionFieldID,
+        'price_field_value_id' => $this->ids['PriceFieldValue']['contribution'],
+        'qty' => 2,
+        'unit_price' => 88,
+      ])
+      ->execute()->single();
+
+    $membershipLine = LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $order['id'])
+      ->addWhere('entity_table', '=', 'civicrm_membership')
+      ->execute()->single();
+    $contributionLine = LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $order['id'])
+      ->addWhere('price_field_id', '=', $contributionFieldID)
+      ->execute()->single();
+
+    Civi::settings()->set('update_contribution_on_membership_type_change', TRUE);
+
+    // 'price_set_id' and the membership field's own 'price_<id>' are both
+    // submitted directly. Without a 'price_<id>' key present,
+    // CRM_Member_Form::ensurePriceParamsAreSet() assumes a quick-config
+    // (price-set-less) submission and calls
+    // CRM_Member_BAO_Membership::setQuickConfigMembershipParameters(), which
+    // looks for a price field named after the organization contact ID - a
+    // convention only CiviCRM's auto-generated default membership price set
+    // follows, not this custom one.
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'join_date' => date('Y-m-d'),
+      'start_date' => '',
+      'end_date' => '',
+      'price_set_id' => $priceSetID,
+      'price_' . $membershipFieldID => $this->ids['PriceFieldValue']['membership_lifetime'],
+      '_qf_default' => '',
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['lifetime']],
+      'status_id' => $this->getMembershipStatusID('New'),
+      'receive_date' => date('Y-m-d', time()) . ' 20:36:00',
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+      'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
+    ], [
+      'id' => $membershipLine['entity_id'],
+      'action' => 2,
+    ])->processForm();
+
+    $updatedContributionLine = $this->callAPISuccessGetSingle('LineItem', ['id' => $contributionLine['id'], 'version' => 4]);
+    $this->assertSame(
+      2.0,
+      $updatedContributionLine['qty'],
+      'The untouched Contribution field line item must survive a membership type change on the same contribution.'
+    );
+    $this->assertSame(176.0, $updatedContributionLine['line_total']);
+
+    $oldMembershipLine = $this->callAPISuccessGetSingle('LineItem', ['id' => $membershipLine['id'], 'version' => 4]);
+    $this->assertSame(0.0, $oldMembershipLine['qty'], 'The old membership type selection should still be cancelled by the type change.');
   }
 
   /**
@@ -725,10 +1082,9 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'receive_date' => date('Y-m-d', time()) . ' 20:36:00',
       'record_contribution' => 1,
       'total_amount' => $this->formatMoneyInput(50),
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'),
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
     ])->processForm();
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
@@ -737,7 +1093,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->ids['Contact']['individual_0']]);
     $this->callAPISuccess('Payment', 'create', ['contribution_id' => $contribution['id'], 'total_amount' => 25, 'payment_instrument_id' => 'Cash']);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['id' => $contribution['id']]);
-    $this->assertEquals('Partially paid', $contribution['contribution_status']);
+    $this->assertSame('Partially paid', $contribution['contribution_status']);
 
     // Step 2: submit the other half of the partial payment
     //  via AdditionalPayment form to complete the related contribution
@@ -761,7 +1117,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccessGetSingle('Contribution', [
       'contact_id' => $this->ids['Contact']['individual_0'],
     ]);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
     $this->validateAllPayments();
   }
 
@@ -809,6 +1165,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->callAPISuccessGetCount('MembershipPayment', [
       'membership_id' => $membership['id'],
       'contribution_id' => $contribution['id'],
+      'version' => 3,
     ], 1);
 
     // CRM-16992.
@@ -838,28 +1195,61 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     MembershipType::update()
       ->addWhere('id', '=', $this->ids['MembershipType']['AnnualRollingOrg2'])
       ->setValues(['frequency_interval' => 1, 'frequency_unit' => 'month', 'auto_renew' => 1])->execute();
-    $form = $this->getForm();
-    $form->_mode = 'live';
+    // Building the form in 'live' mode requires a live payment processor to exist,
+    // as core always expects a live/test pair - setUp() only creates the test one.
+    $liveProcessorID = $this->processorCreate(['is_test' => FALSE]);
     $priceParams = [
       'price_' . $this->getPriceFieldID() => [
         $this->ids['PriceFieldValue']['AnnualRollingOrg2'] => 1,
         $this->ids['PriceFieldValue']['AnnualRolling'] => 1,
       ],
       'price_set_id' => $this->getPriceSetID(),
-      'membership_type_id' => NULL,
-      // Set financial type id to null to check it is retrieved from the price set.
-      'financial_type_id' => NULL,
+      'membership_type_id' => '',
+      // Set financial type id to empty to check it is retrieved from the price set.
+      'financial_type_id' => '',
+      'payment_processor_id' => $liveProcessorID,
+      '_qf_default' => '',
     ];
-    $form->testSubmit(array_merge($this->getBaseSubmitParams(), $priceParams));
+    $this->getTestForm('CRM_Member_Form_Membership',
+      array_merge($this->getBaseSubmitParams(), $priceParams),
+      ['mode' => 'live'])
+      ->processForm();
     $memberships = $this->callAPISuccess('Membership', 'get')['values'];
     $this->assertCount(2, $memberships);
-    $this->callAPISuccessGetSingle('Contribution', ['financial_type_id' => 1]);
-    $this->callAPISuccessGetCount('MembershipPayment', [], 2);
+    $this->callAPISuccessGetSingle('Contribution', ['financial_type_id' => $this->getFinancialTypeID('Donation')]);
+    $this->callAPISuccessGetCount('MembershipPayment', ['version' => 3], 2);
     $lines = $this->callAPISuccess('LineItem', 'get', ['sequential' => 1])['values'];
     $this->assertCount(2, $lines);
-    $this->assertEquals('civicrm_membership', $lines[0]['entity_table']);
-    $this->assertEquals('civicrm_membership', $lines[1]['entity_table']);
+    $this->assertSame('civicrm_membership', $lines[0]['entity_table']);
+    $this->assertSame('civicrm_membership', $lines[1]['entity_table']);
 
+  }
+
+  /**
+   * Choosing a price set renders its price block.
+   *
+   * The 'Choose price set' selector reloads the price block as a snippet of
+   * this form, passing the chosen price set in the url and submitting
+   * nothing. The price set the form is working with therefore has to be
+   * resolved from the url rather than from the submitted values, which are
+   * empty on that request.
+   */
+  public function testBuildPriceBlockForChosenPriceSet(): void {
+    $this->createLoggedInUser();
+    $this->createMembershipPriceSet();
+
+    $form = $this->getTestForm('CRM_Member_Form_Membership', [], [
+      'cid' => $this->ids['Contact']['individual_0'],
+      'action' => 'add',
+      'context' => 'standalone',
+      'priceSetId' => $this->getPriceSetID(),
+    ])->processForm(FormWrapper::BUILT);
+
+    $this->assertEquals($this->getPriceSetID(), $form->getTemplateVariable('priceSet')['id']);
+    $this->assertEquals(
+      $this->ids['MembershipType']['AnnualRolling'],
+      $form->getTemplateVariable('optionsMembershipTypes')[$this->ids['PriceFieldValue']['AnnualRolling']]
+    );
   }
 
   /**
@@ -869,8 +1259,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testFinancialEntriesOnCancelledContribution(): void {
-    // @todo figure out why financial validation fails with this test.
-    $this->isValidateFinancialsOnPostAssert = FALSE;
+
     // Create two memberships for individual $this->ids['Contact']['individual_0'], via a price set in the back end.
     $this->createTwoMembershipsViaPriceSetInBackEnd($this->ids['Contact']['individual_0']);
 
@@ -949,6 +1338,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testSubmitPayLaterWithBilling(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $params = [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'join_date' => date('Y-m-d'),
@@ -961,8 +1351,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'num_terms' => '2',
       'source' => '',
       'total_amount' => '50.00',
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'soft_credit_type_id' => '',
       'soft_credit_contact_id' => '',
       'payment_instrument_id' => 4,
@@ -970,15 +1359,15 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'receipt_text_signup' => 'Thank you text',
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
       'record_contribution' => TRUE,
-      'trxn_id' => 777,
+      'trxn_id' => '777',
       'contribution_status_id' => 2,
       'billing_first_name' => 'Test',
       'billing_middle_name' => 'Last',
-      'billing_street_address-5' => '10 Test St',
-      'billing_city-5' => 'Test',
-      'billing_state_province_id-5' => '1003',
-      'billing_postal_code-5' => '90210',
-      'billing_country_id-5' => '1228',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
     ];
     $this->createLoggedInUser();
     $this->getTestForm('CRM_Member_Form_Membership', $params)->processForm();
@@ -988,7 +1377,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'contact_id' => $this->ids['Contact']['individual_0'],
       'contribution_status_id' => 2,
     ]);
-    $this->assertEquals($contribution['trxn_id'], 777);
+    $this->assertSame('777', $contribution['trxn_id']);
 
     $this->callAPISuccessGetCount('LineItem', [
       'entity_id' => $membership['id'],
@@ -998,14 +1387,14 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->callAPISuccessGetSingle('address', [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'street_address' => '10 Test St',
-      'postal_code' => 90210,
+      'postal_code' => '90210',
     ]);
 
     // Check if Membership is set to Pending.
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('Pending'), $membership['status_id']);
 
     // Check if Contribution is_pay_later flag is set.
-    $this->assertEquals(1, $contribution['is_pay_later']);
+    $this->assertSame('1', $contribution['is_pay_later']);
   }
 
   /**
@@ -1014,6 +1403,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testSubmitPayLaterWithBillingStatusOverride(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $params = [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'join_date' => date('Y-m-d'),
@@ -1026,10 +1416,9 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'num_terms' => '2',
       'source' => '',
       'is_override' => TRUE,
-      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending'),
+      'status_id' => $this->getMembershipStatusID('Pending'),
       'total_amount' => '50.00',
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'soft_credit_type_id' => '',
       'soft_credit_contact_id' => '',
       'payment_instrument_id' => 4,
@@ -1037,28 +1426,26 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'receipt_text_signup' => 'Thank you text',
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
       'record_contribution' => TRUE,
-      'trxn_id' => 777,
+      'trxn_id' => '777',
       'contribution_status_id' => 2,
       'billing_first_name' => 'Test',
       'billing_middle_name' => 'Last',
-      'billing_street_address-5' => '10 Test St',
-      'billing_city-5' => 'Test',
-      'billing_state_province_id-5' => '1003',
-      'billing_postal_code-5' => '90210',
-      'billing_country_id-5' => '1228',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
     ];
-    $form = $this->getForm($params);
     $this->createLoggedInUser();
 
-    $form->_contactID = $this->ids['Contact']['individual_0'];
-
-    $form->testSubmit($params);
+    $this->getTestForm('CRM_Member_Form_Membership', $params, ['cid' => $this->ids['Contact']['individual_0']])
+      ->processForm();
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
     $contribution = $this->callAPISuccessGetSingle('Contribution', [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'contribution_status_id' => 2,
     ]);
-    $this->assertEquals($contribution['trxn_id'], 777);
+    $this->assertSame('777', $contribution['trxn_id']);
 
     $this->callAPISuccessGetCount('LineItem', [
       'entity_id' => $membership['id'],
@@ -1068,14 +1455,14 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->callAPISuccessGetSingle('address', [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'street_address' => '10 Test St',
-      'postal_code' => 90210,
+      'postal_code' => '90210',
     ]);
 
     // Check if Membership is set to Pending.
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('Pending'), $membership['status_id']);
 
     // Check if Contribution is_pay_later flag is set.
-    $this->assertEquals(1, $contribution['is_pay_later']);
+    $this->assertSame('1', $contribution['is_pay_later']);
   }
 
   /**
@@ -1093,8 +1480,9 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->assertEquals($membership['status_id'], array_search('Pending', $memStatus));
     $contribution = $this->callAPISuccessGetSingle('MembershipPayment', [
       'membership_id' => $membership['id'],
+      'version' => 3,
     ]);
-    $prevContribution = $this->callAPISuccessGetSingle('Contribution', ['id' => $contribution['id']]);
+    $prevContribution = $this->callAPISuccessGetSingle('Contribution', ['id' => $contribution['contribution_id']]);
     $this->callAPISuccess('Payment', 'create', [
       'contribution_id' => $contribution['contribution_id'],
       'payment_instrument_id' => 'Cash',
@@ -1109,15 +1497,15 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     foreach ($fields as $val) {
       $submitParams[$val] = $prevContribution[$val];
     }
-    $_REQUEST['action'] = 'update';
-    $_REQUEST['id'] = $contribution['contribution_id'];
     // Complete the contribution from offline form.
-    $form = $this->getContributionForm($submitParams);
-    $form->postProcess();
+    $this->getTestForm('CRM_Contribute_Form_Contribution', $submitParams, [
+      'action' => 'update',
+      'id' => $contribution['contribution_id'],
+    ])->processForm();
 
     // Check if Membership is updated to New.
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membership['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membership['status_id']));
   }
 
   /**
@@ -1131,21 +1519,21 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     // Perform a pay later membership contribution.
     $this->testSubmitPayLaterWithBilling();
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('Pending'), $membership['status_id']);
 
-    $_REQUEST['id'] = $membership['id'];
-    $form = $this->getForm([
+    $this->getTestForm('CRM_Member_Form_Membership', [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'id' => $membership['id'],
       'join_date' => date('Y-m-d'),
       'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualFixed']],
       'financial_type_id' => '',
-    ]);
-    $form->postProcess();
+    ], [
+      'id' => $membership['id'],
+    ])->processForm();
 
     // Check if Membership stays as Pending.
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('Pending'), $membership['status_id']);
   }
 
   /**
@@ -1155,11 +1543,11 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testOverrideSubmit(): void {
-    $pendingStatusId = CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending');
+    $pendingStatusId = $this->getMembershipStatusID('Pending');
     $params = $this->getBaseSubmitParams();
     unset($params['auto_renew'], $params['is_recur']);
     $params['is_override'] = 1;
-    $params['status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending');
+    $params['status_id'] = $this->getMembershipStatusID('Pending');
     $this->createLoggedInUser();
     $this->getTestForm('CRM_Member_Form_Membership', $params, [
       'cid' => $this->ids['Contact']['individual_0'],
@@ -1169,7 +1557,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'version' => 4,
       'select' => ['status_id:name'],
     ]);
-    $this->assertEquals('Pending', $membership['status_id:name']);
+    $this->assertSame('Pending', $membership['status_id:name']);
 
     unset($params['is_override'], $params['status_id']);
     // Disable "Override" and let the form save recalculate the status.
@@ -1182,7 +1570,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'version' => 4,
       'select' => ['status_id:name'],
     ]);
-    $this->assertEquals('New', $membership['status_id:name']);
+    $this->assertSame('New', $membership['status_id:name']);
   }
 
   /**
@@ -1222,8 +1610,8 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'is_test' => TRUE,
     ]);
 
-    $this->assertEquals(.14, $contribution['fee_amount']);
-    $this->assertEquals('kettles boil water', $contribution['trxn_id']);
+    $this->assertSame('0.14', $contribution['fee_amount']);
+    $this->assertSame('kettles boil water', $contribution['trxn_id']);
     $this->assertEquals($processorDetail['payment_instrument_id'], $contribution['payment_instrument_id']);
 
     $this->callAPISuccessGetCount('LineItem', [
@@ -1248,7 +1636,6 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * Test creating two memberships with inheritance via price set in the back end,
    * checking that the correct primary & secondary memberships, contributions, line items
    * & membership_payment records are created.
-   * Uses some data from tests/phpunit/CRM/Member/Form/dataset/data.xml .
    *
    * @throws \CRM_Core_Exception
    */
@@ -1269,7 +1656,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $orgMembershipResult = $this->callAPISuccess('membership', 'get', [
       'contact_id' => $orgID,
     ]);
-    $this->assertEquals(2, $orgMembershipResult['count'], '2 primary memberships should have been created on the organization.');
+    $this->assertSame(2, $orgMembershipResult['count'], '2 primary memberships should have been created on the organization.');
     $primaryMembershipIds = [];
     foreach ($orgMembershipResult['values'] as $membership) {
       $primaryMembershipIds[] = $membership['id'];
@@ -1281,7 +1668,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $individualMembershipResult = $this->callAPISuccess('membership', 'get', [
       'contact_id' => $this->ids['Contact']['individual_0'],
     ]);
-    $this->assertEquals(2, $individualMembershipResult['count'], "2 inherited memberships should have been created on the individual.");
+    $this->assertSame(2, $individualMembershipResult['count'], "2 inherited memberships should have been created on the individual.");
     foreach ($individualMembershipResult['values'] as $membership) {
       $this->assertNotEmpty($membership['owner_membership_id'], "Membership on the individual lacks owner_membership_id so is not inherited.");
       $this->assertNotContains($membership['id'], $primaryMembershipIds, "Inherited membership id should not be the id of a primary membership.");
@@ -1296,15 +1683,15 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'api.line_item.get' => [],
       'api.membership_payment.get' => [],
     ]);
-    $this->assertEquals(1, $contributionResult['count'], "One contribution should have been created for the organization's memberships.");
+    $this->assertSame(1, $contributionResult['count'], "One contribution should have been created for the organization's memberships.");
 
-    $this->assertEquals(2, $contributionResult['values'][0]['api.line_item.get']['count'], "2 line items should have been created for the organization's memberships.");
+    $this->assertSame(2, $contributionResult['values'][0]['api.line_item.get']['count'], "2 line items should have been created for the organization's memberships.");
     foreach ($contributionResult['values'][0]['api.line_item.get']['values'] as $lineItem) {
-      $this->assertEquals('civicrm_membership', $lineItem['entity_table'], "Membership line item's entity_table should be 'civicrm_membership'.");
+      $this->assertSame('civicrm_membership', $lineItem['entity_table'], "Membership line item's entity_table should be 'civicrm_membership'.");
       $this->assertContains($lineItem['entity_id'], $primaryMembershipIds, "Membership line item's entity_id should be the id of a primary membership.");
     }
 
-    $this->assertEquals(2, $contributionResult['values'][0]['api.membership_payment.get']['count'], "2 membership payment records should have been created for the organization's memberships.");
+    $this->assertSame(2, $contributionResult['values'][0]['api.membership_payment.get']['count'], "2 membership payment records should have been created for the organization's memberships.");
     foreach ($contributionResult['values'][0]['api.membership_payment.get']['values'] as $membershipPayment) {
       $this->assertEquals($contributionResult['values'][0]['id'], $membershipPayment['contribution_id'], "membership payment's contribution ID should be the ID of the organization's membership contribution.");
       $this->assertContains($membershipPayment['membership_id'], $primaryMembershipIds, "membership payment's membership ID should be the ID of a primary membership.");
@@ -1321,7 +1708,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'id' => $contributionResult['values'][0]['id'],
       'contact_id' => $orgID,
     ]);
-    $this->assertEquals(1, $contributionResultAfterRelationshipDelete['count'], "Contribution has been wrongly deleted.");
+    $this->assertSame(1, $contributionResultAfterRelationshipDelete['count'], "Contribution has been wrongly deleted.");
   }
 
   /**
@@ -1335,7 +1722,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     // Register buildAmount hook to apply discount.
     $this->hookClass->setHook('civicrm_buildAmount', [$this, 'buildAmountMembershipDiscount']);
     $this->enableTaxAndInvoicing();
-    $this->addTaxAccountToFinancialType(2);
+    $this->addTaxAccountToFinancialType($this->getFinancialTypeID('Member Dues'));
     // Create two memberships for individual $this->ids['Contact']['individual_0'], via a price set in the back end.
     $this->createTwoMembershipsViaPriceSetInBackEnd($this->ids['Contact']['individual_0']);
     $contribution = $this->callAPISuccessGetSingle('Contribution', [
@@ -1350,17 +1737,17 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $lineItemResult = $this->callAPISuccess('LineItem', 'get', [
       'contribution_id' => $contribution['id'],
     ]);
-    $this->assertEquals(2, $lineItemResult['count']);
+    $this->assertSame(2, $lineItemResult['count']);
     $discountedItems = 0;
     foreach ($lineItemResult['values'] as $lineItem) {
       $this->assertEquals(round($lineItem['line_total'] * .1, 2), $lineItem['tax_amount']);
       if (str_starts_with($lineItem['label'], 'Long Haired Goat')) {
-        $this->assertEquals(15.0, $lineItem['line_total']);
-        $this->assertEquals('Long Haired Goat - one leg free!', $lineItem['label']);
+        $this->assertSame('15.00', $lineItem['line_total']);
+        $this->assertSame('Long Haired Goat - one leg free!', $lineItem['label']);
         $discountedItems++;
       }
     }
-    $this->assertEquals(1, $discountedItems);
+    $this->assertSame(1, $discountedItems);
   }
 
   /**
@@ -1381,31 +1768,10 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
-   * Get a membership form object.
-   *
-   * We need to instantiate the form to run preprocess, which means we have to
-   * trick it about the request method.
-   *
-   * @param array $formValues
-   *
-   * @return \CRM_Member_Form_Membership
-   * @throws \CRM_Core_Exception
-   */
-  protected function getForm(array $formValues = []): CRM_Member_Form_Membership {
-    if (isset($_REQUEST['cid'])) {
-      unset($_REQUEST['cid']);
-    }
-    /** @var CRM_Member_Form_Membership $form*/
-    $form = $this->getFormObject('CRM_Member_Form_Membership', $formValues);
-    $form->preProcess();
-    $form->buildForm();
-    return $form;
-  }
-
-  /**
    * @return array
    */
   protected function getBaseSubmitParams(): array {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     return [
       'contact_id' => $this->ids['Contact']['individual_0'],
       'price_set_id' => 0,
@@ -1421,8 +1787,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'num_terms' => '1',
       'source' => '',
       'total_amount' => '77.00',
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'soft_credit_type_id' => 11,
       'soft_credit_contact_id' => '',
       'from_email_address' => '"Demonstrators Anonymous" <info@example.org>',
@@ -1437,11 +1802,11 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'credit_card_type' => 'Visa',
       'billing_first_name' => 'Test',
       'billing_middle_name' => 'Last',
-      'billing_street_address-5' => '10 Test St',
-      'billing_city-5' => 'Test',
-      'billing_state_province_id-5' => '1003',
-      'billing_postal_code-5' => '90210',
-      'billing_country_id-5' => '1228',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
       'send_receipt' => 1,
     ];
   }
@@ -1459,6 +1824,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   protected function createTwoMembershipsViaPriceSetInBackEnd(int $contactId, bool $isTaxEnabled = TRUE): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     // register for both of these memberships via backoffice membership form submission
     $this->createLoggedInUser();
     $this->createMembershipPriceSet();
@@ -1468,6 +1834,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'join_date' => date('Y-m-d'),
       'start_date' => '',
       'end_date' => '',
+      '_qf_default' => '',
       'price_' . $this->getPriceFieldID() => [
         $this->ids['PriceFieldValue']['AnnualRollingOrg2'] => 1,
         $this->ids['PriceFieldValue']['AnnualRolling'] => 1,
@@ -1481,8 +1848,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'max_related' => '',
       'num_terms' => '2',
       'source' => '',
-      //Member dues, see data.xml
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'soft_credit_type_id' => '',
       'soft_credit_contact_id' => '',
       'payment_instrument_id' => 4,
@@ -1490,32 +1856,17 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'receipt_text_signup' => 'Thank you text',
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
       'record_contribution' => TRUE,
-      'trxn_id' => 777,
+      'trxn_id' => '777',
       'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_DAO_Contribution', 'contribution_status_id', 'Pending'),
       'billing_first_name' => 'Test',
       'billing_middle_name' => 'Last',
-      'billing_street_address-5' => '10 Test St',
-      'billing_city-5' => 'Test',
-      'billing_state_province_id-5' => '1003',
-      'billing_postal_code-5' => '90210',
-      'billing_country_id-5' => '1228',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+      "billing_state_province_id-$billingLocationTypeID" => '1003',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing_country_id-$billingLocationTypeID" => '1228',
     ];
-    $form = $this->getForm($params);
-    $form->postProcess();
-  }
-
-  /**
-   * Get the contribution form object.
-   *
-   * @param array $formValues
-   *
-   * @return \CRM_Contribute_Form_Contribution
-   */
-  protected function getContributionForm(array $formValues): CRM_Contribute_Form_Contribution {
-    /** @var CRM_Contribute_Form_Contribution $form */
-    $form = $this->getFormObject('CRM_Contribute_Form_Contribution', $formValues);
-    $form->buildForm();
-    return $form;
+    $this->getTestForm('CRM_Member_Form_Membership', $params)->processForm();
   }
 
   /**
@@ -1527,9 +1878,8 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testLineItemAmountOnSalesTax(): void {
-    $mailUtil = new CiviMailUtils($this, TRUE);
     $this->enableTaxAndInvoicing();
-    $this->addTaxAccountToFinancialType(2);
+    $this->addTaxAccountToFinancialType($this->getFinancialTypeID('Member Dues'));
     $priceSet = $this->callAPISuccess('PriceSet', 'Get', ['extends' => 'CiviMember']);
     // we are simulating the creation of a Price Set in Administer -> CiviContribute -> Manage Price Sets so set is_quick_config = 0
     $this->callAPISuccess('PriceSet', 'Create', ['id' => $priceSet['id'], 'is_quick_config' => 0]);
@@ -1537,7 +1887,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     // clean the price options static variable to repopulate the options, in order to fetch tax information
     \Civi::$statics['CRM_Price_BAO_PriceField']['priceOptions'] = NULL;
     $params = [
-      'cid' => $this->ids['Contact']['individual_0'],
+      'contact_id' => $this->ids['Contact']['individual_0'],
       'join_date' => date('Y-m-d'),
       'start_date' => '',
       'end_date' => '',
@@ -1549,51 +1899,44 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'receive_date' => date('Y-m-d') . ' 20:36:00',
       'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Financial_BAO_FinancialTrxn', 'payment_instrument_id', 'Check'),
       'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed'),
-      //Member dues, see data.xml
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
       'send_receipt' => 1,
       'from_email_address' => 'bob@example.com',
     ];
-
-    $form = $this->getForm($params);
     $this->createLoggedInUser();
-    $form->postProcess();
-    $email = preg_replace('/\s+/', ' ', $mailUtil->getMostRecentEmail());
+    $this->getTestForm('CRM_Member_Form_Membership', $params)
+      ->processForm();
     foreach ($this->getExpectedEmailStrings() as $string) {
-      $this->assertStringContainsString($string, $email);
+      $this->assertMailSentContainingString($string);
     }
 
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['entity_id' => $membership['id'], 'entity_table' => 'civicrm_membership']);
-    $this->assertEquals(1, $lineItem['qty']);
-    $this->assertEquals(50.00, $lineItem['unit_price']);
-    $this->assertEquals(50.00, $lineItem['line_total']);
-    $this->assertEquals(5.00, $lineItem['tax_amount']);
+    $this->assertSame('1.00', $lineItem['qty']);
+    $this->assertSame('50.00', $lineItem['unit_price']);
+    $this->assertSame('50.00', $lineItem['line_total']);
+    $this->assertSame('5.00', $lineItem['tax_amount']);
 
-    $_REQUEST['id'] = $lineItem['contribution_id'];
-    $_REQUEST['context'] = 'membership';
     // Simply save the 'Edit Contribution' form
-    $form = $this->getFormObject('CRM_Contribute_Form_Contribution', [
+    $this->getTestForm('CRM_Contribute_Form_Contribution', [
       'contact_id' => $this->ids['Contact']['individual_0'],
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'total_amount' => 55,
       'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed'),
-    ]);
-    $form->buildForm();
-    $form->postProcess();
+    ], ['id' => $lineItem['contribution_id'], 'context' => 'membership'])->processForm();
 
     // ensure that the LineItem data remain the same
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['entity_id' => $membership['id'], 'entity_table' => 'civicrm_membership']);
-    $this->assertEquals(1, $lineItem['qty']);
-    $this->assertEquals(50.00, $lineItem['unit_price']);
-    $this->assertEquals(50.00, $lineItem['line_total']);
-    $this->assertEquals(5.00, $lineItem['tax_amount']);
+    $this->assertSame('1.00', $lineItem['qty']);
+    $this->assertSame('50.00', $lineItem['unit_price']);
+    $this->assertSame('50.00', $lineItem['line_total']);
+    $this->assertSame('5.00', $lineItem['tax_amount']);
 
     // ensure that the LineItem data add up to the data at the Contribution level
     $contribution = $this->callAPISuccessGetSingle('Contribution',
       [
-        'contribution_id' => 1,
+        'contribution_id' => $lineItem['contribution_id'],
         'return' => ['tax_amount', 'total_amount'],
       ]
     );
@@ -1647,9 +1990,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'minimum_fee' => 50,
       'duration_interval' => 1,
       'period_type' => 'rolling',
-      'relationship_type_id' => 20,
-      'relationship_direction' => 'b_a',
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
     $params = [
       'contact_id' => $this->ids['Contact']['individual_0'],
@@ -1663,7 +2004,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'record_contribution' => 1,
       'source' => '',
       'total_amount' => $this->formatMoneyInput(150.00),
-      'financial_type_id' => '2',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'soft_credit_type_id' => '11',
       'soft_credit_contact_id' => '',
       'from_email_address' => '"Demonstrators Anonymous" <info@example.org>',
@@ -1673,7 +2014,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $form->processForm();
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
     // Check if Membership is set to Pending.
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Pending'), $membership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('Pending'), $membership['status_id']);
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'contact_id' => $this->ids['Contact']['individual_0'],
     ]);
@@ -1691,7 +2032,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'trxn_id' => '',
       'currency' => 'USD',
       'fee_amount' => '',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'net_amount' => '',
       'payment_processor_id' => 0,
       'contact_id' => $this->ids['Contact']['individual_0'],
@@ -1729,13 +2070,13 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'period_type' => 'fixed',
       'fixed_period_start_day' => '101',
       'fixed_period_rollover_day' => '1231',
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
 
     // 1st Payment
     $contributionParams = [
       'total_amount' => 25,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'contact_id' => $contactId2,
       'receive_date' => '2020-08-08',
     ];

@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
   // Trait provides base methods and properties common to all search display types
@@ -22,7 +22,7 @@
         const ctrl = this;
         this.$element = $element;
         this.limit = this.settings.limit;
-        this.sort = Array.isArray(this.settings.sort) ? _.cloneDeep(this.settings.sort) : [];
+        this.sort = Array.isArray(this.settings.sort) ? structuredClone(this.settings.sort) : [];
         // Used to make dom ids unique, and as a seed for ORDER BY RAND() to stabilize random results
         this.uniqueId = Math.floor(Math.random() * 10e10);
         this.placeholders = [];
@@ -57,16 +57,16 @@
         }
         else {
           // Break reference so original settings are preserved
-          this.columns = _.cloneDeep(this.settings.columns);
+          this.columns = structuredClone(this.settings.columns);
           this.columns.forEach(setColumnDefaults);
         }
 
         ctrl.onInitialize.forEach(callback => callback.call(ctrl, $scope, $element));
 
-        // _.debounce used here to trigger the initial search immediately but prevent subsequent launches within 300ms
-        this.getResultsPronto = _.debounce(ctrl.runSearch, 300, {leading: true, trailing: false});
-        // _.debounce used here to schedule a search if nothing else happens for 600ms: useful for auto-searching on typing
-        this.getResultsSoon = _.debounce(function() {
+        // Leading edge only: run the initial search immediately but prevent subsequent launches within 300ms
+        this.getResultsPronto = CRM.utils.debounce(ctrl.runSearch, 300, {leading: true, trailing: false});
+        // Trailing edge: schedule a search if nothing else happens for 600ms, useful for auto-searching on typing
+        this.getResultsSoon = CRM.utils.debounce(function() {
           $scope.$apply(function() {
             ctrl.runSearch();
           });
@@ -77,8 +77,8 @@
         // FIXME: Additional hack to directly update tabHeader for contact summary tab. It would be better to
         // decouple the contactTab code into a separate directive that checks totalCount.
         let contactTab = $element.closest('.crm-contact-page .ui-tabs-panel').attr('id');
-        // Only the first display in a tab gets to control the count
-        if (contactTab && !$element.is($('#' + contactTab + ' [search][display]').first())) {
+        // Only the first display in a tab gets to control the count, and only if counts are not disabled
+        if (contactTab && (!$element.is($('#' + contactTab + ' [search][display]').first()) || CRM.tabHeader?.hasCount?.(contactTab.replace('contact-', '#tab_')) === false)) {
           contactTab = null;
         }
         let hasCounter = !isSubsearch && (contactTab || ctrl.hasOwnProperty('totalCount'));
@@ -197,14 +197,13 @@
         // - and the search is hidden or not set to auto-run
         // - or afform filters are present which would interfere with an accurate total
         // (wait a brief timeout to allow more important things to happen first)
-        $timeout(function() {
-          if (hasCounter && (!(ctrl.loading || ctrl.results) || !angular.equals({}, ctrl.getAfformFilters()))) {
-            const params = ctrl.getApiParams('row_count');
+        $timeout(() => {
+          if (hasCounter && (!(this.loading || this.results) || !angular.equals({}, this.getAfformFilters()))) {
+            const params = this.getApiParams('row_count');
             // Exclude afform filters
-            params.filters = ctrl.filters;
-            crmApi4('SearchDisplay', 'run', params).then(function(result) {
-              setTotalCount(result.count);
-            });
+            params.filters = this.filters;
+            crmApi4('SearchDisplay', 'run', params)
+              .then((result) => setTotalCount(result.count));
           }
         }, 900);
 
@@ -217,8 +216,8 @@
           if (checkVisibility) {
             $interval.cancel(checkVisibility);
           }
-          ctrl.getResultsPronto.cancel();
-          ctrl.getResultsSoon.cancel();
+          this.getResultsPronto.cancel();
+          this.getResultsSoon.cancel();
         });
       },
 
@@ -227,17 +226,48 @@
       },
 
       getFilters: function() {
-        return _.assign({}, this.getAfformFilters(), this.filters);
+        return Object.assign({}, this.getAfformFilters(), this.filters);
       },
 
       getAfformFilters: function() {
         return this.afFieldset ? this.afFieldset.getFilterValues() : {};
       },
 
+      // Splits an already-sorted flat result set into section groups wherever `groupField`'s
+      // value changes between consecutive rows, returning an array of {value, rows} groups.
+      // This is a client-side grouping, not a real SQL GROUP BY - it depends entirely on
+      // the display's sort setting already ordering rows by groupField first. Used by any
+      // display type that supports `settings.section_group_by`.
+      groupRows: function(results, groupField) {
+        const groups = [];
+        let current = null;
+        results.forEach(function(row) {
+          const value = row.data[groupField];
+          if (!current || current.value !== value) {
+            current = {value: value, rows: []};
+            groups.push(current);
+          }
+          current.rows.push(row);
+        });
+        return groups;
+      },
+
       // WARNING: Only to be used with trusted/sanitized markup.
       // This is safe to use on html columns because `AbstractRunAction::formatColumn` already runs it through `CRM_Utils_String::purifyHTML()`.
       getRawHtml(html) {
         return $sce.trustAsHtml(html);
+      },
+
+      // Name of the Afform this display is embedded in, which lets SearchDisplay.run
+      // apply the form's filters and permissions (including its secret-link token).
+      // A display placed directly in a submission form has no afFieldset, so fall back to the afForm.
+      getAfformName() {
+        return this.afFieldset?.getFormName() ?? this.$element?.controller('afForm')?.getFormMeta().name ?? null;
+      },
+
+      getAfformFacets() {
+        const facetFields = this.afFieldset?.getFacets();
+        return (facetFields && facetFields.length) ? facetFields : null;
       },
 
       // Generate params for the SearchDisplay.run api
@@ -250,15 +280,10 @@
           limit: this.limit,
           seed: this.uniqueId,
           filters: this.getFilters(),
-          afform: this.afFieldset ? this.afFieldset.getFormName() : null
+          afform: this.getAfformName()
         };
         // Add toggleColumns if any columns are disabled
-        const toggleColumns = this.columns.reduce((indices, col, index) => {
-          if (col.enabled) {
-            indices.push(index);
-          }
-          return indices;
-        }, []);
+        const toggleColumns = this.columns.map((col, index) => col.enabled ? index : -1).filter((i) => i >= 0);
         if (toggleColumns.length < this.columns.length) {
           apiParams.toggleColumns = toggleColumns;
         }
@@ -268,12 +293,13 @@
       onClickSearchButton: function() {
         this.rowCount = null;
         this.page = 1;
+        // Clear selected rows
+        this.selectNone?.();
         this.getResultsPronto();
       },
 
       // Call SearchDisplay.run and update ctrl.results and ctrl.rowCount
       runSearch: function(apiCalls, statusParams, editedRow) {
-        const ctrl = this;
         const requestId = ++this._runCount;
         const apiParams = this.getApiParams();
         if (!statusParams) {
@@ -282,40 +308,69 @@
         apiCalls = apiCalls || {};
         apiCalls.run = ['SearchDisplay', 'run', apiParams];
         // Run all preRun callbacks
-        ctrl.onPreRun.forEach(callback => callback.call(ctrl, apiCalls));
+        this.onPreRun.forEach(callback => callback.call(this, apiCalls));
+
+        // if there are facets clear existing counts - show blur
+        this.afFieldset?.setFacetCounts(null);
+
         const apiRequest = crmApi4(apiCalls);
-        apiRequest.then(function(apiResults) {
-          if (requestId < ctrl._runCount) {
+        apiRequest.then((apiResults) => {
+          if (requestId < this._runCount) {
             return; // Another request started after this one
           }
-          ctrl.results = apiResults.run;
-          ctrl.loading = false;
+          this.results = apiResults.run;
+          this.loading = false;
+          this.serverError = null;
           // Update rowCount if running for the first time or during an update op
-          if (!ctrl.rowCount || editedRow) {
+          if (!this.rowCount || editedRow) {
             // No need to fetch count if on page 1 and result count is under the limit
-            if (!ctrl.limit || (ctrl.results.length < ctrl.limit && ctrl.page === 1)) {
-              ctrl.rowCount = ctrl.results.length;
-            } else if (ctrl.settings.pager || ctrl.settings.headerCount) {
-              const params = ctrl.getApiParams('row_count');
-              crmApi4('SearchDisplay', apiCalls.run[1], params).then(function(result) {
-                if (requestId < ctrl._runCount) {
-                  return; // Another request started after this one
+            if (!this.limit || (this.results.length < this.limit && this.page === 1)) {
+              this.rowCount = this.results.length;
+            }
+            else if (this.settings.pager || this.settings.headerCount) {
+              const params = this.getApiParams('row_count');
+              crmApi4('SearchDisplay', 'run', params).then((result) => {
+                if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
+                  return; // Another request started, or the filters changed, after this one
                 }
 
-                ctrl.rowCount = result.count;
+                this.rowCount = result.count;
               });
             }
           }
+          // Add any facet filter counts
+          if (this.getAfformFacets()) {
+            const params = this.getApiParams('facet_counts');
+            crmApi4('SearchDisplay', 'run', params)
+              .then((result) => {
+                if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
+                  return; // Another request started, or the filters changed, after this one
+                }
+
+                this.afFieldset.setFacetCounts(result);
+              })
+              .catch(() => {
+                if (requestId < this._runCount) {
+                  return; // not a problem if a superceded request fails
+                }
+                CRM.alert(ts('Error loading option counts'), null, 'warning');
+                this.afFieldset.setFacetCounts('?');
+              });
+          }
           // Run all postRun callbacks on success
-          ctrl.onPostRun.forEach(callback => callback.call(ctrl, apiResults, 'success', editedRow));
-        }, function(error) {
-          if (requestId < ctrl._runCount) {
+          this.onPostRun.forEach(callback => callback.call(this, apiResults, 'success', editedRow));
+        }, (error) => {
+          if (requestId < this._runCount) {
             return; // Another request started after this one
           }
-          ctrl.results = [];
-          ctrl.loading = false;
+          this.results = [];
+          this.rowCount = null;
+          this.loading = false;
+          this.afFieldset?.setFacetCounts('?');
+          // Show error message if e.g. query timed out
+          this.serverError = error?.run?.error_message ?? ts('Connection error');
           // Run all postRun callbacks on error
-          ctrl.onPostRun.forEach(callback => callback.call(ctrl, error, 'error', editedRow));
+          this.onPostRun.forEach(callback => callback.call(this, error, 'error', editedRow));
         });
         if (statusParams) {
           crmStatus(statusParams, apiRequest);
@@ -360,4 +415,4 @@
     };
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

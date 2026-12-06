@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\PledgePayment;
+
 /**
  * Test class for CRM_Pledge_BAO_PledgePayment BAO
  *
@@ -16,6 +18,8 @@
  * @group headless
  */
 class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
+
+  protected $_apiversion = 4;
 
   public function tearDown(): void {
     $this->quickCleanUpFinancialEntities();
@@ -39,7 +43,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     //do test for normal add.
-    $payment = CRM_Pledge_BAO_PledgePayment::add($params);
+    $payment = CRM_Pledge_BAO_PledgePayment::writeRecord($params);
     foreach ($params as $param => $value) {
       $this->assertEquals($value, $payment->$param);
     }
@@ -56,7 +60,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
       'status_id' => 2,
     ];
 
-    $payment = CRM_Pledge_BAO_PledgePayment::add($params);
+    $payment = CRM_Pledge_BAO_PledgePayment::writeRecord($params);
     foreach ($params as $param => $value) {
       $this->assertEquals($value, $payment->$param);
     }
@@ -69,7 +73,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     $payment = CRM_Core_DAO::createTestObject('CRM_Pledge_BAO_PledgePayment');
     $paymentid = CRM_Pledge_BAO_PledgePayment::deletePayments($payment->pledge_id);
 
-    $this->assertEquals($paymentid, 1, "Deleted one payment");
+    $this->assertTrue($paymentid, "Deleted one payment");
   }
 
   /**
@@ -82,7 +86,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
 
     // No payments should be retrieved
     $pledgePayment = CRM_Pledge_BAO_PledgePayment::getPledgePayments($pledgeId);
-    $this->assertEquals(count($pledgePayment), 0, "Checking for empty array");
+    $this->assertSame(0, count($pledgePayment), "Checking for empty array");
   }
 
   /**
@@ -114,7 +118,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110515000000', $date);
+    $this->assertSame('20110515000000', $date);
   }
 
   /**
@@ -129,7 +133,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110510000000', $date);
+    $this->assertSame('20110510000000', $date);
   }
 
   /**
@@ -145,25 +149,25 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110509000000', $date);
+    $this->assertSame('20110509000000', $date);
     $params['frequency_day'] = 2;
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110510000000', $date);
+    $this->assertSame('20110510000000', $date);
     $params['frequency_day'] = 3;
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110511000000', $date);
+    $this->assertSame('20110511000000', $date);
     $params['frequency_day'] = 4;
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110512000000', $date);
+    $this->assertSame('20110512000000', $date);
     $params['frequency_day'] = 5;
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110513000000', $date);
+    $this->assertSame('20110513000000', $date);
     $params['frequency_day'] = 6;
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110514000000', $date);
+    $this->assertSame('20110514000000', $date);
     $params['frequency_day'] = 7;
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110515000000', $date);
+    $this->assertSame('20110515000000', $date);
   }
 
   /**
@@ -178,7 +182,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $date = CRM_Pledge_BAO_PledgePayment::calculateBaseScheduleDate($params);
-    $this->assertEquals('20110510000000', $date);
+    $this->assertSame('20110510000000', $date);
   }
 
   /**
@@ -193,7 +197,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $date = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 1);
-    $this->assertEquals('20130510000000', $date);
+    $this->assertSame('20130510000000', $date);
   }
 
   /**
@@ -208,57 +212,57 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
       'frequency_interval' => 1,
     ];
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 2);
-    $this->assertEquals('20110731000000', $nextScheduleDate);
+    $this->assertSame('20110731000000', $nextScheduleDate);
     // assert pledge scheduled date for month february.
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 9);
-    $this->assertEquals('20120229000000', $nextScheduleDate);
+    $this->assertSame('20120229000000', $nextScheduleDate);
 
     //Case: Frequency day = 31 and scheduled date = 31st of any month
     $params['scheduled_date'] = '20110131';
     $params['frequency_day'] = 31;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 1);
-    $this->assertEquals('20110228000000', $nextScheduleDate);
+    $this->assertSame('20110228000000', $nextScheduleDate);
 
     //Case: Frequency day = 30 and scheduled date = 30th of any month
     $params['scheduled_date'] = '20110130';
     $params['frequency_day'] = 30;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 3);
-    $this->assertEquals('20110430000000', $nextScheduleDate);
+    $this->assertSame('20110430000000', $nextScheduleDate);
 
     //Case: Frequency day = 30 and scheduled date = any day of month
     $params['scheduled_date'] = '20110110';
     $params['frequency_day'] = 30;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 4);
-    $this->assertEquals('20110530000000', $nextScheduleDate);
+    $this->assertSame('20110530000000', $nextScheduleDate);
 
     //Case: Frequency day = any and scheduled date = 31st of any month
     $params['scheduled_date'] = '20110131';
     $params['frequency_day'] = 5;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 5);
-    $this->assertEquals('20110605000000', $nextScheduleDate);
+    $this->assertSame('20110605000000', $nextScheduleDate);
 
     //Case: Frequency day = any AND scheduled date = 30th of any month
     $params['scheduled_date'] = '20110130';
     $params['frequency_day'] = 10;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 6);
-    $this->assertEquals('20110710000000', $nextScheduleDate);
+    $this->assertSame('20110710000000', $nextScheduleDate);
 
     //Case: Frequency day = any AND scheduled date = any day month
     $params['scheduled_date'] = '20110124';
     $params['frequency_day'] = 6;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 7);
-    $this->assertEquals('20110806000000', $nextScheduleDate);
+    $this->assertSame('20110806000000', $nextScheduleDate);
 
     //Case: Frequency day = 31 AND scheduled date = 29 Feb
     $params['scheduled_date'] = '20160229';
     $params['frequency_day'] = 31;
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 5);
-    $this->assertEquals('20160731000000', $nextScheduleDate);
+    $this->assertSame('20160731000000', $nextScheduleDate);
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 6);
-    $this->assertEquals('20160831000000', $nextScheduleDate);
+    $this->assertSame('20160831000000', $nextScheduleDate);
     //check date for february
     $nextScheduleDate = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 12);
-    $this->assertEquals('20170228000000', $nextScheduleDate);
+    $this->assertSame('20170228000000', $nextScheduleDate);
   }
 
   /**
@@ -273,7 +277,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $date = CRM_Pledge_BAO_PledgePayment::calculateNextScheduledDate($params, 3, '20080510');
-    $this->assertEquals('20140510000000', $date);
+    $this->assertSame('20140510000000', $date);
   }
 
   /**
@@ -283,30 +287,24 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
    */
   public function testCreatePledgePaymentForMultipleInstallments(): void {
     $scheduled_date = date('Ymd', mktime(0, 0, 0, date("m"), date("d") + 2, date("y")));
-    $contact_id = 2;
+    $contact_id = $this->individualCreate();
 
-    $pledge = $this->callAPISuccess('Pledge', 'create', [
+    $pledgeID = $this->pledgeCreate([
       'contact_id' => $contact_id,
-      'pledge_create_date' => date('Ymd'),
-      'start_date' => date('Ymd'),
       'scheduled_date' => $scheduled_date,
       'amount' => 1618.80,
-      'pledge_status_id' => 2,
-      'pledge_financial_type_id' => 1,
-      'pledge_original_installment_amount' => 134.90,
       'original_installment_amount' => 134.90,
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'frequency_day' => 1,
       'installments' => 12,
-      'sequential' => 1,
     ]);
 
     $contributionID = $this->contributionCreate([
       'contact_id' => $contact_id,
-      'financial_type_id' => 1,
-      'invoice_id' => 46,
-      'trxn_id' => 46,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'invoice_id' => '46',
+      'trxn_id' => '46',
       'total_amount' => 404.70,
       'fee_amount' => 0.00,
       'net_amount' => 404.70,
@@ -315,16 +313,13 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ]);
 
     // Fetch the first planned pledge payment/installment
-    $pledgePayments = civicrm_api3('PledgePayment', 'get', [
-      'pledge_id' => $pledge['id'],
-      'sequential' => 1,
-    ]);
+    $pledgePayments = $this->getPledgePayments($pledgeID);
 
     // Does all sorts of shenanigans if the amount was not the expected amount,
     // and this is what we really want to test in this function.
     CRM_Contribute_BAO_Contribution::updateRelatedPledge(
       CRM_Core_Action::ADD,
-      $pledgePayments['values'][0]['id'],
+      $pledgePayments[0]['id'],
       $contributionID,
       // adjustTotalAmount
       NULL,
@@ -338,23 +333,20 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
 
     // Fetch the pledge payments again to see if the amounts and statuses
     // have been updated correctly.
-    $pledgePayments = $this->callAPISuccess('pledge_payment', 'get', [
-      'pledge_id' => $pledge['id'],
-      'sequential' => 1,
-    ]);
+    $pledgePayments = $this->getPledgePayments($pledgeID);
 
     // The status of the first 3 pledges should be set to complete
-    $this->assertEquals($pledgePayments['values'][0]['status_id'], 1);
-    $this->assertEquals($pledgePayments['values'][0]['actual_amount'], 404.70);
+    $this->assertSame('Completed', $pledgePayments[0]['status_id:name']);
+    $this->assertSame(404.7, $pledgePayments[0]['actual_amount']);
 
-    $this->assertEquals($pledgePayments['values'][1]['status_id'], 1);
-    $this->assertEquals($pledgePayments['values'][1]['actual_amount'], 0);
+    $this->assertSame('Completed', $pledgePayments[1]['status_id:name']);
+    $this->assertSame(0.0, $pledgePayments[1]['actual_amount']);
 
-    $this->assertEquals($pledgePayments['values'][2]['status_id'], 1);
-    $this->assertEquals($pledgePayments['values'][2]['actual_amount'], 0);
+    $this->assertSame('Completed', $pledgePayments[2]['status_id:name']);
+    $this->assertSame(0.0, $pledgePayments[2]['actual_amount']);
 
     // Fourth pledge should still be pending
-    $this->assertEquals($pledgePayments['values'][3]['status_id'], 2);
+    $this->assertSame('Pending', $pledgePayments[3]['status_id:name']);
   }
 
   /**
@@ -371,32 +363,25 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
    */
   public function testCreatePledgePaymentForMultipleInstallments2(): void {
     $scheduled_date = date('Ymd', mktime(0, 0, 0, date("m"), date("d") + 2, date("y")));
-    $contact_id = 2;
+    $contact_id = $this->individualCreate();
 
-    $params = [
+    $pledgeID = $this->pledgeCreate([
       'contact_id' => $contact_id,
-      'pledge_create_date' => date('Ymd'),
-      'start_date' => date('Ymd'),
       'scheduled_date' => $scheduled_date,
       'amount' => 100.00,
-      'pledge_status_id' => 2,
-      'pledge_financial_type_id' => 1,
       // the API does not allow this
       'original_installment_amount' => (100 / 12),
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'frequency_day' => 1,
       'installments' => 12,
-      'sequential' => 1,
-    ];
-
-    $pledge = $this->callAPISuccess('Pledge', 'create', $params);
+    ]);
 
     $contributionID = $this->contributionCreate([
       'contact_id' => $contact_id,
-      'financial_type_id' => 1,
-      'invoice_id' => 47,
-      'trxn_id' => 47,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'invoice_id' => '47',
+      'trxn_id' => '47',
       'total_amount' => 100.00,
       'fee_amount' => 0.00,
       'net_amount' => 100.00,
@@ -405,15 +390,11 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     ]);
 
     // Fetch the first planned pledge payment/installment
-    $pledgePayments = civicrm_api3('PledgePayment', 'get', [
-      'pledge_id' => $pledge['id'],
-      'sequential' => 1,
-    ]);
+    $pledgePayments = $this->getPledgePayments($pledgeID);
 
     // The last pledge payment is 8.37 because 12*8.33 = 99.96
     // So CiviCRM automatically creates a larger final pledge to catch the missing cents.
-    $last_pp_idx = count($pledgePayments['values']) - 1;
-    $this->assertEqualsWithDelta(8.37, $pledgePayments['values'][$last_pp_idx]['scheduled_amount'], 0.01);
+    $this->assertSame(8.37, $pledgePayments[count($pledgePayments) - 1]['scheduled_amount']);
 
     // Does all sorts of shenanigans if the amount was not the expected amount,
     // and this is what we really want to test in this function.
@@ -421,7 +402,7 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
     // the last pledge payment would have 4¢ left and still be pending.
     CRM_Contribute_BAO_Contribution::updateRelatedPledge(
       CRM_Core_Action::ADD,
-      $pledgePayments['values'][0]['id'],
+      $pledgePayments[0]['id'],
       $contributionID,
     // adjustTotalAmount
       NULL,
@@ -435,27 +416,40 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
 
     // Fetch the pledge payments again to see if the amounts and statuses
     // have been updated correctly.
-    $pledgePayments = $this->callAPISuccess('pledge_payment', 'get', [
-      'pledge_id' => $pledge['id'],
-      'sequential' => 1,
-    ]);
+    $pledgePayments = $this->getPledgePayments($pledgeID);
 
-    foreach ($pledgePayments['values'] as $key => $pp) {
-      if ($key == 0) {
+    foreach ($pledgePayments as $key => $pp) {
+      if ($key === 0) {
         // First pledge payment has the full amount.
-        $this->assertEquals(8.33, $pp['scheduled_amount']);
-        $this->assertEquals(100.00, $pp['actual_amount']);
+        $this->assertSame(8.33, $pp['scheduled_amount']);
+        $this->assertSame(100.0, $pp['actual_amount']);
       }
       else {
-        $this->assertEquals(0, $pp['scheduled_amount']);
-        $this->assertEquals(0, $pp['actual_amount']);
+        $this->assertSame(0.0, $pp['scheduled_amount']);
+        $this->assertSame(0.0, $pp['actual_amount']);
       }
 
       // All pledge payments must be set as 'completed'.
-      $this->assertEquals(1, $pp['status_id']);
+      $this->assertSame('Completed', $pp['status_id:name']);
     }
 
-    $this->assertEquals(count($pledgePayments['values']), CRM_Pledge_BAO_Pledge::pledgeHasFinancialTransactions($pledge['id'], 2));
+    $this->assertEquals(count($pledgePayments), CRM_Pledge_BAO_Pledge::pledgeHasFinancialTransactions($pledgeID, 2));
+  }
+
+  /**
+   * Get the payments of a pledge, in the order they were scheduled.
+   *
+   * @param int $pledgeID
+   *
+   * @return array
+   * @throws \CRM_Core_Exception
+   */
+  private function getPledgePayments(int $pledgeID): array {
+    return (array) PledgePayment::get(FALSE)
+      ->addSelect('id', 'status_id:name', 'scheduled_amount', 'actual_amount')
+      ->addWhere('pledge_id', '=', $pledgeID)
+      ->addOrderBy('id')
+      ->execute();
   }
 
 }

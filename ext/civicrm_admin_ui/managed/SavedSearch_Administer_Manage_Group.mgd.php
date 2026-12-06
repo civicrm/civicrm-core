@@ -1,5 +1,4 @@
 <?php
-
 use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
@@ -23,51 +22,22 @@ return [
             'description',
             'group_type:label',
             'visibility:label',
-            'COUNT(Group_GroupContact_Contact_01.display_name) AS COUNT_Group_GroupContact_Contact_01_display_name',
+            'contact_count',
+            'cache_expired',
             'saved_search_id',
             'is_active',
             'frontend_title',
-            'name',
           ],
           'orderBy' => [],
           'where' => [
-            [
-              'is_hidden',
-              '=',
-              FALSE,
-            ],
+            ['is_hidden', '=', FALSE],
           ],
-          'groupBy' => [
-            'id',
-          ],
-          'join' => [
-            [
-              'Contact AS Group_GroupContact_Contact_01',
-              'LEFT',
-              'GroupContact',
-              [
-                'id',
-                '=',
-                'Group_GroupContact_Contact_01.group_id',
-              ],
-              [
-                'Group_GroupContact_Contact_01.status:name',
-                '=',
-                '"Added"',
-              ],
-              [
-                'Group_GroupContact_Contact_01.is_deleted',
-                '=',
-                FALSE,
-              ],
-            ],
-          ],
+          'groupBy' => [],
+          'join' => [],
           'having' => [],
         ],
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
@@ -85,10 +55,7 @@ return [
         'settings' => [
           'description' => NULL,
           'sort' => [
-            [
-              'title',
-              'ASC',
-            ],
+            ['title', 'ASC'],
           ],
           'limit' => 50,
           'pager' => [
@@ -105,7 +72,6 @@ return [
               'sortable' => TRUE,
               'rewrite' => '',
               'editable' => TRUE,
-              'icons' => [],
             ],
             [
               'type' => 'field',
@@ -159,10 +125,10 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'COUNT_Group_GroupContact_Contact_01_display_name',
+              'key' => 'contact_count',
               'label' => 'Count',
               'sortable' => TRUE,
-              'rewrite' => '{if "[saved_search_id]"}{else}[COUNT_Group_GroupContact_Contact_01_display_name]{/if}',
+              'rewrite' => '{if !$cache_expired}[contact_count]{else}?{/if}',
               'icons' => [
                 [
                   'icon' => 'fa-lightbulb',
@@ -171,6 +137,14 @@ return [
                     'saved_search_id',
                     'IS NOT EMPTY',
                   ],
+                ],
+              ],
+              'cssRules' => [
+                [
+                  'disabled',
+                  'cache_expired',
+                  '=',
+                  TRUE,
                 ],
               ],
             ],
@@ -221,6 +195,14 @@ return [
                   'condition' => [],
                 ],
                 [
+                  'text' => 'Refresh Group Cache',
+                  'task' => 'refresh',
+                  'entity' => 'Group',
+                  'target' => 'crm-popup',
+                  'icon' => 'fa-refresh',
+                  'style' => 'default',
+                ],
+                [
                   'entity' => 'Group',
                   'action' => 'delete',
                   'join' => '',
@@ -253,12 +235,7 @@ return [
             ],
           ],
           'cssRules' => [
-            [
-              'disabled',
-              'is_active',
-              '=',
-              FALSE,
-            ],
+            ['disabled', 'is_active', '=', FALSE],
           ],
           'hierarchical' => TRUE,
           'collapsible' => 'closed',

@@ -77,21 +77,14 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
       Civi::settings()->set('max_attachments_backend', CRM_Core_BAO_File::DEFAULT_MAX_ATTACHMENTS_BACKEND);
     }
 
-    // create some contacts
-    $senderContactId = $this->individualCreate([], 1);
-    $senderContact = $this->callAPISuccess('Contact', 'getsingle', [
-      'id' => $senderContactId,
-    ]);
-    $recipientContactId = $this->individualCreate([], 2);
-    $recipientContact = $this->callAPISuccess('Contact', 'getsingle', [
-      'id' => $recipientContactId,
-    ]);
+    $this->individualCreate(['email_primary.email' => 'sender@example.org', 'first_name' => 'sender'], 'sender');
+    $this->individualCreate(['email_primary.email' => 'recipient@example.org'], 'recipient');
 
     $templateFillData = [
       'the_date' => date('r'),
-      'from_name' => $senderContact['display_name'],
-      'from_email' => $senderContact['email'],
-      'to_email' => $recipientContact['email'],
+      'from_name' => 'sender',
+      'from_email' => 'sender@example.org',
+      'to_email' => 'recipient@example.org',
     ];
 
     // Retrieve the template and insert our data like current dates
@@ -103,34 +96,35 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
     file_put_contents(__DIR__ . '/data/mail/' . $mail, $file_contents);
 
     // run the job
-    $this->callAPISuccess('job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
 
     // check that file was removed from mail dir
     $this->assertFalse(file_exists(__DIR__ . '/data/mail/' . $mail));
 
     // get the filed activity, by sender contact id
     $activities = $this->callAPISuccess('Activity', 'get', [
-      'source_contact_id' => $senderContact['id'],
+      'source_contact_id' => $this->ids['Contact']['sender'],
+      'version' => 4,
     ]);
-    $this->assertEquals(1, $activities['count']);
+    $this->assertSame(1, $activities['count']);
 
     // check subject
     $activity = $activities['values'][$activities['id']];
-    $this->assertEquals('Testing 4 attachments', $activity['subject']);
+    $this->assertSame('Testing 4 attachments', $activity['subject']);
 
     // Check target is our recipient
     $targets = $this->callAPISuccess('ActivityContact', 'get', [
       'activity_id' => $activity['id'],
       'record_type_id' => 'Activity Targets',
     ]);
-    $this->assertEquals($recipientContact['id'], $targets['values'][$targets['id']]['contact_id']);
+    $this->assertEquals($this->ids['Contact']['recipient'], $targets['values'][$targets['id']]['contact_id']);
 
     // Check we have 4 attachments
     $attachments = $this->callAPISuccess('Attachment', 'get', [
       'entity_id' => $activity['id'],
       'entity_table' => 'civicrm_activity',
     ]);
-    $this->assertEquals(4, $attachments['count']);
+    $this->assertSame(4, $attachments['count']);
 
     // reset in case it was different from defaults
     Civi::settings()->set('max_attachments', $currentUIMax);
@@ -170,7 +164,7 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
       fclose($file);
     }
 
-    $this->callAPISuccess('Job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $activities = ActivityContact::get()
       ->addSelect('contact_id.email_primary.email', 'activity_id.activity_type_id:name', 'activity_id.subject')
       ->addWhere('contact_id.email_primary.email', 'IN', array_keys($badEmails))
@@ -186,7 +180,7 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
     $this->hookClass->setHook('civicrm_emailProcessor', [$this, 'hookImplForEmailProcessor']);
 
     copy(__DIR__ . '/data/inbound/test_hook.eml', __DIR__ . '/data/mail/test_hook.eml');
-    $this->callAPISuccess('Job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
 
     // The activity type should be changed.
     $activity = $this->callAPISuccess('Activity', 'getsingle', ['subject' => 'This is for hooks']);
@@ -197,7 +191,7 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
 
     // Now repeat with a different subject, and the type should be the default.
     copy(__DIR__ . '/data/inbound/test_non_cases_email.eml', __DIR__ . '/data/mail/test_non_cases_email.eml');
-    $this->callAPISuccess('Job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $activity = $this->callAPISuccess('Activity', 'getsingle', ['subject' => 'Love letter']);
     $this->assertEquals(
       CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Inbound Email'),
@@ -260,11 +254,11 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
     $this->callAPISuccess('EntityTag', 'create', ['entity_table' => 'civicrm_contact', 'entity_id' => $catchall_id, 'tag_id' => $tag['id']]);
 
     copy(__DIR__ . '/data/inbound/test_hook.eml', __DIR__ . '/data/mail/test_hook.eml');
-    $this->callAPISuccess('Job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
 
     // The source contact should be our catchall not the original From contact.
     $activity = $this->callAPISuccess('Activity', 'getsingle', ['source_contact_id' => $catchall_id]);
-    $this->assertEquals('This is for hooks', $activity['subject']);
+    $this->assertSame('This is for hooks', $activity['subject']);
   }
 
   /**
@@ -282,11 +276,11 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
     $contact_id = $this->individualCreate(['email' => 'billing@paradox.biz']);
 
     copy(__DIR__ . '/data/inbound/test_hook.eml', __DIR__ . '/data/mail/test_hook.eml');
-    $this->callAPISuccess('Job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
 
     // The source contact should be our individual not the catchall
     $activity = $this->callAPISuccess('Activity', 'getsingle', ['source_contact_id' => $contact_id]);
-    $this->assertEquals('This is for hooks', $activity['subject']);
+    $this->assertSame('This is for hooks', $activity['subject']);
   }
 
   /**
@@ -308,11 +302,11 @@ class CRM_Utils_Mail_EmailProcessorInboundTest extends CiviUnitTestCase {
     $contact_id = $this->individualCreate(['email' => 'billing@paradox.biz']);
 
     copy(__DIR__ . '/data/inbound/test_hook.eml', __DIR__ . '/data/mail/test_hook.eml');
-    $this->callAPISuccess('Job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
 
     // The source contact should be the org not the individual
     $activity = $this->callAPISuccess('Activity', 'getsingle', ['source_contact_id' => $catchall_id]);
-    $this->assertEquals('This is for hooks', $activity['subject']);
+    $this->assertSame('This is for hooks', $activity['subject']);
   }
 
 }

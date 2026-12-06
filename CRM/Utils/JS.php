@@ -22,32 +22,33 @@ class CRM_Utils_JS {
    *
    * @param string $content
    *   Raw Javascript code.
-   * @return array
-   *   Array of translatable strings
+   * @return array<string, string|null>
+   *   Translatable strings, each with its plural form or NULL.
    */
   public static function parseStrings(string $content): array {
     $cleanString = function(string $text): string {
       $quote = $text[0];
+      // Remove end quotes first, so an escaped quote at either end stays in the text
+      $text = substr($text, 1, -1);
       // Remove newlines
       $text = str_replace("\\\n", '', $text);
       // Unescape escaped quotes
       $text = str_replace('\\' . $quote, $quote, $text);
-      // Remove end quotes
-      $text = substr(ltrim($text, $quote), 0, -1);
       return $text;
     };
 
     $strings = [];
     // TODO: This regex is duplicated in `Civi\Strings\Parser\JsParser`
-    // Match all calls to ts() including an optional second argument
+    // Match all calls to ts() including an optional second argument.
+    // Template literals count when they hold no ${} placeholder: minifiers write every string that way.
     preg_match_all('~
       [^\w]ts\s*                                    # match "ts" with whitespace
       \(\s*                                         # match "(" argument list start
-      ((?:(?:\'(?:\\\\\'|[^\'])*\'|"(?:\\\\"|[^"])*")(?:\s*\+\s*)?)+)\s*    # first argument
+      ((?:(?:\'(?:\\\\\'|[^\'])*\'|"(?:\\\\"|[^"])*"|`(?:\\\\`|\$(?!\{)|[^`$])*`)(?:\s*\+\s*)?)+)\s*    # first argument
       (?:,\s*                                       # optional second argument start
         \{[^}]*                                     # object literal start
         plural[\'"]?\s*:\s*                         # plural key
-        (\'(?:\\\\\'|[^\'])*\'|"(?:\\\\"|[^"])*")   # plural string value
+        (\'(?:\\\\\'|[^\'])*\'|"(?:\\\\"|[^"])*"|`(?:\\\\`|\$(?!\{)|[^`$])*`)   # plural string value
         [^}]*\}                                     # object literal end
       )?\s*
       [,\)]                                         # match ")" or "," to finish
@@ -55,21 +56,71 @@ class CRM_Utils_JS {
 
     foreach ($matches[1] as $index => $text) {
       $text = $cleanString($text);
-      $strings[$text] = $text;
-      // If we have a plural form (second argument matched)
-      if (!empty($matches[2][$index])) {
-        $plural = $cleanString($matches[2][$index]);
-        $strings[$plural] = $plural;
+      $plural = empty($matches[2][$index]) ? NULL : $cleanString($matches[2][$index]);
+      $strings[$text] = $plural ?? $strings[$text] ?? NULL;
+    }
+    return $strings;
+  }
+
+  /**
+   * Translate strings for the client-side ts(), which looks a plural up by its plural form.
+   *
+   * @param array $strings
+   *   A list of strings, or strings with their plural form or NULL as from parseStrings().
+   * @param string|array|null $domain
+   *   Translation domain(s), as for ts().
+   * @return array<string, string>
+   *   The translations that differ from the original, keyed by original.
+   */
+  public static function translateStrings(array $strings, $domain): array {
+    $translated = [];
+    foreach (self::normalizeStrings($strings) as $text => $plural) {
+      $text = (string) $text;
+      $forms = $plural === NULL ? [$text => []] : [
+        $text => ['plural' => $plural, 'count' => 1],
+        $plural => ['plural' => $plural, 'count' => 2],
+      ];
+      foreach ($forms as $original => $params) {
+        $translation = _ts($text, $params + ['domain' => $domain, 'raw' => TRUE]);
+        if ($translation !== $original) {
+          $translated[$original] = $translation;
+        }
       }
     }
-    return array_values($strings);
+    return $translated;
+  }
+
+  /**
+   * @param array $strings
+   *   A list of strings, or strings with their plural form or NULL as from parseStrings().
+   * @return array<string, string|null>
+   *   Strings with their plural form or NULL.
+   */
+  public static function normalizeStrings(array $strings): array {
+    return array_is_list($strings) ? array_fill_keys($strings, NULL) : $strings;
   }
 
   /**
    * Get Afform content selectors
    */
   public static function getContentSelectors() {
-    return ['.af-title', 'p.af-text', 'div.af-markup', 'button'];
+    return [
+      '.af-title',
+      'div.af-markup',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'legend',
+      'p',
+      'div.help:not(.af-container)',
+      'th',
+      'label',
+      'button',
+      'a',
+    ];
   }
 
   /**
@@ -234,7 +285,7 @@ class CRM_Utils_JS {
     }
     $result = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     // Convert double-quotes around string to single quotes
-    if (is_string($value) && substr($result, 0, 1) === '"' && substr($result, -1) === '"') {
+    if (is_string($value) && str_starts_with($result, '"') && str_ends_with($result, '"')) {
       $backslash = chr(0) . 'backslash' . chr(0);
       return "'" . str_replace(['\\\\', '\\"', "'", $backslash], [$backslash, '"', "\\'", '\\\\'], substr($result, 1, -1)) . "'";
     }

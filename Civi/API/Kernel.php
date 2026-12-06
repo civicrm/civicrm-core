@@ -85,6 +85,14 @@ class Kernel {
       return $this->formatResult($apiRequest, $apiResponse);
     }
     catch (\Exception $e) {
+      \Civi::log()->error(
+        "API request $entity.$action failed",
+        [
+          'params' => $params,
+          'exception' => $e,
+        ]
+      );
+
       if ($e instanceof \CRM_Core_Exception) {
         $err = $this->formatApiException($e, $apiRequest);
       }
@@ -165,7 +173,7 @@ class Kernel {
 
       return $this->respond($apiProvider, $apiRequest, $result);
     }
-    catch (\Exception $e) {
+    catch (\Throwable $e) {
       if ($apiRequest) {
         $this->dispatcher->dispatch('civi.api.exception', new ExceptionEvent($e, NULL, $apiRequest, $this));
       }
@@ -407,7 +415,7 @@ class Kernel {
    * @return array
    */
   public function createError($msg, $data, $apiRequest) {
-    if ($msg === 'DB Error: constraint violation' || substr($msg, 0, 9) == 'DB Error:' || $msg == 'DB Error: already exists') {
+    if ($msg === 'DB Error: constraint violation' || str_starts_with($msg, 'DB Error:') || $msg == 'DB Error: already exists') {
       try {
         $fields = _civicrm_api3_api_getfields($apiRequest);
         _civicrm_api3_validate_foreign_keys($apiRequest['entity'], $apiRequest['action'], $apiRequest['params'], $fields);

@@ -5,6 +5,7 @@ namespace Civi\Api4\Action\SearchDisplay;
 use Civi\Util\PhpSpreadsheetUtil;
 use League\Csv\Bom;
 use League\Csv\Writer;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -94,8 +95,11 @@ trait ResultDataTrait {
    * @param string $fileName
    */
   private function outputCSV(array $rows, array $columns, string $fileName) {
-    $csv = Writer::from(new \SplTempFileObject());
+    $delimiter = \Civi::settings()->get('fieldSeparator');
+
+    $csv = Writer::fromString();
     $csv->setOutputBOM(Bom::Utf8);
+    $csv->setDelimiter($delimiter);
 
     // Header row
     $csv->insertOne(array_column($columns, 'label'));
@@ -109,8 +113,8 @@ trait ResultDataTrait {
       }
       $csv->insertOne($row);
     }
-    // Echo headers and content directly to browser
-    $csv->download($fileName);
+    // Echo content directly to browser (headers are sent by Download::sendHeaders())
+    $csv->download();
   }
 
   /**
@@ -137,7 +141,16 @@ trait ResultDataTrait {
       foreach ($columns as $colNum => $col) {
         $value = $data['columns'][$colNum];
         $cell = $sheet->getCell([$colNum + 1, $rowNum + 2]);
-        $cell->setValue($this->formatColumnValue($col, $value));
+        $formattedValue = $this->formatColumnValue($col, $value);
+        if (is_string($formattedValue) && str_starts_with($formattedValue, '=')) {
+          // When a text starts with '=' then we set the data type to String
+          // Otherwise it will cause an error as PhpSpreadsheet thinks it is
+          // a formula.
+          $cell->setValueExplicit($formattedValue, DataType::TYPE_STRING);
+        }
+        else {
+          $cell->setValue($formattedValue);
+        }
 
         if (!empty($value['links'])) {
           $cell->getHyperlink()->setUrl($value['links'][0]['url']);
@@ -149,11 +162,13 @@ trait ResultDataTrait {
           $cell->getStyle()->getNumberFormat()->setFormatCode(new Currency($currencySymbol, locale: $numberFormatter->getLocale()));
         }
         elseif ($value['dataType'] === 'Date') {
-          $format = \Civi::settings()->get(($col['format'] ?? NULL) ?: 'dateformatFull');
+          $format = ($col['format'] ?? NULL) ?: 'dateformatFull';
+          $format = str_starts_with($format, 'dateformat') ? \Civi::settings()->get($format) : $format;
           $cell->getStyle()->getNumberFormat()->setFormatCode(PhpSpreadsheetUtil::crmDateFormatToFormatCode($format));
         }
         elseif ($value['dataType'] === 'Timestamp') {
-          $format = \Civi::settings()->get(($col['format'] ?? NULL) ?: 'dateformatDatetime');
+          $format = ($col['format'] ?? NULL) ?: 'dateformatDatetime';
+          $format = str_starts_with($format, 'dateformat') ? \Civi::settings()->get($format) : $format;
           $cell->getStyle()->getNumberFormat()->setFormatCode(PhpSpreadsheetUtil::crmDateFormatToFormatCode($format));
         }
       }

@@ -71,10 +71,7 @@ function financialacls_civicrm_pre($op, $objectName, $id, &$params) {
   if ($objectName === 'FinancialType' && !empty($params['id']) && !empty($params['name'])) {
     $prevName = CRM_Core_DAO::getFieldValue('CRM_Financial_DAO_FinancialType', $params['id']);
     if ($prevName !== $params['name']) {
-      CRM_Core_Session::setStatus(ts("Changing the name of a Financial Type will result in losing the current permissions associated with that Financial Type.
-            Before making this change you should likely note the existing permissions at Administer > Users and Permissions > Permissions (Access Control),
-            then clicking the Access Control link for your Content Management System, then noting down the permissions for 'CiviCRM: {financial type name} view', etc.
-            Then after making the change of name, reset the permissions to the way they were."), ts('Warning'), 'warning');
+      CRM_Core_Session::setStatus(ts("Changing the name of a Financial Type will result in losing the current permissions associated with that Financial Type. Before making this change you should likely note the existing permissions at Administer > Users and Permissions > Permissions (Access Control), then clicking the Access Control link for your Content Management System, then noting down the permissions for 'CiviCRM: {financial type name} view', etc. Then after making the change of name, reset the permissions to the way they were."), ts('Warning'), 'warning');
     }
   }
 }
@@ -513,11 +510,12 @@ function financialacls_civicrm_links(string $op, ?string $objectName, $objectID,
         $links = [];
         return;
       }
+      // Links are indexed sequentially, so match on their action bit.
       if (!CRM_Core_Permission::check('edit contributions of type ' . $financialType)) {
-        unset($links[CRM_Core_Action::UPDATE]);
+        $links = array_filter($links, fn($link) => !(($link['bit'] ?? 0) & CRM_Core_Action::UPDATE));
       }
       if (!CRM_Core_Permission::check('delete contributions of type ' . $financialType)) {
-        unset($links[CRM_Core_Action::DELETE]);
+        $links = array_filter($links, fn($link) => !(($link['bit'] ?? 0) & CRM_Core_Action::DELETE));
       }
     }
     $financialTypeID = $values['financial_type_id'] ?? CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $objectID, 'financial_type_id');
@@ -528,11 +526,10 @@ function financialacls_civicrm_links(string $op, ?string $objectName, $objectID,
     $hasEditPermission = CRM_Core_Permission::check('edit contributions of type ' . $financialType);
     $hasDeletePermission = CRM_Core_Permission::check('delete contributions of type ' . $financialType);
     if (!$hasDeletePermission || !$hasEditPermission) {
+      $editActions = CRM_Core_Action::UPDATE | CRM_Core_Action::ENABLE | CRM_Core_Action::DISABLE;
       foreach ($links as $index => $link) {
-        if (!$hasEditPermission && in_array($link['name'], ['Edit', 'Enable', 'Disable'], TRUE)) {
-          unset($links[$index]);
-        }
-        if (!$hasDeletePermission && $link['name'] === 'Delete') {
+        $action = $link['bit'] ?? 0;
+        if ((!$hasEditPermission && ($action & $editActions)) || (!$hasDeletePermission && ($action & CRM_Core_Action::DELETE))) {
           unset($links[$index]);
         }
       }

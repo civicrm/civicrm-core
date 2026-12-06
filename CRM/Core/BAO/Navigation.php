@@ -227,6 +227,7 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
           'permission' => $navigationMenu->permission,
           'operator' => $navigationMenu->permission_operator,
           'separator' => $navigationMenu->has_separator,
+          'target' => $navigationMenu->target,
           'parentID' => $navigationMenu->parent_id,
           'navID' => $navigationMenu->id,
           'active' => $navigationMenu->is_active,
@@ -428,7 +429,7 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
    * @return bool
    */
   private static function isNotFullyFormedUrl($url) {
-    return substr($url, 0, 4) !== 'http' && $url[0] !== '/' && $url[0] !== '#';
+    return !str_starts_with($url, 'http') && $url[0] !== '/' && $url[0] !== '#';
   }
 
   /**
@@ -566,18 +567,6 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
 
     // finally set the weight and parent of current node
     self::writeRecord(['id' => $nodeID, 'weight' => $newWeight, 'parent_id' => $newParentID]);
-  }
-
-  /**
-   * Function to process rename action for tree.
-   *
-   * @param int $nodeID
-   * @param $label
-   * @deprecated  - use API
-   */
-  public static function processRename($nodeID, $label) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    self::writeRecord(['id' => $nodeID, 'label' => $label]);
   }
 
   /**
@@ -751,7 +740,7 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
       $rows[$component_id]['reports'][$dao->id] = [
         'title' => $dao->title,
         'url' => "civicrm/report/instance/{$dao->id}",
-        'permission' => $dao->permission,
+        'permission' => "@report:{$dao->id}",
       ];
     }
     return $rows;

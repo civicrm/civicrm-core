@@ -25,6 +25,11 @@ class CRM_Contact_Form_Task_AddToGroup extends CRM_Contact_Form_Task {
   use CRM_Custom_Form_CustomDataTrait;
 
   /**
+   * @var bool
+   */
+  protected $isEditTask = TRUE;
+
+  /**
    * The context that we are working on
    *
    * @var string
@@ -92,7 +97,7 @@ class CRM_Contact_Form_Task_AddToGroup extends CRM_Contact_Form_Task {
           !CRM_Core_Permission::check('schedule mailings') &&
           !CRM_Core_Permission::check('approve mailings')
         ) {
-          unset($groupTypes['Mailing List']);
+          $groupTypes = array_diff($groupTypes, [CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Mailing List')]);
         }
       }
 

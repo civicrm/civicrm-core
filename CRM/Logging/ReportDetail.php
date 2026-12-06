@@ -184,7 +184,7 @@ class CRM_Logging_ReportDetail extends CRM_Report_Form {
     foreach ($this->diffs as $diff) {
       $table = $diff['table'];
       if (empty($metadata[$table])) {
-        list($metadata[$table]['titles'], $metadata[$table]['values']) = $this->differ->titlesAndValuesForTable($table, $diff['log_date']);
+        [$metadata[$table]['titles'], $metadata[$table]['values']] = $this->differ->titlesAndValuesForTable($table, $diff['log_date']);
       }
       $values = $metadata[$diff['table']]['values'] ?? [];
       $titles = $metadata[$diff['table']]['titles'];
@@ -300,7 +300,7 @@ class CRM_Logging_ReportDetail extends CRM_Report_Form {
         $nRows[$diff['id']][] = ['field' => '', 'from' => $from, 'to' => $to];
       }
       else {
-        $nRows[$diff['id']][] = ['field' => $field . " (id: {$diff['id']})", 'from' => $from, 'to' => $to];
+        $nRows[$diff['id']][] = ['field' => $field . " (record id: {$diff['id']})", 'from' => $from, 'to' => $to];
       }
     }
     // Transform the output so that we can compact the changes into the proper amount of rows IF trData is holding more than 1 array
@@ -381,11 +381,11 @@ class CRM_Logging_ReportDetail extends CRM_Report_Form {
   /**
    * Get an count of contacts with changes.
    *
-   * @return mixed
+   * @return int
    */
   public function getCountOfAllContactChangesForConnection() {
     if (empty($this->log_conn_id)) {
-      return [];
+      return 0;
     }
     $this->setDiffer();
     try {

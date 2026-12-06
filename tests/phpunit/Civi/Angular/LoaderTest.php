@@ -70,6 +70,17 @@ class LoaderTest extends \CiviUnitTestCase {
     $this->assertEquals($expectedCallbackCount, self::$dummy_callback_count);
   }
 
+  public function testDeprecatedModuleWarning(): void {
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $loader = \Civi::service('angularjs.loader');
+      $loader->addModules(['dummyRequiresCrmD3']);
+      \Civi::dispatcher()->dispatch('civi.region.render', \Civi\Core\Event\GenericHookEvent::create(['region' => \CRM_Core_Region::instance('html-header')]));
+    });
+
+    $this->assertCount(1, $deprecations);
+    $this->assertStringContainsString('The crmD3 Angular module is deprecated', $deprecations[0]);
+  }
+
   public function hook_angularModules(&$modules) {
     $modules['dummy1'] = [
       'ext' => 'civicrm',
@@ -86,6 +97,10 @@ class LoaderTest extends \CiviUnitTestCase {
       // This should get merged with dummy1's permissions
       'permissions' => ['view debug output', 'administer CiviCRM'],
       'requires' => ['dummy1'],
+    ];
+    $modules['dummyRequiresCrmD3'] = [
+      'ext' => 'civicrm',
+      'requires' => ['crmD3'],
     ];
   }
 

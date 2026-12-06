@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\Api4\Event\AuthorizeRecordEvent;
@@ -16,18 +17,7 @@ use Civi\Api4\Event\AuthorizeRecordEvent;
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements \Civi\Core\HookInterface {
-
-  /**
-   * @deprecated
-   * @param array $params
-   * @param array $defaults
-   * @return self|null
-   */
-  public static function retrieve($params, &$defaults) {
-    CRM_Core_Error::deprecatedFunctionWarning('API');
-    return self::commonRetrieve(self::class, $params, $defaults);
-  }
+class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType {
 
   /**
    * Is this contact type active.
@@ -39,8 +29,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    * @throws \CRM_Core_Exception
    */
   public static function isActive($contactType) {
-    $contact = self::contactTypeInfo();
-    return array_key_exists($contactType, $contact);
+    return self::getAllContactTypes()[$contactType]['is_active'] ?? FALSE;
   }
 
   /**
@@ -53,7 +42,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    */
   public static function basicTypeInfo($includeInactive = FALSE): array {
     return array_filter(self::getAllContactTypes(), function($type) use ($includeInactive) {
-      return empty($type['parent']) && ($includeInactive || $type['is_active']);
+      return !isset($type['parent']) && ($includeInactive || $type['is_active']);
     });
   }
 
@@ -68,20 +57,22 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
   }
 
   /**
+   * Gets name/label pairs for basic contact types (excluding subtypes)
+   *
    * @param bool $all
+   *   Should disabled types be returned?
    * @param string $key
+   *   Key to use (defaults to 'name')
    *
    * @return array
    * @throws \CRM_Core_Exception
-   * @throws \Civi\API\Exception\UnauthorizedException
    */
   public static function basicTypePairs($all = FALSE, $key = 'name') {
-    $subtypes = self::basicTypeInfo($all);
-
     $pairs = [];
-    foreach ($subtypes as $name => $info) {
-      $index = ($key == 'name') ? $name : $info[$key];
-      $pairs[$index] = $info['label'];
+    foreach (self::getAllContactTypes() as $type) {
+      if (!$type['parent'] && ($all || $type['is_active'])) {
+        $pairs[$type[$key]] = $type['label'];
+      }
     }
     return $pairs;
   }
@@ -100,7 +91,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
   public static function subTypeInfo($contactType = NULL, $all = FALSE) {
     $contactTypes = self::getAllContactTypes();
     foreach ($contactTypes as $index => $type) {
-      if (empty($type['parent']) ||
+      if (!$type['parent'] ||
         (!$all && !$type['is_active'])
         || ($contactType && $type['parent'] !== $contactType)
       ) {
@@ -117,46 +108,46 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    * @param string|null $contactType
    * @param bool $all
    * @param string $columnName
-   * @param bool $ignoreCache
    *
    * @return array
    *   all subtypes OR list of subtypes associated to
    *   a given basic contact type
    * @throws \CRM_Core_Exception
    */
-  public static function subTypes($contactType = NULL, $all = FALSE, $columnName = 'name', $ignoreCache = FALSE) {
+  public static function subTypes($contactType = NULL, $all = FALSE, $columnName = 'name') {
     if ($columnName === 'name') {
       return array_keys(self::subTypeInfo($contactType, $all));
     }
     else {
-      return array_values(self::subTypePairs($contactType, FALSE, NULL, $ignoreCache));
+      return array_values(self::subTypePairs($contactType, $all, NULL));
     }
   }
 
   /**
-   *
-   * retrieve subtype pairs with name as 'subtype-name' and 'label' as value
+   * Retrieve subtype pairs with name as 'subtype-name' and 'label' as value
    *
    * @param array $contactType
    * @param bool $all
    * @param string|null $labelPrefix
-   * @param bool $ignoreCache
    *
    * @return array
    *   list of subtypes with name as 'subtype-name' and 'label' as value
    */
-  public static function subTypePairs($contactType = NULL, $all = FALSE, $labelPrefix = '- ', $ignoreCache = FALSE) {
-    $subtypes = self::subTypeInfo($contactType, $all);
-
+  public static function subTypePairs($contactType = NULL, $all = FALSE, $labelPrefix = '- ') {
     $pairs = [];
-    foreach ($subtypes as $name => $info) {
-      $pairs[$name] = $labelPrefix . $info['label'];
+    foreach (self::getAllContactTypes() as $name => $type) {
+      if ($type['parent'] &&
+        ($all || $type['is_active']) &&
+        (!$contactType || $type['parent'] === $contactType)
+      ) {
+        $pairs[$name] = $labelPrefix . $type['label'];
+      }
     }
     return $pairs;
   }
 
   /**
-   * Retrieve list of all types i.e basic + subtypes.
+   * Retrieve names of all types i.e basic + subtypes.
    *
    * @param bool $all
    *
@@ -203,7 +194,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    * @throws \CRM_Core_Exception
    */
   public static function contactTypePairs($all = FALSE, $typeName = NULL, $delimiter = NULL) {
-    $types = self::contactTypeInfo($all);
+    $types = self::getAllContactTypes();
 
     if ($typeName && !is_array($typeName)) {
       $typeName = explode(CRM_Core_DAO::VALUE_SEPARATOR, trim($typeName, CRM_Core_DAO::VALUE_SEPARATOR));
@@ -212,14 +203,16 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
     $pairs = [];
     if ($typeName) {
       foreach ($typeName as $type) {
-        if (array_key_exists($type, $types)) {
+        if (isset($types[$type]) && ($all || $types[$type]['is_active'])) {
           $pairs[$type] = $types[$type]['label'];
         }
       }
     }
     else {
       foreach ($types as $name => $info) {
-        $pairs[$name] = $info['label'];
+        if ($all || $info['is_active']) {
+          $pairs[$name] = $info['label'];
+        }
       }
     }
 
@@ -246,6 +239,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
     $separator = '__'
   ): array {
     $contactTypes = self::getAllContactTypes();
+    $values = [];
     foreach ($contactTypes as $contactType) {
       $parent = $contactType['parent'] ? $contactTypes[$contactType['parent']] : NULL;
       if (!$all && (!$contactType['is_active'] || ($parent && !$parent['is_active']))) {
@@ -262,17 +256,12 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
         $pName = $contactType['name'];
       }
 
-      if (!isset($values[$pName])) {
-        $values[$pName] = [];
-      }
-      $values[$pName][] = ['key' => $key, 'label' => $label];
+      $values[$pName][$key] = $label;
     }
 
     $selectElements = [];
     foreach ($values as $elements) {
-      foreach ($elements as $element) {
-        $selectElements[$element['key']] = $element['label'];
-      }
+      $selectElements += $elements;
     }
     return $selectElements;
   }
@@ -282,13 +271,16 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    *
    * @param string $subType
    *   Contact subType.
-   * @param bool $ignoreCache
    *
    * @return bool
    *   true if subType, false otherwise.
    */
-  public static function isaSubType($subType, $ignoreCache = FALSE) {
-    return in_array($subType, self::subTypes(NULL, TRUE, 'name', $ignoreCache));
+  public static function isaSubType($subType) {
+    if (!is_string($subType)) {
+      return FALSE;
+    }
+    $contactTypes = self::getAllContactTypes();
+    return !empty($contactTypes[$subType]['parent']);
   }
 
   /**
@@ -299,11 +291,10 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    *   Return value will be a string if input is a string, otherwise an array
    */
   public static function getBasicType($subType) {
-    $allSubTypes = array_column(self::subTypeInfo(NULL, TRUE), 'parent', 'name');
     if (is_array($subType)) {
-      return array_intersect_key($allSubTypes, array_flip($subType));
+      return array_filter(array_map([self::class, 'getBasicType'], array_combine($subType, $subType)));
     }
-    return $allSubTypes[$subType] ?? NULL;
+    return self::getAllContactTypes()[$subType]['parent'] ?? NULL;
   }
 
   /**
@@ -311,13 +302,12 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    *
    * @param array $subTypes
    *   Contact subTypes.
-   * @param bool $ignoreCache
    *
    * @return array
    *   Array of suppressed subTypes.
    */
-  public static function suppressSubTypes(&$subTypes, $ignoreCache = FALSE) {
-    $subTypes = array_diff($subTypes, self::subTypes(NULL, TRUE, 'name', $ignoreCache));
+  public static function suppressSubTypes(&$subTypes) {
+    $subTypes = array_diff($subTypes, self::subTypes(NULL, TRUE));
     return $subTypes;
   }
 
@@ -329,6 +319,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    * @param string $contactType
    *   Contact Type.
    * @param bool $ignoreCache
+   *   Unused param.
    * @param string $columnName
    *
    * @return bool
@@ -336,7 +327,7 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    */
   public static function isExtendsContactType($subType, $contactType, $ignoreCache = FALSE, $columnName = 'name') {
     $subType = (array) CRM_Utils_Array::explodePadded($subType);
-    $subtypeList = self::subTypes($contactType, TRUE, $columnName, $ignoreCache);
+    $subtypeList = self::subTypes($contactType, TRUE, $columnName);
     $intersection = array_intersect($subType, $subtypeList);
     return $subType == $intersection;
   }
@@ -381,32 +372,11 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
   }
 
   /**
-   * Delete Contact SubTypes.
-   *
-   * @param int $contactTypeId
-   *   ID of the Contact Subtype to be deleted.
-   * @deprecated
-   * @return bool
-   */
-  public static function del($contactTypeId) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    if (!$contactTypeId) {
-      return FALSE;
-    }
-    try {
-      static::deleteRecord(['id' => $contactTypeId]);
-      return TRUE;
-    }
-    catch (CRM_Core_Exception $e) {
-      return FALSE;
-    }
-  }
-
-  /**
    * Callback for hook_civicrm_pre().
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     // Before deleting a contactType, check references by custom groups
     if ($event->action === 'delete') {
@@ -426,7 +396,9 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType implements
    * Callback for hook_civicrm_post().
    * @param \Civi\Core\Event\PostEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
+    Civi::cache('contactTypes')->clear();
     /** @var CRM_Contact_DAO_ContactType $contactType */
     $contactType = $event->object;
     if ($event->action === 'edit' && $contactType->find(TRUE)) {
@@ -483,36 +455,6 @@ WHERE contact_sub_type LIKE '%{$subType}%'";
         ->addWhere('domain_id', '>', 0)
         ->execute();
     }
-    Civi::cache('contactTypes')->clear();
-  }
-
-  /**
-   * @deprecated
-   * @return CRM_Contact_DAO_ContactType
-   * @throws \CRM_Core_Exception
-   */
-  public static function add($params) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return self::writeRecord($params);
-  }
-
-  /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    $params = ['id' => $id];
-    self::retrieve($params, $contactinfo);
-    $params = ['name' => "New $contactinfo[name]"];
-    $newParams = ['is_active' => $is_active];
-    CRM_Core_BAO_Navigation::processUpdate($params, $newParams);
-    CRM_Core_BAO_Navigation::resetNavigation();
-    return CRM_Core_DAO::setFieldValue('CRM_Contact_DAO_ContactType', $id,
-      'is_active', $is_active
-    );
   }
 
   /**
@@ -522,12 +464,7 @@ WHERE contact_sub_type LIKE '%{$subType}%'";
    * @throws \CRM_Core_Exception
    */
   public static function getLabel($typeName) {
-    $types = self::contactTypeInfo(TRUE);
-
-    if (array_key_exists($typeName, $types)) {
-      return $types[$typeName]['label'];
-    }
-    return $typeName;
+    return self::getAllContactTypes()[$typeName]['label'] ?? $typeName;
   }
 
   /**
@@ -779,7 +716,6 @@ WHERE ($subtypeClause)";
         $parent = $parents[$contactType['parent_id'] ?? ''] ?? NULL;
         $contactType['parent'] = $parent['name'] ?? NULL;
         $contactType['parent_label'] = $parent['label'] ?? NULL;
-        $contactType['icon'] ??= $parent['icon'] ?? NULL;
       }
       $cache->set($cacheKey, $contactTypes);
     }
@@ -797,9 +733,65 @@ WHERE ($subtypeClause)";
   }
 
   /**
+   * Get entity info for an Individual, Organization or Household facade of Contact.
+   *
+   * Label and icon are editable so they are looked up when the info is requested.
+   *
+   * @internal
+   * @see schema/Contact/Individual.entityType.php
+   * @param string $contactType
+   * @return array
+   */
+  public static function getFacadeInfo(string $contactType): array {
+    $contactTypeInfo = self::getContactType($contactType);
+    $label = $contactTypeInfo['label'] ?? $contactType;
+    // There is no plural label, so the core contact types use translated strings (which an admin who
+    // renames a type can change with a word replacement). Any other contact type uses its label.
+    $titlePlural = match ($contactType) {
+      'Individual' => ts('Individuals'),
+      'Organization' => ts('Organizations'),
+      'Household' => ts('Households'),
+      default => $label,
+    };
+    return array_filter([
+      'title' => $label,
+      'title_plural' => $titlePlural,
+      'description' => ts('Contacts of type %1.', [1 => $label]),
+      'icon' => $contactTypeInfo['icon'] ?? NULL,
+    ]);
+  }
+
+  /**
+   * Get the Contact fields which belong to only one contact type.
+   *
+   * Derived from the fields of the Individual, Organization and Household facades. Other facades of Contact
+   * (e.g. defined by an extension) don't change which type a field belongs to.
+   *
+   * @internal
+   * @return string[]
+   *   e.g. ['first_name' => 'Individual', 'organization_name' => 'Organization', ...]
+   */
+  public static function getTypeSpecificFields(): array {
+    // Cached as it may be called e.g. once per row of an import
+    if (!isset(Civi::$statics[__CLASS__][__FUNCTION__])) {
+      $fieldTypes = [];
+      // Not basicTypes(), which reads the database: this is called while loading Contact's DAO metadata
+      foreach (['Individual', 'Organization', 'Household'] as $contactType) {
+        foreach (array_keys(Civi::entity($contactType)->getFields()) as $fieldName) {
+          $fieldTypes[$fieldName][] = $contactType;
+        }
+      }
+      $typeSpecificFields = array_filter($fieldTypes, fn($contactTypes) => count($contactTypes) === 1);
+      Civi::$statics[__CLASS__][__FUNCTION__] = array_map(fn($contactTypes) => $contactTypes[0], $typeSpecificFields);
+    }
+    return Civi::$statics[__CLASS__][__FUNCTION__];
+  }
+
+  /**
    * Check write access.
    * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
    */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
   public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
     // Only records with a parent may be deleted
     if ($e->getActionName() === 'delete') {

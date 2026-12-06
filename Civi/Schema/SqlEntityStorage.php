@@ -40,7 +40,16 @@ class SqlEntityStorage implements EntityStorageInterface {
     foreach ($links as $link) {
       $select = $link['select'];
       $select->select('COUNT(*) AS count');
-      $count = \CRM_Core_DAO::singleValueQuery($select->toSQL());
+      try {
+        $count = \CRM_Core_DAO::singleValueQuery($select->toSQL());
+      }
+      catch (\Civi\Core\Exception\DBQueryException $e) {
+        // An extension's table does not exist until its upgrade has run, so it holds no references.
+        if ($e->getSQLErrorCode() !== 1146) {
+          throw $e;
+        }
+        continue;
+      }
       if ($count) {
         $counts[] = [
           'name' => $link['entity'],
@@ -89,11 +98,13 @@ class SqlEntityStorage implements EntityStorageInterface {
   public function getLinksToTable(): array {
     $links = [];
     $thisTableName = \Civi::entity($this->entityName)->getMeta('table');
+    // References to a facade's records (e.g. an Individual) are to its parent entity (e.g. Contact)
+    $thisEntityName = EntityRepository::getFacadeParent($this->entityName) ?? $this->entityName;
     foreach (EntityRepository::getEntities() as $entityName => $entityInfo) {
       $entity = \Civi::entity($entityName);
       $entityFields = array_merge($entity->getFields(), $entity->getCustomFields(['is_active' => NULL]));
       foreach ($entityFields as $fieldName => $fieldInfo) {
-        if (($fieldInfo['entity_reference']['entity'] ?? NULL) === $this->entityName) {
+        if (($fieldInfo['entity_reference']['entity'] ?? NULL) === $thisEntityName) {
           $links[] = [
             'entity' => $entityName,
             'field' => $fieldName,
@@ -110,7 +121,7 @@ class SqlEntityStorage implements EntityStorageInterface {
               // Note: Adding strtolower ensures both values are also lowercase && not something like 'Contact' => 'Contact'
               (strtolower($option['id']) === $option['name'] && $option['id'] === $thisTableName) ||
               // New-style: ['id' => 'value', 'name' => 'EntityName', 'label' => 'Entity Label'][]
-              (strtolower($option['id']) !== $option['name'] && $option['name'] === $this->entityName)
+              (strtolower($option['id']) !== $option['name'] && $option['name'] === $thisEntityName)
             ) {
               $links[] = [
                 'entity' => $entityName,

@@ -9,6 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Domain;
 use Civi\Api4\MembershipBlock;
 use Civi\Api4\MembershipType;
 use Civi\Test\ContributionPageTestTrait;
@@ -52,6 +53,9 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
     $this->relationshipTypeDelete($this->ids['RelationshipType'][0]);
     $this->membershipStatusDelete($this->ids['MembershipStatus']['test']);
     $this->quickCleanUpFinancialEntities();
+    if (!empty($this->ids['Domain']['other'])) {
+      Domain::delete(FALSE)->addWhere('id', '=', $this->ids['Domain']['other'])->execute();
+    }
     parent::tearDown();
   }
 
@@ -81,7 +85,7 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
       'title', 'member_of_contact_id',
       'Database check on updated membership record.'
     );
-    $this->assertEquals('test type', $membership, 'Verify membership type title.');
+    $this->assertSame('test type', $membership, 'Verify membership type title.');
   }
 
   /**
@@ -108,7 +112,7 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
     $params = ['title' => 'General'];
     $default = [];
     $result = CRM_Member_BAO_MembershipType::retrieve($params, $default);
-    $this->assertEquals('General', $result->title, 'Verify membership type name.');
+    $this->assertSame('General', $result->title, 'Verify membership type name.');
   }
 
   /**
@@ -148,7 +152,7 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
     $membershipType[$membershipTypeID] = $params;
 
     CRM_Member_BAO_MembershipType::convertDayFormat($membershipType);
-    $this->assertEquals('Dec 14', $membershipType[$membershipTypeID]['fixed_period_rollover_day'], 'Verify memberFixed Period Rollover Day.');
+    $this->assertSame('Dec 14', $membershipType[$membershipTypeID]['fixed_period_rollover_day'], 'Verify memberFixed Period Rollover Day.');
   }
 
   /**
@@ -177,7 +181,7 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
       ->addOrderBy('weight', 'ASC')
       ->execute()
       ->column('title', 'id');
-    $this->assertEquals('General', $result[$membershipTypeID], 'Verify membership types.');
+    $this->assertSame('General', $result[$membershipTypeID], 'Verify membership types.');
   }
 
   /**
@@ -193,8 +197,8 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
       ->execute()
       ->first();
 
-    $this->assertEquals('General', $result['name'], 'Verify membership type details.');
-    $this->assertEquals('year', $result['duration_unit'], 'Verify membership types details.');
+    $this->assertSame('General', $result['name'], 'Verify membership type details.');
+    $this->assertSame('year', $result['duration_unit'], 'Verify membership types details.');
   }
 
   /**
@@ -260,11 +264,54 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
 
     $membershipRenewDates = CRM_Member_BAO_MembershipType::getRenewalDatesForMembershipType($membership['id']);
 
-    $this->assertEquals('20060121', $membershipRenewDates['start_date'], 'Verify membership renewal start date.');
-    $this->assertEquals('20080120', $membershipRenewDates['end_date'], 'Verify membership renewal end date.');
+    $this->assertSame('20060121', $membershipRenewDates['start_date'], 'Verify membership renewal start date.');
+    $this->assertSame('20080120', $membershipRenewDates['end_date'], 'Verify membership renewal end date.');
 
     $this->membershipDelete($membership['id']);
     $this->membershipTypeDelete(['id' => $membershipTypeID]);
+  }
+
+  /**
+   * A renewal from a rolling to a fixed annual type ends where a fixed-period
+   * membership joining the day after the current end would end.
+   *
+   * @dataProvider upsellTermsProvider
+   */
+  public function testGetRenewalDatesUpsellRollingToFixed(int $terms, string $expectedEnd): void {
+    $type = [
+      'member_of_contact_id' => $this->ids['Contact']['organization'],
+      'financial_type_id:name' => 'Member Dues',
+      'duration_unit' => 'year',
+      'duration_interval' => 1,
+    ];
+    $this->createTestEntity('MembershipType', $type + ['name' => 'Rolling', 'period_type' => 'rolling'], 'rolling');
+    $this->createTestEntity('MembershipType', $type + [
+      'name' => 'Fixed',
+      'period_type' => 'fixed',
+      'fixed_period_start_day' => 101,
+      'fixed_period_rollover_day' => 1231,
+    ], 'fixed');
+    $membership = $this->createTestEntity('Membership', [
+      'contact_id' => $this->ids['Contact']['individual'],
+      'membership_type_id' => $this->ids['MembershipType']['rolling'],
+      'join_date' => '2026-03-15',
+      'start_date' => '2026-03-15',
+      'end_date' => '2027-03-14',
+      'status_id:name' => 'Current',
+      'is_override' => TRUE,
+    ]);
+
+    $dates = CRM_Member_BAO_MembershipType::getRenewalDatesForMembershipType($membership['id'], NULL, $this->ids['MembershipType']['fixed'], $terms);
+
+    $this->assertSame('20260315', $dates['start_date']);
+    $this->assertSame($expectedEnd, $dates['end_date']);
+  }
+
+  public static function upsellTermsProvider(): array {
+    return [
+      'one term' => [1, '20271231'],
+      'two terms' => [2, '20281231'],
+    ];
   }
 
   /**
@@ -295,7 +342,7 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
         'limit' => 0,
       ],
     ])['values'];
-    $this->assertEquals(FALSE, empty($result), 'Verify membership types for organization.');
+    $this->assertFalse(empty($result), 'Verify membership types for organization.');
 
     $result = $this->callAPISuccess('MembershipType', 'get', [
       'member_of_contact_id' => 501,
@@ -303,7 +350,7 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
         'limit' => 0,
       ],
     ])['values'];
-    $this->assertEquals(TRUE, empty($result), 'Verify membership types for organization.');
+    $this->assertTrue(empty($result), 'Verify membership types for organization.');
   }
 
   /**
@@ -346,20 +393,20 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
   public function testRenewModification(): void {
     $this->contributionPageQuickConfigCreate();
     $autoRenew = MembershipBlock::get(FALSE)->execute()->first()['membership_types'];
-    $this->assertEquals(1, reset($autoRenew));
+    $this->assertSame(1, reset($autoRenew));
 
     // Disable auto-renew on membership type - block should update to 0 (no auto-renew).
     MembershipType::update()
       ->addWhere('name', '=', 'General')
       ->setValues(['auto_renew' => 0])->execute();
     $autoRenew = MembershipBlock::get(FALSE)->execute()->first()['membership_types'];
-    $this->assertEquals(0, reset($autoRenew));
+    $this->assertSame(0, reset($autoRenew));
 
     // Force auto-renew on membership type - block should update to 2 (force auto-renew).
     MembershipType::update()->addWhere('name', '=', 'General')
       ->setValues(['auto_renew' => 2])->execute();
     $autoRenew = MembershipBlock::get(FALSE)->execute()->first()['membership_types'];
-    $this->assertEquals(2, reset($autoRenew));
+    $this->assertSame(2, reset($autoRenew));
 
     // Make auto-renew optional on membership type - block should stay at 2 (force autorenew).
     // If the membership type is optional if can be made more or less restrictive at
@@ -367,7 +414,54 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
     MembershipType::update()->addWhere('name', '=', 'General')
       ->setValues(['auto_renew' => 1])->execute();
     $autoRenew = MembershipBlock::get(FALSE)->execute()->first()['membership_types'];
-    $this->assertEquals(2, reset($autoRenew));
+    $this->assertSame(2, reset($autoRenew));
+  }
+
+  /**
+   * Verify getAllMembershipTypes() domain filtering, and getMembershipType() can return types from any domain.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testGetMembershipTypeWithDomain(): void {
+    $currentDomainTypeID = $this->createGeneralMembershipType();
+    $otherDomainID = Domain::create(FALSE)
+      ->addValue('name', 'Other domain')
+      ->addValue('version', CRM_Utils_System::version())
+      ->execute()
+      ->first()['id'];
+    $this->ids['Domain']['other'] = $otherDomainID;
+    $otherDomainTypeID = MembershipType::create(FALSE)
+      ->setValues([
+        'title' => 'Other Domain Type',
+        'domain_id' => $otherDomainID,
+        'minimum_fee' => 50,
+        'duration_unit' => 'year',
+        'period_type' => 'fixed',
+        'member_of_contact_id' => $this->ids['Contact']['organization'],
+        'duration_interval' => 1,
+        'financial_type_id:name' => 'Donation',
+        'relationship_type_id' => $this->ids['RelationshipType'][0],
+        'visibility' => 'Public',
+        'is_active' => 1,
+      ])
+      ->execute()
+      ->first()['id'];
+
+    $currentDomainTypes = CRM_Member_BAO_MembershipType::getAllMembershipTypes();
+    $this->assertArrayHasKey($currentDomainTypeID, $currentDomainTypes);
+    $this->assertArrayNotHasKey($otherDomainTypeID, $currentDomainTypes);
+
+    $otherDomainTypes = CRM_Member_BAO_MembershipType::getAllMembershipTypes($otherDomainID);
+    $this->assertArrayHasKey($otherDomainTypeID, $otherDomainTypes);
+    $this->assertArrayNotHasKey($currentDomainTypeID, $otherDomainTypes);
+
+    $allDomainTypes = CRM_Member_BAO_MembershipType::getAllMembershipTypes(FALSE);
+    $this->assertArrayHasKey($currentDomainTypeID, $allDomainTypes);
+    $this->assertArrayHasKey($otherDomainTypeID, $allDomainTypes);
+
+    $otherType = CRM_Member_BAO_MembershipType::getMembershipType($otherDomainTypeID);
+    $this->assertSame('Other Domain Type', $otherType['title']);
+    $this->assertSame($otherDomainID, $otherType['domain_id']);
   }
 
 }

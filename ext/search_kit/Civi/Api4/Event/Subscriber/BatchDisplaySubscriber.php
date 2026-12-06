@@ -11,35 +11,24 @@
 
 namespace Civi\Api4\Event\Subscriber;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\Action\SearchDisplay\AbstractRunAction;
 use Civi\Api4\Generic\Traits\SavedSearchInspectorTrait;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Event\PreEvent;
-use Civi\Core\Service\AutoService;
 use Civi\Search\Meta;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Presave helper for search displays of type "batch"
- * @service
- * @internal
  */
-class BatchDisplaySubscriber extends AutoService implements EventSubscriberInterface {
+class BatchDisplaySubscriber {
 
   use SavedSearchInspectorTrait;
 
   /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_pre::SearchDisplay' => 'onPreSaveDisplay',
-    ];
-  }
-
-  /**
    * @param \Civi\Core\Event\PreEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::SearchDisplay')]
   public function onPreSaveDisplay(PreEvent $event): void {
     if (!$this->applies($event)) {
       return;
@@ -65,6 +54,11 @@ class BatchDisplaySubscriber extends AutoService implements EventSubscriberInter
       if (empty($column['key']) || in_array($column['key'], $pseudoFields)) {
         continue;
       }
+      // If saving for the first time and `spec` exists, it's probably coming fully-formed from hook_civicrm_managed/.mgd.php
+      // Skip recalculating it in that case to prevent load-order issues. dev/core#6708
+      if (!$event->id && !empty($column['spec'])) {
+        continue;
+      }
       $expr = $this->getSelectExpression($column['key']);
       if ($expr) {
         $column['spec'] = Meta::formatFieldSpec($column, $expr);
@@ -85,7 +79,7 @@ class BatchDisplaySubscriber extends AutoService implements EventSubscriberInter
   }
 
   /**
-   * Check if pre/post hook applies to a SearchDisplay type 'entity'
+   * Check if pre/post hook applies to a SearchDisplay type 'batch'
    *
    * @param \Civi\Core\Event\PreEvent|\Civi\Core\Event\PostEvent $event
    * @return bool

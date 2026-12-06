@@ -115,23 +115,23 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
     $this->_formValues = $formValues;
 
     $ext = CRM_Extension_System::singleton()->getMapper();
-
-    if (!$ext->isExtensionKey($customSearchClass)) {
-      if ($ext->isExtensionClass($customSearchClass)) {
-        $customSearchFile = $ext->classToPath($customSearchClass);
+    if ($ext->isExtensionKey($customSearchClass)) {
+      $customSearchKey = $customSearchClass;
+      $customSearchClass = $ext->keyToClass($customSearchKey);
+      if (!class_exists($customSearchClass)) {
+        $customSearchFile = $ext->getLegacyExtensionPath($customSearchKey, 'search');
+        if ($customSearchFile !== NULL) {
+          require_once $customSearchFile;
+        }
+      }
+    }
+    elseif (is_string($customSearchClass) && preg_match('/\A[a-zA-Z0-9_\\\\]+\z/', $customSearchClass) && !class_exists($customSearchClass) && $ext->isExtensionClass($customSearchClass)) {
+      $customSearchFile = $ext->getLegacyExtensionPath($ext->classToKey($customSearchClass), 'search');
+      if ($customSearchFile !== NULL) {
         require_once $customSearchFile;
       }
-      else {
-        require_once str_replace('_', DIRECTORY_SEPARATOR, $customSearchClass) . '.php';
-      }
-      $this->_search = new $customSearchClass($formValues);
     }
-    else {
-      $fnName = $ext->keyToPath;
-      $customSearchFile = $fnName($customSearchClass, 'search');
-      $className = $ext->keyToClass($customSearchClass, 'search');
-      $this->_search = new $className($formValues);
-    }
+    $this->_search = new $customSearchClass($formValues);
   }
 
   /**
@@ -144,7 +144,7 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
    * @return array
    */
   public static function &links() {
-    list($key) = func_get_args();
+    [$key] = func_get_args();
     $searchContext = "&context=custom";
     $extraParams = ($key) ? "&key={$key}" : NULL;
 
@@ -259,8 +259,8 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
    *   The row number to start from.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string $sort
-   *   The sql string that describes the sort order.
+   * @param string|CRM_Utils_Sort|null $sort
+   *   The sort order string or object.
    * @param string $output
    *   What should the result set include (web/email/csv).
    *
@@ -363,7 +363,7 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
   }
 
   /**
-   * @param CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    *
    * @return string
    * @throws \CRM_Core_Exception
@@ -401,7 +401,7 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
       $session->set('previousSortID', $currentSortID);
     }
 
-    $pageSize = CRM_Utils_Request::retrieve('crmRowCount', 'Integer', CRM_Core_DAO::$_nullObject, FALSE, 50);
+    $pageSize = CRM_Utils_Request::retrieve('crmRowCount', 'Integer', NULL, FALSE, 50);
     $firstRecord = ($pageNum - 1) * $pageSize;
 
     //for alphabetic pagination selection save
@@ -420,7 +420,7 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
   }
 
   /**
-   * @param CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param string $cacheKey
    * @param int $start
    * @param int $end

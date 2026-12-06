@@ -40,8 +40,18 @@ class CRM_Contact_SelectorTest extends CiviUnitTestCase {
   public function testSelectorQuery(array $dataSet): void {
     $tag = $this->callAPISuccess('Tag', 'create', [
       'name' => 'Test Tag Name',
-      'parent_id' => 1,
+      'parent_id' => $this->callAPISuccess('Tag', 'create', ['name' => 'Test Tag Parent'])['id'],
     ]);
+    foreach ($dataSet['form_values'] as $index => $formValue) {
+      if (is_array($formValue) && ($formValue[2] ?? NULL) === '@tagid') {
+        $dataSet['form_values'][$index][2] = (string) $tag['id'];
+      }
+    }
+    if (isset($dataSet['form_values']['display_relationship_type'])) {
+      $childOfID = $this->getRelationshipTypeID('Child of');
+      $dataSet['form_values']['display_relationship_type'] = str_replace('@childOfID', $childOfID, $dataSet['form_values']['display_relationship_type']);
+      $dataSet['expected_query'] = str_replace('@childOfID', $childOfID, $dataSet['expected_query']);
+    }
     if (!empty($dataSet['limitedPermissions'])) {
       CRM_Core_Config::singleton()->userPermissionClass->permissions = [
         'access CiviCRM',
@@ -106,7 +116,7 @@ class CRM_Contact_SelectorTest extends CiviUnitTestCase {
 
         $sortChar = $selector->alphabetQuery()->fetchAll();
         // sort name is stored in '<last_name>, <first_name>' format, as per which the first character would be B of Bond
-        $this->assertEquals('B', $sortChar[0]['sort_name']);
+        $this->assertSame('B', $sortChar[0]['sort_name']);
         $this->assertEquals($contactID, key($rows));
 
         CRM_Core_DAO::reenableFullGroupByMode();
@@ -346,7 +356,7 @@ class CRM_Contact_SelectorTest extends CiviUnitTestCase {
           'description' => 'Tag Equals Test',
           'class' => 'CRM_Contact_Selector',
           'settings' => [],
-          'form_values' => [['contact_type', '=', 'Individual', 1, 0], ['tag', '=', '1', 1, 0]],
+          'form_values' => [['contact_type', '=', 'Individual', 1, 0], ['tag', '=', '@tagid', 1, 0]],
           'params' => [],
           'return_properties' => NULL,
           'context' => 'builder',
@@ -541,7 +551,7 @@ class CRM_Contact_SelectorTest extends CiviUnitTestCase {
           'description' => 'Test display relationships',
           'class' => 'CRM_Contact_Selector',
           'settings' => [],
-          'form_values' => ['display_relationship_type' => '1_b_a'],
+          'form_values' => ['display_relationship_type' => '@childOfID_b_a'],
           'return_properties' => NULL,
           'params' => [],
           'context' => 'advanced',
@@ -550,7 +560,7 @@ class CRM_Contact_SelectorTest extends CiviUnitTestCase {
           'searchDescendentGroups' => FALSE,
           'expected_query' => [
             0 => 'SELECT contact_a.id as contact_id, contact_a.contact_type as `contact_type`, contact_a.contact_sub_type as `contact_sub_type`, contact_a.sort_name as `sort_name`, contact_a.display_name as `display_name`, contact_a.external_identifier as `external_identifier`, IF ( contact_a.contact_type = \'Individual\', NULL, contact_a.organization_name ) as organization_name, contact_a.first_name as `first_name`, contact_a.middle_name as `middle_name`, contact_a.last_name as `last_name`, contact_a.do_not_email as `do_not_email`, contact_a.do_not_phone as `do_not_phone`, contact_a.do_not_mail as `do_not_mail`, contact_a.do_not_sms as `do_not_sms`, contact_a.do_not_trade as `do_not_trade`, contact_a.is_opt_out as `is_opt_out`, contact_a.legal_identifier as `legal_identifier`, contact_a.nick_name as `nick_name`, contact_a.legal_name as `legal_name`, contact_a.image_URL as `image_URL`, contact_a.preferred_communication_method as `preferred_communication_method`, contact_a.preferred_language as `preferred_language`, contact_a.source as `contact_source`, contact_a.prefix_id as `prefix_id`, contact_a.suffix_id as `suffix_id`, contact_a.formal_title as `formal_title`, contact_a.communication_style_id as `communication_style_id`, contact_a.job_title as `job_title`, contact_a.gender_id as `gender_id`, contact_a.birth_date as `birth_date`, contact_a.is_deceased as `is_deceased`, contact_a.deceased_date as `deceased_date`, contact_a.household_name as `household_name`, contact_a.sic_code as `sic_code`, contact_a.is_deleted as `contact_is_deleted`, IF ( contact_a.contact_type = \'Individual\', contact_a.organization_name, NULL ) as current_employer, civicrm_address.id as address_id, civicrm_address.street_address as `street_address`, civicrm_address.supplemental_address_1 as `supplemental_address_1`, civicrm_address.supplemental_address_2 as `supplemental_address_2`, civicrm_address.supplemental_address_3 as `supplemental_address_3`, civicrm_address.city as `city`, civicrm_address.postal_code_suffix as `postal_code_suffix`, civicrm_address.postal_code as `postal_code`, civicrm_address.geo_code_1 as `geo_code_1`, civicrm_address.geo_code_2 as `geo_code_2`, civicrm_address.state_province_id as state_province_id, civicrm_address.country_id as country_id, civicrm_phone.id as phone_id, civicrm_phone.phone_type_id as phone_type_id, civicrm_phone.phone as `phone`, civicrm_email.id as email_id, civicrm_email.email as `email`, civicrm_email.on_hold as `on_hold`, civicrm_im.id as im_id, civicrm_im.provider_id as provider_id, civicrm_im.name as `im`, civicrm_worldregion.id as worldregion_id, civicrm_worldregion.name as `world_region`',
-            2 => 'WHERE displayRelType.relationship_type_id = 1
+            2 => 'WHERE displayRelType.relationship_type_id = @childOfID
 AND   displayRelType.is_active = 1
 AND ( 1 ) AND (contact_a.is_deleted = 0)',
           ],
@@ -565,7 +575,7 @@ AND ( 1 ) AND (contact_a.is_deleted = 0)',
   public function testContactIDQuery(): void {
     $params = [
       [
-        0 => 'country-1',
+        0 => 'country-' . $this->getLocationTypeID('Home'),
         1 => '=',
         2 => '1228',
         3 => 1,
@@ -575,6 +585,28 @@ AND ( 1 ) AND (contact_a.is_deleted = 0)',
 
     $searchOBJ = new CRM_Contact_Selector(NULL);
     $searchOBJ->contactIDQuery($params, '1_u');
+  }
+
+  /**
+   * Location return properties should only exclude location_type.
+   */
+  public function testMakePropertiesExcludesOnlyLocationType(): void {
+    $returnProperties = [
+      'location' => [
+        'Home' => [
+          'location_type' => 1,
+          'city' => 1,
+          'master_id' => 1,
+          'provider_id' => 1,
+          'email' => 1,
+          'email_id' => 1,
+        ],
+      ],
+    ];
+    $selector = new CRM_Contact_Selector('CRM_Contact_Selector');
+    $properties = $selector->makeProperties($returnProperties);
+
+    $this->assertSame(['Home-city', 'Home-master_id', 'Home-provider_id', 'Home-email', 'Home-email_id'], $properties);
   }
 
   /**
@@ -637,7 +669,7 @@ AND ( 1 ) AND (contact_a.is_deleted = 0)',
     $rows = $selector->getRows(CRM_Core_Action::VIEW, 0, 1, NULL);
     $this->assertCount(1, $rows);
     $this->assertEquals($contactID, key($rows));
-    $this->assertEquals('test@test.com', $rows[$contactID]['Non_ASCII_Location_Type-email']);
+    $this->assertSame('test@test.com', $rows[$contactID]['Non_ASCII_Location_Type-email']);
   }
 
   /**
@@ -686,7 +718,7 @@ AND ( 1 ) AND (contact_a.is_deleted = 0)',
       );
 
       $sql = $selector->getQueryObject()->query();
-      $this->assertEquals(TRUE, strpos($sql[2], $filtersByWhereClause[$op]));
+      $this->assertStringContainsString($filtersByWhereClause[$op], $sql[2]);
 
       $rows = $selector->getRows(CRM_Core_Action::VIEW, 0, 1, NULL);
       $this->assertCount(1, $rows);
@@ -704,7 +736,7 @@ AND ( 1 ) AND (contact_a.is_deleted = 0)',
     //Search for any params.
     $params = [
       [
-        0 => 'country-1',
+        0 => 'country-' . $this->getLocationTypeID('Home'),
         1 => '=',
         2 => '1228',
         3 => 1,
@@ -799,7 +831,7 @@ AND ( 1 ) AND (contact_a.is_deleted = 0)',
     $whereClause = $selector->getQueryObject()->query()[2];
     $expectedClause = sprintf('( %s.%s IS NOT NULL )', $customGroupTableName, $customFieldColumnName);
     // test the presence of expected date clause
-    $this->assertEquals(TRUE, strpos($whereClause, $expectedClause));
+    $this->assertStringContainsString($expectedClause, $whereClause);
 
     $rows = $selector->getRows(CRM_Core_Action::VIEW, 0, 1, NULL);
     $this->assertCount(1, $rows);

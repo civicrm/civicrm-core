@@ -10,8 +10,10 @@
  */
 
 use Civi\Api4\PriceField;
+use Civi\Api4\PriceSetEntity;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
+use Civi\Test\Invasive;
 
 /**
  *  Test APIv3 civicrm_contribute_* functions
@@ -36,7 +38,76 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
    */
   public function tearDown(): void {
     $this->quickCleanUpFinancialEntities();
+    if (!empty($this->ids['UFGroup'])) {
+      \Civi\Api4\UFJoin::delete(FALSE)->addWhere('uf_group_id', 'IN', $this->ids['UFGroup'])->execute();
+    }
+    $this->cleanupCustomGroups();
     parent::tearDown();
+  }
+
+  /**
+   * Custom field values passed in the url (&custom_N=...) pre-fill the
+   * contribution page, for fields extending the contact or the contribution.
+   * Rich text values keep safe markup but lose scripts and event attributes.
+   */
+  public function testCustomFieldDefaultsFromUrl(): void {
+    $this->createTestEntity('CustomGroup', [
+      'title' => 'Individual Group',
+      'extends' => 'Individual',
+      'style' => 'Inline',
+    ], 'individual');
+    $selectField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $this->ids['CustomGroup']['individual'],
+      'label' => 'Marital Status',
+      'html_type' => 'Select',
+      'data_type' => 'String',
+      'option_values' => ['S' => 'Single', 'M' => 'Married'],
+    ], 'select');
+    $this->createTestEntity('CustomGroup', [
+      'title' => 'Contribution Group',
+      'extends' => 'Contribution',
+      'style' => 'Inline',
+    ], 'contribution');
+    $textField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $this->ids['CustomGroup']['contribution'],
+      'label' => 'Note',
+      'html_type' => 'Text',
+      'data_type' => 'String',
+    ], 'text');
+    $richTextField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $this->ids['CustomGroup']['contribution'],
+      'label' => 'Message',
+      'html_type' => 'RichTextEditor',
+      'data_type' => 'Memo',
+    ], 'rich_text');
+    $contributionPage = $this->contributionPageCreate([
+      'is_monetary' => TRUE,
+      'is_pay_later' => TRUE,
+      'pay_later_text' => 'Send a cheque',
+    ]);
+    PriceSetEntity::create(FALSE)->setValues([
+      'entity_table' => 'civicrm_contribution_page',
+      'entity_id' => $contributionPage['id'],
+      'price_set_id:name' => 'default_contribution_amount',
+    ])->execute();
+
+    $defaults = $this->getTestForm('CRM_Contribute_Form_Contribution_Main', [], [
+      'reset' => 1,
+      'id' => $contributionPage['id'],
+      'custom_' . $selectField['id'] => 'Single',
+      'custom_' . $textField['id'] => 'Hello',
+      'custom_' . $richTextField['id'] => '<p>Hello <strong>there</strong></p><script>alert(1)</script><img src="x.png" onerror="alert(2)">',
+    ])->processForm(FormWrapper::BUILT)->getDefaultValues();
+
+    $this->assertSame('S', $defaults['custom_' . $selectField['id']]);
+    $this->assertSame('Hello', $defaults['custom_' . $textField['id']]);
+
+    $richText = $defaults['custom_' . $richTextField['id']];
+    $this->assertStringContainsString('<p>Hello <strong>there</strong></p>', $richText);
+    $this->assertStringContainsString('<img src="x.png"', $richText);
+    $this->assertStringNotContainsString('<script', $richText);
+    $this->assertStringNotContainsString('alert', $richText);
+    $this->assertStringNotContainsString('onerror', $richText);
   }
 
   /**
@@ -60,7 +131,7 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       'credit_card_number' => '4111111111111111',
       'credit_card_type' => 'Visa',
       'credit_card_exp_date' => ['M' => 9, 'Y' => 2040],
-      'cvv2' => 123,
+      'cvv2' => '123',
       'auto_renew' => 1,
       'priceSetId' => $this->ids['PriceSet']['membership'],
     ];
@@ -124,7 +195,7 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       $this->ids['PriceField']['membership'] = PriceField::get(FALSE)->addWhere('price_set_id', '=', $this->ids['PriceSet']['membership'])->execute()->first()['id'];
 
       $paymentProcessor = $submittedValues['payment_processor_id'] = $this->paymentProcessorCreate([
-        'payment_processor_type_id' => 'Dummy',
+        'payment_processor_type_id:name' => 'Dummy',
         'is_test' => 0,
       ]);
       $this->paymentProcessorId = $paymentProcessor;
@@ -147,14 +218,36 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       $submittedValues = array_merge($this->getSubmitParams(), [
         'price_' . $this->ids['PriceField']['membership'] => $this->getPriceFieldValue($this->ids['MembershipType']['test']),
       ], $submittedValues);
-      $submittedValues['id'] = $_REQUEST['id'] = (int) $contributionPage['id'];
-      $form = $this->getTestForm('CRM_Contribute_Form_Contribution_Main', $submittedValues);
+      $submittedValues['id'] = (int) $contributionPage['id'];
+      $form = $this->getTestForm('CRM_Contribute_Form_Contribution_Main', $submittedValues, ['id' => $submittedValues['id']]);
       $form->processForm($formState);
       return $form;
     }
     catch (CRM_Core_Exception $e) {
       $this->fail('Failed to prepare form' . $e->getMessage());
     }
+  }
+
+  /**
+   * A custom greeting requires the corresponding custom text.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testFormRuleRequiresCustomGreeting(): void {
+    $this->membershipTypeCreate(['minimum_fee' => 80]);
+    $wrapper = $this->getContributionForm();
+    $form = Invasive::get([$wrapper, 'form']);
+    $customizedValue = CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', 'email_greeting_id', 'Customized');
+    $fields = [
+      'amount_other' => 10,
+      'email_greeting' => $customizedValue,
+    ];
+
+    $errors = CRM_Contribute_Form_Contribution_Main::formRule($fields, [], $form);
+    $this->assertArrayHasKey('email_greeting_custom', $errors);
+
+    $errors = CRM_Contribute_Form_Contribution_Main::formRule($fields + ['email_greeting_custom' => 'Dear friend'], [], $form);
+    $this->assertArrayNotHasKey('email_greeting_custom', $errors);
   }
 
   /**
@@ -165,8 +258,8 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       'name' => 'priceset',
       'title' => 'Priceset with Multiple Terms',
       'is_active' => 1,
-      'extends' => 3,
-      'financial_type_id' => 2,
+      'extends:name' => ['CiviMember'],
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'is_quick_config' => 1,
       'is_reserved' => 1,
     ];
@@ -205,7 +298,7 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
         'label' => 'juicy and healthy',
         'amount' => 1,
         'membership_num_terms' => 2,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
       ];
       $this->callAPISuccess('PriceFieldValue', 'create', $priceFieldValueParams);
     }
@@ -244,7 +337,7 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       'membership_num_terms' => 2,
       'is_default' => FALSE,
       'is_active' => TRUE,
-      'financial_type_id' => '1',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'non_deductible_amount' => 0,
       'visibility_id' => '1',
     ];
@@ -252,6 +345,164 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
       $this->assertEquals($value, $option[$key]);
     }
 
+  }
+
+  /**
+   * A contact holding several concurrent memberships, offered as CheckBox
+   * options on the renewal price set, should have every one of them
+   * pre-ticked - not just the last one encountered while building the
+   * price set.
+   */
+  public function testSetDefaultValuesPreTicksEveryRenewableMembership(): void {
+    $contactID = $this->createLoggedInUser();
+    $membershipTypeIDHeld1 = $this->membershipTypeCreate();
+    $membershipTypeIDHeld2 = $this->membershipTypeCreate(['title' => 'Student'], 'student');
+    $membershipTypeIDNotHeld = $this->membershipTypeCreate(['title' => 'Corporate'], 'corporate');
+
+    $priceSet = $this->createMembershipCheckBoxPriceSet([
+      $membershipTypeIDHeld1,
+      $membershipTypeIDHeld2,
+      $membershipTypeIDNotHeld,
+    ]);
+
+    $this->contactMembershipCreate(['contact_id' => $contactID, 'membership_type_id' => $membershipTypeIDHeld1]);
+    $this->contactMembershipCreate(['contact_id' => $contactID, 'membership_type_id' => $membershipTypeIDHeld2]);
+
+    $form = $this->getContributionForm([], ['priceSetID' => $priceSet['priceSetID']], FormWrapper::BUILT);
+    $defaults = $form->getDefaultValues();
+
+    $this->assertEquals([
+      $priceSet['priceFieldValueIDs'][$membershipTypeIDHeld1] => 1,
+      $priceSet['priceFieldValueIDs'][$membershipTypeIDHeld2] => 1,
+    ], $defaults['price_' . $priceSet['priceFieldID']]);
+  }
+
+  /**
+   * A lifetime membership can't be renewed, so it should not be pre-ticked
+   * even though the contact holds it - unlike a held membership with a
+   * fixed term, which should be.
+   */
+  public function testSetDefaultValuesExcludesLifetimeMembershipFromPreTick(): void {
+    $contactID = $this->createLoggedInUser();
+    $membershipTypeIDTerm = $this->membershipTypeCreate();
+    $membershipTypeIDLifetime = $this->membershipTypeCreate(['title' => 'Life', 'duration_unit' => 'lifetime'], 'lifetime');
+
+    $priceSet = $this->createMembershipCheckBoxPriceSet([
+      $membershipTypeIDTerm,
+      $membershipTypeIDLifetime,
+    ]);
+
+    $this->contactMembershipCreate(['contact_id' => $contactID, 'membership_type_id' => $membershipTypeIDTerm]);
+    $this->contactMembershipCreate(['contact_id' => $contactID, 'membership_type_id' => $membershipTypeIDLifetime]);
+
+    $form = $this->getContributionForm([], ['priceSetID' => $priceSet['priceSetID']], FormWrapper::BUILT);
+    $defaults = $form->getDefaultValues();
+
+    $this->assertEquals([
+      $priceSet['priceFieldValueIDs'][$membershipTypeIDTerm] => 1,
+    ], $defaults['price_' . $priceSet['priceFieldID']]);
+  }
+
+  /**
+   * A renewal pre-fills membership custom fields from the membership being
+   * renewed, not from the membership sharing its ID with the membership type.
+   */
+  public function testSetDefaultValuesUsesRenewedMembershipCustomData(): void {
+    $customGroup = $this->createTestEntity('CustomGroup', ['title' => 'Renewal data', 'extends' => 'Membership']);
+    $customField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $customGroup['id'],
+      'label' => 'Renewal note',
+      'data_type' => 'String',
+      'html_type' => 'Text',
+    ]);
+    $fieldName = 'custom_' . $customField['id'];
+    $membershipTypeID = $this->membershipTypeCreate();
+
+    // Another member's membership gets the same ID as the membership type.
+    CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_membership AUTO_INCREMENT = ' . $membershipTypeID);
+    $otherMembershipID = $this->contactMembershipCreate([
+      'contact_id' => $this->individualCreate(),
+      'membership_type_id' => $membershipTypeID,
+      $fieldName => 'other member',
+    ]);
+    $this->assertSame($membershipTypeID, $otherMembershipID);
+
+    $contactID = $this->createLoggedInUser();
+    $this->contactMembershipCreate(['contact_id' => $contactID, 'membership_type_id' => $membershipTypeID, $fieldName => 'own value']);
+
+    $priceSet = $this->createMembershipCheckBoxPriceSet([$membershipTypeID]);
+    $profile = $this->createTestEntity('UFGroup', ['title' => 'Renewal profile', 'group_type' => 'Membership,Individual']);
+    $this->createTestEntity('UFField', [
+      'uf_group_id' => $profile['id'],
+      'field_name' => $fieldName,
+      'label' => 'Renewal note',
+      'field_type' => 'Membership',
+    ]);
+    $contributionPage = $this->contributionPageCreate(['is_pay_later' => 1, 'is_monetary' => 0]);
+    CRM_Price_BAO_PriceSet::addTo('civicrm_contribution_page', $contributionPage['id'], $priceSet['priceSetID']);
+    $this->createTestEntity('MembershipBlock', [
+      'entity_table' => 'civicrm_contribution_page',
+      'entity_id' => $contributionPage['id'],
+      'is_active' => TRUE,
+    ]);
+    $this->createTestEntity('UFJoin', [
+      'module' => 'CiviContribute',
+      'weight' => 1,
+      'uf_group_id' => $profile['id'],
+      'entity_table' => 'civicrm_contribution_page',
+      'entity_id' => $contributionPage['id'],
+    ]);
+    $form = $this->getTestForm('CRM_Contribute_Form_Contribution_Main', [], ['id' => $contributionPage['id']]);
+    $form->processForm(FormWrapper::BUILT);
+    $this->assertSame('own value', $form->getDefaultValues()[$fieldName]);
+  }
+
+  /**
+   * Create a price set, extending CiviMember, with a single CheckBox price
+   * field offering the given membership types.
+   *
+   * @param int[] $membershipTypeIDs
+   *
+   * @return array
+   *   ['priceSetID' => int, 'priceFieldID' => int, 'priceFieldValueIDs' => [membershipTypeID => priceFieldValueID]]
+   */
+  private function createMembershipCheckBoxPriceSet(array $membershipTypeIDs): array {
+    $priceSet = $this->createTestEntity('PriceSet', [
+      'name' => 'checkbox_membership',
+      'title' => 'CheckBox Membership',
+      'is_active' => 1,
+      'extends' => CRM_Core_Component::getComponentID('CiviMember'),
+      'financial_type_id:name' => 'Member Dues',
+    ], 'checkboxMembership');
+
+    $priceField = $this->createTestEntity('PriceField', [
+      'price_set_id' => $priceSet['id'],
+      'name' => 'membership_types',
+      'label' => 'Membership Types',
+      'html_type' => 'CheckBox',
+      'is_active' => 1,
+    ], 'checkboxMembership');
+
+    $priceFieldValueIDs = [];
+    foreach ($membershipTypeIDs as $membershipTypeID) {
+      $priceFieldValue = $this->createTestEntity('PriceFieldValue', [
+        'price_field_id' => $priceField['id'],
+        'name' => 'membership_type_' . $membershipTypeID,
+        'label' => 'Membership Type ' . $membershipTypeID,
+        'amount' => 100,
+        'membership_type_id' => $membershipTypeID,
+        'membership_num_terms' => 1,
+        'financial_type_id:name' => 'Member Dues',
+        'is_active' => 1,
+      ], 'checkboxMembership_' . $membershipTypeID);
+      $priceFieldValueIDs[$membershipTypeID] = $priceFieldValue['id'];
+    }
+
+    return [
+      'priceSetID' => $priceSet['id'],
+      'priceFieldID' => $priceField['id'],
+      'priceFieldValueIDs' => $priceFieldValueIDs,
+    ];
   }
 
   /**

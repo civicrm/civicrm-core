@@ -49,7 +49,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->setValues([
         'contact_id_a' => $c1,
         'contact_id_b' => $c2,
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
       ])->execute();
     $cacheRecords = RelationshipCache::get(FALSE)
       ->addClause('OR', ['near_contact_id', '=', $c1], ['far_contact_id', '=', $c1])
@@ -67,7 +67,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->setValues([
         'contact_id_a' => $c1,
         'contact_id_b' => $c2,
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
         'description' => "Wow, we're related!",
         'is_permission_a_b' => 1,
         'is_permission_b_a:name' => 'View only',
@@ -78,12 +78,12 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->addSelect('near_contact_id', 'orientation', 'description', 'relationship_created_date', 'relationship_modified_date', 'permission_near_to_far:name', 'permission_far_to_near:name')
       ->execute()->indexBy('near_contact_id');
     $this->assertCount(2, $cacheRecords);
-    $this->assertEquals("Wow, we're related!", $cacheRecords[$c1]['description']);
-    $this->assertEquals("Wow, we're related!", $cacheRecords[$c2]['description']);
-    $this->assertEquals('View and update', $cacheRecords[$c1]['permission_near_to_far:name']);
-    $this->assertEquals('View only', $cacheRecords[$c2]['permission_near_to_far:name']);
-    $this->assertEquals('View only', $cacheRecords[$c1]['permission_far_to_near:name']);
-    $this->assertEquals('View and update', $cacheRecords[$c2]['permission_far_to_near:name']);
+    $this->assertSame("Wow, we're related!", $cacheRecords[$c1]['description']);
+    $this->assertSame("Wow, we're related!", $cacheRecords[$c2]['description']);
+    $this->assertSame('View and update', $cacheRecords[$c1]['permission_near_to_far:name']);
+    $this->assertSame('View only', $cacheRecords[$c2]['permission_near_to_far:name']);
+    $this->assertSame('View only', $cacheRecords[$c1]['permission_far_to_near:name']);
+    $this->assertSame('View and update', $cacheRecords[$c2]['permission_far_to_near:name']);
     $this->assertEquals($relationship['created_date'], $cacheRecords[$c1]['relationship_created_date']);
     $this->assertEquals($relationship['modified_date'], $cacheRecords[$c2]['relationship_modified_date']);
   }
@@ -106,7 +106,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
         'contact_id_b' => $c2,
         'start_date' => $today->format('Y-m-d'),
         'end_date' => $future->format('Y-m-d'),
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
         'description' => "Wow, we're related!",
         'is_permission_a_b' => 1,
         'is_permission_b_a:name' => 'View only',
@@ -122,7 +122,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
         'contact_id_b' => $c2,
         'start_date' => $today->format('Y-m-d'),
         'end_date' => $future->format('Y-m-d'),
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
         'description' => "Wow, we're related!",
         'is_permission_a_b' => 1,
         'is_permission_b_a:name' => 'View only',
@@ -134,7 +134,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->addSelect('near_contact_id', 'orientation', 'description', 'start_date', 'end_date', 'is_active')
       ->execute()->indexBy('near_contact_id');
     $this->assertCount(1, $cacheRecords);
-    $this->assertEquals(FALSE, $cacheRecords[$c1]['is_active']);
+    $this->assertFalse($cacheRecords[$c1]['is_active']);
     $this->assertEquals($today->format('Y-m-d'), $cacheRecords[$c1]['start_date']);
     $this->assertEquals($future->format('Y-m-d'), $cacheRecords[$c1]['end_date']);
 
@@ -145,7 +145,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->execute()->indexBy('near_contact_id');
     $this->assertCount(1, $cacheRecords);
     $cacheRecord = $cacheRecords->first();
-    $this->assertEquals(TRUE, $cacheRecord['is_active']);
+    $this->assertTrue($cacheRecord['is_active']);
     $this->assertEquals($today->format('Y-m-d'), $cacheRecord['start_date']);
     $this->assertEquals($future->format('Y-m-d'), $cacheRecord['end_date']);
   }
@@ -160,7 +160,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->setValues([
         'contact_id_a' => $cid[0],
         'contact_id_b' => $cid[1],
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
       ])
       ->execute()->first();
     $this->assertFalse($check['access']);
@@ -169,7 +169,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       Relationship::create()->setValues([
         'contact_id_a' => $cid[1],
         'contact_id_b' => $cid[0],
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
       ])->execute();
       $this->fail();
     }
@@ -177,13 +177,13 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       Relationship::create(FALSE)->setValues([
         'contact_id_a' => $cid[1],
         'contact_id_b' => $cid[0],
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
       ])->execute();
     }
     Relationship::create()->setValues([
       'contact_id_a' => $cid[1],
       'contact_id_b' => $cid[2],
-      'relationship_type_id' => 1,
+      'relationship_type_id:name' => 'Child of',
     ])->execute();
 
     $this->assertCount(2, Relationship::get(FALSE)->addWhere('contact_id_a', '=', $cid[1])->execute());
@@ -224,7 +224,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
 
     // One success, one error
     $this->assertCount(1, $saved->getErrors());
-    $this->assertEquals('duplicate', $saved->getErrors()[0]->getCode());
+    $this->assertSame('duplicate', $saved->getErrors()[0]->getCode());
     $this->assertCount(1, $saved);
   }
 
@@ -271,7 +271,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
 
     // One success, one error
     $this->assertCount(1, $new->getErrors());
-    $this->assertEquals('duplicate', $new->getErrors()[0]->getCode());
+    $this->assertSame('duplicate', $new->getErrors()[0]->getCode());
     $this->assertCount(1, $new);
   }
 
@@ -327,7 +327,7 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->setValues([
         'contact_id_a' => $c1,
         'contact_id_b' => $c2,
-        'relationship_type_id' => 1,
+        'relationship_type_id:name' => 'Child of',
       ])->execute();
 
     // Verify rows exist in cache

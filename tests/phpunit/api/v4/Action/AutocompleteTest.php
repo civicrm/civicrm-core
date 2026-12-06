@@ -23,10 +23,10 @@ use api\v4\Api4TestBase;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\API\Event\PrepareEvent;
 use Civi\Api4\Contact;
-use Civi\Api4\Group;
-use Civi\Api4\Mailing;
+use Civi\Api4\Event;
 use Civi\Api4\MockBasicEntity;
 use Civi\Api4\EntitySet;
+use Civi\Api4\PCP;
 use Civi\Api4\SavedSearch;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\HookInterface;
@@ -61,7 +61,6 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
   }
 
   public function setUp(): void {
-    \CRM_Core_BAO_ConfigSetting::enableAllComponents();
     $this->hookCallback = NULL;
     $this->autocompleteRunCount = 0;
     // Ensure MockBasicEntity gets added via above listener
@@ -113,8 +112,8 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
       ->setInput('a')
       ->execute();
     $this->assertCount(2, $result);
-    $this->assertEquals('Black', $result[0]['label']);
-    $this->assertEquals('777777', $result[1]['color']);
+    $this->assertSame('Black', $result[0]['label']);
+    $this->assertSame('777777', $result[1]['color']);
     $this->assertEquals($entities[1]['identifier'], $result[1]['id']);
     $this->assertEquals($entities[2]['identifier'], $result[0]['id']);
 
@@ -123,8 +122,8 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
       ->execute();
     $this->assertCount(1, $result);
     $this->assertEquals($entities[0]['identifier'], $result[0]['id']);
-    $this->assertEquals('ffffff', $result[0]['color']);
-    $this->assertEquals('White', $result[0]['label']);
+    $this->assertSame('ffffff', $result[0]['color']);
+    $this->assertSame('White', $result[0]['label']);
   }
 
   public function testContactIconAutocomplete(): void {
@@ -165,11 +164,11 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
 
     // Contacts will be returned in order by sort_name
     $this->assertStringEndsWith('Both', $result[0]['label']);
-    $this->assertEquals('fa-star', $result[0]['icon']);
+    $this->assertSame('fa-star', $result[0]['icon']);
     $this->assertStringEndsWith('No icon', $result[1]['label']);
-    $this->assertEquals('fa-user', $result[1]['icon']);
+    $this->assertSame('fa-user', $result[1]['icon']);
     $this->assertStringEndsWith('Starry', $result[2]['label']);
-    $this->assertEquals('fa-star', $result[2]['icon']);
+    $this->assertSame('fa-star', $result[2]['icon']);
   }
 
   public function testAutocompleteValidation(): void {
@@ -214,7 +213,7 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
     catch (UnauthorizedException $e) {
       $msg = $e->getMessage();
     }
-    $this->assertEquals('Access denied', $msg);
+    $this->assertSame('Access denied', $msg);
 
     // With hook callback, permissions can be overridden by injecting a trusted filter
     $this->hookCallback = function(\Civi\Api4\Generic\AutocompleteAction $action) {
@@ -240,11 +239,11 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
       ->execute();
 
     $result = $this->runAutocomplete('MockBasicEntity', ['input' => 'est']);
-    $this->assertEquals(3, $this->autocompleteRunCount);
+    $this->assertSame(3, $this->autocompleteRunCount);
     $this->assertCount(count($sampleData), $result);
-    $this->assertEquals('Test 1', $result[0]['label']);
-    $this->assertEquals('Test 11', $result[10]['label']);
-    $this->assertEquals('Test 21', $result[20]['label']);
+    $this->assertSame('Test 1', $result[0]['label']);
+    $this->assertSame('Test 11', $result[10]['label']);
+    $this->assertSame('Test 21', $result[20]['label']);
   }
 
   public function testAutocompleteWithDifferentKey(): void {
@@ -263,17 +262,17 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
       ->setKey('name')
       ->execute();
 
-    $this->assertEquals('a', $result1[0]['id']);
-    $this->assertEquals('b', $result1[1]['id']);
-    $this->assertEquals('c', $result1[2]['id']);
+    $this->assertSame('a', $result1[0]['id']);
+    $this->assertSame('b', $result1[1]['id']);
+    $this->assertSame('c', $result1[2]['id']);
 
     // Try searching by ID - should only get one result
     $result1 = SavedSearch::autocomplete()
       ->setInput((string) $sample['b']['id'])
       ->setKey('name')
       ->execute();
-    $this->assertEquals(1, $result1->countFetched());
-    $this->assertEquals('b', $result1[0]['id']);
+    $this->assertSame(1, $result1->countFetched());
+    $this->assertSame('b', $result1[0]['id']);
 
     // This key won't be used since api_entity is not a unique index
     $result2 = SavedSearch::autocomplete()
@@ -355,7 +354,7 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
       ->setFormName('crmMailing.1')
       ->execute();
     $this->assertCount(1, $result);
-    $this->assertEquals('Second Star', $result[0]['label']);
+    $this->assertSame('Second Star', $result[0]['label']);
   }
 
   public function testMailingAutocompleteWithSpecialCharacter(): void {
@@ -373,12 +372,10 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
       ->setFormName('crmMailing.1')
       ->execute();
     $this->assertCount(1, $result);
-    $this->assertEquals('Donors contributed > $100', $result[0]['label']);
+    $this->assertSame('Donors contributed > $100', $result[0]['label']);
   }
 
   public function testMailingRecipientsAutocomplete(): void {
-    Group::delete()->addWhere('id', '>', 0)->execute();
-    Mailing::delete()->addWhere('id', '>', 0)->execute();
     $group = $this->createTestRecord('Group', [
       'title' => 'Test Recipient Group',
       'group_type:name' => 'Mailing List',
@@ -474,7 +471,7 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
     ]);
 
     $this->assertCount(1, $result);
-    $this->assertEquals('Able, Alpha - Righto', $result[0]['label']);
+    $this->assertSame('Able, Alpha - Righto', $result[0]['label']);
     $this->assertEquals('#' . $customValues[0]['id'], $result[0]['description'][0]);
   }
 
@@ -631,6 +628,174 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
 
     $this->assertCount(1, $result);
     $this->assertEquals($contacts[0]['id'], $result[0]['id']);
+  }
+
+  /**
+   * Tests that event autocomplete sorts by start_date DESC and shows start_date instead of description.
+   */
+  public function testEventAutocomplete(): void {
+    $title = uniqid(__FUNCTION__);
+    $events = $this->saveTestRecords('Event', [
+      'records' => [
+        [
+          'title' => "$title Alpha",
+          'start_date' => '2026-01-15 10:00:00',
+          'description' => 'Alpha Description',
+        ],
+        [
+          'title' => "$title Beta",
+          'start_date' => '2026-06-20 14:00:00',
+          'description' => 'Beta Description',
+        ],
+      ],
+      'defaults' => [
+        'event_type_id:name' => 'Meeting',
+      ],
+    ]);
+
+    $result = Event::autocomplete()
+      ->setInput($title)
+      ->execute();
+
+    $this->assertCount(2, $result);
+
+    // Results should be ordered by start_date DESC (most recent first)
+    $this->assertEquals($events[1]['id'], $result[0]['id']);
+    $this->assertSame("$title Beta", $result[0]['label']);
+    $this->assertEquals(\CRM_Utils_Date::customFormat('2026-06-20 14:00:00'), $result[0]['description'][1]);
+    $this->assertNotContains('Beta Description', $result[0]['description']);
+
+    $this->assertEquals($events[0]['id'], $result[1]['id']);
+    $this->assertSame("$title Alpha", $result[1]['label']);
+    $this->assertEquals(\CRM_Utils_Date::customFormat('2026-01-15 10:00:00'), $result[1]['description'][1]);
+    $this->assertNotContains('Alpha Description', $result[1]['description']);
+  }
+
+  public function testPCPAutocomplete(): void {
+    $supporters = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'Arthur', 'last_name' => 'Dent', 'email_primary.email' => 'arthur@example.com'],
+        ['first_name' => 'Ford', 'last_name' => 'Prefect', 'email_primary.email' => 'ford@example.com'],
+      ],
+    ]);
+
+    $contribPage = $this->createTestRecord('ContributionPage', [
+      'title' => 'Save the Earth Campaign',
+    ]);
+
+    $event = $this->createTestRecord('Event', [
+      'title' => 'End of the Universe Gala',
+      'event_type_id:name' => 'Fundraiser',
+      'start_date' => '2026-12-01',
+    ]);
+
+    $pcpBlocks = $this->saveTestRecords('PCPBlock', [
+      'records' => [
+        [
+          'entity_table' => 'civicrm_contribution_page',
+          'entity_id' => $contribPage['id'],
+          'target_entity_type' => 'contribute',
+          'target_entity_id' => $contribPage['id'],
+        ],
+        [
+          'entity_table' => 'civicrm_event',
+          'entity_id' => $event['id'],
+          'target_entity_type' => 'event',
+          'target_entity_id' => $event['id'],
+        ],
+      ],
+    ]);
+
+    $pcps = $this->saveTestRecords('PCP', [
+      'records' => [
+        [
+          'contact_id' => $supporters[0]['id'],
+          'page_type' => 'contribute',
+          'page_id' => $contribPage['id'],
+          'pcp_block_id' => $pcpBlocks[0]['id'],
+          'title' => 'Arthur Tea Fund',
+        ],
+        [
+          'contact_id' => $supporters[1]['id'],
+          'page_type' => 'event',
+          'page_id' => $event['id'],
+          'pcp_block_id' => $pcpBlocks[1]['id'],
+          'title' => 'Ford Hitchhiking Fund',
+        ],
+        // Inactive PCP should not be returned
+        [
+          'contact_id' => $supporters[1]['id'],
+          'page_type' => 'event',
+          'page_id' => $event['id'],
+          'pcp_block_id' => $pcpBlocks[1]['id'],
+          'title' => '2 Heads are Better than 1',
+          'is_active' => FALSE,
+        ],
+        // Unapproved PCP should not be returned
+        [
+          'contact_id' => $supporters[0]['id'],
+          'page_type' => 'contribute',
+          'page_id' => $contribPage['id'],
+          'pcp_block_id' => $pcpBlocks[0]['id'],
+          'title' => 'Arthur Vogon Defense',
+          'status_id:name' => 'Waiting Review',
+        ],
+      ],
+      'defaults' => [
+        'status_id:name' => 'Approved',
+        'is_active' => TRUE,
+      ],
+    ]);
+
+    // Search by supporter contact sort_name
+    $result = PCP::autocomplete(FALSE)
+      ->setInput('Dent')
+      ->execute();
+    $this->assertCount(1, $result);
+    $this->assertSame($pcps[0]['id'], $result[0]['id']);
+    $this->assertSame('Dent, Arthur: Arthur Tea Fund', $result[0]['label']);
+    $this->assertSame('Save the Earth Campaign', $result[0]['description'][0]);
+
+    // Search by PCP title
+    $result = PCP::autocomplete(FALSE)
+      ->setInput('Tea Fund')
+      ->execute();
+    $this->assertCount(1, $result);
+    $this->assertSame($pcps[0]['id'], $result[0]['id']);
+
+    // Search by Contribution Page title
+    $result = PCP::autocomplete(FALSE)
+      ->setInput('Save the Earth')
+      ->execute();
+    $this->assertCount(1, $result);
+    $this->assertSame($pcps[0]['id'], $result[0]['id']);
+
+    // Search by Event title
+    $result = PCP::autocomplete(FALSE)
+      ->setInput('Universe Gala')
+      ->execute();
+    $this->assertCount(1, $result);
+    $this->assertSame($pcps[1]['id'], $result[0]['id']);
+
+    // Fetch by IDs (render mode)
+    $result = PCP::autocomplete(FALSE)
+      ->setIds([$pcps[0]['id'], $pcps[1]['id']])
+      ->execute();
+    $this->assertCount(2, $result);
+    $ids = array_column((array) $result, 'id');
+    $this->assertContains($pcps[0]['id'], $ids);
+    $this->assertContains($pcps[1]['id'], $ids);
+
+    // Test with runAutocomplete helper (emulating crmAutocomplete client)
+    $allResults = $this->runAutocomplete('PCP', ['input' => 'Dent']);
+    $this->assertCount(1, $allResults);
+    $this->assertSame($pcps[0]['id'], $allResults[0]['id']);
+  }
+
+  public function testWorldRegionAutocompleteByName(): void {
+    $result = $this->runAutocomplete('WorldRegion', ['input' => 'Europe']);
+    $this->assertCount(1, $result);
+    $this->assertSame('Europe and Central Asia', $result[0]['label']);
   }
 
 }

@@ -38,13 +38,26 @@ class CRM_Contact_Form_Task extends CRM_Core_Form_Task {
    * This includes the submitted values of the search form
    * @var array
    */
-  static protected $_searchFormValues;
+  protected static $_searchFormValues;
+
+  /**
+   * The task writes to the selected contacts and needs edit permission on each.
+   *
+   * @var bool
+   */
+  protected $isEditTask = FALSE;
 
   /**
    * Build all the data structures needed to build the form.
    */
   public function preProcess() {
     self::preProcessCommon($this);
+    if ($this->isEditTask) {
+      $allowed = CRM_Contact_BAO_Contact_Permission::allowList($this->_contactIds, CRM_Core_Permission::EDIT);
+      if (array_diff($this->_contactIds, $allowed)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to edit one or more of the selected contacts.'));
+      }
+    }
   }
 
   /**
@@ -158,7 +171,7 @@ class CRM_Contact_Form_Task extends CRM_Core_Form_Task {
     //contact type for pick up profiles as per selected contact types with subtypes
     //CRM-5521
     $selectedTypes = self::$_searchFormValues['contact_type'] ?? NULL;
-    if ($selectedTypes) {
+    if ($selectedTypes && $form instanceof self) {
       if (!is_array($selectedTypes)) {
         $selectedTypes = explode(' ', $selectedTypes);
       }
@@ -334,7 +347,7 @@ class CRM_Contact_Form_Task extends CRM_Core_Form_Task {
     $relID = implode(',', $this->_contactIds);
 
     foreach ($householdRelationshipTypes as $rel => $dnt) {
-      list($id, $direction) = explode('_', $rel, 2);
+      [$id, $direction] = explode('_', $rel, 2);
       // identify the relationship direction
       $contactA = 'contact_id_a';
       $contactB = 'contact_id_b';
@@ -464,7 +477,7 @@ class CRM_Contact_Form_Task extends CRM_Core_Form_Task {
         'search_context' => $this->get('context'),
       ];
 
-      list($smartGroupId, $savedSearchId) = CRM_Contact_BAO_Group::createHiddenSmartGroup($hiddenSmartParams);
+      [$smartGroupId, $savedSearchId] = CRM_Contact_BAO_Group::createHiddenSmartGroup($hiddenSmartParams);
       return [$smartGroupId, $savedSearchId];
     }
 

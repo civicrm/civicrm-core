@@ -135,36 +135,36 @@ class EditableSearchTest extends Api4TestBase {
 
     $this->assertEquals($cids[0], $result[0]['key']);
     // Contact 1 first name can be updated
-    $this->assertEquals('One', $result[0]['columns'][0]['val']);
+    $this->assertSame('One', $result[0]['columns'][0]['val']);
     $this->assertTrue($result[0]['columns'][0]['edit']);
     // Contact 1 email can be updated
-    $this->assertEquals('testmail@unit.test', $result[0]['columns'][1]['val']);
+    $this->assertSame('testmail@unit.test', $result[0]['columns'][1]['val']);
     $this->assertTrue($result[0]['columns'][1]['edit']);
     // Contact 1 - new phone can be created
-    $this->assertEquals('', $result[0]['columns'][2]['val']);
+    $this->assertSame('', $result[0]['columns'][2]['val']);
     $this->assertTrue($result[0]['columns'][2]['edit']);
     // Contact 1 address can be updated
-    $this->assertEquals('My Street', $result[0]['columns'][4]['val']);
-    $this->assertEquals('', $result[0]['columns'][5]['val']);
+    $this->assertSame('My Street', $result[0]['columns'][4]['val']);
+    $this->assertSame('', $result[0]['columns'][5]['val']);
     $this->assertTrue($result[0]['columns'][4]['edit']);
 
     $this->assertEquals($cids[1], $result[1]['key']);
     // Contact 2 first name can be added
-    $this->assertEquals('', $result[1]['columns'][0]['val']);
+    $this->assertSame('', $result[1]['columns'][0]['val']);
     $this->assertTrue($result[1]['columns'][0]['edit']);
     // Contact 2 - new email can be created
-    $this->assertEquals('', $result[1]['columns'][1]['val']);
+    $this->assertSame('', $result[1]['columns'][1]['val']);
     $this->assertTrue($result[1]['columns'][1]['edit']);
     // Contact 2 phone can be updated
-    $this->assertEquals('123456', $result[1]['columns'][2]['val']);
+    $this->assertSame('123456', $result[1]['columns'][2]['val']);
     $this->assertTrue($result[1]['columns'][2]['edit']);
     // Contact 2 address can be created
-    $this->assertEquals('', $result[1]['columns'][4]['val']);
-    $this->assertEquals('', $result[1]['columns'][5]['val']);
+    $this->assertSame('', $result[1]['columns'][4]['val']);
+    $this->assertSame('', $result[1]['columns'][5]['val']);
     $this->assertTrue($result[1]['columns'][4]['edit']);
 
     $this->assertNotEmpty($result->editable['gender_id:label']['options']);
-    $this->assertEquals('Select', $result->editable['gender_id:label']['input_type']);
+    $this->assertSame('Select', $result->editable['gender_id:label']['input_type']);
 
     // Try doing some inline-edits
     $params['rowKey'] = $cids[0];
@@ -172,17 +172,17 @@ class EditableSearchTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
     $this->assertEquals($cids[0], $result[0]['key']);
-    $this->assertEquals('One Up', $result[0]['columns'][0]['val']);
-    $this->assertEquals('Male', $result[0]['columns'][3]['val']);
+    $this->assertSame('One Up', $result[0]['columns'][0]['val']);
+    $this->assertSame('Male', $result[0]['columns'][3]['val']);
 
     $params['rowKey'] = $cids[0];
     $params['values'] = ['Contact_Email_contact_id_01.email' => 'testmail@unit.tested'];
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
     $this->assertEquals($cids[0], $result[0]['key']);
-    $this->assertEquals('testmail@unit.tested', $result[0]['columns'][1]['val']);
+    $this->assertSame('testmail@unit.tested', $result[0]['columns'][1]['val']);
     // Email should have been updated not created
-    $this->assertEquals('testmail@unit.tested', Email::get(FALSE)->addWhere('id', '=', $emailId)->execute()->single()['email']);
+    $this->assertSame('testmail@unit.tested', Email::get(FALSE)->addWhere('id', '=', $emailId)->execute()->single()['email']);
 
     // Update contact 1 street_address & city
     $params['rowKey'] = $cids[0];
@@ -190,10 +190,10 @@ class EditableSearchTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
     $this->assertEquals($cids[0], $result[0]['key']);
-    $this->assertEquals('New Street', $result[0]['columns'][4]['val']);
-    $this->assertEquals('New City', $result[0]['columns'][5]['val']);
+    $this->assertSame('New Street', $result[0]['columns'][4]['val']);
+    $this->assertSame('New City', $result[0]['columns'][5]['val']);
     // Address should have been updated not created
-    $this->assertEquals('New Street', Address::get(FALSE)->addWhere('contact_id', '=', $cids[0])->execute()->single()['street_address']);
+    $this->assertSame('New Street', Address::get(FALSE)->addWhere('contact_id', '=', $cids[0])->execute()->single()['street_address']);
 
     // Create new phone for contact 0
     $params['rowKey'] = $cids[0];
@@ -201,7 +201,7 @@ class EditableSearchTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
     $this->assertEquals($cids[0], $result[0]['key']);
-    $this->assertEquals('654321', $result[0]['columns'][2]['val']);
+    $this->assertSame('654321', $result[0]['columns'][2]['val']);
 
     // Create new email for contact 1
     $params['rowKey'] = $cids[1];
@@ -212,8 +212,8 @@ class EditableSearchTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
     $this->assertEquals($cids[1], $result[0]['key']);
-    $this->assertEquals('testmail2@unit.tested', $result[0]['columns'][1]['val']);
-    $this->assertEquals('Hello Hi', $result[0]['columns'][0]['val']);
+    $this->assertSame('testmail2@unit.tested', $result[0]['columns'][1]['val']);
+    $this->assertSame('Hello Hi', $result[0]['columns'][0]['val']);
 
     // Create a whole new row
     $params['rowKey'] = NULL;
@@ -225,10 +225,10 @@ class EditableSearchTest extends Api4TestBase {
     ];
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
-    $this->assertEquals('Newbie', $result[0]['columns'][0]['val']);
-    $this->assertEquals('newbie@unit.tested', $result[0]['columns'][1]['val']);
-    $this->assertEquals('555-1234', $result[0]['columns'][2]['val']);
-    $this->assertEquals('Male', $result[0]['columns'][3]['val']);
+    $this->assertSame('Newbie', $result[0]['columns'][0]['val']);
+    $this->assertSame('newbie@unit.tested', $result[0]['columns'][1]['val']);
+    $this->assertSame('555-1234', $result[0]['columns'][2]['val']);
+    $this->assertSame('Male', $result[0]['columns'][3]['val']);
   }
 
   public function testEditableContactFields() {
@@ -408,7 +408,7 @@ class EditableSearchTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'inlineEdit', $params);
     $this->assertCount(1, $result);
     $this->assertEquals($aid[1], $result[0]['key']);
-    $this->assertEquals('tested!', $result[0]['columns'][1]['val']);
+    $this->assertSame('tested!', $result[0]['columns'][1]['val']);
 
     // Edit custom data for second activity
     $params['rowKey'] = $aid[2];
@@ -548,33 +548,33 @@ class EditableSearchTest extends Api4TestBase {
     $this->assertEquals($contacts[2], $result[2]['key']);
 
     // First contact has a child relation but not a spouse
-    $this->assertEquals('c', $result[0]['columns'][1]['val']);
+    $this->assertSame('c', $result[0]['columns'][1]['val']);
     $this->assertTrue($result[0]['columns'][1]['edit']);
-    $this->assertEquals('', $result[0]['columns'][2]['val']);
+    $this->assertSame('', $result[0]['columns'][2]['val']);
     $this->assertTrue($result[0]['columns'][2]['edit']);
-    $this->assertEquals('abc', $result[0]['columns'][3]['val']);
+    $this->assertSame('abc', $result[0]['columns'][3]['val']);
     $this->assertTrue($result[0]['columns'][3]['edit']);
-    $this->assertEquals('', $result[0]['columns'][4]['val']);
+    $this->assertSame('', $result[0]['columns'][4]['val']);
     $this->assertArrayNotHasKey('edit', $result[0]['columns'][4]);
 
     // Second contact has a spouse relation but not a child
-    $this->assertEquals('s', $result[1]['columns'][1]['val']);
+    $this->assertSame('s', $result[1]['columns'][1]['val']);
     $this->assertTrue($result[1]['columns'][1]['edit']);
-    $this->assertEquals('Married', $result[1]['columns'][2]['val']);
+    $this->assertSame('Married', $result[1]['columns'][2]['val']);
     $this->assertTrue($result[1]['columns'][2]['edit']);
-    $this->assertEquals('', $result[1]['columns'][3]['val']);
+    $this->assertSame('', $result[1]['columns'][3]['val']);
     $this->assertArrayNotHasKey('edit', $result[1]['columns'][3]);
-    $this->assertEquals('', $result[1]['columns'][4]['val']);
+    $this->assertSame('', $result[1]['columns'][4]['val']);
     $this->assertTrue($result[1]['columns'][4]['edit']);
 
     // Third contact is all alone in this world...
-    $this->assertEquals('', $result[2]['columns'][1]['val']);
+    $this->assertSame('', $result[2]['columns'][1]['val']);
     $this->assertArrayNotHasKey('edit', $result[2]['columns'][1]);
-    $this->assertEquals('', $result[2]['columns'][2]['val']);
+    $this->assertSame('', $result[2]['columns'][2]['val']);
     $this->assertArrayNotHasKey('edit', $result[2]['columns'][2]);
-    $this->assertEquals('', $result[2]['columns'][3]['val']);
+    $this->assertSame('', $result[2]['columns'][3]['val']);
     $this->assertArrayNotHasKey('edit', $result[2]['columns'][3]);
-    $this->assertEquals('', $result[2]['columns'][4]['val']);
+    $this->assertSame('', $result[2]['columns'][4]['val']);
     $this->assertArrayNotHasKey('edit', $result[2]['columns'][4]);
   }
 
@@ -904,6 +904,139 @@ class EditableSearchTest extends Api4TestBase {
     $this->assertSame(2, $result[1]['data']['Contact_ActivityContact_Activity_01.status_id']);
     $this->assertSame(1, $result[2]['data']['Contact_ActivityContact_Activity_01.status_id']);
 
+  }
+
+  public function testInlineEditOneToManyJoin(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $cids = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'One'],
+        ['first_name' => 'Two'],
+      ],
+      'defaults' => ['last_name' => $lastName],
+    ])->column('id');
+    $emailIds = $this->saveTestRecords('Email', [
+      'records' => [
+        ['contact_id' => $cids[0], 'email' => 'first@example.com'],
+        ['contact_id' => $cids[0], 'email' => 'second@example.com'],
+      ],
+    ])->column('id');
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['first_name', 'Contact_Email_contact_id_01.email'],
+          'where' => [['last_name', '=', $lastName]],
+          'join' => [
+            ['Email AS Contact_Email_contact_id_01', 'LEFT', ['id', '=', 'Contact_Email_contact_id_01.contact_id']],
+          ],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'actions' => TRUE,
+          'actions_entities' => ['', 'Contact_Email_contact_id_01'],
+          'pager' => FALSE,
+          'columns' => [
+            ['key' => 'first_name', 'label' => 'Name', 'type' => 'field', 'editable' => TRUE],
+            ['key' => 'Contact_Email_contact_id_01.email', 'label' => 'Email', 'type' => 'field', 'editable' => TRUE],
+          ],
+          'sort' => [['id', 'ASC'], ['Contact_Email_contact_id_01.id', 'ASC']],
+        ],
+      ],
+    ];
+
+    $result = civicrm_api4('SearchDisplay', 'run', $params + ['return' => 'page:1']);
+    $this->assertSame([
+      "{$cids[0]},{$emailIds[0]}",
+      "{$cids[0]},{$emailIds[1]}",
+      "{$cids[1]},",
+    ], $result->column('key'));
+
+    // Edit the second email of contact 0 using its composite rowKey
+    $edited = civicrm_api4('SearchDisplay', 'inlineEdit', $params + [
+      'rowKey' => "{$cids[0]},{$emailIds[1]}",
+      'values' => ['Contact_Email_contact_id_01.email' => 'updated-second@example.com'],
+    ]);
+    $this->assertCount(1, $edited);
+    $this->assertSame("{$cids[0]},{$emailIds[1]}", $edited[0]['key']);
+    $this->assertSame('updated-second@example.com', $edited[0]['columns'][1]['val']);
+    $this->assertSame('first@example.com', Email::get(FALSE)->addWhere('id', '=', $emailIds[0])->execute()->single()['email']);
+
+    // Create an email for contact 1 whose joined email key part is empty
+    $created = civicrm_api4('SearchDisplay', 'inlineEdit', $params + [
+      'rowKey' => "{$cids[1]},",
+      'values' => ['Contact_Email_contact_id_01.email' => 'created@example.com'],
+    ]);
+    $this->assertCount(1, $created);
+    $this->assertSame('created@example.com', $created[0]['columns'][1]['val']);
+    $newEmailId = $created[0]['data']['Contact_Email_contact_id_01.id'];
+    $this->assertSame("{$cids[1]},{$newEmailId}", $created[0]['key']);
+  }
+
+  public function testDraggableWithCompositeRowKey(): void {
+    $name = __FUNCTION__;
+    $optionGroup = $this->createTestRecord('OptionGroup', [
+      'title' => $name,
+    ]);
+    $optionIds = $this->saveTestRecords('OptionValue', [
+      'defaults' => ['option_group_id' => $optionGroup['id']],
+      'records' => [
+        ['value' => 'A', 'weight' => 1],
+        ['value' => 'B', 'weight' => 2],
+        ['value' => 'C', 'weight' => 3],
+      ],
+    ])->column('id');
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'OptionValue',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['value', 'weight', 'option_group_id'],
+          'where' => [['option_group_id', '=', $optionGroup['id']]],
+          'orderBy' => ['weight' => 'ASC'],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => $name,
+        'settings' => [
+          'draggable' => 'weight',
+          'actions' => TRUE,
+          'actions_entities' => ['', 'option_group_id'],
+          'columns' => [
+            ['key' => 'value', 'label' => 'Value', 'type' => 'field'],
+            ['key' => 'weight', 'label' => 'Weight', 'type' => 'field'],
+          ],
+        ],
+      ],
+    ];
+
+    $page = civicrm_api4('SearchDisplay', 'run', $params + ['return' => 'page:1']);
+    $this->assertSame([
+      "{$optionIds[0]},{$optionGroup['id']}",
+      "{$optionIds[1]},{$optionGroup['id']}",
+      "{$optionIds[2]},{$optionGroup['id']}",
+    ], $page->column('key'));
+
+    // Drag C (composite key) to weight 1
+    $weights = SearchDisplay::inlineEdit(FALSE)
+      ->setSavedSearch($params['savedSearch'])
+      ->setDisplay($params['display'])
+      ->setReturn('draggableWeight')
+      ->setRowKey("{$optionIds[2]},{$optionGroup['id']}")
+      ->setValues(['weight' => 1])
+      ->execute();
+    $this->assertSame(1, $weights[$optionIds[2]]);
+    $this->assertSame(2, $weights[$optionIds[0]]);
+    $this->assertSame(3, $weights[$optionIds[1]]);
   }
 
 }

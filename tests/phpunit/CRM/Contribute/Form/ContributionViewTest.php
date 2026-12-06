@@ -76,6 +76,8 @@ class CRM_Contribute_Form_ContributionViewTest extends CiviUnitTestCase {
   }
 
   public function testInvoiceDownload(): void {
+    // The download records an activity with the logged-in user as its source.
+    $this->createLoggedInUser();
     Civi::settings()->set('invoicing', 1);
 
     $_SERVER['REQUEST_URI'] = "civicrm/contribute/invoice?reset=1&id={$this->contribution['id']}&cid={$this->contact_id}";
@@ -91,9 +93,9 @@ class CRM_Contribute_Form_ContributionViewTest extends CiviUnitTestCase {
       CRM_Core_Invoke::runItem($item);
     }
     catch (CRM_Core_Exception_PrematureExitException $e) {
-      $this->assertEquals(0, $e->errorData['error_code']);
-      $this->assertEquals('pdf', $e->errorData['output']);
-      $this->assertEquals("INV_{$this->contribution['id']}", $e->errorData['fileName']);
+      $this->assertSame(0, $e->errorData['error_code']);
+      $this->assertSame('pdf', $e->errorData['output']);
+      $this->assertSame("INV_{$this->contribution['id']}", $e->errorData['fileName']);
       $this->assertStringContainsString('INVOICE', $e->errorData['html']);
       $isOk = TRUE;
     }

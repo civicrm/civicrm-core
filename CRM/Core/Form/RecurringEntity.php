@@ -75,6 +75,11 @@ class CRM_Core_Form_RecurringEntity {
   public static function preProcess($entityTable) {
     self::$_entityId = (int) CRM_Utils_Request::retrieve('id', 'Positive');
     self::$_entityTable = $entityTable;
+    // Reset values that may have been set for a previously processed entity.
+    self::$_hasParent = FALSE;
+    self::$_parentEntityId = NULL;
+    self::$_scheduleReminderID = NULL;
+    self::$_scheduleReminderDetails = NULL;
 
     if (self::$_entityId && $entityTable) {
       $checkParentExistsForThisId = CRM_Core_BAO_RecurringEntity::getParentFor(self::$_entityId, $entityTable);
@@ -271,7 +276,7 @@ class CRM_Core_Form_RecurringEntity {
             $entityStartDate = CRM_Utils_Date::processDate($values['repetition_start_date']);
             $end = CRM_Utils_Date::processDate($values['repeat_absolute_date']);
             if (($end < $entityStartDate) && ($end != 0)) {
-              $errors['repeat_absolute_date'] = ts('End date should be after current entity\'s start date');
+              $errors['repeat_absolute_date'] = ts("End date should be after current entity's start date");
             }
           }
           else {
@@ -370,13 +375,11 @@ class CRM_Core_Form_RecurringEntity {
           $excludeDates = explode(",", $params['exclude_date_list']);
 
           //Check if there exists any values for this option group
-          $optionGroupIdExists = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-            $type . '_repeat_exclude_dates_' . $params['parent_entity_id'],
-            'id',
-            'name'
+          $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName(
+            $type . '_repeat_exclude_dates_' . $params['parent_entity_id']
           );
-          if ($optionGroupIdExists) {
-            CRM_Core_BAO_OptionGroup::deleteRecord(['id' => $optionGroupIdExists]);
+          if ($optionGroupId) {
+            CRM_Core_BAO_OptionGroup::deleteRecord(['id' => $optionGroupId]);
           }
           $optionGroupParams = [
             'name' => $type . '_repeat_exclude_dates_' . CRM_Core_DAO::serializeField($actionSchedule['entity_value'], CRM_Core_DAO::SERIALIZE_SEPARATOR_TRIMMED),
@@ -384,7 +387,7 @@ class CRM_Core_Form_RecurringEntity {
             'is_reserved' => 0,
             'is_active' => 1,
           ];
-          $opGroup = CRM_Core_BAO_OptionGroup::add($optionGroupParams);
+          $opGroup = CRM_Core_BAO_OptionGroup::writeRecord($optionGroupParams);
           if ($opGroup->id) {
             $oldWeight = NULL;
             $fieldValues = ['option_group_id' => $opGroup->id];

@@ -27,7 +27,7 @@
   --crm-c-yellow: #fcfc5a; /* todo change this horrible yellow! */
   --crm-c-yellow-light: #f2deb9;
 /* PRACTICAL COLOURS */
-  --crm-text-dark-color: #000000dd;
+  --crm-text-dark-color: #000d;
   --crm-border-color: var(--crm-c-blue-overlay);
   --crm-page-bg-color: #f3f2ed;
   --crm-container-bg-color: #f8f8f8;
@@ -69,8 +69,6 @@
   --crm-btn-padding-inline: var(--crm-l-medium-2);
   --crm-btn-height: 1.825rem;
   --crm-btn-icon-spacing: var(--crm-l-xsmall-2);
-  --crm-btn-cancel-bg-color: var(--crm-c-red-light);
-  --crm-btn-cancel-text-color: var(--crm-c-red-dark);
   --crm-btn-info-bg-color: var(--crm-secondary-color);
   --crm-btn-info-text-color: var(--crm-secondary-text-color);
   --crm-btn-success-bg-color: var(--crm-info-color);
@@ -103,7 +101,7 @@
   --crm-accordion-header-border-width: unset;
   --crm-accordion-border: unset;
   --crm-accordion-border-width: unset;
-  --crm-accordion-body-bg-color: var(--crm-c-blue-overlay); /* thames - todo check*/
+  --crm-accordion-body-bg-color: var(--crm-c-blue-overlay); /* thames - todo check */
   --crm-accordion-body-padding: 0.25rem 2.8rem;
 /* .crm-accordion-light */
   --crm-accordion2-header-bg-color: transparent;
@@ -194,6 +192,7 @@
 /* Dashlet */
   --crm-dashlet-box-shadow: none;
   --crm-dashlet-header-bg-color: var(--crm-paper);
+  --crm-dashlet-header-padding: var(--crm-l-small);
   --crm-dashlet-tabs-bg-color: var(--crm-tabs-bg-color);
   --crm-dashlet-radius: var(--crm-r-3);
 }
@@ -204,6 +203,7 @@
   --crm-dropdown-hover-text-color: var(--crm-c-blue-dark);
   --crm-dropdown-hover-bg-color: var(--crm-c-blue-light);
   --crm-dropdown-width: 23ch;
+  --crm-dropdown-radius: 4px;
 }
 :root {
 /* Notifications */
@@ -333,7 +333,7 @@ html.cms-standalone body {
 
 /* Apply subtle animation */
 @keyframes crm-details-show {
-  from {
+  0% {
     opacity: 0;
     transform: translateY(-0.5rem);
 }
@@ -347,7 +347,7 @@ html.cms-standalone body {
   animation: crm-details-show 240ms ease-in-out;
 }
 /* We don't want a different colour header bg on 'active' (open) but we do on hover
- * This doesn't work yet.*/
+ * This doesn't work yet. */
 .crm-container .crm-accordion-bold>summary:is(:hover,
 :focus) {
   background-color: var(--crm-c-blue-overlay2);
@@ -392,7 +392,7 @@ html.cms-standalone body {
 
 /* BUTTONS */
 
-/*.crm-container .btn,
+/* .crm-container .btn,
 .crm-container button,
 .crm-container .crm-button,
 .crm-container [type="button"],
@@ -426,50 +426,10 @@ html.cms-standalone body {
   display: none;
 }
 
-/* .modal-header .close { order: 3; } */
-/* .crm-container  .modal-header .ui-icon[class*=" fa-"] { font-size: 1rem; } */
-/* I don't know what problem this solved, but it creates an undesired left padding */
-/* #bootstrap-theme .modal-header::before, #bootstrap-theme .modal-header::after { */
-/*   display: none !important; */
-/* } */
-/**/
-/* #bootstrap-theme .modal-header { */
-/*   border:none; */
-/* } */
-/**/
-/* .crm-container button.close { */
-/*   color: var(--crm-c-blue-darker) !important; */
-/* } */
-
-/* DROPDOWNS */
-.crm-container .btn-group .dropdown-menu,
-.crm-container .btn.dropdown-toggle+.dropdown-menu {
-  border-radius: 4px;
-}
-
 /* FORMS */
 
 .crm-container .replace-plain {
   background: #fff;
-}
-
-
-/* NOTIFICATIONS (the popup ones) */
-/* This produces a nicer hanging-indent type thing aligning the title and message to the left. */
-.crm-container .notify-content {
-  padding-left: 1.6rem;
-}
-
-/* Thames theme does hanging indent for the little <i>con, but happy for the list bullets to be outside of main text block as is narrow column. */
-#crm-notification-container div.ui-notify-message .notify-content ul,
-#crm-notification-container div.ui-notify-message .alert.notify-content ul {
-  margin: 1rem 0 0;
-  padding: 0;
-}
-
-/* Only include the margin under the h1 (h1!) when it's not empty. When it's empty the h1 only contains the <i>con and adding a margin messes up vertical alignment of the message. */
-#crm-notification-container div.ui-notify-message h1:not(:empty) {
-  margin-bottom: 1rem;
 }
 
 /* OTHER */
@@ -552,11 +512,13 @@ div.crm-summary-contactname-block+.crm-actions-ribbon {
 .crm-container div.crm-summary-row {
   display: grid;
   grid-template-columns: var(--crm-input-label-width) 1fr;
+  flex-wrap: wrap; /* when space is tight, wrap labels onto next row */
 }
 
 /* unbold the labels */
 .crm-container div.crm-summary-row div.crm-label {
   font-weight: normal !important; /* important overrides contactSummary.css that comes after this stylesheet */
+  color: var(--crm-c-blue-darker);
 }
 
 /* instead bold the values */
@@ -586,18 +548,9 @@ div.crm-summary-contactname-block+.crm-actions-ribbon {
   width: auto;
 }
 
-/* when space is tight, wrap labels onto next row */
-.crm-container div.crm-summary-row {
-  flex-wrap: wrap;
-}
-
-/* */
+/* Contact summary tags block */
 #contact-summary .crm-tag-item {
   border-radius: var(--crm-r-1);
-}
-
-.crm-container div.crm-summary-row div.crm-label {
-  color: var(--crm-c-blue-darker);
 }
 
 /* INLINE EDIT */
@@ -622,7 +575,7 @@ div.crm-summary-contactname-block+.crm-actions-ribbon {
 }
 
 .crm-container table tr:first-child th:first-child {
-  border-radius: 0.4rem 0 0 0;
+  border-radius: 0.4rem 0 0;
 }
 
 .crm-container table tr:first-child th:last-child {
@@ -634,7 +587,7 @@ div.crm-summary-contactname-block+.crm-actions-ribbon {
 }
 
 .crm-container table tr:last-child td:last-child {
-  border-radius: 0 0 0.4rem 0;
+  border-radius: 0 0 0.4rem;
 }
 
 /* ensure thing that wrap tables allow scrolling in case the table overflows. */
@@ -682,12 +635,6 @@ nav.breadcrumb a {
   border-color: var(--crm-c-blue-dark) !important;
 }
 
-/* Overrides for crmSearchAdmin.css */
-.crm-search-nav-tabs > div.btn-group {
-  top: 0 !important; /* the buttons already have padding, we don't need this. (crmSearchAdmin.css, L10 at time of writing) */
-}
-
-
 /* Make the tags list nicer. */
 .crm-tag-item {
   padding: 0 1ch;
@@ -724,15 +671,6 @@ html.crm-standalone  nav.breadcrumb>ol {
   background: #ead2ce;
 }
 
-/* e.g. search buttons followed by count of matches on SK screen */
-.crm-search-display .form-inline:not(th,td) {
-  padding: var(--crm-padding-reg) 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--crm-l-medium);
-}
-
 /* Spinner. Replace the fa icon with something nicer. */
 .fa-spinner::before {
   content: "";
@@ -747,25 +685,24 @@ html.crm-standalone  nav.breadcrumb>ol {
 
 /* Spinner for notifications .status-start notifications e.g. loading/saving. */
 .crm-status-box-outer.status-start .crm-status-box-inner {
-  /* Allow space for spinner.*/
+  /* Allow space for spinner. */
   padding-left: 2.5ch;
+  display: flex;
+  align-items: center;
 }
-
-/* The spinner. */
-.crm-status-box-outer.status-start .crm-status-box-inner::before {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+/* saving1 rotating indicator */
+.crm-container .crm-status-box-outer.status-start .crm-status-box-inner::before {
+  top: unset;
   margin-left: -2.5ch;
   display: block;
   content: '';
   line-height: 1;
   animation: thames-spinner 1s infinite;
   transform-origin: center;
-  width: 1.5ch;
-  height: 1.5ch;
+  width: 1em;
+  height: 1em;
   border: dashed 1px white;
-  border-radius: 2ch;
+  border-radius: 1em;
 }
 
 @keyframes thames-spinner {
@@ -779,27 +716,17 @@ html.crm-standalone  nav.breadcrumb>ol {
 
 
 /* Searchkit preview table headers go weird because of the button margin for the select-all button. */
-/* .crm-container .btn, .crm-container button, .crm-container .crm-button, .crm-container [type="button"], .crm-container [type="reset"], .crm-container [type="submit"]*/
+/* .crm-container .btn, .crm-container button, .crm-container .crm-button, .crm-container [type="button"], .crm-container [type="reset"], .crm-container [type="submit"] */
 .crm-container th.crm-search-result-select {
   --crm-btn-margin: 0;
 }
 /* Searchkit accordions */
 .crm-search-admin-edit-columns details,
 .crm-search .crm-search-admin-relative details {
-  /*issue https://lab.civicrm.org/extensions/riverlea/-/issues/102 */
+  /* issue https://lab.civicrm.org/extensions/riverlea/-/issues/102 */
   margin-left: 1rem;
   /* crmSearchAdmin applies this var as the bg here and it does not suit us. */
   --crm-page-bg-color: transparent;
-}
-
-/* Override contactSummary.css */
-#crm-contact-actions-list a.delete {
-  --crm-danger-text-color: var(--crm-c-red-dark);
-}
-#crm-contact-actions-list a.delete:hover,
-#crm-contact-actions-list a.delete:focus {
-  /* the hover state gives crm-c-red-dark to the background */
-  --crm-danger-text-color: var(--crm-c-red-light);
 }
 
 /* Fix Mosaico wizard */
@@ -860,9 +787,6 @@ ul.crm-quickSearch-results a:active {
   &.status-error {
     background-color: var(--crm-c-red-dark);
   }
-}
-.crm-status-box-outer.status-start .crm-status-box-inner {
-  padding-left: 2.5ch;
 }
 .crm-status-box-outer.status-start .crm-status-box-inner::before {
   position: absolute;

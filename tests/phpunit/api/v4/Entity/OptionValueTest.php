@@ -164,8 +164,8 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
       ->addWhere('option_group_id.name', '=', 'from_email_address')
       ->execute()->indexBy('id');
 
-    $this->assertEquals('"Legacy Test1" <spaces@get.removed>', $allEmails[$email1['id']]['label']);
-    $this->assertEquals('"Legacy Test2" <no@space.ok>', $allEmails[$email2['id']]['name']);
+    $this->assertSame('"Legacy Test1" <spaces@get.removed>', $allEmails[$email1['id']]['label']);
+    $this->assertSame('"Legacy Test2" <no@space.ok>', $allEmails[$email2['id']]['name']);
     $this->assertEquals(\CRM_Core_Config::domainID(), $allEmails[$email1['id']]['domain_id']);
 
     $result = OptionValue::get(FALSE)
@@ -174,8 +174,8 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
       ->addWhere('value', '=', $email1['id'])
       ->addOrderBy('weight')
       ->execute()->single();
-    $this->assertEquals('"Legacy Test1" <spaces@get.removed>', $result['label']);
-    $this->assertEquals('1', $result['weight']);
+    $this->assertSame('"Legacy Test1" <spaces@get.removed>', $result['label']);
+    $this->assertSame('1', $result['weight']);
 
     $result = OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'from_email_address')
@@ -187,7 +187,47 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
       ->addWhere('option_group_id.name', '=', 'from_email_address')
       ->addWhere('value', '=', $email1['id'])
       ->execute()->single();
-    $this->assertEquals('"Updated Test1" <my@new.email>', $result['label']);
+    $this->assertSame('"Updated Test1" <my@new.email>', $result['label']);
+  }
+
+  /**
+   * Tests the computed 'payment_instrument_fields' field, which decodes a payment_instrument
+   * option value's 'grouping' column into the list of back-office payment fields it should show.
+   *
+   * @see \Civi\Api4\Service\Spec\Provider\OptionValueGetSpecProvider
+   */
+  public function testPaymentInstrumentFields(): void {
+    $checkInstrument = OptionValue::create(FALSE)
+      ->addValue('option_group_id:name', 'payment_instrument')
+      ->addValue('label', 'International Check')
+      ->addValue('name', 'International Check')
+      ->addValue('value', 90)
+      ->addValue('grouping', json_encode(['check_number']))
+      ->execute()->single();
+
+    $cardInstrument = OptionValue::create(FALSE)
+      ->addValue('option_group_id:name', 'payment_instrument')
+      ->addValue('label', 'Store Card')
+      ->addValue('name', 'Store Card')
+      ->addValue('value', 91)
+      ->addValue('grouping', json_encode(['card_type_id', 'pan_truncation']))
+      ->execute()->single();
+
+    $ungroupedInstrument = OptionValue::create(FALSE)
+      ->addValue('option_group_id:name', 'payment_instrument')
+      ->addValue('label', 'Money Order')
+      ->addValue('name', 'Money Order')
+      ->addValue('value', 92)
+      ->execute()->single();
+
+    $fieldsByID = OptionValue::get(FALSE)
+      ->addSelect('value', 'payment_instrument_fields')
+      ->addWhere('option_group_id:name', '=', 'payment_instrument')
+      ->execute()->column('payment_instrument_fields', 'value');
+
+    $this->assertEquals(['check_number'], $fieldsByID[$checkInstrument['value']]);
+    $this->assertEquals(['card_type_id', 'pan_truncation'], $fieldsByID[$cardInstrument['value']]);
+    $this->assertEquals([], $fieldsByID[$ungroupedInstrument['value']]);
   }
 
 }

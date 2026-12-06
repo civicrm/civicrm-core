@@ -1,10 +1,14 @@
 <?php
 
+use Civi\Api4\System;
+
 /**
  * Class CRM_Core_BAO_EmailTest
  * @group headless
  */
 class CRM_Core_BAO_EmailTest extends CiviUnitTestCase {
+
+  protected $_apiversion = 4;
 
   /**
    * Set up for class.
@@ -26,7 +30,7 @@ class CRM_Core_BAO_EmailTest extends CiviUnitTestCase {
     $params = [
       'email' => 'jane.doe@example.com',
       'is_primary' => 1,
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'contact_id' => $contactId,
     ];
 
@@ -49,7 +53,7 @@ class CRM_Core_BAO_EmailTest extends CiviUnitTestCase {
     $isBulkMail = $this->assertDBNotNull('CRM_Core_DAO_Email', $emailId, 'is_bulkmail', 'id',
       'Database check on updated email record.'
     );
-    $this->assertEquals($isBulkMail, 1, 'Verify bulkmail value is 1.');
+    $this->assertSame('1', $isBulkMail, 'Verify bulkmail value is 1.');
 
     $this->contactDelete($contactId);
   }
@@ -65,7 +69,7 @@ class CRM_Core_BAO_EmailTest extends CiviUnitTestCase {
     $params = [
       'email' => 'jane.doe@example.com',
       'is_primary' => 1,
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'contact_id' => $contactId,
     ];
 
@@ -167,12 +171,12 @@ class CRM_Core_BAO_EmailTest extends CiviUnitTestCase {
 
     $emails = CRM_Core_BAO_Email::allEmails($contactId);
 
-    $this->assertEquals(count($emails), 3, 'Checking number of returned emails.');
+    $this->assertSame(3, count($emails), 'Checking number of returned emails.');
 
     $firstEmailValue = array_slice($emails, 0, 1);
 
-    $this->assertEquals('alan.smith1@example.com', $firstEmailValue[0]['email'], 'Confirm primary email address value.');
-    $this->assertEquals(1, $firstEmailValue[0]['is_primary'], 'Confirm first email address is primary.');
+    $this->assertSame('alan.smith1@example.com', $firstEmailValue[0]['email'], 'Confirm primary email address value.');
+    $this->assertSame('1', $firstEmailValue[0]['is_primary'], 'Confirm first email address is primary.');
 
     $this->contactDelete($contactId);
   }
@@ -188,13 +192,13 @@ class CRM_Core_BAO_EmailTest extends CiviUnitTestCase {
     $emails = array_values($fromEmails);
     $this->assertStringContainsString("(preferred)", $emails[0]);
     Civi::settings()->set("allow_mail_from_logged_in_contact", 0);
-    $this->callAPISuccess('system', 'flush', []);
+    System::flush(FALSE)->execute();
     $fromEmails = CRM_Core_BAO_Email::getFromEmail();
     $emails = array_values($fromEmails);
     $this->assertStringNotContainsString("(preferred)", $emails[0]);
     $this->assertStringContainsString("info@EXAMPLE.ORG", $emails[0]);
     Civi::settings()->set("allow_mail_from_logged_in_contact", 1);
-    $this->callAPISuccess('system', 'flush', []);
+    System::flush(FALSE)->execute();
   }
 
 }

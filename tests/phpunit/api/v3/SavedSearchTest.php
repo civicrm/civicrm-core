@@ -16,6 +16,7 @@
  * @group headless
  */
 class api_v3_SavedSearchTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   protected $params;
   protected $id;
@@ -39,8 +40,7 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
     $this->params = [
       'expires_date' => '2021-08-08',
       'form_values' => [
-        // Is volunteer for
-        'relation_type_id' => '6_a_b',
+        'relation_type_id' => $this->getRelationshipTypeID('Volunteer for') . '_a_b',
         'relation_target_name' => 'Default Organization',
       ],
     ];
@@ -58,7 +58,7 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
 
     $this->assertEquals($contactID, $savedSearch['created_id']);
     $this->assertEquals($contactID, $savedSearch['modified_id']);
-    $this->assertEquals('20210808000000', $savedSearch['expires_date']);
+    $this->assertSame('20210808000000', $savedSearch['expires_date']);
 
     $this->assertNotNull($savedSearch['id']);
 
@@ -83,7 +83,7 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
         $this->_entity, 'get', ['id' => $create_result['id']]);
 
     // Assert:
-    $this->assertEquals(1, $get_result['count']);
+    $this->assertSame(1, $get_result['count']);
     $this->assertNotNull($get_result['values'][$get_result['id']]['id']);
 
     // just check the relationship type ID of the form values.
@@ -111,7 +111,7 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
     $get_result = $this->callAPISuccess('Contact', 'get', ['group' => $group_id]);
 
     // Expect our contact to be there.
-    $this->assertEquals(1, $get_result['count']);
+    $this->assertSame(1, $get_result['count']);
     $this->assertEquals($contact_id, $get_result['values'][$contact_id]['id']);
   }
 
@@ -132,7 +132,7 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('Contact', 'get', ['group' => $group_id]);
 
     // Expect our contact to be there.
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals($contact_id, $result['values'][$contact_id]['id']);
 
     $this->callAPISuccess('Group', 'delete', ['id' => $group_id]);
@@ -152,8 +152,7 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
         'contact_id_a' => '$value.id',
         // default organization:
         'contact_id_b' => 1,
-        // volunteer relationship:
-        'relationship_type_id' => 6,
+        'relationship_type_id' => $this->getRelationshipTypeID('Volunteer for'),
         'is_active' => 1,
       ],
     ]);
@@ -172,6 +171,44 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
       'is_reserved' => 0,
     ];
     return [$contact_id, $params];
+  }
+
+  public function tearDown(): void {
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+    parent::tearDown();
+  }
+
+  /**
+   * Test that a user with 'manage own search_kit' cannot steal another user's saved search using APIv3.
+   */
+  public function testCannotStealSavedSearchWithCheckPermissions(): void {
+    $this->hookClass->setHook('civicrm_alterAPIPermissions', function($entity, $action, &$params, &$permissions) {
+      if ($entity === 'saved_search') {
+        $permissions['saved_search']['default'] = ['access CiviCRM'];
+      }
+    });
+
+    $userContact = $this->individualCreate(['first_name' => 'User'], 'user');
+    $otherContact = $this->individualCreate(['first_name' => 'Other'], 'other');
+
+    $otherSearch = $this->callAPISuccess('SavedSearch', 'create', [
+      'name' => 'victim_search_v3',
+      'created_id' => $otherContact,
+      'form_values' => ['dummy' => 1],
+    ])['id'];
+
+    CRM_Core_Session::singleton()->set('userID', $userContact);
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'manage own search_kit',
+    ];
+
+    $this->callAPIFailure('SavedSearch', 'create', [
+      'id' => $otherSearch,
+      'created_id' => $userContact,
+      'form_values' => ['dummy' => 2],
+      'check_permissions' => 1,
+    ]);
   }
 
 }

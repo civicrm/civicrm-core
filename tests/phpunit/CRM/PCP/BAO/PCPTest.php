@@ -25,6 +25,7 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function tearDown(): void {
+    CRM_PCP_BAO_PCP::$_pcpLinks = NULL;
     $this->quickCleanUpFinancialEntities();
     $this->quickCleanup(['civicrm_campaign']);
     parent::tearDown();
@@ -69,7 +70,7 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
 
     $this->assertInstanceOf('CRM_PCP_DAO_PCP', $pcp, 'Check for created object');
     $this->assertEquals($params['contact_id'], $pcp->contact_id, 'Check for entity table.');
-    $this->assertEquals(0, $pcp->status_id, 'Check for zero status when no status_id passed.');
+    $this->assertSame(0, $pcp->status_id, 'Check for zero status when no status_id passed.');
     $this->assertEquals($params['title'], $pcp->title, 'Check for title.');
     $this->assertEquals($params['intro_text'], $pcp->intro_text, 'Check for intro_text.');
     $this->assertEquals($params['page_text'], $pcp->page_text, 'Check for page_text.');
@@ -97,21 +98,21 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
     $block = CRM_PCP_BAO_PCPBlock::writeRecord($this->pcpBlockParams());
     $contactID = $this->individualCreate();
     $submitParams = [
-      'id' => 1,
-      'financial_type_id' => 1,
+      'id' => $block->entity_id,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'start_date' => date('Y-m-d 00:00:00'),
       'end_date' => date('Y-m-d 00:00:00', strtotime('+8 weeks')),
     ];
     $this->callAPISuccess('ContributionPage', 'create', $submitParams);
     $contributionPage = $this->callAPISuccessGetSingle('ContributionPage', []);
-    $this->callAPISuccess('Pcp', 'create', ['contact_id' => $contactID, 'title' => 'pcp', 'page_id' => $contributionPage['id'], 'pcp_block_id' => $block->id, 'is_active' => TRUE, 'status_id' => 'Approved']);
+    $pcpID = $this->callAPISuccess('Pcp', 'create', ['contact_id' => $contactID, 'title' => 'pcp', 'page_id' => $contributionPage['id'], 'pcp_block_id' => $block->id, 'is_active' => TRUE, 'status_id' => 'Approved'])['id'];
     $this->assertEquals([
       [],
       [
         [
           'pageTitle' => $contributionPage['title'],
-          'action' => '<span><a href="/index.php?q=civicrm/pcp/info&amp;reset=1&amp;id=' . $contributionPage['id'] . '&amp;component=contribute" class="action-item crm-hover-button" title=\'URL for this Page\' >URL for this Page</a><a href="/index.php?q=civicrm/friend&amp;eid=1&amp;blockId=1&amp;reset=1&amp;pcomponent=pcp&amp;component=contribute" class="action-item crm-hover-button" title=\'Tell Friends\' >Tell Friends</a></span><span class=\'btn-slide crm-hover-button\'>more<ul class=\'panel\'><li><a href="/index.php?q=civicrm/pcp/info&amp;action=update&amp;reset=1&amp;id=1&amp;component=contribute" class="action-item crm-hover-button" title=\'Configure\' >Edit Your Page</a></li><li><a href="/index.php?q=civicrm/pcp/info&amp;action=browse&amp;reset=1&amp;id=1&amp;component=contribute" class="action-item crm-hover-button" title=\'Update Contact Information\' >Update Contact Information</a></li><li><a href="/index.php?q=civicrm/pcp&amp;action=disable&amp;reset=1&amp;id=1&amp;component=contribute" class="action-item crm-hover-button" title=\'Disable\' >Disable</a></li></ul></span>',
-          'pcpId' => '1',
+          'action' => '<span><a href="/index.php?q=civicrm/pcp/info&amp;reset=1&amp;id=' . $pcpID . '&amp;component=contribute" class="action-item crm-hover-button" title=\'Copy this link to share directly with your network!\' >URL for this Page</a><a href="/index.php?q=civicrm/pcp/info&amp;action=update&amp;reset=1&amp;id=' . $pcpID . '&amp;component=contribute" class="action-item crm-hover-button" title=\'Change the content and appearance of your page\' >Edit Your Page</a></span><span class=\'btn-slide crm-hover-button\'>more<ul class=\'panel\'><li><a href="/index.php?q=civicrm/pcp/info&amp;action=browse&amp;reset=1&amp;id=' . $pcpID . '&amp;component=contribute" class="action-item crm-hover-button" title=\'Update your personal contact information\' >Update Contact Information</a></li><li><a href="/index.php?q=civicrm/pcp&amp;action=disable&amp;reset=1&amp;id=' . $pcpID . '&amp;component=contribute" class="action-item crm-hover-button" title=\'De-activate the page (you can re-activate it later)\' >Disable</a></li></ul></span>',
+          'pcpId' => (string) $pcpID,
           'pcpTitle' => 'pcp',
           'pcpStatus' => 'Approved',
           'class' => '',
@@ -140,11 +141,11 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
     foreach ($links['all'] as $link) {
       if ($link['name'] == 'URL for this Page') {
         $found = TRUE;
-        $this->assertEquals($link['url'], 'https://civicrm.org/mih');
+        $this->assertSame('https://civicrm.org/mih', $link['url']);
       }
     }
 
-    $this->assertEquals($found, TRUE);
+    $this->assertTrue($found);
   }
 
   /**
@@ -242,7 +243,6 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
       'receipt_from_email' => 'donationFake@civicrm.org',
       'contribution_status' => 'Completed',
       'title' => 'Contribution',
-      'is_pay_later' => '0',
     ], $gathered_values);
   }
 

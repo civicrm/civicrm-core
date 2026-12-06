@@ -75,23 +75,23 @@ class ContributionSoftTest extends BaseTestClass {
     ];
     $dataTableParameters = [];
     $list = CRM_Contribute_BAO_ContributionSoft::getSoftContributionList($this->ids['Contact']['credited'], NULL, 0, $dataTableParameters);
-    $this->assertEquals(2, $dataTableParameters['total']);
+    $this->assertSame(2, $dataTableParameters['total']);
     foreach ($expectedCredits[1] as $key => $value) {
-      $this->assertEquals($value, $list[1][$key], $key);
+      $this->assertEquals($value, $list[$this->ids['ContributionSoft']['permitted']][$key], $key);
     }
     foreach ($expectedCredits[2] as $key => $value) {
-      $this->assertEquals($value, $list[2][$key], $key);
+      $this->assertEquals($value, $list[$this->ids['ContributionSoft'][1]][$key], $key);
     }
-    $this->assertEquals($this->ids['Contribution']['permitted'], $list[1]['contribution_id']);
+    $this->assertEquals($this->ids['Contribution']['permitted'], $list[$this->ids['ContributionSoft']['permitted']]['contribution_id']);
 
     // And with ACL restrictions.
     $this->setupLoggedInUserWithLimitedFinancialTypeAccess();
     $list = CRM_Contribute_BAO_ContributionSoft::getSoftContributionList($this->ids['Contact']['credited']);
-    $this->assertArrayNotHasKey(2, $list);
+    $this->assertArrayNotHasKey($this->ids['ContributionSoft'][1], $list);
     CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS  ac');
     CRM_Core_DAO::executeQuery('CREATE TABLE ac SELECT id FROM civicrm_relationship');
     foreach ($expectedCredits[1] as $key => $value) {
-      $this->assertEquals($value, $list[1][$key], $key);
+      $this->assertEquals($value, $list[$this->ids['ContributionSoft']['permitted']][$key], $key);
     }
   }
 
@@ -102,17 +102,17 @@ class ContributionSoftTest extends BaseTestClass {
   public function testGetSoftContributionTotals(): void {
     $this->createTwoSoftCredits();
     $totals = CRM_Contribute_BAO_ContributionSoft::getSoftContributionTotals($this->ids['Contact']['credited']);
-    $this->assertEquals('$ 300.00', $totals[2], 'test total of completed soft credits');
-    $this->assertEquals('$ 150.00', $totals[3], 'test average of completed soft credits');
-    $this->assertEquals('', $totals[4], 'test count of cancelled soft credits');
+    $this->assertSame('$ 300.00', $totals[2], 'test total of completed soft credits');
+    $this->assertSame('$ 150.00', $totals[3], 'test average of completed soft credits');
+    $this->assertSame('', $totals[4], 'test count of cancelled soft credits');
 
     // And again, with ACLs enabled.
     $this->setupLoggedInUserWithLimitedFinancialTypeAccess();
 
     $totals = CRM_Contribute_BAO_ContributionSoft::getSoftContributionTotals($this->ids['Contact']['credited']);
-    $this->assertEquals('$ 100.00', $totals[2], 'test total of completed soft credits');
-    $this->assertEquals('$ 100.00', $totals[3], 'test average of completed soft credits');
-    $this->assertEquals('', $totals[4], 'test count of cancelled soft credits');
+    $this->assertSame('$ 100.00', $totals[2], 'test total of completed soft credits');
+    $this->assertSame('$ 100.00', $totals[3], 'test average of completed soft credits');
+    $this->assertSame('', $totals[4], 'test count of cancelled soft credits');
   }
 
   /**
@@ -144,13 +144,13 @@ class ContributionSoftTest extends BaseTestClass {
         'amount' => 100,
         'contact_id' => $this->ids['Contact']['credited'],
       ];
-      ContributionSoft::create(FALSE)->setValues($params)->execute();
+      $this->ids['ContributionSoft']['permitted'] = ContributionSoft::create(FALSE)->setValues($params)->execute()->first()['id'];
       $params2 = [
         'contribution_id' => $this->ids['Contribution'][1],
         'amount' => 200,
         'contact_id' => $this->ids['Contact']['credited'],
       ];
-      ContributionSoft::create(FALSE)->setValues($params2)->execute();
+      $this->ids['ContributionSoft'][1] = ContributionSoft::create(FALSE)->setValues($params2)->execute()->first()['id'];
     }
     catch (CRM_Core_Exception $e) {
       $this->fail($e->getMessage());

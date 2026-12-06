@@ -83,8 +83,6 @@ abstract class CRM_Utils_System_Base {
 
       CRM_Core_Smarty::PRINT_PAGE => 'CRM/common/print.tpl',
 
-      'xls', 'doc' => 'CRM/Contact/Form/Task/Excel.tpl',
-
       // Ex: CRM_Core_Smarty::PRINT_JSON
       default => 'CRM/common/snippet.tpl',
     };
@@ -593,7 +591,7 @@ abstract class CRM_Utils_System_Base {
    *   Array with user specific data
    */
   public function setUserSession($data) {
-    list($userID, $ufID) = $data;
+    [$userID, $ufID] = $data;
     $session = CRM_Core_Session::singleton();
     $session->set('ufID', $ufID);
     $session->set('userID', $userID);
@@ -616,7 +614,7 @@ abstract class CRM_Utils_System_Base {
   /**
    * Add a script file.
    *
-   * Note: This function is not to be called directly
+   * @internal This function is not to be called directly
    * @see CRM_Core_Region::render()
    *
    * @param string $url absolute path to file
@@ -633,7 +631,7 @@ abstract class CRM_Utils_System_Base {
   /**
    * Add an inline script.
    *
-   * Note: This function is not to be called directly
+   * @internal This function is not to be called directly
    * @see CRM_Core_Region::render()
    *
    * @param string $code javascript code
@@ -650,7 +648,7 @@ abstract class CRM_Utils_System_Base {
   /**
    * Add a css file.
    *
-   * Note: This function is not to be called directly
+   * @internal This function is not to be called directly
    * @see CRM_Core_Region::render()
    *
    * @param string $url absolute path to file
@@ -667,7 +665,7 @@ abstract class CRM_Utils_System_Base {
   /**
    * Add an inline style.
    *
-   * Note: This function is not to be called directly
+   * @internal This function is not to be called directly
    * @see CRM_Core_Region::render()
    *
    * @param string $code css code
@@ -717,6 +715,7 @@ abstract class CRM_Utils_System_Base {
    *  2. This would be easier to compute by a calling a CMS API, but
    *     for whatever reason Civi gets it from config data.
    *
+   * @internal
    * @return array
    *   - url: string. ex: "http://example.com/sites/foo.com/files/civicrm"
    *   - path: string. ex: "/var/www/sites/foo.com/files/civicrm"
@@ -986,6 +985,7 @@ abstract class CRM_Utils_System_Base {
   /**
    * Append to coreResourcesList.
    *
+   * @internal
    * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function appendCoreResources(\Civi\Core\Event\GenericHookEvent $e) {
@@ -994,6 +994,7 @@ abstract class CRM_Utils_System_Base {
   /**
    * Modify dynamic assets.
    *
+   * @internal
    * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function alterAssetUrl(\Civi\Core\Event\GenericHookEvent $e) {
@@ -1070,11 +1071,31 @@ abstract class CRM_Utils_System_Base {
    */
   public function sendResponse(\Psr\Http\Message\ResponseInterface $response) {
     http_response_code($response->getStatusCode());
-    foreach ($response->getHeaders() as $name => $values) {
-      CRM_Utils_System::setHttpHeader($name, implode(', ', (array) $values));
-    }
+    $this->sendResponseHeaders($response);
     echo $response->getBody();
     CRM_Utils_System::civiExit(0, ['response' => $response]);
+  }
+
+  /**
+   * Emit the headers of a PSR-7 response.
+   *
+   * Each Set-Cookie value is sent as its own header line via PHP, because a
+   * cookie cannot be comma-folded and the D7/Backdrop header APIs fold
+   * repeated headers into one line.
+   *
+   * @param \Psr\Http\Message\ResponseInterface $response
+   */
+  protected function sendResponseHeaders(\Psr\Http\Message\ResponseInterface $response): void {
+    foreach ($response->getHeaders() as $name => $values) {
+      if (strcasecmp($name, 'Set-Cookie') === 0) {
+        foreach ($values as $value) {
+          header("$name: $value", FALSE);
+        }
+      }
+      else {
+        CRM_Utils_System::setHttpHeader($name, implode(', ', $values));
+      }
+    }
   }
 
   /**
@@ -1115,6 +1136,42 @@ abstract class CRM_Utils_System_Base {
    */
   public function getRoleNames() {
     return NULL;
+  }
+
+  /**
+   * Add a role to a CMS user.
+   *
+   * @param int $ufID
+   *   User ID in the CMS.
+   * @param string $role
+   *   Name of the role to add. This is a key from the array returned by
+   *   getRoleNames().
+   *
+   * @return bool
+   *   TRUE if the user now has the role (including if it was already
+   *   assigned). FALSE if the action could not be completed, e.g. because
+   *   the user or role does not exist.
+   */
+  public function addUfRole(int $ufID, string $role): bool {
+    return FALSE;
+  }
+
+  /**
+   * Remove a role from a CMS user.
+   *
+   * @param int $ufID
+   *   User ID in the CMS.
+   * @param string $role
+   *   Name of the role to remove. This is a key from the array returned by
+   *   getRoleNames().
+   *
+   * @return bool
+   *   TRUE if the user no longer has the role (including if it was never
+   *   assigned). FALSE if the action could not be completed, e.g. because
+   *   the user or role does not exist.
+   */
+  public function removeUfRole(int $ufID, string $role): bool {
+    return FALSE;
   }
 
   /**
@@ -1195,6 +1252,7 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Invalidates the cache of dynamic routes and forces a rebuild.
+   * @internal
    */
   public function invalidateRouteCache() {
   }
@@ -1248,7 +1306,23 @@ abstract class CRM_Utils_System_Base {
    * @return string
    */
   public function getEmailFieldName(CRM_Core_Form $form, array $fields):string {
-    return 'email';
+    $emailName = '';
+    $billingLocationTypeID = CRM_Core_BAO_LocationType::getBilling();
+    if (array_key_exists("email-{$billingLocationTypeID}", $fields)) {
+      // this is a transaction related page
+      $emailName = 'email-' . $billingLocationTypeID;
+    }
+    else {
+      // find the email field in a profile page
+      foreach ($fields as $name => $dontCare) {
+        if (str_starts_with($name, 'email')) {
+          $emailName = $name;
+          break;
+        }
+      }
+    }
+
+    return $emailName;
   }
 
   /**

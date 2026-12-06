@@ -229,7 +229,7 @@ class CRM_Core_BAO_LabelFormat extends CRM_Core_DAO_OptionValue {
    */
   private static function _getGid($name = 'label_format') {
     if (!isset(self::$_gid[$name]) || !self::$_gid[$name]) {
-      self::$_gid[$name] = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $name, 'id', 'name');
+      self::$_gid[$name] = CRM_Core_BAO_OptionGroup::getIdByName($name);
       if (!self::$_gid[$name]) {
         throw new CRM_Core_Exception(ts('Label Format Option Group not found in database.'));
       }

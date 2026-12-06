@@ -248,6 +248,16 @@ class CRM_Mailing_BAO_MailingJob extends CRM_Mailing_DAO_MailingJob {
 
       $anyChildLeft = CRM_Core_DAO::singleValueQuery($child_job_sql, $params);
 
+      if (!$anyChildLeft) {
+        $lock = \Civi::lockManager()->acquire("worker.mailing.queueMissingRecipients.{$job->mailing_id}");
+        // Only allow one job process to calulate the missing recipients. Don't mark mailing as complete until that is done.
+        if (!$lock->isAcquired()) {
+          return;
+        }
+        $anyChildLeft = self::queueMissingRecipients((int) $job->mailing_id, (int) $job->id);
+        $lock->release();
+      }
+
       // all of the child jobs are complete, update
       // the parent job as well as the mailing status
       if (!$anyChildLeft) {
@@ -272,6 +282,92 @@ class CRM_Mailing_BAO_MailingJob extends CRM_Mailing_DAO_MailingJob {
         CRM_Utils_Hook::postMailing($job->mailing_id);
       }
     }
+  }
+
+  /**
+   * Stopgap to find and enqueue any missing mailing recipients.
+   *
+   * This shouldn't be needed, but it's been reported that the initial mailing job sometimes misses recipients.
+   * This searches for any missing recipients and creates a child mailing job for them.
+   *
+   * dev/core#6911 fixed one cause of missing recipients. Feel free to remove this
+   * stopgap after November 2027 if it has not been reported to create jobs since.
+   * Before removing it, note that it also queues the new address of a recipient whose email
+   * changed in a rebuilt recipient list; FlexMailer's DefaultBatcher skips the old queue row.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/6678
+   *
+   * @param int $mailingID
+   * @param int $parentJobID
+   *
+   * @return bool True if a new child job was created for unqueued recipients, false otherwise.
+   */
+  private static function queueMissingRecipients(int $mailingID, int $parentJobID): bool {
+    $smsProviderID = CRM_Core_DAO::getFieldValue('CRM_Mailing_DAO_Mailing', $mailingID, 'sms_provider_id');
+    $andClause = "r.email_id IS NOT NULL AND r.email_id = meq.email_id";
+    $whereClause = "r.email_id > 0";
+    if (!empty($smsProviderID)) {
+      $andClause = "r.phone_id IS NOT NULL AND r.phone_id = meq.phone_id";
+      $whereClause = "r.phone_id > 0";
+    }
+    $sql = CRM_Utils_SQL_Select::from('civicrm_mailing_recipients r')
+      ->select(['r.email_id', 'r.contact_id', 'r.phone_id'])
+      ->merge(CRM_Mailing_BAO_MailingRecipients::getDeliverableCriteria($mailingID))
+      ->join('meq', 'LEFT JOIN civicrm_mailing_event_queue meq
+        ON meq.mailing_id = r.mailing_id
+        AND meq.is_test = 0
+        AND ' . $andClause)
+      ->where('r.mailing_id = #mailingID')
+      ->where('meq.id IS NULL')
+      ->where($whereClause)
+      ->param('#mailingID', $mailingID)
+      ->toSQL();
+
+    $unsent = CRM_Core_DAO::executeQuery($sql)->fetchAll();
+    if (count($unsent) === 0) {
+      return FALSE;
+    }
+
+    // Calculate offset of next job
+    $maxOffset = (int) CRM_Core_DAO::singleValueQuery("
+      SELECT MAX(job_offset) FROM civicrm_mailing_job WHERE mailing_id = %1 AND job_type = 'child'
+    ", [1 => [$mailingID, 'Integer']]);
+    $mailerBatchLimit = Civi::settings()->get('mailerBatchLimit');
+    if ($mailerBatchLimit) {
+      $nextOffset = (int) CRM_Mailing_BAO_MailingRecipients::mailingSize($mailingID) + (int) $mailerBatchLimit;
+    }
+    else {
+      $nextOffset = (int) CRM_Mailing_BAO_MailingRecipients::mailingSize($mailingID) + count($unsent);
+    }
+
+    $newJob = MailingJob::create(FALSE)->setValues([
+      'mailing_id' => $mailingID,
+      'job_type' => 'child',
+      'parent_id' => $parentJobID,
+      'job_offset' => $nextOffset,
+      'job_limit' => count($unsent),
+      'status' => 'Scheduled',
+      'scheduled_date' => 'now',
+    ])->execute()->first();
+
+    $records = array_map(fn($row) => [
+      'job_id' => $newJob['id'],
+      'mailing_id' => $mailingID,
+      'is_test' => FALSE,
+      'email_id' => $row['email_id'] ? (int) $row['email_id'] : NULL,
+      'contact_id' => (int) $row['contact_id'],
+      'phone_id' => $row['phone_id'] ? (int) $row['phone_id'] : NULL,
+    ], $unsent);
+
+    CRM_Mailing_Event_BAO_MailingEventQueue::writeRecords($records);
+
+    Civi::log()->notice("MAILING RECIPIENT IRREGULARITY FIXED: Mailing #{mailing_id} missed {count} recipient(s) in its initial queue. Additional job #{job_id} has been created to ensure the missing recipient(s) receive the mailing. Please report this on https://lab.civicrm.org/dev/core/-/work_items/6678 to help us track down why these irregularities happen in the first place.", [
+      'mailing_id' => $mailingID,
+      'count' => count($records),
+      'job_id' => $newJob['id'],
+    ]);
+
+    return TRUE;
   }
 
   /**
@@ -470,43 +566,6 @@ VALUES (%1, %2, %3, %4, %5, %6, %7)
   }
 
   /**
-   * Determine if an SMTP error is temporary or permanent.
-   *
-   * @param string $message
-   *   PEAR error message.
-   * @return bool
-   *   TRUE - Temporary/retriable error
-   *   FALSE - Permanent/non-retriable error
-   */
-  protected function isTemporaryError($message) {
-    // SMTP response code is buried in the message.
-    $code = preg_match('/ \(code: (.+), response: /', $message, $matches) ? $matches[1] : '';
-
-    if (str_contains($message, 'Failed to write to socket')) {
-      return TRUE;
-    }
-
-    // Register 5xx SMTP response code (permanent failure) as bounce.
-    if (isset($code[0]) && $code[0] === '5') {
-      return FALSE;
-    }
-
-    if (str_contains($message, 'Failed to set sender')) {
-      return TRUE;
-    }
-
-    if (str_contains($message, 'Failed to add recipient')) {
-      return TRUE;
-    }
-
-    if (str_contains($message, 'Failed to send data')) {
-      return TRUE;
-    }
-
-    return FALSE;
-  }
-
-  /**
    * Cancel a mailing.
    *
    * @param int $mailingId
@@ -561,11 +620,79 @@ AND    status IN ( 'Scheduled', 'Running', 'Paused' )
     MailingJob::update(FALSE)
       ->setValues(['status:name' => 'Paused'])
       ->addWhere('mailing_id', '=', $mailingID)
+      ->addWhere('is_test', '=', FALSE)
+      ->addWhere('status:name', 'IN', ['Scheduled', 'Running'])
       ->execute();
     Mailing::update(FALSE)
       ->setValues(['status:name' => 'Paused'])
       ->addWhere('id', '=', $mailingID)
       ->execute();
+  }
+
+  /**
+   * Unschedule a mailing whose delivery has not started.
+   *
+   * Test jobs are kept: they are the record of test sends, which a draft may have.
+   *
+   * @param int $mailingID
+   *   The id of the mailing to be unscheduled.
+   *
+   * @throws CRM_Core_Exception
+   *   If the mailing is not scheduled, or its delivery has started or is starting.
+   */
+  public static function revert($mailingID) {
+    $locks = [];
+    try {
+      $parentJobIDs = self::getNonTestParentJobIDs($mailingID);
+      // runJobs_pre() holds this lock while it splits a parent job and moves it to Running.
+      foreach ($parentJobIDs as $jobID) {
+        $locks[] = $lock = Civi::lockManager()->acquire("data.mailing.job.{$jobID}");
+        if (!$lock->isAcquired()) {
+          throw new CRM_Core_Exception(ts('This mailing is being processed right now, so it was not unscheduled. Please try again in a moment.'));
+        }
+      }
+      $status = Mailing::get(FALSE)
+        ->addSelect('status:name')
+        ->addWhere('id', '=', $mailingID)
+        ->execute()
+        ->first()['status:name'] ?? NULL;
+      $startedJobs = MailingJob::get(FALSE)
+        ->selectRowCount()
+        ->addWhere('mailing_id', '=', $mailingID)
+        ->addWhere('is_test', '=', FALSE)
+        ->addClause('OR', ['job_type', '=', 'child'], ['status:name', '!=', 'Scheduled'], ['start_date', 'IS NOT NULL'])
+        ->execute()
+        ->countMatched();
+      if ($status !== 'Scheduled' || $startedJobs) {
+        throw new CRM_Core_Exception(ts('Only a scheduled mailing whose delivery has not started can be unscheduled.'));
+      }
+      // A parent created since the read above is not locked, so cron could be starting it.
+      if (self::getNonTestParentJobIDs($mailingID) != $parentJobIDs) {
+        throw new CRM_Core_Exception(ts('This mailing is being processed right now, so it was not unscheduled. Please try again in a moment.'));
+      }
+      Mailing::update(FALSE)
+        ->setValues(['status:name' => 'Draft', 'scheduled_id' => NULL, 'scheduled_date' => NULL])
+        ->addWhere('id', '=', $mailingID)
+        ->execute();
+      CRM_Core_DAO::executeQuery("DELETE FROM civicrm_mailing_job WHERE mailing_id = %1 AND is_test = 0", [
+        1 => [$mailingID, 'Integer'],
+      ]);
+    }
+    finally {
+      foreach ($locks as $lock) {
+        $lock->release();
+      }
+    }
+  }
+
+  private static function getNonTestParentJobIDs($mailingID): array {
+    return MailingJob::get(FALSE)
+      ->addWhere('mailing_id', '=', $mailingID)
+      ->addWhere('is_test', '=', FALSE)
+      ->addClause('OR', ['job_type', 'IS NULL'], ['job_type', '!=', 'child'])
+      ->addOrderBy('id')
+      ->execute()
+      ->column('id');
   }
 
   /**
@@ -575,12 +702,23 @@ AND    status IN ( 'Scheduled', 'Running', 'Paused' )
    *   The id of the mailing to be resumed.
    */
   public static function resume($mailingID) {
-    MailingJob::update(FALSE)
-      ->setValues(['status:name' => 'Scheduled'])
+    // runJobs() only starts Scheduled jobs that never ran, so started jobs must go back to Running.
+    foreach (['Scheduled' => 'IS NULL', 'Running' => 'IS NOT NULL'] as $status => $startDate) {
+      MailingJob::update(FALSE)
+        ->setValues(['status:name' => $status])
+        ->addWhere('mailing_id', '=', $mailingID)
+        ->addWhere('is_test', '=', FALSE)
+        ->addWhere('status:name', '=', 'Paused')
+        ->addWhere('start_date', $startDate)
+        ->execute();
+    }
+    $isStarted = MailingJob::get(FALSE)
       ->addWhere('mailing_id', '=', $mailingID)
-      ->execute();
+      ->addWhere('is_test', '=', FALSE)
+      ->addWhere('start_date', 'IS NOT NULL')
+      ->execute()->count() > 0;
     Mailing::update(FALSE)
-      ->setValues(['status:name' => 'Scheduled'])
+      ->setValues(['status:name' => $isStarted ? 'Running' : 'Scheduled'])
       ->addWhere('id', '=', $mailingID)
       ->execute();
   }
@@ -714,7 +852,7 @@ AND    civicrm_activity.source_record_id = %2
           $cachedActivityID = $activityResult['id'];
           \Civi::$statics[__METHOD__]['cachedActivityID'][$this->mailing_id] = $cachedActivityID;
         }
-        catch (Exception $e) {
+        catch (Throwable $e) {
           $result = FALSE;
         }
       }
@@ -748,7 +886,7 @@ AND    record_type_id = {$targetRecordID}
         try {
           ActivityContact::save(FALSE)->setRecords($activityTargets)->setDefaults(['activity_id' => $cachedActivityID, 'record_type_id' => $targetRecordID])->execute();
         }
-        catch (Exception $e) {
+        catch (Throwable $e) {
           $result = FALSE;
         }
       }
@@ -757,18 +895,6 @@ AND    record_type_id = {$targetRecordID}
     }
 
     return $result;
-  }
-
-  /**
-   * Delete the mailing job.
-   *
-   * @param int $id
-   * @deprecated
-   * @return bool
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) self::deleteRecord(['id' => $id]);
   }
 
 }

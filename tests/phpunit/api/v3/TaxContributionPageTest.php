@@ -23,6 +23,7 @@ use Civi\Api4\LineItem;
  * @group headless
  */
 class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
   protected $params;
   protected $financialTypeID;
   protected $financialAccountId;
@@ -50,7 +51,7 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
     $this->ids['PaymentProcessor'] = $this->paymentProcessorCreate();
     $this->params = [
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_processor' => $this->ids['PaymentProcessor'],
       'currency' => 'NZD',
       'goal_amount' => 350,
@@ -67,8 +68,8 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       'is_active' => 1,
       'help_pre' => 'Where does your goat sleep',
       'help_post' => 'thank you for your time',
-      'extends' => 2,
-      'financial_type_id' => 3,
+      'extends' => 'CiviContribute',
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
       'is_quick_config' => 0,
       'is_reserved' => 0,
     ];
@@ -199,8 +200,8 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       'financial_type_id' => $this->financialTypeID,
       'contribution_page_id' => $this->ids['contribution_page'],
       'payment_processor' => $this->ids['PaymentProcessor'],
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
       'sequential' => 1,
@@ -208,13 +209,13 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('Contribution', 'create', $params)['values'][0];
     $this->assertEquals($this->ids['Contact']['individual'], $contribution['contact_id']);
-    $this->assertEquals(120.00, $contribution['total_amount']);
+    $this->assertSame('120.00', $contribution['total_amount']);
     $this->assertEquals($this->financialTypeID, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(20, $contribution['tax_amount']);
-    $this->assertEquals(1, $contribution['contribution_status_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('20.00', $contribution['tax_amount']);
+    $this->assertSame('1', $contribution['contribution_status_id']);
     $this->_checkFinancialRecords($contribution, 'online');
   }
 
@@ -234,21 +235,21 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       'receive_date' => '20120511',
       'total_amount' => 400.00,
       'financial_type_id' => $this->financialTypeID,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
       'skipLineItem' => 1,
       'api.line_item.create' => [
         [
-          'price_field_id' => $this->ids['price_field'],
+          'price_field_id' => $this->ids['price_field'][0],
           'qty' => 1,
           'line_total' => '100',
           'unit_price' => '100',
           'financial_type_id' => $this->financialTypeID,
         ],
         [
-          'price_field_id' => $this->ids['price_field'],
+          'price_field_id' => $this->ids['price_field'][0],
           'qty' => 1,
           'line_total' => '300',
           'unit_price' => '300',
@@ -265,7 +266,7 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       'entity_table' => 'civicrm_contribution',
       'sequential' => 1,
     ]);
-    $this->assertEquals(2, $lineItems['count']);
+    $this->assertSame(2, $lineItems['count']);
   }
 
   /**
@@ -279,22 +280,22 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       'total_amount' => 100.00,
       'financial_type_id' => $this->financialTypeID,
       'contribution_page_id' => $this->ids['contribution_page'],
-      'trxn_id' => 12345,
+      'trxn_id' => '12345',
       'is_pay_later' => 1,
-      'invoice_id' => 67890,
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 2,
       'sequential' => 1,
     ];
     $contribution = $this->callAPISuccess('Contribution', 'create', $params)['values'][0];
     $this->assertEquals($contribution['contact_id'], $this->ids['Contact']['individual']);
-    $this->assertEquals(120.00, $contribution['total_amount']);
+    $this->assertSame('120.00', $contribution['total_amount']);
     $this->assertEquals($this->financialTypeID, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(20, $contribution['tax_amount']);
-    $this->assertEquals(2, $contribution['contribution_status_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('20.00', $contribution['tax_amount']);
+    $this->assertSame('2', $contribution['contribution_status_id']);
     $this->_checkFinancialRecords($contribution, 'payLater');
   }
 
@@ -318,8 +319,8 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       'total_amount' => $this->formatMoneyInput(100.00),
       'financial_type_id' => $this->financialTypeID,
       'contribution_page_id' => $this->ids['contribution_page'],
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 2,
       'sequential' => 1,
@@ -327,13 +328,13 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('Contribution', 'create', $params)['values'][0];
     $this->assertEquals($this->ids['Contact']['individual'], $contribution['contact_id']);
-    $this->assertEquals(120.00, $contribution['total_amount']);
+    $this->assertSame('120.00', $contribution['total_amount']);
     $this->assertEquals($this->financialTypeID, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(20, $contribution['tax_amount']);
-    $this->assertEquals(2, $contribution['contribution_status_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('20.00', $contribution['tax_amount']);
+    $this->assertSame('2', $contribution['contribution_status_id']);
     $trxn = $this->getFinancialTransactionsForContribution($contribution['id']);
     $this->assertCount(0, $trxn, 'No Trxn to be created until IPN callback');
 
@@ -362,10 +363,10 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
     $lineItem = LineItem::get(FALSE)
       ->addWhere('contribution_id', '=', $contribution['id'])
       ->execute()->first();
-    $this->assertEquals('100', $lineItem['line_total']);
-    $this->assertEquals('20', $lineItem['tax_amount']);
+    $this->assertSame(100.0, $lineItem['line_total']);
+    $this->assertSame(20.0, $lineItem['tax_amount']);
     $trxnAmount = $this->getFinancialTrxnAmount($contribution['id']);
-    $this->assertEquals('120.00', $trxnAmount);
+    $this->assertSame('120.00', $trxnAmount);
 
     Contribution::update(FALSE)
       ->addWhere('id', '=', $contribution['id'])
@@ -377,14 +378,14 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
       ->addWhere('contribution_id', '=', $contribution['id'])
       ->execute()->single();
 
-    $this->assertEquals('300.00', $lineItem['line_total']);
+    $this->assertSame(300.0, $lineItem['line_total']);
     $financialTransactions = EntityFinancialTrxn::get()
       ->addSelect('*', 'financial_trxn_id.amount')
       ->addWhere('entity_table', '=', 'civicrm_contribution')
       ->addWhere('entity_id', '=', $contribution['id'])
       ->execute();
     $this->assertCount(3, $financialTransactions);
-    $this->assertEquals('300.00', $this->getFinancialTrxnAmount($contribution['id']));
+    $this->assertSame('300.00', $this->getFinancialTrxnAmount($contribution['id']));
     $financialItems = FinancialItem::get(FALSE)
       ->addWhere('entity_id', '=', $lineItem['id'])
       ->addWhere('entity_table', '=', 'civicrm_line_item')
@@ -463,21 +464,21 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
     ];
     if ($context !== 'online' && $context !== 'payLater') {
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialTrxn', $trxnParams, [
-        'to_financial_account_id' => 6,
+        'to_financial_account_id' => $this->getFinancialAccountID('Deposit Bank Account'),
         'total_amount' => 120,
         'status_id' => 1,
       ]);
     }
     if ($context === 'online') {
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialTrxn', $trxnParams, [
-        'to_financial_account_id' => 12,
+        'to_financial_account_id' => $this->getFinancialAccountID('Payment Processor Account'),
         'total_amount' => 120,
         'status_id' => 1,
       ]);
     }
     elseif ($context === 'payLater') {
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialTrxn', $trxnParams, [
-        'to_financial_account_id' => 7,
+        'to_financial_account_id' => $this->getFinancialAccountID('Accounts Receivable'),
         'total_amount' => 120,
         'status_id' => 2,
       ]);
@@ -531,7 +532,7 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   public function testDeleteContribution(): void {
     $contributionID = $this->contributionCreate([
       'contact_id' => $this->ids['Contact']['individual'],
-      'trxn_id' => 12389,
+      'trxn_id' => '12389',
       'financial_type_id' => $this->financialTypeID,
       'invoice_id' => 'abc',
     ]);
@@ -547,7 +548,7 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
    */
   protected function getFinancialTransactionsForContribution($contributionID): Result {
     return EntityFinancialTrxn::get()
-      ->addWhere('id', '=', $contributionID)
+      ->addWhere('entity_id', '=', $contributionID)
       ->addWhere('entity_table', '=', 'civicrm_contribution')
       ->addSelect('*')->execute();
   }

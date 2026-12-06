@@ -99,7 +99,7 @@ abstract class SqlExpression {
    * @return SqlExpression
    * @throws \CRM_Core_Exception
    */
-  public static function convert(string $expression, $parseAlias = FALSE, $mustBe = []) {
+  public static function convert(string $expression, $parseAlias = FALSE, $mustBe = []): SqlExpression {
     $as = $parseAlias ? strrpos($expression, ' AS ') : FALSE;
     $expr = $as ? substr($expression, 0, $as) : $expression;
     $alias = $as ? self::munge(substr($expression, $as + 4), '_', 256) : NULL;
@@ -270,7 +270,7 @@ abstract class SqlExpression {
       $this->fields = array_merge($this->fields, $expr->getFields());
       $captured[] = $expr;
       // Keep going if we have a comma indicating another expression follows
-      if (count($captured) < $max && substr($arg, 0, 1) === ',') {
+      if (count($captured) < $max && str_starts_with($arg, ',')) {
         $arg = ltrim(substr($arg, 1));
       }
       else {

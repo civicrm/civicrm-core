@@ -80,7 +80,7 @@ class CRM_Case_Info extends CRM_Core_Component_Info {
     $result = [];
     if ($dao instanceof CRM_Core_DAO_OptionValue) {
       /** @var CRM_Core_DAO_OptionValue $dao */
-      $activity_type_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'activity_type', 'id', 'name');
+      $activity_type_gid = CRM_Core_BAO_OptionGroup::getIdByName('activity_type');
       if ($activity_type_gid == $dao->option_group_id) {
         $count = CRM_Case_XMLRepository::singleton()
           ->getActivityReferenceCount($dao->name);
@@ -117,6 +117,8 @@ class CRM_Case_Info extends CRM_Core_Component_Info {
   /**
    * @inheritDoc
    * @return array
+   *
+   * @deprecated will be replaced by core extension user_dashboard
    */
   public function getUserDashboardElement() {
     return [];
@@ -200,7 +202,7 @@ class CRM_Case_Info extends CRM_Core_Component_Info {
    */
   public static function onToggleComponents($oldValue, $newValue, $metadata) {
     if (
-      in_array('CiviCase', $newValue)
+      in_array('CiviCase', $newValue ?? $metadata['default'])
       &&
       (!$oldValue || !in_array('CiviCase', $oldValue))
     ) {
@@ -265,6 +267,17 @@ class CRM_Case_Info extends CRM_Core_Component_Info {
         }
       }
     }
+  }
+
+  /**
+   * Settings for the crmCaseType Angular module.
+   *
+   * @return array
+   */
+  public static function getCaseTypeAngularSettings(): array {
+    return [
+      'caseComponentId' => CRM_Core_Component::getComponentID('CiviCase'),
+    ];
   }
 
   /**

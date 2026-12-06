@@ -1,8 +1,8 @@
-.crmMailing input[name=subject] {
+.crmMailing input[name="subject"] {
   width: 30em;
 }
 .crmMailing select,
-.crmMailing input[type=text] {
+.crmMailing input[type="text"] {
   width: 36em;
 }
 .crmMailing textarea {
@@ -23,8 +23,8 @@
   text-align: center;
 }
 
-.crmMailing input[name=preview_test_email],
-.crmMailing-preview select[name=preview_test_group] {
+.crmMailing input[name="preview_test_email"],
+.crmMailing-preview select[name="preview_test_group"] {
   width: 80%;
 }
 
@@ -52,17 +52,7 @@
   margin: auto;
 }
 
-/* Odd: These placeholder directives break if combined */
-input[name=preview_test_email]:-moz-placeholder {
-  text-align: center;
-}
-input[name=preview_test_email]::-moz-placeholder {
-  text-align: center;
-}
-input[name=preview_test_email]::-webkit-input-placeholder {
-  text-align: center;
-}
-input[name=preview_test_email]:-ms-input-placeholder {
+input[name="preview_test_email"]::placeholder {
   text-align: center;
 }
 
@@ -84,7 +74,7 @@ input[name=preview_test_email]:-ms-input-placeholder {
   cursor: default;
 }
 .crm-container a.crmMailing-submit-button.blocking div {
-  background: url(../i/loading-2f2f2e.gif) no-repeat left center;
+  background: url("../i/loading-2f2f2e.gif") no-repeat left center;
 }
 
 .crm-container .crm-form-block label {
@@ -98,4 +88,10 @@ input[name=preview_test_email]:-ms-input-placeholder {
 .crmMailing-error-link {
   margin: 0.5em;
   color: red;
+}
+
+.crmMailing-outdated-count {
+  color: red;
+  font-weight: bold;
+  cursor: help;
 }

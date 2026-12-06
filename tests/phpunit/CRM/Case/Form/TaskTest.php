@@ -35,7 +35,9 @@ class CRM_Case_Form_TaskTest extends CiviCaseTestCase {
     foreach ($caseContacts as $caseContact) {
       // The corresponding case needs to exist. We don't care about most of
       // its values, just the case_id.
-      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_case (id, start_date, case_type_id, details, status_id, created_date) VALUES ({$caseContact['case_id']}, '2019-01-01', 1, '', 1, NOW())");
+      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_case (id, start_date, case_type_id, details, status_id, created_date) VALUES ({$caseContact['case_id']}, '2019-01-01', %1, '', 1, NOW())", [
+        1 => [$this->caseTypeId, 'Positive'],
+      ]);
       // Ditto the contact
       CRM_Core_DAO::executeQuery("INSERT INTO civicrm_contact (id, contact_type, created_date, image_URL, sort_name) VALUES ({$caseContact['contact_id']}, 'Individual', NOW(), '', 'Contact {$caseContact['contact_id']}')");
       // And now case_contact
@@ -135,13 +137,13 @@ class CRM_Case_Form_TaskTest extends CiviCaseTestCase {
   public function testOpenFileOnCaseForm($input) {
     // Create a case and an activity to use
     $client_id = $this->individualCreate([], 0, TRUE);
-    $case = $this->createCase($client_id, $this->getLoggedInUser());
+    $this->createCase($client_id, $this->getLoggedInUser());
     // create 2 cases since "move"/"copy" aren't available actions otherwise
     $case = $this->createCase($this->individualCreate([], 1, TRUE), $this->getLoggedInUser());
     $activity_params = [
-      'activity_type_id' => 'Inbound Email',
+      'activity_type_id:name' => 'Inbound Email',
       'source_contact_id' => $client_id,
-      'target_id' => $this->getLoggedInUser(),
+      'target_contact_id' => [$this->getLoggedInUser()],
       'subject' => $input['subject'] ?? NULL,
       'details' => 'test test test',
       'activity_date_time' => date('Ymdhis'),
@@ -151,7 +153,7 @@ class CRM_Case_Form_TaskTest extends CiviCaseTestCase {
       // activity.
       $activity_params['case_id'] = $case->id;
     }
-    $activity = $this->callAPISuccess('Activity', 'create', $activity_params);
+    $activity = $this->createTestEntity('Activity', $activity_params);
 
     $form = new CRM_Case_Form_ActivityToCase();
     $form->controller = new CRM_Core_Controller_Simple('CRM_Case_Form_ActivityToCase', 'Case Thing');

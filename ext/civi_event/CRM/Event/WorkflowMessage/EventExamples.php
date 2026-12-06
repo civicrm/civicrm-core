@@ -38,8 +38,8 @@ class CRM_Event_WorkflowMessage_EventExamples extends WorkflowMessageExample {
       $priceSets = $this->getPriceSets();
       foreach ($priceSets as $priceSet) {
         yield [
-          'name' => 'workflow/' . $workflow . '/' . 'price_set_' . $priceSet['name'],
-          'title' => ts('Completed Registration') . ($priceSet['is_multiple_registrations'] ? ' ' . ts('primary participant') : '') . ' : ' . $priceSet['title'],
+          'name' => 'workflow/' . $workflow . '/price_set_' . $priceSet['name'],
+          'title' => $priceSet['is_multiple_registrations'] ? ts('Completed Registration (primary participant): %1', [1 => $priceSet['title']]) : ts('Completed Registration: %1', [1 => $priceSet['title']]),
           'tags' => ['preview'],
           'workflow' => $workflow,
           'is_show_line_items' => !$priceSet['is_quick_config'],
@@ -50,8 +50,8 @@ class CRM_Event_WorkflowMessage_EventExamples extends WorkflowMessageExample {
           'is_partially_paid' => FALSE,
         ];
         yield [
-          'name' => 'workflow/' . $workflow . '/' . 'price_set_' . $priceSet['name'] . '_partially_paid',
-          'title' => ts('Partially Paid Registration') . ($priceSet['is_multiple_registrations'] ? ' ' . ts('primary participant') : '') . ' : ' . $priceSet['title'],
+          'name' => 'workflow/' . $workflow . '/price_set_' . $priceSet['name'] . '_partially_paid',
+          'title' => $priceSet['is_multiple_registrations'] ? ts('Partially Paid Registration (primary participant): %1', [1 => $priceSet['title']]) : ts('Partially Paid Registration: %1', [1 => $priceSet['title']]),
           'tags' => ['preview'],
           'workflow' => $workflow,
           'is_show_line_items' => !$priceSet['is_quick_config'],
@@ -63,8 +63,8 @@ class CRM_Event_WorkflowMessage_EventExamples extends WorkflowMessageExample {
         ];
         if ($priceSet['is_multiple_registrations']) {
           yield [
-            'name' => 'workflow/' . $workflow . '/' . 'price_set_' . $priceSet['name'] . '/' . 'additional',
-            'title' => ts('Completed Registration') . ' ' . ts('additional participant') . ' : ' . $priceSet['title'],
+            'name' => 'workflow/' . $workflow . '/price_set_' . $priceSet['name'] . '/additional',
+            'title' => ts('Completed Registration (additional participant): %1', [1 => $priceSet['title']]),
             'tags' => ['preview'],
             'workflow' => $workflow,
             'is_show_line_items' => !$priceSet['is_quick_config'],
@@ -141,7 +141,7 @@ United States';
     $messageTemplate->setOrder($mockOrder);
     $messageTemplate->setParticipantContacts($participantContacts);
     $roleID = Event::get(FALSE)->addWhere('id', '=', $example['event_id'])->addSelect('default_role_id')->execute()->first()['default_role_id'];
-    $messageTemplate->setParticipant(['id' => $isPrimary ? $primaryParticipantID : $otherParticipantID, 'registered_by_id' => $isPrimary ? NULL : $primaryParticipantID, 'register_date' => date('Y-m-d'), 'role_id' => $roleID, 'event_id' => $example['event_id']]);
+    $messageTemplate->setParticipant(['id' => $isPrimary ? $primaryParticipantID : $otherParticipantID, 'registered_by_id' => $isPrimary ? NULL : $primaryParticipantID, 'register_date' => date('Y-m-d'), 'role_id' => $roleID, 'event_id' => $example['event_id'], 'status_id:name' => 'Registered']);
   }
 
   /**

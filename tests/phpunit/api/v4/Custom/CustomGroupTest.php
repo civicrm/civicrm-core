@@ -30,6 +30,7 @@ use Civi\Api4\OptionValue;
 class CustomGroupTest extends Api4TestBase {
 
   public function tearDown(): void {
+    \Civi::dispatcher()->setDispatchPolicy(NULL);
     CustomGroup::delete(FALSE)
       ->addWhere('id', '>', 0)
       ->execute();
@@ -47,10 +48,25 @@ class CustomGroupTest extends Api4TestBase {
       ->addWhere('id', '=', $createdGroup['id'])
       ->execute()->first();
 
-    $this->assertEquals('Test\'n "quotes"', $group['title']);
-    $this->assertEquals('Test_n_quotes_', $group['name']);
+    $this->assertSame('Test\'n "quotes"', $group['title']);
+    $this->assertSame('Test_n_quotes_', $group['name']);
     $this->assertEqualsWithDelta(strtotime('now'), strtotime($group['created_date']), 3);
     $this->assertEquals($userId, $group['created_id']);
+  }
+
+  /**
+   * The upgrader's dispatch policy drops hook_civicrm_post, which also creates the table.
+   */
+  public function testCreateCustomGroupDuringUpgrade(): void {
+    \Civi::dispatcher()->setDispatchPolicy(\CRM_Upgrade_DispatchPolicy::get('upgrade.finish'));
+    $created = CustomGroup::create(FALSE)
+      ->addValue('title', 'Added during upgrade')
+      ->addValue('extends', 'Contact')
+      ->execute()->single();
+
+    $tableName = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $created['id'], 'table_name');
+    $this->assertNotEmpty($tableName);
+    $this->assertTrue(\CRM_Core_DAO::checkTableExists($tableName));
   }
 
   public function testUpdateCustomGroup(): void {
@@ -89,9 +105,9 @@ class CustomGroupTest extends Api4TestBase {
     $groups = CustomGroup::get(FALSE)
       ->addWhere('id', 'IN', $id)
       ->execute()->indexBy('id');
-    $this->assertEquals(1, $groups[$id[1]]['weight']);
-    $this->assertEquals(2, $groups[$id[0]]['weight']);
-    $this->assertEquals(3, $groups[$id[2]]['weight']);
+    $this->assertSame(1, $groups[$id[1]]['weight']);
+    $this->assertSame(2, $groups[$id[0]]['weight']);
+    $this->assertSame(3, $groups[$id[2]]['weight']);
 
     // Change weight of 3rd group
     CustomGroup::update(FALSE)
@@ -103,15 +119,15 @@ class CustomGroupTest extends Api4TestBase {
     $groups = CustomGroup::get(FALSE)
       ->addWhere('id', 'IN', $id)
       ->execute()->indexBy('id');
-    $this->assertEquals(1, $groups[$id[2]]['weight']);
-    $this->assertEquals(2, $groups[$id[1]]['weight']);
-    $this->assertEquals(3, $groups[$id[0]]['weight']);
+    $this->assertSame(1, $groups[$id[2]]['weight']);
+    $this->assertSame(2, $groups[$id[1]]['weight']);
+    $this->assertSame(3, $groups[$id[0]]['weight']);
 
     // Verify that other values were not interfered with
-    $this->assertEquals('Contribution', $groups[$id[0]]['extends']);
-    $this->assertEquals('Contribution', $groups[$id[1]]['extends']);
+    $this->assertSame('Contribution', $groups[$id[0]]['extends']);
+    $this->assertSame('Contribution', $groups[$id[1]]['extends']);
     $this->assertEquals([$financialType['id']], $groups[$id[1]]['extends_entity_column_value']);
-    $this->assertEquals('Individual', $groups[$id[2]]['extends']);
+    $this->assertSame('Individual', $groups[$id[2]]['extends']);
     $this->assertEquals(['Tester'], $groups[$id[2]]['extends_entity_column_value']);
   }
 
@@ -208,6 +224,35 @@ class CustomGroupTest extends Api4TestBase {
     $customGroup = $this->getTestRecord('CustomGroup', $customGroup['id']);
     $this->assertEmpty($customGroup['extends_entity_column_value']);
     $this->assertFalse($customGroup['is_active']);
+  }
+
+  public function testCreateCustomGroupLongTitleAutoName(): void {
+    // Create 2 groups with very long titles that are identical except for the last letter
+    $prefix = \CRM_Utils_String::createRandom(127, \CRM_Utils_String::ALPHANUMERIC);
+    $title1 = $prefix . 'a';
+    $title2 = $prefix . 'b';
+
+    $group1 = CustomGroup::create(FALSE)
+      ->addValue('title', $title1)
+      ->execute()->first();
+
+    $group2 = CustomGroup::create(FALSE)
+      ->addValue('title', $title2)
+      ->execute()->first();
+
+    $this->assertSame($title1, $group1['title']);
+    $this->assertSame($title2, $group2['title']);
+    $this->assertNotEquals($group1['name'], $group2['name']);
+    $this->assertLessThanOrEqual(64, strlen($group1['name']));
+    $this->assertLessThanOrEqual(64, strlen($group2['name']));
+
+    // Explicit 64-char name should be preserved and not truncated to 63
+    $explicitName = \CRM_Utils_String::createRandom(64, \CRM_Utils_String::ALPHANUMERIC);
+    $group3 = CustomGroup::create(FALSE)
+      ->addValue('title', 'Group with 64-char name')
+      ->addValue('name', $explicitName)
+      ->execute()->first();
+    $this->assertSame($explicitName, $group3['name']);
   }
 
 }

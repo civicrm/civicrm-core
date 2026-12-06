@@ -1,5 +1,6 @@
 <?php
 
+use Civi\Api4\Email;
 use Civi\Api4\OptionValue;
 
 /**
@@ -142,7 +143,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     ]);
     $this->assertContains('display', array_values($this->csv->getHeader()));
     $row = $this->csv->nth(0);
-    $this->assertEquals('This is a test', $row['display']);
+    $this->assertSame('This is a test', $row['display']);
   }
 
   /**
@@ -187,12 +188,12 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $this->assertEquals(array_values(array_merge($this->getBasicHeaderDefinition(FALSE), self::getContributeHeaderDefinition())), $this->csv->getHeader());
     $this->assertCount(3, $this->csv);
     $row = $this->csv->nth(0);
-    $this->assertEquals(95, $row['Net Amount']);
-    $this->assertEquals('', $row['Soft Credit Amount']);
+    $this->assertSame('95.00', $row['Net Amount']);
+    $this->assertSame('', $row['Soft Credit Amount']);
     $row = $this->csv->nth(1);
-    $this->assertEquals(95, $row['Net Amount']);
-    $this->assertEquals(5, $row['Soft Credit Amount']);
-    $this->assertEquals('Anderson, Anthony II', $row['Soft Credit For']);
+    $this->assertSame('95.00', $row['Net Amount']);
+    $this->assertSame('5.00', $row['Soft Credit Amount']);
+    $this->assertSame('Anderson, Anthony II', $row['Soft Credit For']);
     $this->assertEquals($this->contributionIDs[0], $row['Soft Credit For Contribution ID']);
 
     // Ideally we would use a randomised temp table name & use generic temp cleanup for cleanup - but
@@ -306,10 +307,10 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'Membership Expiration Date' => $membership['end_date'],
       'Membership Source' => 'Payment',
       'Membership Status' => 'Pending',
-      'Membership ID' => '2',
+      'Membership ID' => $membership['id'],
       'Primary Member ID' => '',
       'Max Related' => '',
-      'Recurring Contribution ID' => 1,
+      'Recurring Contribution ID' => $this->ids['ContributionRecur']['default'],
       'Campaign ID' => '',
       'Status Override' => '',
       'Total Amount' => '200.00',
@@ -331,7 +332,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $this->setUpActivityExportData();
     $selectedFields = [
       ['contact_type' => 'Individual', 'name' => 'display_name'],
-      ['contact_type' => 'Individual', 'relationship_type_id' => '5', 'relationship_direction' => 'a_b', 'name' => 'display_name'],
+      ['contact_type' => 'Individual', 'relationship_type_id' => $this->getRelationshipTypeID('Employee of'), 'relationship_direction' => 'a_b', 'name' => 'display_name'],
     ];
 
     $this->doExportTest([
@@ -374,11 +375,11 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
           'email' => 1,
           'im-1' => 1,
           'im_provider' => 1,
-          'phone-1' => 1,
+          'phone-1' => '1',
         ],
       ],
-      'phone' => 1,
-      'trxn_id' => 1,
+      'phone' => '1',
+      'trxn_id' => '1',
       'contribution_id' => 1,
     ];
 
@@ -439,7 +440,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $contactID2 = $this->individualCreate([], 1);
 
     $case = $this->callAPISuccess('case', 'create', [
-      'case_type_id' => 1,
+      'case_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Case_BAO_Case', 'case_type_id', 'housing_support'),
       'subject' => 'blah',
       'contact_id' => $contactID1,
     ]);
@@ -463,36 +464,39 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    * Set up some data for us to do testing on.
    */
   public function setUpContactExportData(): void {
-    $this->contactIDs[] = $contactA = $this->individualCreate(['gender_id' => 'Female']);
+    $this->contactIDs[] = $contactA = $this->individualCreate(['gender_id:name' => 'Female']);
     // Create address for contact A.
     $params = [
       'contact_id' => $contactA,
-      'location_type_id' => 'Home',
+      'location_type_id:name' => 'Home',
       'street_address' => 'Ambachtstraat 23',
       'postal_code' => '6971 BN',
       'country_id' => '1152',
       'city' => 'Brummen',
       'is_primary' => 1,
     ];
-    $result = $this->callAPISuccess('address', 'create', $params);
+    $result = $this->createTestEntity('Address', $params);
     $addressId = $result['id'];
 
-    $this->callAPISuccess('email', 'create', [
-      'id' => $this->callAPISuccessGetValue('Email', ['contact_id' => $params['contact_id'], 'return' => 'id']),
-      'location_type_id' => 'Home',
-      'email' => 'home@example.com',
-      'is_primary' => 1,
-    ]);
-    $this->callAPISuccess('email', 'create', ['contact_id' => $params['contact_id'], 'location_type_id' => 'Work', 'email' => 'work@example.com', 'is_primary' => 0]);
+    Email::update()
+      ->addWhere('contact_id', '=', $params['contact_id'])
+      ->setValues([
+        'location_type_id:name' => 'Home',
+        'email' => 'home@example.com',
+        'is_primary' => 1,
+      ]
+     )->execute();
+
+    $this->createTestEntity('Email', ['contact_id' => $params['contact_id'], 'location_type_id:name' => 'Work', 'email' => 'work@example.com', 'is_primary' => 0]);
 
     $params['is_primary'] = 0;
     $params['location_type_id'] = 'Work';
     $this->callAPISuccess('address', 'create', $params);
     $this->contactIDs[] = $contactB = $this->individualCreate([], 1);
 
-    $this->callAPISuccess('address', 'create', [
+    $this->createTestEntity('Address', [
       'contact_id' => $contactB,
-      'location_type_id' => 'Home',
+      'location_type_id:name' => 'Home',
       'master_id' => $addressId,
     ]);
     $this->masterAddressID = $addressId;
@@ -514,8 +518,8 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
     $selectedFields = [
       ['contact_type' => 'Individual', 'name' => 'email'],
-      ['contact_type' => 'Individual', 'name' => 'email', 'location_type_id' => '1'],
-      ['contact_type' => 'Individual', 'name' => 'email', 'location_type_id' => '2'],
+      ['contact_type' => 'Individual', 'name' => 'email', 'location_type_id' => $this->getLocationTypeID('Home')],
+      ['contact_type' => 'Individual', 'name' => 'email', 'location_type_id' => $this->getLocationTypeID('Work')],
     ];
     $this->doExportTest([
       'ids' => [],
@@ -551,7 +555,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $this->callAPISuccess('Contact', 'create', ['id' => $this->contactIDs[0], 'gender_id' => 678]);
     $this->doExportTest(['fields' => $selectedFields, 'ids' => $this->contactIDs]);
     $row = $this->csv->nth(0);
-    $this->assertEquals('Really long string', $row['Gender']);
+    $this->assertSame('Really long string', $row['Gender']);
   }
 
   /**
@@ -564,8 +568,8 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    */
   public function testExportPseudoFieldCampaign(): void {
     $this->setUpContributionExportData();
-    $campaign = $this->callAPISuccess('Campaign', 'create', ['title' => 'Big campaign and kinda long too']);
-    $this->callAPISuccess('Contribution', 'create', ['campaign_id' => $campaign['id'], 'id' => $this->contributionIDs[0]]);
+    $campaign = $this->campaignCreate(['title' => 'Big campaign and kinda long too']);
+    $this->callAPISuccess('Contribution', 'create', ['campaign_id' => $campaign, 'id' => $this->contributionIDs[0]]);
     $selectedFields = [
       ['contact_type' => 'Individual', 'name' => 'gender_id'],
       ['contact_type' => 'Contribution', 'name' => 'contribution_campaign_title'],
@@ -578,8 +582,8 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'componentClause' => 'contact_a.id IN (' . implode(',', $this->contactIDs) . ')',
     ]);
     $row = $this->csv->nth(0);
-    $this->assertEquals('Big campaign and kinda long too', $row['Campaign Title']);
-    $this->assertEquals($campaign['id'], $row['Campaign ID']);
+    $this->assertSame('Big campaign and kinda long too', $row['Campaign Title']);
+    $this->assertEquals($campaign, $row['Campaign ID']);
   }
 
   /**
@@ -593,7 +597,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $organization2 = $this->organizationCreate(['organization_name' => 'Org 2', 'legal_name' => 'well dodgey']);
     $contact1 = $this->individualCreate(['employer_id' => $organization1, 'first_name' => 'one']);
     $contact2 = $this->individualCreate(['employer_id' => $organization2, 'first_name' => 'one']);
-    $employerRelationshipTypeID = $this->callAPISuccessGetValue('RelationshipType', ['return' => 'id', 'label_a_b' => 'Employee of']);
+    $employerRelationshipTypeID = $this->getRelationshipTypeID('Employee of');
     $selectedFields = [
       ['contact_type' => 'Individual', 'name' => 'first_name'],
       ['contact_type' => 'Individual', 'relationship_type_id' => $employerRelationshipTypeID, 'relationship_direction' => 'a_b', 'name' => 'organization_name'],
@@ -607,14 +611,14 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     ]);
 
     $row = $this->csv->nth(0);
-    $this->assertEquals('one', $row['First Name']);
-    $this->assertEquals('Org 1', $row['Employee of-Organization Name']);
-    $this->assertEquals('pretty legal', $row['Employee of-Legal Name']);
-    $this->assertEquals('friend who took a law paper once', $row['Employee of-Contact Source']);
+    $this->assertSame('one', $row['First Name']);
+    $this->assertSame('Org 1', $row['Employee of-Organization Name']);
+    $this->assertSame('pretty legal', $row['Employee of-Legal Name']);
+    $this->assertSame('friend who took a law paper once', $row['Employee of-Contact Source']);
 
     $row = $this->csv->nth(1);
-    $this->assertEquals('Org 2', $row['Employee of-Organization Name']);
-    $this->assertEquals('well dodgey', $row['Employee of-Legal Name']);
+    $this->assertSame('Org 2', $row['Employee of-Organization Name']);
+    $this->assertSame('well dodgey', $row['Employee of-Legal Name']);
   }
 
   /**
@@ -649,10 +653,10 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     ]);
     $row = $this->csv->nth(0);
     $this->assertCount(1, $this->csv);
-    $this->assertEquals('Portland', $row['City']);
-    $this->assertEquals('ME', $row['State']);
+    $this->assertSame('Portland', $row['City']);
+    $this->assertSame('ME', $row['State']);
     $this->assertEquals($householdID, $row['Household ID']);
-    $this->assertEquals('household sauce', $row['Contact Source']);
+    $this->assertSame('household sauce', $row['Contact Source']);
   }
 
   /**
@@ -700,12 +704,12 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $this->doExportTest(['ids' => $this->contactIDs, 'mergeSameHousehold' => TRUE]);
     $row = $this->csv->nth(0);
     $this->assertCount(1, $this->csv);
-    $this->assertEquals('Unit Test household', $row['Display Name']);
-    $this->assertEquals('Portland', $row['City']);
-    $this->assertEquals('ME', $row['State']);
+    $this->assertSame('Unit Test household', $row['Display Name']);
+    $this->assertSame('Portland', $row['City']);
+    $this->assertSame('ME', $row['State']);
     $this->assertEquals($householdID, $row['Household ID']);
-    $this->assertEquals('Unit Test household', $row['Addressee']);
-    $this->assertEquals('Dear Unit Test household', $row['Postal Greeting']);
+    $this->assertSame('Unit Test household', $row['Addressee']);
+    $this->assertSame('Dear Unit Test household', $row['Postal Greeting']);
   }
 
   /**
@@ -731,7 +735,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $this->addOptionToCustomField('float', ['label' => $longString . 'very', 'name' => 'blah2', 'value' => 10]);
     $longUrl = 'https://stage.example.org/system/files/webform/way_too_long_url_that_still_fits_in_a_link_custom_field_but_would_fail_to_export_with_html.jpg';
 
-    $this->callAPISuccess('Contact', 'create', [
+    $this->callAPIV3Success('Contact', 'create', [
       'id' => $this->contactIDs[1],
       $this->getCustomFieldName('text') => $longString,
       $this->getCustomFieldName('country') => 'LA',
@@ -743,7 +747,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       $this->getCustomFieldName('float') => 10,
     ]);
     $selectedFields = [
-      ['name' => 'city', 'location_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', 'Billing')],
+      ['name' => 'city', 'location_type_id' => $this->getLocationTypeID('Billing')],
       ['name' => $this->getCustomFieldName('text')],
       ['name' => $this->getCustomFieldName('country')],
       ['name' => $this->getCustomFieldName('select_string')],
@@ -758,11 +762,11 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     ]);
     $row = $this->csv->nth(0);
     $this->assertEquals($longString, $row['Enter text here']);
-    $this->assertEquals('Waipu', $row['Billing-City']);
-    $this->assertEquals("Lao People's Democratic Republic", $row['Country']);
+    $this->assertSame('Waipu', $row['Billing-City']);
+    $this->assertSame("Lao People's Democratic Republic", $row['Country']);
     $this->assertEquals($longString, $row['Pick Color']);
     $this->assertEquals($longUrl, $row['test_link']);
-    $this->assertEquals("Lilac, Purple, Mauve, Violet", $row['Pick Shade']);
+    $this->assertSame("Lilac, Purple, Mauve, Violet", $row['Pick Shade']);
     $this->assertEquals($longString, $row['Integer radio']);
     $this->assertEquals($longString . 'very', $row['Number select']);
   }
@@ -872,14 +876,14 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
         'contact_id' => $contactID,
         'location_type_id' => 'Billing',
         'phone_type_id' => 'Mobile',
-        'phone' => 'Billing' . 'Mobile' . $contactID,
+        'phone' => 'BillingMobile' . $contactID,
         'is_primary' => 1,
       ]);
       $this->callAPISuccess('Phone', 'create', [
         'contact_id' => $contactID,
         'location_type_id' => 'Home',
         'phone_type_id' => 'Phone',
-        'phone' => 'Home' . 'Phone' . $contactID,
+        'phone' => 'HomePhone' . $contactID,
       ]);
     }
 
@@ -921,11 +925,11 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
     $this->doExportTest(['fields' => $fields, 'ids' => [$this->contactIDs[0]]]);
     foreach ($this->csv->getRecords() as $row) {
-      $this->assertEquals('BillingMobile3', $row['Billing-Phone-Much Much longer than just phone']);
-      $this->assertEquals('', $row['Billing-Phone-Phone']);
-      $this->assertEquals('Much Much longer than just phone', $row['Spouse of-Phone Type']);
-      $this->assertEquals('Much Much longer than just phone', $row['Phone Type']);
-      $this->assertEquals('Much Much longer than just phone', $row['Billing-Phone Type']);
+      $this->assertEquals('BillingMobile' . $this->contactIDs[0], $row['Billing-Phone-Much Much longer than just phone']);
+      $this->assertSame('', $row['Billing-Phone-Phone']);
+      $this->assertSame('Much Much longer than just phone', $row['Spouse of-Phone Type']);
+      $this->assertSame('Much Much longer than just phone', $row['Phone Type']);
+      $this->assertSame('Much Much longer than just phone', $row['Billing-Phone Type']);
     }
   }
 
@@ -954,9 +958,9 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
           'city' => $locationLabel . $contactID . 'city',
           'postal_code' => $locationLabel . $contactID . 'postal_code',
         ]);
-        $fields[] = ['contact_type' => 'Individual', 'name' => 'city', 'location_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', $locationName)];
-        $fields[] = ['contact_type' => 'Individual', 'name' => 'street_address', 'location_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', $locationName)];
-        $fields[] = ['contact_type' => 'Individual', 'name' => 'postal_code', 'location_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', $locationName)];
+        $fields[] = ['contact_type' => 'Individual', 'name' => 'city', 'location_type_id' => $this->getLocationTypeID($locationName)];
+        $fields[] = ['contact_type' => 'Individual', 'name' => 'street_address', 'location_type_id' => $this->getLocationTypeID($locationName)];
+        $fields[] = ['contact_type' => 'Individual', 'name' => 'postal_code', 'location_type_id' => $this->getLocationTypeID($locationName)];
       }
     }
 
@@ -1003,6 +1007,9 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       }
     }
 
+    $spouseOf = $this->getRelationshipTypeID('Spouse of');
+    $householdMemberOf = $this->getRelationshipTypeID('Household Member of');
+    $employeeOf = $this->getRelationshipTypeID('Employee of');
     $this->assertEquals([
       'contact_id' => '`contact_id` varchar(64)',
       'billing_city' => '`billing_city` varchar(64)',
@@ -1020,24 +1027,24 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'whare_kai_city' => '`whare_kai_city` varchar(64)',
       'whare_kai_street_address' => '`whare_kai_street_address` varchar(96)',
       'whare_kai_postal_code' => '`whare_kai_postal_code` varchar(64)',
-      '2_a_b_billing_city' => '`2_a_b_billing_city` varchar(64)',
-      '2_a_b_home_city' => '`2_a_b_home_city` varchar(64)',
-      '2_a_b_main_city' => '`2_a_b_main_city` varchar(64)',
-      '2_a_b_other_city' => '`2_a_b_other_city` varchar(64)',
-      '2_a_b_whare_kai_city' => '`2_a_b_whare_kai_city` varchar(64)',
-      '2_a_b_city' => '`2_a_b_city` varchar(64)',
-      '8_a_b_billing_city' => '`8_a_b_billing_city` varchar(64)',
-      '8_a_b_home_city' => '`8_a_b_home_city` varchar(64)',
-      '8_a_b_main_city' => '`8_a_b_main_city` varchar(64)',
-      '8_a_b_other_city' => '`8_a_b_other_city` varchar(64)',
-      '8_a_b_whare_kai_city' => '`8_a_b_whare_kai_city` varchar(64)',
-      '8_a_b_city' => '`8_a_b_city` varchar(64)',
-      '5_a_b_billing_city' => '`5_a_b_billing_city` varchar(64)',
-      '5_a_b_home_city' => '`5_a_b_home_city` varchar(64)',
-      '5_a_b_main_city' => '`5_a_b_main_city` varchar(64)',
-      '5_a_b_other_city' => '`5_a_b_other_city` varchar(64)',
-      '5_a_b_whare_kai_city' => '`5_a_b_whare_kai_city` varchar(64)',
-      '5_a_b_city' => '`5_a_b_city` varchar(64)',
+      "{$spouseOf}_a_b_billing_city" => "`{$spouseOf}_a_b_billing_city` varchar(64)",
+      "{$spouseOf}_a_b_home_city" => "`{$spouseOf}_a_b_home_city` varchar(64)",
+      "{$spouseOf}_a_b_main_city" => "`{$spouseOf}_a_b_main_city` varchar(64)",
+      "{$spouseOf}_a_b_other_city" => "`{$spouseOf}_a_b_other_city` varchar(64)",
+      "{$spouseOf}_a_b_whare_kai_city" => "`{$spouseOf}_a_b_whare_kai_city` varchar(64)",
+      "{$spouseOf}_a_b_city" => "`{$spouseOf}_a_b_city` varchar(64)",
+      "{$householdMemberOf}_a_b_billing_city" => "`{$householdMemberOf}_a_b_billing_city` varchar(64)",
+      "{$householdMemberOf}_a_b_home_city" => "`{$householdMemberOf}_a_b_home_city` varchar(64)",
+      "{$householdMemberOf}_a_b_main_city" => "`{$householdMemberOf}_a_b_main_city` varchar(64)",
+      "{$householdMemberOf}_a_b_other_city" => "`{$householdMemberOf}_a_b_other_city` varchar(64)",
+      "{$householdMemberOf}_a_b_whare_kai_city" => "`{$householdMemberOf}_a_b_whare_kai_city` varchar(64)",
+      "{$householdMemberOf}_a_b_city" => "`{$householdMemberOf}_a_b_city` varchar(64)",
+      "{$employeeOf}_a_b_billing_city" => "`{$employeeOf}_a_b_billing_city` varchar(64)",
+      "{$employeeOf}_a_b_home_city" => "`{$employeeOf}_a_b_home_city` varchar(64)",
+      "{$employeeOf}_a_b_main_city" => "`{$employeeOf}_a_b_main_city` varchar(64)",
+      "{$employeeOf}_a_b_other_city" => "`{$employeeOf}_a_b_other_city` varchar(64)",
+      "{$employeeOf}_a_b_whare_kai_city" => "`{$employeeOf}_a_b_whare_kai_city` varchar(64)",
+      "{$employeeOf}_a_b_city" => "`{$employeeOf}_a_b_city` varchar(64)",
     ], $this->processor->getSQLColumns());
   }
 
@@ -1052,7 +1059,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
     //export the master address for contact B
     $selectedFields = [
-      ['contact_type' => 'Individual', 'name' => 'master_id', 'location_type_id' => 1],
+      ['contact_type' => 'Individual', 'name' => 'master_id', 'location_type_id' => $this->getLocationTypeID('Home')],
     ];
     $this->doExportTest([
       'fields' => $selectedFields,
@@ -1070,7 +1077,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    */
   public function testMergeSameAddressSpecifyFields(): void {
     $this->setUpContactSameAddressExportData();
-    $this->doExportTest(['mergeSameAddress' => TRUE, 'fields' => [['contact_type' => 'Individual', 'name' => 'master_id', 'location_type_id' => 1]]]);
+    $this->doExportTest(['mergeSameAddress' => TRUE, 'fields' => [['contact_type' => 'Individual', 'name' => 'master_id', 'location_type_id' => $this->getLocationTypeID('Home')]]]);
   }
 
   /**
@@ -1185,7 +1192,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $this->setUpContactSameAddressExportData();
     $this->callAPISuccess('OptionValue', 'create', [
       'option_group_id' => 'postal_greeting',
-      'label' => '{contact.individual_suffix} {contact.last_name} and first is {contact.first_name} ',
+      'label' => '{contact.individual_suffix} {contact.last_name} and first is {contact.first_name}',
       // This hard coded number makes it available for export use.
       'filter' => 4,
     ]);
@@ -1202,11 +1209,33 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     ]);
     $this->assertExpectedOutput([
       'Addressee' => 'random string Mr. Anthony Anderson II, Mr. Joe Miller II',
-      'Email Greeting' => 'II Anderson and first is Anthony , II Miller Joe ',
-      'Postal Greeting' => 'II Anderson and first is Anthony , II Miller Joe ',
+      'Email Greeting' => 'II Anderson and first is Anthony, II Miller Joe',
+      'Postal Greeting' => 'II Anderson and first is Anthony, II Miller Joe',
     ], $this->csv->nth(0));
     // 3 contacts merged to 2.
     $this->assertCount(2, $this->csv);
+  }
+
+  /**
+   * Test that greetings exceeding max column length are ellipsified on same address merge.
+   */
+  public function testMergeSameAddressGreetingEllipsify(): void {
+    $this->setUpContactExportData();
+    $otherPostalGreeting = array_search(ts('Other'), CRM_Export_Form_Select::getGreetingOptions()['postal_greeting']);
+    $this->doExportTest([
+      'mergeSameAddress' => TRUE,
+      'exportParams' => [
+        'postal_greeting' => (string) $otherPostalGreeting,
+        'postal_greeting_other' => str_repeat('x', 300),
+        'mergeOption' => '1',
+        'mapping' => '',
+      ],
+    ]);
+    $expected = str_repeat('x', 252) . '...';
+    $this->assertExpectedOutput([
+      'Postal Greeting' => $expected,
+      'Email Greeting' => $expected,
+    ], $this->csv->nth(0));
   }
 
   /**
@@ -1231,7 +1260,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
         'mergeSameAddress' => TRUE,
       ],
     ]);
-    $this->assertEquals('Contact ID', $this->csv->getHeader()[0]);
+    $this->assertSame('Contact ID', $this->csv->getHeader()[0]);
   }
 
   /**
@@ -1276,7 +1305,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
     $this->assertCount(1, $this->csv);
     $this->csv->nth(0);
-    $this->assertEquals('Household', $this->csv->nth(0)['Contact Type']);
+    $this->assertSame('Household', $this->csv->nth(0)['Contact Type']);
   }
 
   /**
@@ -1354,7 +1383,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $row = $this->csv->nth(0);
 
     $this->assertNotContains('Stage', $this->processor->getHeaderRows());
-    $this->assertEquals('Dear John', $row['Email Greeting']);
+    $this->assertSame('Dear John', $row['Email Greeting']);
     $this->assertCount(1, $this->csv);
   }
 
@@ -1553,7 +1582,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'do_not_trade' => 1,
       'is_opt_out' => 1,
       'legal_identifier' => 1,
-      'external_identifier' => 1,
+      'external_identifier' => '1',
       'sort_name' => 1,
       'display_name' => 1,
       'nick_name' => 1,
@@ -1580,7 +1609,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'deceased_date' => 1,
       'household_name' => 1,
       'organization_name' => 1,
-      'sic_code' => 1,
+      'sic_code' => '1',
       'current_employer_id' => 1,
       'contact_is_deleted' => 1,
       'created_date' => 1,
@@ -1600,8 +1629,8 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'supplemental_address_2' => 1,
       'supplemental_address_3' => 1,
       'city' => 1,
-      'postal_code_suffix' => 1,
-      'postal_code' => 1,
+      'postal_code_suffix' => '1',
+      'postal_code' => '1',
       'geo_code_1' => 1,
       'geo_code_2' => 1,
       'manual_geo_code' => 1,
@@ -1610,8 +1639,8 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'county' => 1,
       'state_province' => 1,
       'country' => 1,
-      'phone' => 1,
-      'phone_ext' => 1,
+      'phone' => '1',
+      'phone_ext' => '1',
       'email' => 1,
       'on_hold' => 1,
       'is_bulkmail' => 1,
@@ -1777,7 +1806,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'contact_sub_type' => 1,
       'sort_name' => 1,
       'display_name' => 1,
-      'phone' => 1,
+      'phone' => '1',
       'case_start_date' => 1,
       'case_end_date' => 1,
       'case_subject' => 1,
@@ -1823,9 +1852,9 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'non_deductible_amount' => 1,
       'fee_amount' => 1,
       'net_amount' => 1,
-      'trxn_id' => 1,
-      'invoice_id' => 1,
-      'invoice_number' => 1,
+      'trxn_id' => '1',
+      'invoice_id' => '1',
+      'invoice_number' => '1',
       'currency' => 1,
       'cancel_reason' => 1,
       'receipt_date' => 1,
@@ -2966,6 +2995,20 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
   }
 
   /**
+   * An explicit contact_a.id in the ORDER BY should not be appended again.
+   */
+  public function testRunQueryDoesNotDuplicateContactIdInOrder(): void {
+    $this->setUpContactExportData();
+    $processor = new CRM_Export_BAO_ExportProcessor(CRM_Export_Form_Select::CONTACT_EXPORT, NULL, 'AND');
+    $processor->setReturnProperties(['sort_name' => 1]);
+    $processor->setComponentClause('contact_a.id IN (' . implode(',', $this->contactIDs) . ')');
+
+    [, $queryString] = $processor->runQuery([], 'sort_name ASC, contact_a.id DESC');
+
+    $this->assertStringEndsWith('ORDER BY `sort_name` ASC, `contact_a`.`id` DESC', $queryString);
+  }
+
+  /**
    * Test get preview function on export processor.
    */
   public function testExportGetPreview(): void {
@@ -2973,10 +3016,10 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     $fields = [
       ['contact_type' => 'Individual', 'name' => 'first_name'],
       ['contact_type' => 'Individual', 'name' => 'last_name'],
-      ['contact_type' => 'Individual', 'name' => 'street_address', 'location_type_id' => 1],
-      ['contact_type' => 'Individual', 'name' => 'city', 'location_type_id' => 1],
-      ['contact_type' => 'Individual', 'name' => 'country', 'location_type_id' => 1],
-      ['contact_type' => 'Individual', 'name' => 'email', 'location_type_id' => 1],
+      ['contact_type' => 'Individual', 'name' => 'street_address', 'location_type_id' => $this->getLocationTypeID('Home')],
+      ['contact_type' => 'Individual', 'name' => 'city', 'location_type_id' => $this->getLocationTypeID('Home')],
+      ['contact_type' => 'Individual', 'name' => 'country', 'location_type_id' => $this->getLocationTypeID('Home')],
+      ['contact_type' => 'Individual', 'name' => 'email', 'location_type_id' => $this->getLocationTypeID('Home')],
     ];
     $processor = new CRM_Export_BAO_ExportProcessor(FALSE, $fields,
     'AND');
@@ -3059,8 +3102,8 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       'exportMode' => CRM_Export_Form_Select::CONTACT_EXPORT,
     ]);
     $row = $this->csv->nth(0);
-    $this->assertEquals('Yellow', $row['Autocomplete Color']);
-    $this->assertEquals('Yellow, Green', $row['Autocomplete Colors']);
+    $this->assertSame('Yellow', $row['Autocomplete Color']);
+    $this->assertSame('Yellow, Green', $row['Autocomplete Colors']);
   }
 
 }

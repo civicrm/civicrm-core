@@ -23,7 +23,7 @@
 
 {if $action eq 16 and $permission EQ 'edit'}
     <div class="action-link">
-       <a accesskey="N" href="{$newContribURL|smarty:nodefaults}" class="button"><span><i class="crm-i fa-plus-circle" role="img" aria-hidden="true"></i> {ts}Add Pledge{/ts}</a></span>
+       <a accesskey="N" href="{$newContribURL|smarty:nodefaults}" class="button"><span><i class="crm-i fa-plus-circle" role="img" aria-hidden="true"></i> {ts}Add Pledge{/ts}</span></a>
        <br/><br/>
     </div>
 {/if}
@@ -38,13 +38,6 @@
        {icon icon="fa-info-circle"}{/icon}
             {ts}No pledges have been recorded from this contact.{/ts}
        </div>
-{/if}
-
-{if $honor}
-    <div class="solid-border-top">
-        <br /><label>{ts 1=$displayName}Contributions made in honor of %1{/ts}</label>
-    </div>
-    {include file="CRM/Contribute/Page/ContributionHonor.tpl"}
 {/if}
 
 {/if}

@@ -2,6 +2,8 @@
 
 namespace Civi\Financialacls;
 
+use Civi\Api4\FinancialType;
+use Civi\Api4\Order;
 use Civi\Api4\PriceField;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
@@ -20,18 +22,16 @@ class FinancialTypeTest extends BaseTestClass {
    * financial type.
    */
   public function testChangeFinancialTypeName(): void {
-    $type = $this->callAPISuccess('FinancialType', 'create', [
-      'name' => 'my test',
-    ]);
-    $this->callAPISuccess('FinancialType', 'create', [
-      'name' => 'your test',
-      'id' => $type['id'],
-    ]);
+    $type = $this->createTestEntity('FinancialType', ['name' => 'my test']);
+    FinancialType::update(FALSE)
+      ->addWhere('id', '=', $type['id'])
+      ->addValue('name', 'your test')
+      ->execute();
     $statusMessages = CRM_Core_Session::singleton()->getStatus(TRUE);
     $financialTypeMessages = array_filter($statusMessages, function ($msg) {
         return str_starts_with($msg['text'], 'Changing the name of a Financial Type');
     });
-    $this->assertEquals(1, count($financialTypeMessages));
+    $this->assertSame(1, count($financialTypeMessages));
   }
 
   /**
@@ -76,7 +76,7 @@ class FinancialTypeTest extends BaseTestClass {
     $this->assertCount(4, $types);
     $this->setupLoggedInUserWithLimitedFinancialTypeAccess();
     $type = \CRM_Financial_BAO_FinancialType::getIncomeFinancialType();
-    $this->assertEquals([1 => 'Donation'], $type);
+    $this->assertEquals([$this->getFinancialTypeID('Donation') => 'Donation'], $type);
   }
 
   /**
@@ -88,7 +88,7 @@ class FinancialTypeTest extends BaseTestClass {
     $priceSetID = PriceSet::create()->setValues([
       'title' => 'Price Set Financial ACLS',
       'name' => 'test_price_set',
-      'extends' => 1,
+      'extends:name' => ['CiviEvent'],
       'financial_type_id:name' => 'Donation',
     ])->execute()->first()['id'];
 
@@ -115,43 +115,35 @@ class FinancialTypeTest extends BaseTestClass {
       'financial_type_id:name' => 'Donation',
       'weight' => 1,
     ])->execute()->first()['id'];
-    $contributionParams = [
-      'total_amount' => 300,
-      'currency' => 'USD',
-      'contact_id' => $this->individualCreate(),
-      'financial_type_id' => 'Donation',
-      'line_items' => [
-        [
-          'line_item' => [
-            [
-              'price_field_id' => $priceFieldID,
-              'price_field_value_id' => $priceFieldValueID,
-              'qty' => 3,
-            ],
-          ],
-        ],
-      ],
-    ];
-
-    $contribution = $this->callAPISuccess('Order', 'create', $contributionParams);
+    $contributionID = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $this->individualCreate(),
+        'financial_type_id:name' => 'Donation',
+      ])
+      ->addLineItem([
+        'price_field_id' => $priceFieldID,
+        'price_field_value_id' => $priceFieldValueID,
+        'qty' => 3,
+      ])
+      ->execute()->first()['id'];
 
     $this->setPermissions([
       'view contributions of type Member Dues',
     ]);
 
     try {
-      _civicrm_financial_acls_check_permissioned_line_items($contribution['id'], 'view');
+      _civicrm_financial_acls_check_permissioned_line_items($contributionID, 'view');
       $this->fail('Missed expected exception');
     }
     catch (\CRM_Core_Exception $e) {
-      $this->assertEquals('You do not have permission to access this page.', $e->getMessage());
+      $this->assertSame('You do not have permission to access this page.', $e->getMessage());
     }
 
     $this->setPermissions([
       'view contributions of type Donation',
     ]);
     try {
-      _civicrm_financial_acls_check_permissioned_line_items($contribution['id'], 'view');
+      _civicrm_financial_acls_check_permissioned_line_items($contributionID, 'view');
     }
     catch (\CRM_Core_Exception $e) {
       $this->fail('permissions should be established');

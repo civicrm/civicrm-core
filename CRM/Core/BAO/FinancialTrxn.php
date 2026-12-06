@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\EntityFinancialTrxn;
+
 /**
  *
  * @package CRM
@@ -192,8 +194,7 @@ WHERE  ef2.financial_trxn_id =%1
   }
 
   /**
-   * Given an entity_id and entity_table, check for corresponding entity_financial_trxn and financial_trxn record.
-   * NOTE: This should be moved to separate BAO for EntityFinancialTrxn when we start adding more code for that object.
+   * @deprecated since 6.22 will be removed around 6.28
    *
    * @param $entity_id
    *   Id of the entity usually the contactID.
@@ -205,6 +206,7 @@ WHERE  ef2.financial_trxn_id =%1
    *
    */
   public static function getFinancialTrxnLineTotal($entity_id, $entity_table = 'civicrm_contribution') {
+    CRM_Core_Error::deprecatedFunctionWarning();
     $query = "SELECT lt.price_field_value_id AS id, ft.financial_trxn_id,ft.amount AS amount FROM civicrm_entity_financial_trxn AS ft
 LEFT JOIN civicrm_financial_item AS fi ON fi.id = ft.entity_id AND fi.entity_table = 'civicrm_line_item' AND ft.entity_table = 'civicrm_financial_item'
 LEFT JOIN civicrm_line_item AS lt ON lt.id = fi.entity_id AND lt.entity_table = %2
@@ -297,54 +299,52 @@ WHERE ceft.entity_id = %1";
    *
    * @param array $params
    *   To create trxn entries.
+   * @param int|float $amount
+   * @param int $contributionId
+   * @param int $financialTypeId
+   * @param int $trxnID
+   *   The financial trxn (e.g. the payment) that the fee is associated with.
    *
    * @throws \CRM_Core_Exception
    */
-  public static function recordFees($params) {
-    $amount = 0;
-    if (!empty($params['prevContribution'])) {
-      $amount = $params['prevContribution']->fee_amount;
-    }
-    $amount = $params['fee_amount'] - $amount;
-    if (!$amount) {
-      return;
-    }
-    $contributionId = $params['contribution']->id ?? $params['contribution_id'];
-    if (empty($params['financial_type_id'])) {
-      $financialTypeId = CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $contributionId, 'financial_type_id', 'id');
-    }
-    else {
-      $financialTypeId = $params['financial_type_id'];
-    }
+  public static function recordFees($params, $amount, $contributionId, $financialTypeId, $trxnID) {
     $financialAccount = CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($financialTypeId, 'Expense Account is');
+    $trxnParams = $params['trxnParams'];
+    $trxnParams['from_financial_account_id'] = $params['to_financial_account_id'];
+    $trxnParams['to_financial_account_id'] = $financialAccount;
+    $trxnParams['total_amount'] = $amount;
+    $trxnParams['fee_amount'] = $trxnParams['net_amount'] = 0;
+    $trxnParams['status_id'] = $params['contribution_status_id'];
+    $trxnParams['contribution_id'] = $contributionId;
+    $trxnParams['is_payment'] = FALSE;
+    $trxn = CRM_Core_BAO_FinancialTrxn::writeRecord($trxnParams);
 
-    $params['trxnParams']['from_financial_account_id'] = $params['to_financial_account_id'];
-    $params['trxnParams']['to_financial_account_id'] = $financialAccount;
-    $params['trxnParams']['total_amount'] = $amount;
-    $params['trxnParams']['fee_amount'] = $params['trxnParams']['net_amount'] = 0;
-    $params['trxnParams']['status_id'] = $params['contribution_status_id'];
-    $params['trxnParams']['contribution_id'] = $contributionId;
-    $params['trxnParams']['is_payment'] = FALSE;
-    $trxn = self::create($params['trxnParams']);
-    if (empty($params['entity_id'])) {
-      $financialTrxnID = CRM_Core_BAO_FinancialTrxn::getFinancialTrxnId($params['trxnParams']['contribution_id'], 'DESC');
-      $params['entity_id'] = $financialTrxnID['financialTrxnId'];
-    }
-    $fItemParams
-      = [
-        'financial_account_id' => $financialAccount,
-        'contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
-        'created_date' => date('YmdHis'),
-        'transaction_date' => $params['trxnParams']['trxn_date'],
-        'amount' => $amount,
-        'description' => 'Fee',
-        'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Financial_BAO_FinancialItem', 'status_id', 'Paid'),
-        'entity_table' => 'civicrm_financial_trxn',
-        'entity_id' => $params['entity_id'],
-        'currency' => $params['trxnParams']['currency'],
-      ];
-    $trxnIDS['id'] = $trxn->id;
-    CRM_Financial_BAO_FinancialItem::create($fItemParams, NULL, $trxnIDS);
+    EntityFinancialTrxn::save(FALSE)
+      ->addRecord([
+        'entity_table' => 'civicrm_contribution',
+        'entity_id' => $contributionId,
+        'financial_trxn_id' => $trxn->id,
+        'amount' => $trxnParams['total_amount'],
+      ])->execute();
+
+    $financialItem = CRM_Financial_BAO_FinancialItem::writeRecord([
+      'financial_account_id' => $financialAccount,
+      'contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
+      'created_date' => date('YmdHis'),
+      'transaction_date' => $trxnParams['trxn_date'],
+      'amount' => $amount,
+      'description' => 'Fee',
+      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Financial_BAO_FinancialItem', 'status_id', 'Paid'),
+      'entity_table' => 'civicrm_financial_trxn',
+      'entity_id' => $trxnID,
+      'currency' => $trxnParams['currency'],
+    ]);
+    EntityFinancialTrxn::save(FALSE)->addRecord([
+      'entity_table' => 'civicrm_financial_item',
+      'entity_id' => $financialItem->id,
+      'financial_trxn_id' => $trxn->id,
+      'amount' => $amount,
+    ])->execute();
   }
 
   /**
@@ -362,6 +362,8 @@ WHERE ceft.entity_id = %1";
 
     if ($includeRefund) {
       $statusIDs[] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Refunded');
+      // See ContributionGetSpecProvider::calculateAmountPaid() - keep these in sync.
+      $statusIDs[] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Chargeback');
     }
 
     $sql = "SELECT SUM(ft.total_amount) FROM civicrm_financial_trxn ft

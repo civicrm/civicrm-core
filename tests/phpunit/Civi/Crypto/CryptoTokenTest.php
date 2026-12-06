@@ -51,7 +51,7 @@ class CryptoTokenTest extends \CiviUnitTestCase {
     }
 
     $goodExample = $cryptoToken->encrypt('mess with me', 'UNIT-TEST');
-    $this->assertEquals('mess with me', $cryptoToken->decrypt($goodExample));
+    $this->assertSame('mess with me', $cryptoToken->decrypt($goodExample));
 
     try {
       $badExample = preg_replace(';CTK\?;', 'ctk9', $goodExample);
@@ -103,7 +103,7 @@ class CryptoTokenTest extends \CiviUnitTestCase {
 
     $first = $cryptoToken->encrypt("hello world", 'UNIT-TEST');
     $this->assertMatchesRegularExpression(';k=asdf-key-1;', $first);
-    $this->assertEquals('hello world', $cryptoToken->decrypt($first));
+    $this->assertSame('hello world', $cryptoToken->decrypt($first));
 
     // If the keys haven't changed yet, then rekey() is a null-op.
     $second = $cryptoToken->rekey($first, 'UNIT-TEST');
@@ -118,7 +118,7 @@ class CryptoTokenTest extends \CiviUnitTestCase {
     $third = $cryptoToken->rekey($first, 'UNIT-TEST');
     $this->assertDoesNotMatchRegularExpression(';k=asdf-key-1;', $third);
     $this->assertMatchesRegularExpression(';k=new-key;', $third);
-    $this->assertEquals('hello world', $cryptoToken->decrypt($third));
+    $this->assertSame('hello world', $cryptoToken->decrypt($third));
   }
 
   public function testRekeyUpgradeDowngradePlaintext(): void {
@@ -130,8 +130,8 @@ class CryptoTokenTest extends \CiviUnitTestCase {
     // In the first pass, we have no real key.
     $cryptoRegistry->addPlainText(['tags' => ['APPLE'], 'weight' => -1]);
     $first = $cryptoToken->encrypt("hello world", 'APPLE');
-    $this->assertEquals('hello world', $first);
-    $this->assertEquals('hello world', $cryptoToken->decrypt($first));
+    $this->assertSame('hello world', $first);
+    $this->assertSame('hello world', $cryptoToken->decrypt($first));
 
     // If the keys haven't changed yet, then rekey() is a null-op.
     $second = $cryptoToken->rekey($first, 'APPLE');
@@ -145,21 +145,37 @@ class CryptoTokenTest extends \CiviUnitTestCase {
     ]);
     $third = $cryptoToken->rekey($first, 'APPLE');
     $this->assertMatchesRegularExpression(';k=interim-key;', $third);
-    $this->assertEquals('hello world', $cryptoToken->decrypt($third));
+    $this->assertSame('hello world', $cryptoToken->decrypt($third));
 
     // But if we add another key with earlier priority,
     $cryptoRegistry->addPlainText(['tags' => ['APPLE'], 'weight' => -4]);
     $fourth = $cryptoToken->rekey($third, 'APPLE');
-    $this->assertEquals('hello world', $fourth);
-    $this->assertEquals('hello world', $cryptoToken->decrypt($fourth));
+    $this->assertSame('hello world', $fourth);
+    $this->assertSame('hello world', $cryptoToken->decrypt($fourth));
 
+  }
+
+  /**
+   * @dataProvider getHardcodedTokens
+   */
+  public function testDecryptHardcodedTokens(string $token, string $expectedPlainText): void {
+    $this->assertSame($expectedPlainText, \Civi::service('crypto.token')->decrypt($token));
+  }
+
+  public static function getHardcodedTokens(): array {
+    return [
+      ["\x02CTK?k=asdf-key-0&t=Wq9JBZljt0l7CdfDmByXiN_tePEe_W0jQL5Il4eRq0qiUZPJ4pvPCMH0-LSm6MSH", 'hello world (asdf-key-0)'],
+      ["\x02CTK?k=asdf-key-1&t=my-ynH7h6QpU9yHu1GaFPvv9kqcLdmFeuhJv2p7QnFPbkkJTi1Qk4ywr3n99bu-J", 'hello world (asdf-key-1)'],
+      ["\x02CTK?k=asdf-key-2&t=Tm9fLYb-IQh6SzMR9OtYu2dbjm65PM-Uz9-OLCavDN-E2qmkHbYgjQ", 'hello world (asdf-key-2)'],
+      ["\x02CTK?k=asdf-key-3&t=xFxwr7Qw1s7Zr2-mkhEScyOtfeB56ulxNXFvxNAHa_-wl06NIfRs6CTppL-lZa4RgINFPWoLc6zeQOXuqQbwFoopLHA8MN-UoMwj4Kccz60", 'hello world (asdf-key-3)'],
+    ];
   }
 
   public function testReadPlainTextWithoutRegistry(): void {
     // This is performance optimization - don't initialize crypto.registry unless
     // you actually need it.
     $this->assertFalse(\Civi::container()->initialized('crypto.registry'));
-    $this->assertEquals("Hello world", \Civi::service('crypto.token')->decrypt("Hello world"));
+    $this->assertSame("Hello world", \Civi::service('crypto.token')->decrypt("Hello world"));
     $this->assertFalse(\Civi::container()->initialized('crypto.registry'));
   }
 

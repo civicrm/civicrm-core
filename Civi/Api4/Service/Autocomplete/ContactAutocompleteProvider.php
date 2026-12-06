@@ -12,23 +12,20 @@
 
 namespace Civi\Api4\Service\Autocomplete;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\API\Event\PrepareEvent;
 use Civi\Api4\Setting;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\Core\Event\GenericHookEvent;
-use Civi\Core\HookInterface;
 
-/**
- * @service
- * @internal
- */
-class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService implements HookInterface {
+class ContactAutocompleteProvider {
 
   /**
    * Custom autocomplete for the menubar quicksearch.
    *
    * @param \Civi\API\Event\PrepareEvent $event
    */
+  #[CiviEventListener(event: 'civi.api.prepare')]
   public static function on_civi_api_prepare(PrepareEvent $event) {
     $apiRequest = $event->getApiRequest();
     if (is_object($apiRequest) &&
@@ -47,31 +44,6 @@ class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService impleme
           ['is_deleted', '=', FALSE],
         ],
       ];
-      $duplicateOptions = [];
-
-      $allowedFilters = \Civi::settings()->get('quicksearch_options');
-      foreach ($apiRequest->getFilters() as $filterField => $val) {
-        if (in_array($filterField, $allowedFilters)) {
-          if ($filterField === 'phone_primary.phone' || $filterField === 'Phone.phone_numeric') {
-            $val = preg_replace('/\D/', '', $val);
-          }
-          // Add trusted filter
-          $apiRequest->addFilter($filterField, $val);
-          $apiRequest->setInput($val);
-
-          // If the filter includes a join, add it to the savedSearch query
-          if (str_contains($filterField, '.')) {
-            $quickSearchMeta = array_column(\CRM_Core_SelectValues::getQuicksearchOptions(), NULL, 'key');
-            if (!empty($quickSearchMeta[$filterField]['join'])) {
-              $apiParams['join'][] = $quickSearchMeta[$filterField]['join'];
-              // Prevent this field from displaying twice e.g. both Email.email and email_primary.email
-              [$a, $b] = explode('.', $filterField);
-              $duplicateOptions[] = strtolower($a) . "_primary.$b";
-            }
-          }
-        }
-      }
-
       // Override searchDisplay
       $display = [
         'settings' => [
@@ -81,34 +53,48 @@ class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService impleme
         ],
       ];
 
-      $columns = [
-        ['type' => 'field', 'key' => 'sort_name'],
-      ];
+      // get user inputs and clear from the original api request
+      $filterInputs = $apiRequest->getFilters();
+      $apiRequest->setFilters([]);
+      // the name/email value is supplied through getInput
+      // for historical reasons - TODO: rationalise
+      $input = $apiRequest->getInput();
+      $apiRequest->setInput('');
 
-      // Map contact_autocomplete_options settings to v4 format
-      $autocompleteOptionsMap = [
-        2 => 'email_primary.email',
-        3 => 'phone_primary.phone',
-        4 => 'address_primary.street_address',
-        5 => 'address_primary.city',
-        6 => 'address_primary.state_province_id:abbr',
-        7 => 'address_primary.country_id:label',
-        8 => 'address_primary.postal_code',
-      ];
-      // If doing a search by a field other than the default,
-      // add that field as the column
-      if ($apiRequest->getFilters()) {
-        $filterFields = array_keys($apiRequest->getFilters());
-        $columns[0]['rewrite'] = "[sort_name] :: [" . implode('] :: [', $filterFields) . "]";
-      }
-      else {
-        $filterFields = ['sort_name'];
-        if (\Civi::settings()->get('includeEmailInName')) {
-          $filterFields[] = 'email_primary.email';
-          $columns[] = ['type' => 'field', 'key' => 'email_primary.email'];
+      // now lets interpret the filters
+      $duplicateOptions = [];
+      $filterValues = [];
+      $selectFields = ['sort_name'];
+      $columns = [['type' => 'field', 'key' => 'sort_name']];
+
+      // relevant settings
+      $ftsIndices = array_keys(\Civi::service('civi.schema.fts')->getIndicesForEntity('Contact'));
+      $allFilterFields = array_column(\CRM_Core_SelectValues::getQuicksearchOptions(), NULL, 'key');
+      $enabledFilterFields = \array_intersect_key($allFilterFields, array_flip(\Civi::settings()->get('quicksearch_options')));
+      $wildcardAtStart = \Civi::settings()->get('includeWildCardInName') ? '%' : '';
+
+      if (!$filterInputs) {
+        // this is the default option: Name (and Email)
+        $useFtsForSortName = \in_array('contact_names', $ftsIndices);
+        $includeNickName = $useFtsForSortName || \Civi::settings()->get('includeNickNameInName');
+        $includeEmailWithName = \Civi::settings()->get('includeEmailInName');
+
+        if ($useFtsForSortName) {
+          // strip FULLTEXT BOOLEAN special characters to avoid invalid expression
+          // (assumes they are not valid in names)
+          $ftsNameInput = \preg_replace('/[*()\"%@+\-<>~]/', '', $input);
+          // add trailing wildcards in between each word
+          // NOTE trailing wildcard will be added to the very end
+          // when the apiParams are composed below
+          $ftsNameInput = \preg_replace('/\s+/', '% ', trim($ftsNameInput));
+          $filterValues['contact_names'] = $ftsNameInput;
         }
-        if (\Civi::settings()->get('includeNickNameInName')) {
-          $filterFields[] = 'nick_name';
+        else {
+          $filterValues['sort_name'] = $wildcardAtStart . $input;
+        }
+
+        if ($includeNickName) {
+          $selectFields[] = 'nick_name';
           $columns[0] = [
             'type' => 'field',
             'key' => 'nick_name',
@@ -116,8 +102,60 @@ class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService impleme
             'empty_value' => '[sort_name]',
           ];
         }
+
+        if ($includeEmailWithName) {
+          $filterValues['Email.email'] = $wildcardAtStart . $input;
+          $selectFields[] = 'Email.email';
+          $columns[] = ['type' => 'field', 'key' => 'Email.email'];
+          $apiParams['join'][] = ['Email AS Email', 'LEFT'];
+        }
       }
-      $autocompleteOptionsMap = array_diff($autocompleteOptionsMap, $filterFields, $duplicateOptions);
+      else {
+        foreach ($filterInputs as $filterField => $val) {
+          $filterFieldMeta = $enabledFilterFields[$filterField] ?? NULL;
+          if (!$filterFieldMeta) {
+            // unrecogised field
+            continue;
+          }
+          if ($filterField === 'Phone.phone_numeric') {
+            $val = $wildcardAtStart . preg_replace('/[^%\d]/', '', $val);
+          }
+          // Add trusted filter
+          $filterValues[$filterField] = $val;
+
+          // so long as not a fts index, add to select
+          if (!in_array($filterField, $ftsIndices)) {
+            $selectFields[] = $filterField;
+          }
+          // If the filter includes a join, add it to the savedSearch query
+          if (!empty($filterFieldMeta['join'])) {
+            $apiParams['join'][] = $filterFieldMeta['join'];
+            // Prevent this field from displaying twice e.g. both Email.email and email_primary.email
+            [$entity, $field] = explode('.', $filterField);
+            $duplicateOptions[] = strtolower($entity) . "_primary.$field";
+          }
+        }
+        // display additional selected fields using rewrite
+        if (count($selectFields) > 1) {
+          $columns[0]['rewrite'] = \implode(' :: ', array_map(fn ($f) => "[{$f}]", $selectFields));
+        }
+      }
+
+      if (!$filterValues) {
+        throw new \CRM_Core_Exception('No search values found for quicksearch');
+      }
+
+      // Map contact_autocomplete_options settings to v4 format
+      $autocompleteOptionsMap = [
+        2 => 'Email.email',
+        3 => 'phone_primary.phone',
+        4 => 'address_primary.street_address',
+        5 => 'address_primary.city',
+        6 => 'address_primary.state_province_id:abbr',
+        7 => 'address_primary.country_id:label',
+        8 => 'address_primary.postal_code',
+      ];
+      $autocompleteOptionsMap = array_diff($autocompleteOptionsMap, $selectFields, $duplicateOptions);
 
       // Add extra columns based on search preferences
       $extraFields = [];
@@ -126,7 +164,7 @@ class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService impleme
         ->first();
       foreach ($autocompleteOptions['value'] ?? [] as $option) {
         if (isset($autocompleteOptionsMap[$option])) {
-          $extraFields[] = $autocompleteOptionsMap[$option];
+          $selectFields[] = $autocompleteOptionsMap[$option];
           $columns[] = [
             'type' => 'field',
             'key' => $autocompleteOptionsMap[$option],
@@ -134,42 +172,40 @@ class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService impleme
         }
       }
 
-      $apiParams['select'] = array_unique(array_merge(['id'], $filterFields, $extraFields));
-      $display['settings']['columns'] = $columns;
+      $apiParams['select'] = array_unique(array_merge(['id'], $selectFields, $extraFields));
+      $apiParams['orderBy'] = ['sort_name' => 'ASC'];
+      $apiParams['limit'] = \Civi::settings()->get('search_autocomplete_count') ?: 15;
 
-      // Single filter
-      if (count($filterFields) === 1) {
-        $display['settings']['searchFields'] = $filterFields;
-        $savedSearch['api_params'] = $apiParams;
-      }
-      // With multiple filters, a UNION is more performant
-      else {
-        $savedSearch['api_entity'] = 'EntitySet';
-        $savedSearch['api_params'] = [
-          'select' => $apiParams['select'],
-          'sets' => [],
-        ];
-        // Add limit to each subset for max efficiency
-        $apiParams['orderBy'] = ['sort_name' => 'ASC'];
-        $apiParams['limit'] = \Civi::settings()->get('search_autocomplete_count') ?: 15;
-        // Add a UNION per search field
-        $prefix = \Civi::settings()->get('includeWildCardInName') ? '%' : '';
-        foreach ($filterFields as $field) {
-          $params = $apiParams;
-          $inputVal = $apiRequest->getInput();
-          if ($field === 'phone_primary.phone' || $field === 'Phone.phone_numeric') {
-            $inputVal = preg_replace('/\D/', '', $inputVal);
-          }
-          $params['where'][] = [$field, 'LIKE', $prefix . $inputVal . '%'];
-          // Strip all suffixes from inner select array (pseudoconstants will be evaluated by the outer query)
-          $params['select'] = array_map(function ($field) {
-            return explode(':', $field)[0];
-          }, $params['select']);
-          $savedSearch['api_params']['sets'][] = ['UNION DISTINCT', 'Contact', 'get', $params];
+      // We use UNION to improve performance of multiple filters
+      // If there is only one filter field then this is a trivial union
+      // with one subquery - but simpler to use the same codepath
+      $savedSearch['api_entity'] = 'EntitySet';
+      $savedSearch['api_params'] = [
+        'select' => $apiParams['select'],
+        'sets' => [],
+      ];
+
+      // Add a UNION per search field
+      foreach ($filterValues as $field => $value) {
+        $params = $apiParams;
+        $operator = $enabledFilterFields[$field]['op'] ?? 'LIKE';
+        if ($operator === 'LIKE') {
+          $value = $value . '%';
         }
-        // Remove filter as we've already embedded it in the WHERE clauses of each UNION
-        $apiRequest->setInput('');
+        $params['where'][] = [$field, $operator, $value];
+        // Strip all suffixes from inner select array (pseudoconstants will be evaluated by the outer query)
+        $params['select'] = array_map(fn ($field) => explode(':', $field)[0], $params['select']);
+        $params['join'] = $apiParams['join'] ?? [];
+        $savedSearch['api_params']['sets'][] = ['UNION DISTINCT', 'Contact', 'get', $params];
       }
+
+      $display['settings']['columns'] = $columns;
+      // Search terms are already embedded in the UNION sets, so there is nothing for
+      // AutocompleteAction to retry against other search fields. If we don't set this
+      // here, we may end up doing the same query twice when there are no results
+      // because we can have two searchFields. 'sort_name' here is meaningless,
+      // could be any TRUE string, but this is a logical value to return to the client.
+      $display['settings']['searchFields'] = ['sort_name'];
 
       $apiRequest->overrideSavedSearch($savedSearch);
       $apiRequest->overrideDisplay($display);
@@ -181,6 +217,7 @@ class ContactAutocompleteProvider extends \Civi\Core\Service\AutoService impleme
    *
    * @param \Civi\Core\Event\GenericHookEvent $e
    */
+  #[CiviEventListener(event: 'civi.search.defaultDisplay')]
   public static function on_civi_search_defaultDisplay(GenericHookEvent $e) {
     if ($e->display['settings'] || $e->display['type'] !== 'autocomplete' || !CoreUtil::isContact($e->savedSearch['api_entity'])) {
       return;

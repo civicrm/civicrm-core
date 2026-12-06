@@ -11,7 +11,10 @@
 
 declare(strict_types = 1);
 
+use Civi\Api4\Contribution;
 use Civi\Api4\LineItem;
+use Civi\Api4\Membership;
+use Civi\Api4\Payment;
 use Civi\Test\ContributionPageTestTrait;
 
 /**
@@ -22,6 +25,7 @@ use Civi\Test\ContributionPageTestTrait;
  * @group headless
  */
 class api_v3_ContributionPageTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
   use CRMTraits_Financial_PriceSetTrait;
   use ContributionPageTestTrait;
 
@@ -45,7 +49,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     $this->individualCreate();
     $this->params = [
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'NZD',
       'goal_amount' => 34567,
       'is_pay_later' => 1,
@@ -90,10 +94,10 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     $this->callAPISuccess('ContributionPage', 'create', $this->params);
     $getParams = [
       'currency' => 'NZD',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $getResult = $this->callAPISuccess('ContributionPage', 'get', $getParams);
-    $this->assertEquals(1, $getResult['count']);
+    $this->assertSame(1, $getResult['count']);
   }
 
   /**
@@ -104,10 +108,10 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     $getParams = [
       'amount' => '34567',
       'currency' => 'NZD',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $getResult = $this->callAPISuccess('ContributionPage', 'get', $getParams);
-    $this->assertEquals(1, $getResult['count']);
+    $this->assertSame(1, $getResult['count']);
   }
 
   /**
@@ -127,7 +131,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    */
   public function testGetFieldsContributionPage(): void {
     $result = $this->callAPISuccess('ContributionPage', 'getfields', ['action' => 'create']);
-    $this->assertEquals(12, $result['values']['start_date']['type']);
+    $this->assertSame(12, $result['values']['start_date']['type']);
   }
 
   /**
@@ -228,7 +232,20 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
       ->execute()->single();
     $this->assertArrayKeyExists($lineItem['contribution_id'], $contributions);
     $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $lineItem['entity_id'], 'return' => 'contact_id']);
-    $this->assertEquals($membership['contact_id'], $contributions[$lineItem['entity_id']]['contact_id']);
+    $this->assertEquals($membership['contact_id'], $contributions[$lineItem['contribution_id']]['contact_id']);
+    // The free membership's own contribution is settled by a payment of 0.
+    $this->assertSame('Completed', Contribution::get(FALSE)
+      ->addSelect('contribution_status_id:name')
+      ->addWhere('id', '=', $lineItem['contribution_id'])
+      ->execute()->single()['contribution_status_id:name']);
+    $this->assertSame([0.0], Payment::get(FALSE)
+      ->addWhere('contribution_id', '=', $lineItem['contribution_id'])
+      ->execute()->column('total_amount'));
+    $this->assertTrue(Membership::get(FALSE)
+      ->addSelect('status_id.is_current_member')
+      ->addWhere('id', '=', $lineItem['entity_id'])
+      ->execute()->single()['status_id.is_current_member']);
+    $this->assertCount(2, $mut->getAllMessages());
     $mut->checkMailLog([
       'Dave',
       'Wong',
@@ -269,8 +286,8 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     ], $this->getContributionPageID());
     $contributions = $this->callAPISuccess('Contribution', 'get', ['contribution_page_id' => $this->getContributionPageID(), 'sequential' => TRUE])['values'];
     $this->assertCount(2, $contributions);
-    $this->assertEquals('88.00', $contributions[0]['total_amount']);
-    $this->assertEquals('50.00', $contributions[1]['total_amount']);
+    $this->assertSame('88.00', $contributions[0]['total_amount']);
+    $this->assertSame('50.00', $contributions[1]['total_amount']);
     $membershipPayment = $this->callAPISuccessGetSingle('MembershipPayment', ['version' => 3, 'return' => ['membership_id', 'contribution_id']]);
     $this->assertEquals($contributions[1]['id'], $membershipPayment['contribution_id']);
     $membership = $this->callAPISuccessGetSingle('membership', ['id' => $membershipPayment['membership_id'], 'return' => 'contact_id']);
@@ -485,7 +502,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    */
   protected function setupPaymentProcessor(): void {
     $this->params['payment_processor_id'] = $this->paymentProcessorCreate([
-      'payment_processor_type_id' => 'Dummy',
+      'payment_processor_type_id:name' => 'Dummy',
       'class_name' => 'Payment_Dummy',
       'billing_mode' => 1,
     ], 'dummy');
@@ -563,7 +580,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     $submitParams['frequency_interval'] = '';
     $submitParams['frequency_unit'] = '';
     $errors = $this->callAPISuccess('ContributionPage', 'validate', $submitParams)['values'];
-    $this->assertEquals('Please enter a number for how often you want to make this recurring contribution (EXAMPLE: Every 3 months).', $errors['frequency_interval']);
+    $this->assertSame('Please enter a number for how often you want to make this recurring contribution (EXAMPLE: Every 3 months).', $errors['frequency_interval']);
   }
 
   /**
@@ -656,12 +673,12 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
       'billing_first_name' => 'Dave',
       'billing_middle_name' => 'Joseph',
       'billing_last_name' => 'Wong',
-      'email-' . \CRM_Core_BAO_LocationType::getBilling() => 'dave@example.com',
+      'email-' . $this->getLocationTypeID('Billing') => 'dave@example.com',
       'payment_processor_id' => $this->ids['PaymentProcessor'][$processorIdentifier],
       'credit_card_number' => '4111111111111111',
       'credit_card_type' => 'Visa',
       'credit_card_exp_date' => ['M' => 9, 'Y' => 2040],
-      'cvv2' => 123,
+      'cvv2' => '123',
     ];
   }
 
@@ -678,7 +695,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    */
   private function validateSeparateMembershipPaymentContributions(int $contributionPageID, $contributionAmount = 88): void {
     $contributions = $this->callAPISuccess('Contribution', 'get', ['contribution_page_id' => $contributionPageID, 'return' => 'contact_id'])['values'];
-    $this->assertCount(2, $contributions);
+    $this->assertCount(2, $contributions, print_r($contributions, TRUE));
     $lines = $this->callAPISuccess('LineItem', 'get', ['sequential' => 1, 'return' => 'line_total'])['values'];
     $this->assertEquals($contributionAmount, $lines[0]['line_total']);
     $membershipPayment = $this->callAPISuccessGetSingle('MembershipPayment', ['version' => 3, 'return' => ['contribution_id', 'membership_id']]);

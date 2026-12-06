@@ -45,7 +45,7 @@ class KernelTest extends \CiviUnitTestCase {
       ['name' => 'civi.api.respond', 'class' => 'Civi\API\Event\RespondEvent'],
     ];
     $this->assertEquals($expectedEventSequence, $this->actualEventSequence);
-    $this->assertEquals('frob', $result['values'][98]);
+    $this->assertSame('frob', $result['values'][98]);
   }
 
   public function testResolveException(): void {
@@ -54,7 +54,7 @@ class KernelTest extends \CiviUnitTestCase {
       throw new \CRM_Core_Exception('Oh My God', 'omg', ['the' => 'badzes']);
     }, Events::W_EARLY);
     $this->dispatcher->addListener('civi.api.exception', function (\Civi\API\Event\ExceptionEvent $event) use ($test) {
-      $test->assertEquals('Oh My God', $event->getException()->getMessage());
+      $test->assertSame('Oh My God', $event->getException()->getMessage());
     });
 
     $this->kernel->registerApiProvider($this->createWidgetFrobnicateProvider());
@@ -67,15 +67,15 @@ class KernelTest extends \CiviUnitTestCase {
       ['name' => 'civi.api.exception', 'class' => 'Civi\API\Event\ExceptionEvent'],
     ];
     $this->assertEquals($expectedEventSequence, $this->actualEventSequence);
-    $this->assertEquals('Oh My God', $result['error_message']);
-    $this->assertEquals('omg', $result['error_code']);
-    $this->assertEquals('badzes', $result['the']);
+    $this->assertSame('Oh My God', $result['error_message']);
+    $this->assertSame('omg', $result['error_code']);
+    $this->assertSame('badzes', $result['the']);
   }
 
   public function testExceptionException(): void {
     $test = $this;
     $this->dispatcher->addListener('civi.api.exception', function (\Civi\API\Event\ExceptionEvent $event) use ($test) {
-      $test->assertEquals('Frobnication encountered an exception', $event->getException()->getMessage());
+      $test->assertSame('Frobnication encountered an exception', $event->getException()->getMessage());
     });
 
     $this->kernel->registerApiProvider($this->createWidgetFrobnicateProvider());
@@ -91,8 +91,29 @@ class KernelTest extends \CiviUnitTestCase {
       ['name' => 'civi.api.exception', 'class' => 'Civi\API\Event\ExceptionEvent'],
     ];
     $this->assertEquals($expectedEventSequence, $this->actualEventSequence);
-    $this->assertEquals('Frobnication encountered an exception', $result['error_message']);
-    $this->assertEquals(1, $result['is_error']);
+    $this->assertSame('Frobnication encountered an exception', $result['error_message']);
+    $this->assertSame(1, $result['is_error']);
+  }
+
+  public function testErrorException(): void {
+    $exceptions = [];
+    $this->dispatcher->addListener('civi.api.exception', function (\Civi\API\Event\ExceptionEvent $event) use (&$exceptions) {
+      $exceptions[] = $event->getException();
+    });
+
+    $this->kernel->registerApiProvider($this->createWidgetFrobnicateProvider());
+    try {
+      $this->kernel->runSafe('Widget', 'frobnicate', [
+        'version' => self::MOCK_VERSION,
+        'error' => 'Frobnication encountered an error',
+      ]);
+      $this->fail('The error should reach the caller');
+    }
+    catch (\TypeError $e) {
+    }
+
+    $this->assertSame('civi.api.exception', end($this->actualEventSequence)['name']);
+    $this->assertSame([$e], $exceptions);
   }
 
   // TODO testAuthorizeException, testPrepareException, testRespondException
@@ -107,6 +128,9 @@ class KernelTest extends \CiviUnitTestCase {
     $provider->addAction('frobnicate', 'access CiviCRM', function ($apiRequest) {
       if (!empty($apiRequest['params']['exception'])) {
         throw new \Exception($apiRequest['params']['exception']);
+      }
+      if (!empty($apiRequest['params']['error'])) {
+        throw new \TypeError($apiRequest['params']['error']);
       }
       return civicrm_api3_create_success([98 => 'frob']);
     });

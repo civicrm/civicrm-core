@@ -133,7 +133,7 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     ];
     $customField = $this->callAPISuccess('CustomField', 'create', $params);
     $customFieldKey = 'custom_' . $customField['id'];
-    $campaignTitle = 'Test Campaign ';
+    $campaignTitle = 'Test Campaign';
 
     $params = [
       'contact_id' => $this->_individualId,
@@ -161,15 +161,12 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     $form = $this->getFormObject('CRM_Contribute_Form_Task_PDFLetter');
     [$contributions, $contacts] = $form->buildContributionArray('contact_id', $contributionIDs, $returnProperties, $messageToken, '**', FALSE);
 
-    $this->assertEquals('Anthony', $contacts[$this->_individualId]['first_name']);
-    $this->assertEquals('Donation', $contributions[$result['id']]['financial_type']);
+    $this->assertSame('Anthony', $contacts[$this->_individualId]['first_name']);
+    $this->assertSame('Donation', $contributions[$result['id']]['financial_type']);
     $this->assertEquals($campaignTitle, $contributions[$result['id']]['campaign']);
-    $this->assertEquals('Check', $contributions[$result['id']]['payment_instrument']);
+    $this->assertSame('Check', $contributions[$result['id']]['payment_instrument']);
     // CRM-20359: assert that contribution custom field token is rightfully replaced by its value
     $this->assertEquals($params[$customFieldKey], $contributions[$result['id']][$customFieldKey]);
-
-    $this->customFieldDelete($customField['id']);
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -281,7 +278,8 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     $formValues['html_message'] .= '{emoji.favourite_emoticon}';
     /** @var CRM_Contribute_Form_Task_PDFLetter $form */
     $form = $this->getFormObject('CRM_Contribute_Form_Task_PDFLetter', $formValues);
-    $form->setContributionIds([$this->createContribution(array_merge(['campaign_id' => $tokens['campaign_id:label']], $tokens))]);
+    $contributionID = $this->createContribution(array_merge(['campaign_id' => $tokens['campaign_id:label']], $tokens));
+    $form->setContributionIds([$contributionID]);
     try {
       $form->postProcess();
     }
@@ -297,7 +295,7 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
 ' . "    \n" . '  </head>
   <body>
     <div id="crm-container">
-id : 1
+id : ' . $contributionID . '
 total_amount : €9,999.99
 fee_amount : €1,111.11
 net_amount : €7,777.78
@@ -436,7 +434,7 @@ emo
     catch (CRM_Core_Exception_PrematureExitException $e) {
       $html = $e->errorData['html'];
     }
-    $this->assertEquals("<table border='1' cellpadding='2' cellspacing='0' class='table'>
+    $this->assertSame("<table border='1' cellpadding='2' cellspacing='0' class='table'>
   <tbody>
   <tr>
     <th>Date</th>
@@ -461,8 +459,8 @@ emo
     <td></td>
   </tr>
   </tbody>
-</table>", $html[1]);
-    $this->assertEquals("<table border='1' cellpadding='2' cellspacing='0' class='table'>
+</table>", $html[$contributionIDs[0]]);
+    $this->assertSame("<table border='1' cellpadding='2' cellspacing='0' class='table'>
   <tbody>
   <tr>
     <th>Date</th>
@@ -495,14 +493,14 @@ emo
     <td></td>
   </tr>
   </tbody>
-</table>", $html[2]);
+</table>", $html[$contributionIDs[1]]);
 
     $activities = $this->callAPISuccess('Activity', 'get', ['activity_type_id' => 'Print PDF Letter', 'sequential' => 1]);
-    $this->assertEquals(2, $activities['count']);
-    $this->assertEquals($html[1], $activities['values'][0]['details']);
-    $this->assertEquals($html[2], $activities['values'][1]['details']);
+    $this->assertSame(2, $activities['count']);
+    $this->assertEquals($html[$contributionIDs[0]], $activities['values'][0]['details']);
+    $this->assertEquals($html[$contributionIDs[1]], $activities['values'][1]['details']);
     // Checking the cacheable hook is not called multiple times.
-    $this->assertEquals(1, $this->hookTokensCalled);
+    $this->assertSame(1, $this->hookTokensCalled);
     $mailUtil->checkAllMailLog($html);
 
   }

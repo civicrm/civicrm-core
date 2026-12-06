@@ -12,40 +12,27 @@
 namespace Civi\API\Subscriber;
 
 use Civi\Api4\Generic\AbstractAction;
-use Civi\Core\Service\AutoSubscriber;
+use Civi\Core\Attribute\CiviEventListener;
 use CRM_Core_Config;
 
 /**
  * Wraps the OptionValue api (v3 and v4) to provide backward compatibility
  * with the SiteEmailAddress entity (formerly the `from_email_address` option group).
  */
-class SiteEmailLegacyOptionValueAdapter extends AutoSubscriber {
+class SiteEmailLegacyOptionValueAdapter {
 
   private static $apiIds = [];
 
   const CONCAT_LABEL = 'CONCAT(\'"\', display_name, \'" <\', email, \'>\')';
 
-  /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.api.prepare' => [
-        ['onApiPrepare', 2000],
-      ],
-      'civi.api.respond' => [
-        ['onApiRespond', 2000],
-      ],
-    ];
-  }
-
+  #[CiviEventListener(event: 'civi.api.prepare', priority: 2000)]
   public function onApiPrepare(\Civi\API\Event\PrepareEvent $event) {
     $apiRequest = $event->getApiRequest();
     if ($apiRequest['entity'] !== 'OptionValue') {
       return;
     }
     if ($apiRequest['version'] == 3 && $this->isApi3FromEmailOptionValueRequest($apiRequest)) {
-      $this->preprocessApi3SiteEmailOptionValues($apiRequest);
+      $this->preprocessApi3SiteEmailOptionValues($apiRequest, $event->getRequestId());
       $event->setApiRequest($apiRequest);
     }
     elseif ($apiRequest['version'] == 4 && $this->isApi4FromEmailOptionValueRequest($apiRequest)) {
@@ -53,11 +40,13 @@ class SiteEmailLegacyOptionValueAdapter extends AutoSubscriber {
     }
   }
 
+  #[CiviEventListener(event: 'civi.api.respond', priority: 2000)]
   public function onApiRespond(\Civi\API\Event\RespondEvent $event) {
-    $apiRequest = $event->getApiRequest();
+    $id = $event->getRequestId();
     // If ID was previously stashed by preprocessApi3SiteEmailOptionValues
-    if (isset(self::$apiIds[$apiRequest['id']])) {
-      unset(self::$apiIds[$apiRequest['id']]);
+    if (isset(self::$apiIds[$id])) {
+      unset(self::$apiIds[$id]);
+      $apiRequest = $event->getApiRequest();
       $apiResponse = $event->getResponse();
       $this->postprocessApi3SiteEmailOptionValues($apiRequest, $apiResponse);
       $event->setResponse($apiResponse);
@@ -93,9 +82,9 @@ class SiteEmailLegacyOptionValueAdapter extends AutoSubscriber {
     return FALSE;
   }
 
-  private function preprocessApi3SiteEmailOptionValues(&$apiRequest) {
+  private function preprocessApi3SiteEmailOptionValues(&$apiRequest, int $requestId) {
     // Register request id for postprocessing
-    self::$apiIds[$apiRequest['id']] = TRUE;
+    self::$apiIds[$requestId] = TRUE;
     // Modify internal variables of the api request... don't try this at home
     $apiRequest['function'] = str_replace('option_value', 'site_email_address', $apiRequest['function']);
     // Switch request to use SiteEmailAddress entity

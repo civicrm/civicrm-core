@@ -92,6 +92,37 @@ class CRM_Utils_System_Backdrop extends CRM_Utils_System_DrupalBase {
   }
 
   /**
+   * @inheritDoc
+   */
+  public function addUfRole(int $ufID, string $role): bool {
+    $user = user_load($ufID);
+    if (!$user || !array_key_exists($role, user_roles())) {
+      return FALSE;
+    }
+    if (!in_array($role, $user->roles, TRUE)) {
+      $user->roles[] = $role;
+      $user->save();
+    }
+    return TRUE;
+  }
+
+  /**
+   * @inheritDoc
+   */
+  public function removeUfRole(int $ufID, string $role): bool {
+    $user = user_load($ufID);
+    if (!$user || !array_key_exists($role, user_roles())) {
+      return FALSE;
+    }
+    $key = array_search($role, $user->roles, TRUE);
+    if ($key !== FALSE) {
+      unset($user->roles[$key]);
+      $user->save();
+    }
+    return TRUE;
+  }
+
+  /**
    * @inheritdoc
    */
   public function checkUserNameEmailExists(&$params, &$errors, $emailName = 'email') {
@@ -161,7 +192,7 @@ class CRM_Utils_System_Backdrop extends CRM_Utils_System_DrupalBase {
         if (stripos($crumbs['url'], 'id%%')) {
           $args = ['cid', 'mid'];
           foreach ($args as $a) {
-            $val = CRM_Utils_Request::retrieve($a, 'Positive', CRM_Core_DAO::$_nullObject,
+            $val = CRM_Utils_Request::retrieve($a, 'Positive', NULL,
               FALSE, NULL, $_GET
             );
             if ($val) {
@@ -766,7 +797,7 @@ AND    u.status = 1
               $cleanedUrl = preg_replace('#^https?://#', '', $language->domain);
               // Backdrop function base_path() adds a "/" to the beginning and
               // end of the returned path.
-              if (substr($cleanedUrl, -1) == '/') {
+              if (str_ends_with($cleanedUrl, '/')) {
                 $cleanedUrl = substr($cleanedUrl, 0, -1);
               }
               $url = (CRM_Utils_System::isSSL() ? 'https' : 'http') . '://' . $cleanedUrl . base_path();

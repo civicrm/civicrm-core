@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\Api4\Event\AuthorizeRecordEvent;
@@ -17,7 +18,7 @@ use Civi\Api4\UFGroup;
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Event_BAO_Event extends CRM_Event_DAO_Event implements \Civi\Core\HookInterface {
+class CRM_Event_BAO_Event extends CRM_Event_DAO_Event {
 
   /**
    * @deprecated
@@ -27,17 +28,6 @@ class CRM_Event_BAO_Event extends CRM_Event_DAO_Event implements \Civi\Core\Hook
    */
   public static function retrieve($params, &$defaults) {
     return self::commonRetrieve(self::class, $params, $defaults);
-  }
-
-  /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return CRM_Core_DAO::setFieldValue('CRM_Event_DAO_Event', $id, 'is_active', $is_active);
   }
 
   /**
@@ -138,7 +128,7 @@ class CRM_Event_BAO_Event extends CRM_Event_DAO_Event implements \Civi\Core\Hook
       'modified_date' => date('Ymd'),
     ];
 
-    CRM_Core_BAO_Log::add($logParams);
+    CRM_Core_BAO_Log::writeRecord($logParams);
 
     if (!empty($params['custom']) &&
       is_array($params['custom'])
@@ -166,7 +156,8 @@ class CRM_Event_BAO_Event extends CRM_Event_DAO_Event implements \Civi\Core\Hook
    */
   public static function del($id) {
     CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) static::deleteRecord(['id' => $id]);
+    static::deleteRecord(['id' => $id]);
+    return TRUE;
   }
 
   /**
@@ -174,6 +165,7 @@ class CRM_Event_BAO_Event extends CRM_Event_DAO_Event implements \Civi\Core\Hook
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete' && $event->id) {
       $groupTree = CRM_Core_BAO_CustomGroup::getAll(['extends' => ['Event'], 'is_active' => TRUE]);
@@ -396,12 +388,7 @@ WHERE      civicrm_event.is_active = 1 AND
     }
 
     // Get the Id of Option Group for Event Types
-    $optionGroupDAO = new CRM_Core_DAO_OptionGroup();
-    $optionGroupDAO->name = 'event_type';
-    $optionGroupId = NULL;
-    if ($optionGroupDAO->find(TRUE)) {
-      $optionGroupId = $optionGroupDAO->id;
-    }
+    $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName('event_type');
     // Get the event summary display preferences
     $show_max_events = Civi::settings()->get('show_events');
     // show all events if show_events is set to a negative value
@@ -415,7 +402,7 @@ WHERE      civicrm_event.is_active = 1 AND
     $query = "
 SELECT     civicrm_event.id as id, civicrm_event.title as event_title, civicrm_event.is_public as is_public,
            civicrm_event.max_participants as max_participants, civicrm_event.start_date as start_date,
-           civicrm_event.end_date as end_date, civicrm_event.is_online_registration, civicrm_event.is_monetary, civicrm_event.is_show_location,civicrm_event.is_map as is_map, civicrm_option_value.label as event_type, civicrm_tell_friend.is_active as is_friend_active,
+           civicrm_event.end_date as end_date, civicrm_event.is_online_registration, civicrm_event.is_monetary, civicrm_event.is_show_location,civicrm_event.is_map as is_map, civicrm_option_value.label as event_type,
            civicrm_event.slot_label_id,
            civicrm_event.summary as summary,
            civicrm_pcp_block.id as is_pcp_enabled,
@@ -424,7 +411,6 @@ FROM       civicrm_event
 LEFT JOIN  civicrm_option_value ON (
            civicrm_event.event_type_id = civicrm_option_value.value AND
            civicrm_option_value.option_group_id = %1 )
-LEFT JOIN  civicrm_tell_friend ON ( civicrm_tell_friend.entity_id = civicrm_event.id  AND civicrm_tell_friend.entity_table = 'civicrm_event' )
 LEFT JOIN  civicrm_pcp_block ON ( civicrm_pcp_block.entity_id = civicrm_event.id AND civicrm_pcp_block.entity_table = 'civicrm_event')
 LEFT JOIN  civicrm_recurring_entity ON ( civicrm_event.id = civicrm_recurring_entity.entity_id AND civicrm_recurring_entity.entity_table = 'civicrm_event' )
 WHERE      civicrm_event.is_active = 1 AND
@@ -550,7 +536,6 @@ $event_summary_limit
       $statusClasses = ['Positive', 'Pending', 'Waiting', 'Negative'];
       $eventSummary['events'][$dao->id]['statuses'] = array_fill_keys($statusClasses, []);
 
-      $eventSummary['events'][$dao->id]['friend'] = $dao->is_friend_active;
       $eventSummary['events'][$dao->id]['is_monetary'] = $dao->is_monetary;
       $eventSummary['events'][$dao->id]['is_online_registration'] = $dao->is_online_registration;
       $eventSummary['events'][$dao->id]['is_show_location'] = $dao->is_show_location;
@@ -787,12 +772,7 @@ WHERE civicrm_address.geo_code_1 IS NOT NULL
     }
 
     // Get the Id of Option Group for Event Types
-    $optionGroupDAO = new CRM_Core_DAO_OptionGroup();
-    $optionGroupDAO->name = 'event_type';
-    $optionGroupId = NULL;
-    if ($optionGroupDAO->find(TRUE)) {
-      $optionGroupId = $optionGroupDAO->id;
-    }
+    $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName('event_type');
 
     $query = "
 SELECT
@@ -971,14 +951,6 @@ WHERE civicrm_event.is_active = 1
       ['entity_id' => $copyEvent->id]
     );
 
-    CRM_Core_DAO::copyGeneric('CRM_Friend_DAO_Friend',
-      [
-        'entity_id' => $id,
-        'entity_table' => 'civicrm_event',
-      ],
-      ['entity_id' => $copyEvent->id]
-    );
-
     CRM_Core_DAO::copyGeneric('CRM_PCP_DAO_PCPBlock',
       [
         'entity_id' => $id,
@@ -986,6 +958,14 @@ WHERE civicrm_event.is_active = 1
       ],
       ['entity_id' => $copyEvent->id],
       ['replace' => ['target_entity_id' => $copyEvent->id]]
+    );
+
+    CRM_Core_DAO::copyGeneric('CRM_Core_DAO_EntityTag',
+      [
+        'entity_id' => $id,
+        'entity_table' => 'civicrm_event',
+      ],
+      ['entity_id' => $copyEvent->id]
     );
 
     $oldMapping = CRM_Core_BAO_ActionSchedule::getMapping($eventValues['is_template'] ? CRM_Event_ActionMapping::EVENT_TPL_MAPPING_ID : CRM_Event_ActionMapping::EVENT_NAME_MAPPING_ID);
@@ -1056,7 +1036,7 @@ WHERE civicrm_event.is_active = 1
   /**
    * Send e-mails.
    *
-   * @param int $contactID
+   * @param null $unused
    * @param array $values
    * @param int $participantId
    * @param bool $isTest
@@ -1065,20 +1045,37 @@ WHERE civicrm_event.is_active = 1
    * @return array|null
    * @throws \CRM_Core_Exception
    */
-  public static function sendMail($contactID, $values, $participantId, $isTest = FALSE, $returnMessageText = FALSE) {
+  public static function sendMail($unused, $values, $participantId, $isTest = FALSE, $returnMessageText = FALSE) {
 
     $template = CRM_Core_Smarty::singleton();
-    $gIds = [
-      'custom_pre_id' => $values['custom_pre_id'],
-      'custom_post_id' => $values['custom_post_id'],
-    ];
+    $eventID = \Civi\Api4\Participant::get(FALSE)
+      ->addWhere('id', '=', $participantId)
+      ->execute()->first()['event_id'];
+
+    //to change the status pending to completed
+    $additional = new CRM_Event_DAO_Participant();
+    $additional->id = $participantId;
+    $additional->find(TRUE);
+    $contactID = (int) $additional->contact_id;
 
     //get the params submitted by participant.
     $participantParams = $values['params'][$participantId] ?? [];
+    $eventParams = ['id' => $eventID];
+    $eventValues = [];
+    CRM_Event_BAO_Event::commonRetrieve('CRM_Event_BAO_Event', $eventParams, $eventValues);
 
     if (!$returnMessageText) {
+      $gIds = [];
+      $ufJoinParams = [
+        'entity_table' => 'civicrm_event',
+        'entity_id' => $eventID,
+        'module' => 'CiviEvent',
+      ];
+
+      [$gIds['custom_pre_id'], $gIds['custom_post_ids']] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
+
       //send notification email if field values are set (CRM-1941)
-      foreach ($gIds as $key => $gIdValues) {
+      foreach ($gIds as $gIdValues) {
         if ($gIdValues) {
           if (!is_array($gIdValues)) {
             $gIdValues = [$gIdValues];
@@ -1093,7 +1090,7 @@ WHERE civicrm_event.is_active = 1
                 $contactID,
                 $template,
                 $participantId,
-                $isTest,
+                FALSE,
                 TRUE,
                 $participantParams
               );
@@ -1110,20 +1107,30 @@ WHERE civicrm_event.is_active = 1
       }
     }
 
-    if ($values['event']['is_email_confirm'] || $returnMessageText) {
+    if ($eventValues['is_email_confirm'] || $returnMessageText) {
+      $contributionID = NULL;
+      if (array_key_exists('Contribution', \Civi::service('action_object_provider')->getEntities())) {
+        $contributionID = \Civi\Api4\LineItem::get(FALSE)
+          ->addWhere('entity_table', '=', 'civicrm_participant')
+          ->addWhere('entity_id', '=', $participantId)
+          ->addSelect('contribution_id')
+          ->execute()->first()['contribution_id'] ?? NULL;
+      }
       [$displayName, $email] = CRM_Contact_BAO_Contact_Location::getEmailDetails($contactID);
       $notifyEmail = CRM_Utils_Array::valueByRegexKey('/^email-/', $participantParams) ?? $email;
       //send email only when email is present
       if (isset($notifyEmail) || $returnMessageText) {
-        $tplParams = array_merge($values, $participantParams, [
+        $tplParams = [
           'email' => $notifyEmail,
-          'confirm_email_text' => $values['event']['confirm_email_text'] ?? NULL,
-          'isShowLocation' => $values['event']['is_show_location'] ?? NULL,
+          'confirm_email_text' => $eventValues['confirm_email_text'] ?? NULL,
+          'isShowLocation' => $eventValues['is_show_location'] ?? NULL,
           'credit_card_number' => CRM_Utils_System::mungeCreditCard($participantParams['credit_card_number'] ?? NULL),
           'credit_card_exp_date' => CRM_Utils_Date::mysqlToIso(CRM_Utils_Date::format($participantParams['credit_card_exp_date'] ?? NULL)),
-          'selfcancelxfer_time' => abs($values['event']['selfcancelxfer_time']),
-          'selfservice_preposition' => $values['event']['selfcancelxfer_time'] < 0 ? ts('after') : ts('before'),
-        ]);
+          'credit_card_type' => $participantParams['credit_card_type'] ?? NULL,
+          'currency' => $values['currency'] ?? NULL,
+          'selfcancelxfer_time' => abs($eventValues['selfcancelxfer_time']),
+          'selfservice_preposition' => $eventValues['selfcancelxfer_time'] < 0 ? ts('after') : ts('before'),
+        ];
 
         $sendTemplateParams = [
           'workflow' => 'event_online_receipt',
@@ -1132,8 +1139,9 @@ WHERE civicrm_event.is_active = 1
           'PDFFilename' => ts('confirmation') . '.pdf',
           'modelProps' => [
             'participantID' => (int) $participantId,
-            'eventID' => (int) $values['event']['id'],
+            'eventID' => (int) $eventID,
             'contactID' => (int) $contactID,
+            'contributionID' => (int) $contributionID,
             'note' => $participantParams['note'] ?? '',
           ],
         ];
@@ -1148,16 +1156,15 @@ WHERE civicrm_event.is_active = 1
           ];
         }
         else {
-          $sendTemplateParams['from'] = ($values['event']['confirm_from_name'] ?? '') . " <" . ($values['event']['confirm_from_email'] ?? '') . ">";
+          $sendTemplateParams['from'] = ($eventValues['confirm_from_name'] ?? '') . " <" . ($eventValues['confirm_from_email'] ?? '') . ">";
           $sendTemplateParams['toName'] = $displayName;
           $sendTemplateParams['toEmail'] = $notifyEmail;
           $sendTemplateParams['autoSubmitted'] = TRUE;
-          $sendTemplateParams['cc'] = $values['event']['cc_confirm'] ?? NULL;
-          $sendTemplateParams['bcc'] = $values['event']['bcc_confirm'] ?? NULL;
+          $sendTemplateParams['cc'] = $eventValues['cc_confirm'] ?? NULL;
+          $sendTemplateParams['bcc'] = $eventValues['bcc_confirm'] ?? NULL;
 
-          if (Civi::settings()->get('invoice_is_email_pdf') && !empty($values['contributionId'])) {
+          if (Civi::settings()->get('invoice_is_email_pdf') && $contributionID) {
             $sendTemplateParams['isEmailPdf'] = TRUE;
-            $sendTemplateParams['modelProps']['contributionID'] = $values['contributionId'];
           }
           CRM_Core_BAO_MessageTemplate::sendTemplate($sendTemplateParams);
         }
@@ -1204,7 +1211,7 @@ WHERE civicrm_event.is_active = 1
 
     $groups = $participantParams['group'] ?? NULL;
     $note = $participantParams['note'] ?? NULL;
-    $displayValues = self::getProfileDisplay($profileIds, $cid, $participantId, $note, $groups, $isTest);
+    $displayValues = self::getProfileDisplay($profileIds, $cid, $participantId, $note, $groups);
 
     $groupTitles = UFGroup::get(FALSE)
       ->addWhere('id', 'IN', $profileIds)
@@ -1271,7 +1278,7 @@ WHERE civicrm_event.is_active = 1
           $values[$index] = $params[$name];
         }
 
-        if ('state_province' == substr($name, 0, 14)) {
+        if (str_starts_with($name, 'state_province')) {
           if ($params[$name]) {
             $values[$index] = CRM_Core_PseudoConstant::stateProvince($params[$name]);
           }
@@ -1279,11 +1286,11 @@ WHERE civicrm_event.is_active = 1
             $values[$index] = '';
           }
         }
-        elseif ('date' == substr($name, -4)) {
+        elseif (str_ends_with($name, 'date')) {
           $values[$index] = CRM_Utils_Date::customFormat(CRM_Utils_Date::processDate($params[$name]),
             $config->dateformatFull);
         }
-        elseif ('country' == substr($name, 0, 7)) {
+        elseif (str_starts_with($name, 'country')) {
           if ($params[$name]) {
             $values[$index] = CRM_Core_PseudoConstant::country($params[$name]);
           }
@@ -1291,7 +1298,7 @@ WHERE civicrm_event.is_active = 1
             $values[$index] = '';
           }
         }
-        elseif ('county' == substr($name, 0, 6)) {
+        elseif (str_starts_with($name, 'county')) {
           if ($params[$name]) {
             $values[$index] = CRM_Core_PseudoConstant::county($params[$name]);
           }
@@ -1367,7 +1374,7 @@ WHERE civicrm_event.is_active = 1
           $status = CRM_Event_PseudoConstant::participantStatus();
           $values[$index] = $status[$params[$name]];
         }
-        elseif (substr($name, -11) == 'campaign_id') {
+        elseif (str_ends_with($name, 'campaign_id')) {
           $campaigns = CRM_Campaign_BAO_Campaign::getCampaigns($params[$name]);
           $values[$index] = $campaigns[$params[$name]] ?? NULL;
         }
@@ -1410,7 +1417,7 @@ WHERE civicrm_event.is_active = 1
           }
         }
         else {
-          if (substr($name, 0, 7) === 'do_not_' or substr($name, 0, 3) === 'is_') {
+          if (str_starts_with($name, 'do_not_') or str_starts_with($name, 'is_')) {
             if ($params[$name]) {
               $values[$index] = '[ x ]';
             }
@@ -1507,45 +1514,24 @@ WHERE  id = $cfID
    *   Id of Primary participant.
    * @param array $values
    *   Key/value event info.
-   * @param int $contactId
-   *   Contact id of Primary participant.
-   * @param bool $isTest
-   *   Whether test or live transaction.
-   * @param bool $isIdsArray
-   *   To return an array of Ids.
-   *
-   * @param bool $skipCancel
    *
    * @return array
    *   array of Additional participant's info OR array of Ids.
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\Core\Exception\DBQueryException
    */
-  public static function buildCustomProfile(
-    $participantId,
-    $values,
-    $contactId = NULL,
-    $isTest = FALSE,
-    $isIdsArray = FALSE,
-    $skipCancel = TRUE
-  ) {
+  public static function buildCustomProfile($participantId, $values) {
 
     $customProfile = $additionalIDs = [];
     if (!$participantId) {
       throw new CRM_Core_Exception(ts('Cannot find participant ID'));
     }
 
-    //set Ids of Primary Participant also.
-    if ($isIdsArray && $contactId) {
-      $additionalIDs[$participantId] = $contactId;
-    }
-
     //hack to skip cancelled participants, CRM-4320
     $where = "participant.registered_by_id={$participantId}";
-    if ($skipCancel) {
-      $cancelStatusId = 0;
-      $negativeStatuses = CRM_Event_PseudoConstant::participantStatus(NULL, "class = 'Negative'");
-      $cancelStatusId = array_search('Cancelled', $negativeStatuses);
-      $where .= " AND participant.status_id != {$cancelStatusId}";
-    }
+    $negativeStatuses = CRM_Event_PseudoConstant::participantStatus(NULL, "class = 'Negative'");
+    $cancelStatusId = array_search('Cancelled', $negativeStatuses);
+    $where .= " AND participant.status_id != {$cancelStatusId}";
     $query = "
   SELECT  participant.id, participant.contact_id
     FROM  civicrm_participant participant
@@ -1554,11 +1540,6 @@ WHERE  id = $cfID
     $dao = CRM_Core_DAO::executeQuery($query);
     while ($dao->fetch()) {
       $additionalIDs[$dao->id] = $dao->contact_id;
-    }
-
-    //return if only array is required.
-    if ($isIdsArray && $contactId) {
-      return $additionalIDs;
     }
 
     $preProfileID = $values['additional_custom_pre_id'] ?? NULL;
@@ -1578,12 +1559,12 @@ WHERE  id = $cfID
             $participantParams = $values['params'][$pId] ?? [];
           }
 
-          [$profilePre, $groupTitles] = self::buildCustomDisplay($preProfileID,
+          [$profilePre, $groupTitles] = CRM_Event_BAO_Event::buildCustomDisplay($preProfileID,
             'additionalCustomPre',
             $cId,
             $template,
             $pId,
-            $isTest,
+            FALSE,
             $isCustomProfile,
             $participantParams
           );
@@ -1596,12 +1577,12 @@ WHERE  id = $cfID
             }
           }
 
-          [$profilePost, $groupTitles] = self::buildCustomDisplay($postProfileID,
+          [$profilePost, $groupTitles] = CRM_Event_BAO_Event::buildCustomDisplay($postProfileID,
             'additionalCustomPost',
             $cId,
             $template,
             $pId,
-            $isTest,
+            FALSE,
             $isCustomProfile,
             $participantParams
           );
@@ -1962,6 +1943,7 @@ WHERE  ce.loc_block_id = $locBlockId";
    * Check event access.
    * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
    */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
   public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
     $record = $e->getRecord();
     $userID = $e->getUserID();
@@ -2218,7 +2200,7 @@ WHERE  ce.loc_block_id = $locBlockId";
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */
-  public static function getProfileDisplay(array $profileIds, ?int $cid, int $participantId, ?string $note = NULL, ?array $groups = NULL, bool $isTest = FALSE): ?array {
+  public static function getProfileDisplay(array $profileIds, ?int $cid, int $participantId, ?string $note = NULL, ?array $groups = NULL): ?array {
     foreach ($profileIds as $gid) {
       if (CRM_Core_BAO_UFGroup::filterUFGroups($gid, $cid)) {
         $values = [];
@@ -2236,10 +2218,6 @@ WHERE  ce.loc_block_id = $locBlockId";
           'name' => 'participant_id',
           'title' => ts('Participant ID'),
         ];
-        //check whether its a text drive
-        if ($isTest) {
-          $params[] = ['participant_test', '=', 1, 0, 0];
-        }
 
         //display campaign on thankyou page.
         if (array_key_exists('participant_campaign_id', $fields)) {

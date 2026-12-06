@@ -28,6 +28,7 @@ use Civi\Test\FormTrait;
  * @group headless
  */
 class api_v3_ContributionTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   use CRMTraits_Profile_ProfileTrait;
   use CRMTraits_Custom_CustomDataTrait;
@@ -38,7 +39,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   use CRM_Core_Payment_AuthorizeNetTrait;
 
   protected $individualID;
-  protected $financialTypeID = 1;
+  protected $financialTypeID;
   protected $entity = 'Contribution';
   protected $_params;
   protected $_ids = [];
@@ -54,6 +55,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    */
   public function setUp(): void {
     parent::setUp();
+    $this->financialTypeID = $this->getFinancialTypeID('Donation');
 
     $this->_apiversion = 3;
     $this->individualID = $this->individualCreate();
@@ -71,9 +73,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $this->pageParams = [
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'USD',
-      'financial_account_id' => 1,
+      'financial_account_id' => $this->getFinancialAccountID('Donation'),
       'payment_processor' => $this->processorCreate(),
       'is_active' => 1,
       'is_allow_other_amount' => 1,
@@ -104,7 +106,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
         $this->callAPISuccess('FinancialAccount', 'delete', ['id' => $financialAccount['id']]);
       }
     }
-    $this->restoreUFGroupOne();
     $this->revertTemplateToReservedTemplate();
     parent::tearDown();
   }
@@ -122,8 +123,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 5.00,
       'net_amount' => 95.00,
-      'trxn_id' => 23456,
-      'invoice_id' => 78910,
+      'trxn_id' => '23456',
+      'invoice_id' => '78910',
       'source' => 'SSF',
       'contribution_status_id' => 'Completed',
     ];
@@ -136,19 +137,19 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contributions = $this->callAPISuccess('Contribution', 'get', $params);
 
-    $this->assertEquals(1, $contributions['count']);
+    $this->assertSame(1, $contributions['count']);
     $contribution = $contributions['values'][$contributions['id']];
     $this->assertEquals($this->ids['Contact']['individual_0'], $contribution['contact_id']);
-    $this->assertEquals(1, $contribution['financial_type_id']);
-    $this->assertEquals(100.00, $contribution['total_amount']);
-    $this->assertEquals(10.00, $contribution['non_deductible_amount']);
-    $this->assertEquals(5.00, $contribution['fee_amount']);
-    $this->assertEquals(95.00, $contribution['net_amount']);
-    $this->assertEquals(23456, $contribution['trxn_id']);
-    $this->assertEquals(78910, $contribution['invoice_id']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $contribution['financial_type_id']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertSame('10.00', $contribution['non_deductible_amount']);
+    $this->assertSame('5.00', $contribution['fee_amount']);
+    $this->assertSame('95.00', $contribution['net_amount']);
+    $this->assertSame('23456', $contribution['trxn_id']);
+    $this->assertSame('78910', $contribution['invoice_id']);
     $this->assertMatchesRegularExpression('/INV_\d+/', $contribution['invoice_number']);
-    $this->assertEquals('SSF', $contribution['contribution_source']);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('SSF', $contribution['contribution_source']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
     // Create a second contribution - we are testing that 'id' gets the right contribution id (not the contact id).
     $p['trxn_id'] = '3847';
     $p['invoice_id'] = '3847';
@@ -157,7 +158,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     // Now we have 2 - test getcount.
     $contribution = $this->callAPISuccess('Contribution', 'getcount');
-    $this->assertEquals(2, $contribution);
+    $this->assertSame(2, $contribution);
     // Test id only format.
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'id' => $contributionID,
@@ -174,11 +175,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'id' => $contributionID,
     ]);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame(1, $contribution['count']);
 
     // Test get by contact id works.
     $contribution = $this->callAPISuccess('Contribution', 'get', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals(2, $contribution['count']);
+    $this->assertSame(2, $contribution['count']);
   }
 
   /**
@@ -217,7 +218,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'return' => 'check_number',
     ])['values'][$contributionID];
-    $this->assertEquals('bouncer', $getResult['check_number']);
+    $this->assertSame('bouncer', $getResult['check_number']);
     $entityFinancialTrxn = $this->callAPISuccess('EntityFinancialTrxn', 'get', [
       'entity_id' => $contributionID,
       'entity_table' => 'civicrm_contribution',
@@ -228,7 +229,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
         'id' => $eft['financial_trxn_id'],
         'return' => 'check_number',
       ]);
-      $this->assertEquals('bouncer', $financialTrxn['values'][$financialTrxn['id']]['check_number']);
+      $this->assertSame('bouncer', $financialTrxn['values'][$financialTrxn['id']]['check_number']);
     }
   }
 
@@ -270,14 +271,14 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $params = array_merge($params, [
       'id' => $contributionID,
       'invoice_number' => Civi::settings()->get('invoice_prefix') . $contributionID,
-      'trxn_id' => 12345,
-      'invoice_id' => 6789,
+      'trxn_id' => '12345',
+      'invoice_id' => '6789',
     ]);
     $contributionID = $this->contributionCreate($params);
 
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['id' => $contributionID]);
-    $this->assertEquals('bouncer', $contribution['check_number']);
-    $this->assertEquals('bouncer', $contribution['contribution_check_number']);
+    $this->assertSame('bouncer', $contribution['check_number']);
+    $this->assertSame('bouncer', $contribution['contribution_check_number']);
 
     $fields = CRM_Contribute_BAO_Contribution::fields();
     // Do not check for tax_amount as this test has not enabled invoicing
@@ -315,7 +316,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
     foreach ($entityFinancialTrxn['values'] as $eft) {
       $financialTrxn = $this->callAPISuccess('FinancialTrxn', 'get', ['id' => $eft['financial_trxn_id'], 'return' => 'check_number']);
-      $this->assertEquals('bouncer', $financialTrxn['values'][$financialTrxn['id']]['check_number']);
+      $this->assertSame('bouncer', $financialTrxn['values'][$financialTrxn['id']]['check_number']);
     }
   }
 
@@ -342,12 +343,12 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->ids['Contact']['individual_0'],
       'receive_date' => '2010-01-20',
       'total_amount' => 100.00,
-      'contribution_type_id' => 1,
+      'contribution_type_id' => $this->getFinancialTypeID('Donation'),
       'non_deductible_amount' => 10.00,
       'fee_amount' => 5.00,
       'net_amount' => 95.00,
-      'trxn_id' => 23456,
-      'invoice_id' => 78910,
+      'trxn_id' => '23456',
+      'invoice_id' => '78910',
       'source' => 'SSF',
       'contribution_status_id' => 1,
     ];
@@ -360,19 +361,19 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $params['return'][] = 'financial_type_id';
     $params['return'][] = 'contribution_source';
     $contribution = $this->callAPISuccess('Contribution', 'get', $params);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame(1, $contribution['count']);
     $contribution = $contribution['values'][$contribution['id']];
     $this->assertEquals($contribution['contact_id'], $this->ids['Contact']['individual_0']);
     $this->assertEquals($this->financialTypeID, $contribution['financial_type_id']);
     $this->assertEquals($this->financialTypeID, $contribution['contribution_type_id']);
-    $this->assertEquals(100.00, $contribution['total_amount']);
-    $this->assertEquals(10.00, $contribution['non_deductible_amount']);
-    $this->assertEquals(5.00, $contribution['fee_amount']);
-    $this->assertEquals(95.00, $contribution['net_amount']);
-    $this->assertEquals(23456, $contribution['trxn_id']);
-    $this->assertEquals(78910, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['contribution_source']);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertSame('10.00', $contribution['non_deductible_amount']);
+    $this->assertSame('5.00', $contribution['fee_amount']);
+    $this->assertSame('95.00', $contribution['net_amount']);
+    $this->assertSame('23456', $contribution['trxn_id']);
+    $this->assertSame('78910', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['contribution_source']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
 
     // Create a second contribution - we are testing that 'id' gets the right contribution id (not the contact id).
     $p['trxn_id'] = '3847';
@@ -382,7 +383,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     // now we have 2 - test getcount
     $contribution = $this->callAPISuccess('Contribution', 'getcount', []);
-    $this->assertEquals(2, $contribution);
+    $this->assertSame(2, $contribution);
     //test id only format
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'id' => $contributionID,
@@ -399,11 +400,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
     ]);
     //test id as field
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame(1, $contribution['count']);
     // $this->assertEquals($this->_contribution['id'], $contribution['id'] )  ;
     //test get by contact id works
     $contribution = $this->callAPISuccess('Contribution', 'get', ['contact_id' => $this->ids['Contact']['individual_0']]);
-    $this->assertEquals(2, $contribution['count']);
+    $this->assertSame(2, $contribution['count']);
   }
 
   /**
@@ -412,7 +413,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCreateEmptyContributionIDUseDonation(): void {
     $params = [
       'contribution_id' => FALSE,
-      'contact_id' => 1,
+      'contact_id' => $this->individualID,
       'total_amount' => 1,
       'check_permissions' => FALSE,
       'financial_type_id' => 'Donation',
@@ -433,10 +434,33 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('Contribution', 'getfields');
     $this->assertArrayHasKey('custom_' . $ids['custom_field_id'], $result['values']);
     $this->assertArrayNotHasKey('custom_' . $idsContact['custom_field_id'], $result['values']);
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
-    $this->customFieldDelete($idsContact['custom_field_id']);
-    $this->customGroupDelete($idsContact['custom_group_id']);
+  }
+
+  /**
+   * A new contribution must not pick up the custom value row of another
+   * contribution whose ID happens to equal the contact ID.
+   */
+  public function testCreateWithCustomFieldWhenContactIDMatchesOtherContributionID(): void {
+    $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, __FILE__);
+    $customKey = 'custom_' . $ids['custom_field_id'];
+    $first = $this->callAPISuccess('Contribution', 'create', [
+      'contact_id' => $this->individualID,
+      'total_amount' => 10,
+      'financial_type_id' => 'Donation',
+      $customKey => 'first',
+    ]);
+    // Make sure a contact exists whose ID equals the first contribution's ID.
+    if (!CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_contact WHERE id = %1', [1 => [$first['id'], 'Integer']])) {
+      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_contact (id, contact_type, sort_name, display_name) VALUES (%1, 'Individual', 'Collision', 'Collision')", [1 => [$first['id'], 'Integer']]);
+    }
+    $second = $this->callAPISuccess('Contribution', 'create', [
+      'contact_id' => $first['id'],
+      'total_amount' => 20,
+      'financial_type_id' => 'Donation',
+      $customKey => 'second',
+    ]);
+    $this->assertSame('second', $this->callAPISuccessGetValue('Contribution', ['id' => $second['id'], 'return' => $customKey]));
+    $this->assertSame('first', $this->callAPISuccessGetValue('Contribution', ['id' => $first['id'], 'return' => $customKey]));
   }
 
   /**
@@ -455,8 +479,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 50.00,
       'net_amount' => 90.00,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
       'skipLineItem' => 1,
@@ -487,20 +511,20 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 50.00,
       'net_amount' => 90.00,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 'Pending',
       'skipLineItem' => 1,
       'api.line_item.create' => [
         [
-          'price_field_id' => 1,
+          'price_field_id' => $this->getDefaultContributionPriceFieldID(),
           'qty' => 2,
           'line_total' => '20',
           'unit_price' => '10',
         ],
         [
-          'price_field_id' => 1,
+          'price_field_id' => $this->getDefaultContributionPriceFieldID(),
           'qty' => 1,
           'line_total' => '80',
           'unit_price' => '80',
@@ -526,9 +550,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->individualID,
       'receive_date' => '20120511',
       'total_amount' => 100.00,
-      'financial_type_id' => 1,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
       'sequential' => 1,
@@ -536,12 +560,12 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('Contribution', 'create', $params)['values'][0];
     $this->assertEquals($this->individualID, $contribution['contact_id']);
-    $this->assertEquals(100.00, $contribution['total_amount']);
-    $this->assertEquals(1, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(1, $contribution['contribution_status_id']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $contribution['financial_type_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('1', $contribution['contribution_status_id']);
     $lineItems = $this->callAPISuccess('LineItem', 'get', [
       'entity_id' => $contribution['id'],
       'contribution_id' => $contribution['id'],
@@ -549,7 +573,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'sequential' => 1,
       'return' => ['entity_id', 'contribution_id'],
     ]);
-    $this->assertEquals(1, $lineItems['count']);
+    $this->assertSame(1, $lineItems['count']);
     $this->assertEquals($contribution['id'], $lineItems['values'][0]['entity_id']);
     $this->assertEquals($contribution['id'], $lineItems['values'][0]['contribution_id']);
     $this->_checkFinancialRecords($contribution, 'offline');
@@ -568,7 +592,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'return' => 'payment_instrument',
     ]);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('EFT', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame('EFT', $contribution['values'][0]['payment_instrument']);
 
     $this->callAPISuccess('Contribution', 'create', [
       'id' => $contribution['id'],
@@ -580,7 +604,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'return' => 'payment_instrument',
     ]);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('Credit Card', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame('Credit Card', $contribution['values'][0]['payment_instrument']);
   }
 
   /**
@@ -597,28 +621,28 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'return' => 'payment_instrument',
     ]);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('Cash', $contribution['values'][0]['payment_instrument']);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame('Cash', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame(1, $contribution['count']);
     $contribution = $this->callAPISuccess('Contribution', 'get', ['sequential' => 1, 'payment_instrument' => 'Cash', 'return' => 'payment_instrument']);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('Cash', $contribution['values'][0]['payment_instrument']);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame('Cash', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame(1, $contribution['count']);
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'sequential' => 1,
       'payment_instrument_id' => 5,
       'return' => 'payment_instrument',
     ]);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('EFT', $contribution['values'][0]['payment_instrument']);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame('EFT', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame(1, $contribution['count']);
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'sequential' => 1,
       'payment_instrument' => 'EFT',
       'return' => 'payment_instrument',
     ]);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('EFT', $contribution['values'][0]['payment_instrument']);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame('EFT', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame(1, $contribution['count']);
     $contribution = $this->callAPISuccess('contribution', 'create', [
       'id' => $contribution['id'],
       'payment_instrument' => 'Credit Card',
@@ -630,8 +654,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'return' => 'payment_instrument',
     ]);
     $this->assertArrayHasKey('payment_instrument', $contribution['values'][0]);
-    $this->assertEquals('Credit Card', $contribution['values'][0]['payment_instrument']);
-    $this->assertEquals(1, $contribution['count']);
+    $this->assertSame('Credit Card', $contribution['values'][0]['payment_instrument']);
+    $this->assertSame(1, $contribution['count']);
   }
 
   /**
@@ -649,9 +673,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    */
   public function testGetCreditNoteCaseInsensitive(): void {
     $this->contributionCreate(['contact_id' => $this->individualID]);
-    $this->contributionCreate(['creditnote_id' => 'cN1234', 'contact_id' => $this->individualID, 'invoice_id' => 91011, 'trxn_id' => 456]);
+    $this->contributionCreate(['creditnote_id' => 'cN1234', 'contact_id' => $this->individualID, 'invoice_id' => '91011', 'trxn_id' => '456']);
     $contribution = $this->callAPISuccess('Contribution', 'getsingle', ['creditnote_id' => 'CN1234', 'return' => 'creditnote_id']);
-    $this->assertEquals('cN1234', $contribution['creditnote_id']);
+    $this->assertSame('cN1234', $contribution['creditnote_id']);
   }
 
   /**
@@ -781,15 +805,15 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 50.00,
       'net_amount' => 90.00,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'contribution_source' => 'SSF',
       'contribution_status_id' => 1,
     ];
 
     $contribution = $this->callAPISuccess('contribution', 'create', $params);
-    $this->assertEquals(100.00, $contribution['values'][$contribution['id']]['total_amount']);
-    $this->assertEquals('SSF', $contribution['values'][$contribution['id']]['source']);
+    $this->assertSame('100.00', $contribution['values'][$contribution['id']]['total_amount']);
+    $this->assertSame('SSF', $contribution['values'][$contribution['id']]['source']);
   }
 
   /**
@@ -812,9 +836,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $params);
     $contribution = $this->callAPISuccessGetSingle('contribution', ['id' => $contribution['id']]);
     $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($contribution['receive_date'])));
-    $this->assertEquals(5000.77, $contribution['total_amount'], 'failed to handle ' . $this->formatMoneyInput(5000.77));
-    $this->assertEquals(.77, $contribution['fee_amount']);
-    $this->assertEquals(5000, $contribution['net_amount']);
+    $this->assertSame('5000.77', $contribution['total_amount'], 'failed to handle ' . $this->formatMoneyInput(5000.77));
+    $this->assertSame('0.77', $contribution['fee_amount']);
+    $this->assertSame('5000.00', $contribution['net_amount']);
   }
 
   /**
@@ -848,8 +872,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 50.00,
       'net_amount' => 90.00,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'contribution_source' => 'SSF',
       'contribution_status_id' => 1,
     ];
@@ -870,8 +894,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 50.00,
       'net_amount' => 90.00,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
       'note' => 'my contribution note',
@@ -884,7 +908,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'sequential' => 1,
       'return' => 'note',
     ]);
-    $this->assertEquals('my contribution note', $result['values'][0]['note']);
+    $this->assertSame('my contribution note', $result['values'][0]['note']);
     $this->callAPISuccess('contribution', 'delete', ['id' => $contribution['id']]);
   }
 
@@ -900,8 +924,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 50.00,
       'net_amount' => 90.00,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
       'contribution_note' => 'my contribution note',
@@ -914,7 +938,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'sequential' => 1,
       'return' => 'note',
     ]);
-    $this->assertEquals('my contribution note', $result['values'][0]['note']);
+    $this->assertSame('my contribution note', $result['values'][0]['note']);
   }
 
   /**
@@ -982,7 +1006,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     // Legacy mode in create api (honor_contact_id param) uses the standard "In Honor of" soft credit type
     $this->assertEquals($this->_params['total_amount'], $result['values'][0]['soft_credit'][1]['amount']);
     $softCreditValueTypeID = $result['values'][0]['soft_credit'][1]['soft_credit_type'];
-    $this->assertEquals('in_honor_of', CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_ContributionSoft', 'soft_credit_type_id', $softCreditValueTypeID));
+    $this->assertSame('in_honor_of', CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_ContributionSoft', 'soft_credit_type_id', $softCreditValueTypeID));
 
     $this->callAPISuccess('contribution', 'delete', ['id' => $contribution['id']]);
     $this->callAPISuccess('contact', 'delete', ['id' => $contact2['id']]);
@@ -997,23 +1021,23 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'receive_date' => '20120511',
       'total_amount' => 100.00,
       'fee_amount' => 50,
-      'financial_type_id' => 1,
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
     ];
 
     $contribution = $this->callAPISuccess('contribution', 'create', $params);
     $this->assertEquals($contribution['values'][$contribution['id']]['contact_id'], $this->individualID);
-    $this->assertEquals($contribution['values'][$contribution['id']]['total_amount'], 100.00);
-    $this->assertEquals($contribution['values'][$contribution['id']]['fee_amount'], 50.00);
-    $this->assertEquals($contribution['values'][$contribution['id']]['net_amount'], 50.00);
-    $this->assertEquals($contribution['values'][$contribution['id']]['financial_type_id'], 1);
-    $this->assertEquals($contribution['values'][$contribution['id']]['trxn_id'], 12345);
-    $this->assertEquals($contribution['values'][$contribution['id']]['invoice_id'], 67890);
-    $this->assertEquals($contribution['values'][$contribution['id']]['source'], 'SSF');
-    $this->assertEquals($contribution['values'][$contribution['id']]['contribution_status_id'], 1);
+    $this->assertSame('100.00', $contribution['values'][$contribution['id']]['total_amount']);
+    $this->assertSame('50.00', $contribution['values'][$contribution['id']]['fee_amount']);
+    $this->assertSame('50.00', $contribution['values'][$contribution['id']]['net_amount']);
+    $this->assertEquals($contribution['values'][$contribution['id']]['financial_type_id'], $this->getFinancialTypeID('Donation'));
+    $this->assertSame('12345', $contribution['values'][$contribution['id']]['trxn_id']);
+    $this->assertSame('67890', $contribution['values'][$contribution['id']]['invoice_id']);
+    $this->assertSame('SSF', $contribution['values'][$contribution['id']]['source']);
+    $this->assertSame('1', $contribution['values'][$contribution['id']]['contribution_status_id']);
 
     $lineItems = $this->callAPISuccess('line_item', 'get', [
 
@@ -1022,7 +1046,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'sequential' => 1,
       'return' => ['entity_id', 'contribution_id'],
     ]);
-    $this->assertEquals(1, $lineItems['count']);
+    $this->assertSame(1, $lineItems['count']);
     $this->assertEquals($contribution['id'], $lineItems['values'][0]['entity_id']);
     $this->assertEquals($contribution['id'], $lineItems['values'][0]['contribution_id']);
     $this->callAPISuccessGetCount('line_item', [
@@ -1046,11 +1070,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->ids['Contact']['individual_0'],
       'receive_date' => '20120511',
       'total_amount' => 100.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contribution_page_id' => $contributionPage['id'],
       'payment_processor' => $this->ids['PaymentProcessor']['dummy'],
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 1,
 
@@ -1059,12 +1083,12 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'create', $params);
     $contribution = $contribution['values'][$contribution['id']];
     $this->assertEquals($params['contact_id'], $contribution['contact_id']);
-    $this->assertEquals(100.00, $contribution['total_amount']);
-    $this->assertEquals(1, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(1, $contribution['contribution_status_id']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $contribution['financial_type_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('1', $contribution['contribution_status_id']);
     $contribution['payment_instrument_id'] = $this->callAPISuccessGetValue('PaymentProcessor', [
       'id' => $this->ids['PaymentProcessor']['dummy'],
       'return' => 'payment_instrument_id',
@@ -1085,11 +1109,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->individualID,
       'receive_date' => '20120511',
       'total_amount' => 100.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contribution_page_id' => $contributionPage['id'],
-      'trxn_id' => 12345,
+      'trxn_id' => '12345',
       'is_pay_later' => 1,
-      'invoice_id' => 67890,
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 'Pending',
 
@@ -1098,12 +1122,12 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'create', $params);
     $contribution = $contribution['values'][$contribution['id']];
     $this->assertEquals($contribution['contact_id'], $this->individualID);
-    $this->assertEquals(100.00, $contribution['total_amount']);
-    $this->assertEquals(1, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(2, $contribution['contribution_status_id']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $contribution['financial_type_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('2', $contribution['contribution_status_id']);
     $this->_checkFinancialRecords($contribution, 'payLater');
   }
 
@@ -1117,10 +1141,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->individualCreate(),
       'receive_date' => '20120511',
       'total_amount' => 100.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contribution_page_id' => $contributionPage['id'],
-      'trxn_id' => 12345,
-      'invoice_id' => 67890,
+      'trxn_id' => '12345',
+      'invoice_id' => '67890',
       'source' => 'SSF',
       'contribution_status_id' => 2,
     ];
@@ -1128,12 +1152,12 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'create', $params);
     $contribution = $contribution['values'][$contribution['id']];
     $this->assertEquals($contribution['contact_id'], $this->ids['Contact']['individual_0']);
-    $this->assertEquals(100.00, $contribution['total_amount']);
-    $this->assertEquals(1, $contribution['financial_type_id']);
-    $this->assertEquals(12345, $contribution['trxn_id']);
-    $this->assertEquals(67890, $contribution['invoice_id']);
-    $this->assertEquals('SSF', $contribution['source']);
-    $this->assertEquals(2, $contribution['contribution_status_id']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $contribution['financial_type_id']);
+    $this->assertSame('12345', $contribution['trxn_id']);
+    $this->assertSame('67890', $contribution['invoice_id']);
+    $this->assertSame('SSF', $contribution['source']);
+    $this->assertSame('2', $contribution['contribution_status_id']);
     $this->_checkFinancialRecords($contribution, 'pending');
   }
 
@@ -1148,8 +1172,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'api.contribution.delete' => 1,
       'return' => ['contribution_status_id', 'payment_instrument'],
     ]);
-    $this->assertEquals(1, $contribution['contribution_status_id']);
-    $this->assertEquals('Check', $contribution['payment_instrument']);
+    $this->assertSame('1', $contribution['contribution_status_id']);
+    $this->assertSame('Check', $contribution['payment_instrument']);
     $this->callAPISuccessGetCount('Contribution', ['id' => $contribution['id']], 0);
   }
 
@@ -1180,10 +1204,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'sequential' => 1,
       'return' => 'line_total',
     ]);
-    $this->assertEquals('100.00', $lineItems);
+    $this->assertSame('100.00', $lineItems);
     $trxnAmount = $this->_getFinancialTrxnAmount($contribution['id']);
     // Financial trxn SUM = 100 + 5 (fee)
-    $this->assertEquals('105.00', $trxnAmount);
+    $this->assertSame('105.00', $trxnAmount);
     $newParams = [
 
       'id' => $contribution['id'],
@@ -1199,12 +1223,12 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'return' => 'line_total',
     ]);
 
-    $this->assertEquals('125.00', $lineItems);
+    $this->assertSame('125.00', $lineItems);
     $trxnAmount = $this->_getFinancialTrxnAmount($contribution['id']);
 
     // Financial trxn SUM = 125 + 5 (fee).
-    $this->assertEquals('130.00', $trxnAmount);
-    $this->assertEquals('125.00', $this->_getFinancialItemAmount($contribution['id']));
+    $this->assertSame('130.00', $trxnAmount);
+    $this->assertSame('125.00', $this->_getFinancialItemAmount($contribution['id']));
   }
 
   /**
@@ -1229,7 +1253,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $contribution = $contribution['values'][$contribution['id']];
-    $this->assertEquals('1', $contribution['contribution_status_id']);
+    $this->assertSame('1', $contribution['contribution_status_id']);
     $lineItems = LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribution['id'])
       ->execute();
     foreach ($lineItems as $item) {
@@ -1327,7 +1351,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $this->_checkFinancialTrxn($contribution, 'refund');
     $this->_checkFinancialItem($contribution['id'], 'refund');
-    $this->assertEquals('original_payment', $this->callAPISuccessGetValue('Contribution', [
+    $this->assertSame('original_payment', $this->callAPISuccessGetValue('Contribution', [
       'id' => $contribution['id'],
       'return' => 'trxn_id',
     ]));
@@ -1343,6 +1367,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testCreateUpdateChargebackContributionDefaultAccount(): void {
+    $this->isValidateFinancialTrxnsOnPostAssert = TRUE;
     $contribution = $this->callAPISuccess('Contribution', 'create', $this->_params);
     $this->callAPISuccess('Contribution', 'create', [
       'id' => $contribution['id'],
@@ -1354,12 +1379,17 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contribution_id' => $contribution['id'],
       'api.FinancialItem.getsingle' => ['amount' => ['<' => 0]],
     ]);
-    $this->assertEquals(1, $lineItems['api.FinancialItem.getsingle']['financial_account_id']);
+    $this->assertEquals($this->getFinancialAccountID('Donation'), $lineItems['api.FinancialItem.getsingle']['financial_account_id']);
     $this->callAPISuccessGetSingle('FinancialTrxn', [
       'total_amount' => -100,
       'status_id' => 'Chargeback',
-      'to_financial_account_id' => 6,
+      'to_financial_account_id' => $this->getFinancialAccountID('Deposit Bank Account'),
     ]);
+    $paidAmount = Contribution::get(FALSE)
+      ->addWhere('id', '=', $contribution['id'])
+      ->addSelect('paid_amount')
+      ->execute()->single()['paid_amount'];
+    $this->assertSame(0.0, (float) $paidAmount, 'paid_amount should reflect the chargeback reversal.');
   }
 
   /**
@@ -1464,7 +1494,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $this->_checkFinancialTrxn($contribution, 'refund');
     $this->_checkFinancialItem($contribution['id'], 'refund');
-    $this->assertEquals('the refund', $this->callAPISuccessGetValue('Contribution', [
+    $this->assertSame('the refund', $this->callAPISuccessGetValue('Contribution', [
       'id' => $contribution['id'],
       'return' => 'trxn_id',
     ]));
@@ -1499,7 +1529,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $this->_checkFinancialTrxn($contribution, 'refund');
     $this->_checkFinancialItem($contribution['id'], 'refund');
-    $this->assertEquals('cont id', $this->callAPISuccessGetValue('Contribution', [
+    $this->assertSame('cont id', $this->callAPISuccessGetValue('Contribution', [
       'id' => $contribution['id'],
       'return' => 'trxn_id',
     ]));
@@ -1534,7 +1564,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $this->_checkFinancialTrxn($contribution, 'refund', NULL, ['trxn_id' => NULL]);
     $this->_checkFinancialItem($contribution['id'], 'refund');
-    $this->assertEquals('cont id', $this->callAPISuccessGetValue('Contribution', [
+    $this->assertSame('cont id', $this->callAPISuccessGetValue('Contribution', [
       'id' => $contribution['id'],
       'return' => 'trxn_id',
     ]));
@@ -1545,10 +1575,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    */
   public function testCreateUpdateContributionInValidStatusChange(): void {
     $contributionParams = [
-      'contact_id' => 1,
+      'contact_id' => $this->individualID,
       'receive_date' => '2012-01-01',
       'total_amount' => 100.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument_id' => 1,
       'contribution_status_id' => 1,
     ];
@@ -1600,7 +1630,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->individualID,
       'receive_date' => '2012-01-01',
       'total_amount' => 100.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument_id' => 1,
       'contribution_status_id' => 1,
 
@@ -1608,7 +1638,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $contributionParams);
     $newParams = array_merge($contributionParams, [
       'id' => $contribution['id'],
-      'financial_type_id' => 3,
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
     ]);
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $this->_checkFinancialTrxn($contribution, 'changeFinancial');
@@ -1624,7 +1654,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'receive_date' => '2012-01-01',
       'total_amount' => 100.00,
       'fee_amount' => 0.57,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument_id' => 1,
       'contribution_status_id' => 1,
 
@@ -1632,7 +1662,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $contributionParams);
     $newParams = array_merge($contributionParams, [
       'id' => $contribution['id'],
-      'financial_type_id' => 3,
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
     ]);
     $contribution = $this->callAPISuccess('contribution', 'create', $newParams);
     $this->_checkFinancialTrxn($contribution, 'changeFinancial', NULL, ['fee_amount' => '-0.57', 'net_amount' => '-99.43']);
@@ -1649,7 +1679,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contribution['id'],
       'api.contribution.delete' => 1,
     ]);
-    $this->assertEquals(2, $contribution['contribution_status_id']);
+    $this->assertSame('2', $contribution['contribution_status_id']);
   }
 
   /**
@@ -1660,7 +1690,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCreateUpdateContribution(): void {
     $contributionID = $this->contributionCreate([
       'contact_id' => $this->individualID,
-      'trxn_id' => 212355,
+      'trxn_id' => '212355',
       'financial_type_id' => $this->financialTypeID,
       'invoice_id' => 'old_invoice',
     ]);
@@ -1682,10 +1712,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     //check against values in CiviUnitTestCase::createContribution()
     $this->assertEquals($old_contact_id, $this->individualID);
-    $this->assertEquals($old_fee_amount, 5.00);
-    $this->assertEquals($old_source, 'SSF');
-    $this->assertEquals($old_trxn_id, 212355);
-    $this->assertEquals($old_invoice_id, 'old_invoice');
+    $this->assertSame('5.00', $old_fee_amount);
+    $this->assertSame('SSF', $old_source);
+    $this->assertSame('212355', $old_trxn_id);
+    $this->assertSame('old_invoice', $old_invoice_id);
     $params = [
       'id' => $contributionID,
       'contact_id' => $this->individualID,
@@ -1703,16 +1733,16 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
 
     $this->assertEquals($this->individualID, $contribution['contact_id']);
-    $this->assertEquals(105.00, $contribution['total_amount']);
+    $this->assertSame('105.00', $contribution['total_amount']);
     $this->assertEquals($this->financialTypeID, $contribution['financial_type_id']);
-    $this->assertEquals('Donation', $contribution['financial_type']);
+    $this->assertSame('Donation', $contribution['financial_type']);
     $this->assertEquals($old_payment_instrument, $contribution['instrument_id']);
-    $this->assertEquals(22.00, $contribution['non_deductible_amount']);
-    $this->assertEquals(7.00, $contribution['fee_amount']);
+    $this->assertSame('22.00', $contribution['non_deductible_amount']);
+    $this->assertSame('7.00', $contribution['fee_amount']);
     $this->assertEquals($old_trxn_id, $contribution['trxn_id']);
     $this->assertEquals($old_invoice_id, $contribution['invoice_id']);
     $this->assertEquals($old_source, $contribution['contribution_source']);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
 
     $this->assertEquals($contribution['net_amount'], $contribution['total_amount'] - $contribution['fee_amount']);
 
@@ -1741,9 +1771,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'return' => ['net_amount', 'fee_amount', 'total_amount'],
     ]);
-    $this->assertEquals(6, $contribution['fee_amount']);
-    $this->assertEquals(90, $contribution['total_amount']);
-    $this->assertEquals(84, $contribution['net_amount']);
+    $this->assertSame('6.00', $contribution['fee_amount']);
+    $this->assertSame('90.00', $contribution['total_amount']);
+    $this->assertSame('84.00', $contribution['net_amount']);
 
     $this->callAPISuccess('Contribution', 'create', [
       'id' => $contributionID,
@@ -1753,9 +1783,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'return' => ['net_amount', 'fee_amount', 'total_amount'],
     ]);
-    $this->assertEquals(3, $contribution['fee_amount']);
-    $this->assertEquals(90, $contribution['total_amount']);
-    $this->assertEquals(87, $contribution['net_amount']);
+    $this->assertSame('3.00', $contribution['fee_amount']);
+    $this->assertSame('90.00', $contribution['total_amount']);
+    $this->assertSame('87.00', $contribution['net_amount']);
 
     $this->callAPISuccess('Contribution', 'create', [
       'id' => $contributionID,
@@ -1765,9 +1795,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'return' => ['net_amount', 'fee_amount', 'total_amount'],
     ]);
-    $this->assertEquals(3, $contribution['fee_amount']);
-    $this->assertEquals(200, $contribution['total_amount']);
-    $this->assertEquals(197, $contribution['net_amount']);
+    $this->assertSame('3.00', $contribution['fee_amount']);
+    $this->assertSame('200.00', $contribution['total_amount']);
+    $this->assertSame('197.00', $contribution['net_amount']);
 
     $this->callAPISuccess('Contribution', 'create', [
       'id' => $contributionID,
@@ -1777,9 +1807,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'return' => ['net_amount', 'fee_amount', 'total_amount'],
     ]);
-    $this->assertEquals(3, $contribution['fee_amount']);
-    $this->assertEquals(200, $contribution['total_amount']);
-    $this->assertEquals(197, $contribution['net_amount']);
+    $this->assertSame('3.00', $contribution['fee_amount']);
+    $this->assertSame('200.00', $contribution['total_amount']);
+    $this->assertSame('197.00', $contribution['net_amount']);
   }
 
   /**
@@ -1824,8 +1854,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'non_deductible_amount' => 10.00,
       'fee_amount' => 5.00,
       'net_amount' => 95.00,
-      'trxn_id' => 23456,
-      'invoice_id' => 78910,
+      'trxn_id' => '23456',
+      'invoice_id' => '78910',
       'source' => 'SSF',
       'contribution_status_id' => 1,
     ];
@@ -1845,7 +1875,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->assertEquals($p['invoice_id'], $res['invoice_id']);
     $this->assertEquals($p['source'], $res['contribution_source']);
     // contribution_status_id = 1 => Completed
-    $this->assertEquals('Completed', $res['contribution_status']);
+    $this->assertSame('Completed', $res['contribution_status']);
 
     $this->contributionDelete($contribution['id']);
   }
@@ -1870,8 +1900,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'total_amount' => 200.00,
       'financial_type_id' => $this->financialTypeID,
       'non_deductible_amount' => 20.00,
-      'trxn_id' => 5454565,
-      'invoice_id' => 1212124,
+      'trxn_id' => '5454565',
+      'invoice_id' => '1212124',
       'fee_amount' => 50.00,
       'net_amount' => 60.00,
       'contribution_status_id' => 2,
@@ -1915,8 +1945,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contribution['id'],
     ]);
     $contribution = $this->callAPISuccess('contribution', 'getsingle', ['id' => $contribution['id']]);
-    $this->assertEquals('SSF', $contribution['contribution_source']);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('SSF', $contribution['contribution_source']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
     $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($contribution['receipt_date'])));
     $mut->checkMailLog([
       'email:::anthony_anderson@civicrm.org',
@@ -1949,14 +1979,14 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
 
     $contribution = $this->callAPISuccess('contribution', 'getsingle', ['id' => $contribution['id']]);
-    $this->assertEquals('SSF', $contribution['contribution_source']);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('SSF', $contribution['contribution_source']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
     $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($contribution['receipt_date'])));
 
     $entityFinancialTransactions = $this->getFinancialTransactionsForContribution($contribution['id']);
     $entityFinancialTransaction = reset($entityFinancialTransactions);
     $financialTrxn = $this->callAPISuccessGetSingle('FinancialTrxn', ['id' => $entityFinancialTransaction['financial_trxn_id']]);
-    $this->assertEquals('EUR', $financialTrxn['currency']);
+    $this->assertSame('EUR', $financialTrxn['currency']);
 
     $mut->checkMailLog([
       'email:::anthony_anderson@civicrm.org',
@@ -1978,6 +2008,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testPayLater(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $mut = new CiviMailUtils($this, TRUE);
     $this->swapMessageTemplateForTestTemplate();
     $this->createLoggedInUser();
@@ -1987,7 +2018,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionPageID,
       'price_' . $this->ids['PriceField']['basic'] => $this->ids['PriceFieldValue']['basic'],
       'contact_id' => $this->individualID,
-      'email-5' => 'anthony_anderson@civicrm.org',
+      "email-$billingLocationTypeID" => 'anthony_anderson@civicrm.org',
       'payment_processor_id' => 0,
       'is_pay_later' => 1,
       'invoiceID' => 'f28e1ddc86f8c4a0ff5bcf46393e4bc8',
@@ -2027,7 +2058,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     // Scenario 2: Contribution using address
     $address = $this->callAPISuccess('address', 'create', [
       'street_address' => 'contribution billing st',
-      'location_type_id' => 2,
+      'location_type_id' => $this->getLocationTypeID('Work'),
       'contact_id' => $this->_params['contact_id'],
     ]);
     $params = array_merge($this->_params, [
@@ -2078,10 +2109,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'trxn_id' => '7778888',
     ]);
     $contribution = $this->callAPISuccess('contribution', 'getsingle', ['id' => $contribution['id'], 'sequential' => 1]);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
-    $this->assertEquals('7778888', $contribution['trxn_id']);
-    $this->assertEquals('0.56', $contribution['fee_amount']);
-    $this->assertEquals('99.44', $contribution['net_amount']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
+    $this->assertSame('7778888', $contribution['trxn_id']);
+    $this->assertSame('0.56', $contribution['fee_amount']);
+    $this->assertSame('99.44', $contribution['net_amount']);
   }
 
   /**
@@ -2128,10 +2159,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $contributionPostPayment = $this->callAPISuccessGetSingle('Contribution', ['id' => $contributionID, 'return' => ['tax_amount', 'fee_amount', 'net_amount']]);
-    $this->assertEquals(4.76, $contributionPrePayment['tax_amount']);
-    $this->assertEquals(4.76, $contributionPostPayment['tax_amount']);
-    $this->assertEquals('6.00', $contributionPostPayment['fee_amount']);
-    $this->assertEquals('94.00', $contributionPostPayment['net_amount']);
+    $this->assertSame('4.76', $contributionPrePayment['tax_amount']);
+    $this->assertSame('4.76', $contributionPostPayment['tax_amount']);
+    $this->assertSame('6.00', $contributionPostPayment['fee_amount']);
+    $this->assertSame('94.00', $contributionPostPayment['net_amount']);
     $this->validateAllContributions();
     $this->validateAllPayments();
   }
@@ -2148,7 +2179,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $originalContribution = $this->setUpRepeatTransaction([], 'single', ['total_amount' => 500, 'net_amount' => 495]);
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 4567,
+      'trxn_id' => '4567',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2217,7 +2248,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addSelect('Custom_Group.Enter_text_here')
       ->addSelect('id')
       ->execute()->first();
-    $this->assertEquals('first', $contribution['Custom_Group.Enter_text_here']);
+    $this->assertSame('first', $contribution['Custom_Group.Enter_text_here']);
 
     Contribution::update()->setValues(['Custom_Group.Enter_text_here' => 'second'])->addWhere('id', '=', $contribution['id'])->execute();
 
@@ -2236,7 +2267,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addWhere('trxn_id', '=', 'number_3')
       ->setSelect(['id', 'Custom_Group.Enter_text_here'])
       ->execute()->first();
-    $this->assertEquals('second', $contribution['Custom_Group.Enter_text_here']);
+    $this->assertSame('second', $contribution['Custom_Group.Enter_text_here']);
   }
 
   /**
@@ -2247,7 +2278,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $originalContribution = $this->setUpRepeatTransaction([], 'multiple');
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 1234,
+      'trxn_id' => '1234',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2323,7 +2354,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
       'contribution_status_id' => 'Pending',
-      'trxn_id' => 1234,
+      'trxn_id' => '1234',
     ]);
     $this->callAPISuccessGetCount('Contribution', ['contribution_status_id' => 2], 1);
   }
@@ -2351,7 +2382,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
       'contribution_recur_id' => $contributionRecur['id'],
-      'trxn_id' => 1234,
+      'trxn_id' => '1234',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2397,7 +2428,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addValue('trxn_date', $repeatedContribution['values'][$repeatedContribution['id']]['receive_date'])
       ->execute();
 
-    $this->assertEquals($contributionRecur['values'][1]['is_test'], $repeatedContribution['values'][2]['is_test']);
+    $this->assertEquals($contributionRecur['values'][$contributionRecur['id']]['is_test'], $repeatedContribution['values'][$repeatedContribution['id']]['is_test']);
   }
 
   /**
@@ -2427,16 +2458,16 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $this->callAPISuccess('contribution', 'repeattransaction', [
       'contribution_recur_id' => $contributionRecur['id'],
-      'trxn_id' => 1234,
+      'trxn_id' => '1234',
     ]);
     $contributions = $this->callAPISuccess('contribution', 'get', [
       'contribution_recur_id' => $contributionRecur['id'],
       'sequential' => 1,
     ]);
     // We should have contribution 0 in "Refunded" status and contribution 1 in "Pending" status
-    $this->assertEquals(2, $contributions['count']);
-    $this->assertEquals(7, $contributions['values'][0]['contribution_status_id']);
-    $this->assertEquals(2, $contributions['values'][1]['contribution_status_id']);
+    $this->assertSame(2, $contributions['count']);
+    $this->assertSame('7', $contributions['values'][0]['contribution_status_id']);
+    $this->assertSame('2', $contributions['values'][1]['contribution_status_id']);
   }
 
   /**
@@ -2446,7 +2477,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     [$originalContribution, $membership] = $this->setUpAutoRenewMembership();
 
     $this->callAPISuccess('Contribution', 'repeattransaction', [
-      'contribution_recur_id' => $originalContribution['values'][1]['contribution_recur_id'],
+      'contribution_recur_id' => $originalContribution['values'][$originalContribution['id']]['contribution_recur_id'],
       'contribution_status_id' => 'Failed',
     ]);
 
@@ -2457,7 +2488,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
 
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
-      'contribution_recur_id' => $originalContribution['values'][1]['contribution_recur_id'],
+      'contribution_recur_id' => $originalContribution['values'][$originalContribution['id']]['contribution_recur_id'],
       'trxn_id' => 'bobsled',
     ]);
     Payment::create(FALSE)
@@ -2476,11 +2507,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $membership['id'],
     ]);
 
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membershipStatusId));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membershipStatusId));
 
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['contribution_id' => $contribution['id']]);
-    $this->assertEquals('civicrm_membership', $lineItem['entity_table']);
-    $this->callAPISuccessGetCount('MembershipPayment', ['membership_id' => $membership['id']]);
+    $this->assertSame('civicrm_membership', $lineItem['entity_table']);
+    $this->callAPISuccessGetCount('MembershipPayment', ['membership_id' => $membership['id'], 'version' => 3]);
   }
 
   /**
@@ -2495,7 +2526,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    */
   public function testRepeattransactionRenewMembershipOldMembership(): void {
     $entities = $this->setUpAutoRenewMembership();
-    $newStatusID = CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'New');
+    $newStatusID = $this->getMembershipStatusID('New');
     $membership = $this->callAPISuccess('Membership', 'create', [
       'id' => $entities[1]['id'],
       'join_date' => '4 months ago',
@@ -2519,7 +2550,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     // If this date calculation winds up being flakey the spirit of the test would be maintained by just checking
     // date is greater than today.
     $this->assertEquals(date('Y-m-d', strtotime('+ 1 month -1 day')), $membership['end_date']);
-    $this->assertEquals('Current', $membership['status_id.name']);
+    $this->assertSame('Current', $membership['status_id.name']);
   }
 
   /**
@@ -2555,7 +2586,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
 
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
-      'contribution_recur_id' => $originalContribution['values'][1]['contribution_recur_id'],
+      'contribution_recur_id' => $originalContribution['values'][$originalContribution['id']]['contribution_recur_id'],
       'contribution_status_id' => $contributionStatus['name'],
       'trxn_id' => 'bobsled',
     ]);
@@ -2564,11 +2595,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $dateTime = new DateTime('yesterday');
     $this->assertEquals($dateTime->format('Y-m-d'), $updatedMembership['end_date']);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Expired'), $updatedMembership['status_id']);
+    $this->assertEquals($this->getMembershipStatusID('Expired'), $updatedMembership['status_id']);
 
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['contribution_id' => $contribution['id']]);
-    $this->assertEquals('civicrm_membership', $lineItem['entity_table']);
-    $this->callAPISuccessGetCount('MembershipPayment', ['membership_id' => $membership['id']]);
+    $this->assertSame('civicrm_membership', $lineItem['entity_table']);
+    $this->callAPISuccessGetCount('MembershipPayment', ['membership_id' => $membership['id'], 'version' => 3]);
   }
 
   /**
@@ -2616,7 +2647,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 1234,
+      'trxn_id' => '1234',
       'total_amount' => '400',
       'fee_amount' => 50,
     ]);
@@ -2670,7 +2701,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 789,
+      'trxn_id' => '789',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2681,7 +2712,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $this->callAPISuccessGetSingle('contribution', [
       'total_amount' => 300,
-      'trxn_id' => 789,
+      'trxn_id' => '789',
     ]);
   }
 
@@ -2696,8 +2727,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 12345,
-      'financial_type_id' => 2,
+      'trxn_id' => '12345',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2724,7 +2755,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $this->callAPISuccessGetSingle('Contribution', [
       'total_amount' => 100,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
     $lineItem1 = $this->callAPISuccess('line_item', 'get', array_merge($lineItemParams, [
       'entity_id' => $originalContribution['id'],
@@ -2733,8 +2764,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       $lineItem1['values'][0], [
         'line_total' => '100.00',
         'unit_price' => '100.00',
-        'financial_type_id' => 2,
-        'contribution_type_id' => 2,
+        'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+        'contribution_type_id' => $this->getFinancialTypeID('Member Dues'),
       ]
     );
     $lineItem2 = $this->callAPISuccess('line_item', 'get', array_merge($lineItemParams, [
@@ -2753,7 +2784,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testContributionOrder(): void {
     $this->createContributionAndMembershipOrder();
     $contribution = $this->callAPISuccess('contribution', 'get')['values'][$this->ids['Contribution'][0]];
-    $this->assertEquals('Pending Label**', $contribution['contribution_status']);
+    $this->assertSame('Pending Label**', $contribution['contribution_status']);
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['order']]);
 
     $this->callAPISuccess('Payment', 'create', [
@@ -2762,7 +2793,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'total_amount' => 300,
     ]);
     $contribution = $this->callAPISuccess('contribution', 'get')['values'][$this->ids['Contribution'][0]];
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
 
     $lineItem = $this->callAPISuccess('LineItem', 'get', [
       'sequential' => 1,
@@ -2770,13 +2801,13 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ])['values'];
     $this->assertCount(2, $lineItem);
     $this->assertEquals($this->ids['Contribution'][0], $lineItem[0]['entity_id']);
-    $this->assertEquals('civicrm_contribution', $lineItem[0]['entity_table']);
+    $this->assertSame('civicrm_contribution', $lineItem[0]['entity_table']);
     $this->assertEquals($this->ids['Contribution'][0], $lineItem[0]['contribution_id']);
     $this->assertEquals($this->ids['Contribution'][0], $lineItem[1]['contribution_id']);
-    $this->assertEquals('100.00', $lineItem[0]['line_total']);
-    $this->assertEquals('200.00', $lineItem[1]['line_total']);
+    $this->assertSame('100.00', $lineItem[0]['line_total']);
+    $this->assertSame('200.00', $lineItem[1]['line_total']);
     $this->assertEquals($membership['id'], $lineItem[1]['entity_id']);
-    $this->assertEquals('civicrm_membership', $lineItem[1]['entity_table']);
+    $this->assertSame('civicrm_membership', $lineItem[1]['entity_table']);
   }
 
   /**
@@ -2792,7 +2823,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
       'trxn_id' => 'repeat',
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2805,7 +2836,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccessGetSingle('Contribution', [
       'trxn_id' => 'repeat',
     ]);
-    $this->assertEquals(4, $contribution['financial_type_id']);
+    $this->assertEquals($this->getFinancialTypeID('Event Fee'), $contribution['financial_type_id']);
 
     $lineItems = $this->callAPISuccess('line_item', 'get', [
       'entity_id' => $contribution['id'],
@@ -2820,11 +2851,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * line items.
    */
   public function testRepeatTransactionUpdatedFinancialType(): void {
-    $originalContribution = $this->setUpRecurringContribution([], ['financial_type_id' => 2]);
+    $originalContribution = $this->setUpRecurringContribution([], ['financial_type_id' => $this->getFinancialTypeID('Member Dues')]);
 
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
-      'contribution_recur_id' => $originalContribution['id'],
-      'trxn_id' => 234,
+      'contribution_recur_id' => $originalContribution['values'][$originalContribution['id']]['contribution_recur_id'],
+      'trxn_id' => '234',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2851,7 +2882,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $this->callAPISuccessGetSingle('contribution', [
       'total_amount' => 100,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
     $lineItem1 = $this->callAPISuccess('line_item', 'get', array_merge($lineItemParams, [
       'entity_id' => $originalContribution['id'],
@@ -2860,8 +2891,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       $lineItem1, [
         'line_total' => '100.00',
         'unit_price' => '100.00',
-        'financial_type_id' => 2,
-        'contribution_type_id' => 2,
+        'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
+        'contribution_type_id' => $this->getFinancialTypeID('Member Dues'),
       ]
     );
 
@@ -2901,7 +2932,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 2345,
+      'trxn_id' => '2345',
       'campaign_id' => $campaignID2,
     ]);
     Payment::create(FALSE)
@@ -2948,7 +2979,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 789,
+      'trxn_id' => '789',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -2971,12 +3002,13 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * type in his initiating transaction.
    */
   public function testRepeatTransactionUpdatedFinancialTypeAndNotEquals(): void {
-    $originalContribution = $this->setUpRecurringContribution([], ['financial_type_id' => 2]);
+    $originalContribution = $this->setUpRecurringContribution([], ['financial_type_id' => $this->getFinancialTypeID('Member Dues')]);
     // This will made the trick to get the not equals behaviour.
-    $this->callAPISuccess('line_item', 'create', ['id' => 1, 'financial_type_id' => 4]);
+    $lineItemID = LineItem::get(FALSE)->addWhere('contribution_id', '=', $originalContribution['id'])->execute()->single()['id'];
+    $this->callAPISuccess('line_item', 'create', ['id' => $lineItemID, 'financial_type_id' => $this->getFinancialTypeID('Event Fee')]);
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
-      'contribution_recur_id' => $originalContribution['id'],
-      'trxn_id' => 1234,
+      'contribution_recur_id' => $originalContribution['values'][$originalContribution['id']]['contribution_recur_id'],
+      'trxn_id' => '1234',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -3002,7 +3034,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ];
     $this->callAPISuccessGetSingle('contribution', [
       'total_amount' => 100,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ]);
     $lineItem1 = $this->callAPISuccess('line_item', 'get', array_merge($lineItemParams, [
       'entity_id' => $originalContribution['id'],
@@ -3011,15 +3043,15 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       $lineItem1['values'][0], [
         'line_total' => '100.00',
         'unit_price' => '100.00',
-        'financial_type_id' => 4,
-        'contribution_type_id' => 4,
+        'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
+        'contribution_type_id' => $this->getFinancialTypeID('Event Fee'),
       ]
     );
 
     $lineItem2 = $this->callAPISuccess('line_item', 'get', array_merge($lineItemParams, [
       'entity_id' => $originalContribution['id'] + 1,
     ]));
-    $this->callAPISuccess('line_item', 'create', ['id' => 1, 'financial_type_id' => 1]);
+    $this->callAPISuccess('line_item', 'create', ['id' => $lineItem1['values'][0]['id'], 'financial_type_id' => $this->getFinancialTypeID('Donation')]);
     unset($expectedLineItem['id'], $expectedLineItem['entity_id']);
     unset($lineItem2['values'][0]['id'], $lineItem2['values'][0]['entity_id']);
     $this->assertEquals($expectedLineItem, $lineItem2['values'][0]);
@@ -3037,7 +3069,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contribution['id'],
     ]);
     $contribution = $this->callAPISuccess('contribution', 'getsingle', ['id' => $contribution['id']]);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
     $this->assertEquals(($contribution['total_amount'] - $contribution['net_amount']), $contribution['fee_amount']);
   }
 
@@ -3052,9 +3084,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('contribution', 'create', $params);
     $this->callAPISuccess('contribution', 'completetransaction', ['id' => $contribution['id'], 'trxn_date' => date('Y-m-d')]);
     $contribution = $this->callAPISuccess('contribution', 'get', ['id' => $contribution['id'], 'sequential' => 1]);
-    $this->assertEquals('Completed', $contribution['values'][0]['contribution_status']);
+    $this->assertSame('Completed', $contribution['values'][0]['contribution_status']);
     // Make sure receive_date is original date and make sure payment date is today
-    $this->assertEquals('2012-05-11', date('Y-m-d', strtotime($contribution['values'][0]['receive_date'])));
+    $this->assertSame('2012-05-11', date('Y-m-d', strtotime($contribution['values'][0]['receive_date'])));
     $payment = $this->callAPISuccess('payment', 'get', ['contribution_id' => $contribution['id'], 'sequential' => 1]);
     $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($payment['values'][0]['trxn_date'])));
     $mut->checkMailLog([
@@ -3083,7 +3115,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
     // Check if a receipt was issued
     $receipt_date = $this->callAPISuccess('Contribution', 'getvalue', ['id' => $contribution['id'], 'return' => 'receipt_date']);
-    $this->assertEquals('', $receipt_date);
+    $this->assertSame('', $receipt_date);
   }
 
   /**
@@ -3096,7 +3128,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contributionPage = $this->createReceiptableContributionPage(['is_recur' => TRUE, 'recur_frequency_unit' => 'month', 'recur_interval' => 1]);
 
     $this->_params['contribution_page_id'] = $contributionPage['id'];
-    $this->_params['contribution_recur_id'] = $recurring['id'];
+    $this->_params['contribution_recur_id'] = $recurring['values'][$recurring['id']]['contribution_recur_id'];
 
     $contribution = $this->setUpForCompleteTransaction();
 
@@ -3143,6 +3175,45 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
+   * A PHP error while sending the receipt does not undo the completion.
+   */
+  public function testCompleteTransactionWithReceiptError(): void {
+    $contribution = $this->callAPISuccess('Contribution', 'create', array_merge($this->_params, ['contribution_status_id' => 'Pending']));
+    $this->hookClass->setHook('civicrm_alterMailParams', function () {
+      throw new TypeError('Ruh-roh');
+    });
+    $this->callAPISuccess('Contribution', 'completetransaction', [
+      'id' => $contribution['id'],
+      'is_email_receipt' => 1,
+    ]);
+    $this->assertEquals('Completed', Contribution::get(FALSE)
+      ->addWhere('id', '=', $contribution['id'])
+      ->addSelect('contribution_status_id:name')
+      ->execute()->single()['contribution_status_id:name']);
+  }
+
+  /**
+   * A PHP error while updating the membership does not undo the payment.
+   */
+  public function testPaymentWithMembershipError(): void {
+    $this->createPriceSetWithPage();
+    $this->setUpPendingContribution($this->ids['PriceFieldValue']['one_term_membership']);
+    $this->hookClass->setHook('civicrm_pre', function ($op, $objectName) {
+      if ($op === 'edit' && $objectName === 'Membership') {
+        throw new TypeError('Ruh-roh');
+      }
+    });
+    $this->callAPISuccess('Payment', 'create', [
+      'contribution_id' => $this->getContributionID(),
+      'total_amount' => 20,
+    ]);
+    $this->assertEquals('Completed', Contribution::get(FALSE)
+      ->addWhere('id', '=', $this->getContributionID())
+      ->addSelect('contribution_status_id:name')
+      ->execute()->single()['contribution_status_id:name']);
+  }
+
+  /**
    * Complete the transaction using the template with all the possible.
    */
   public function testCompleteTransactionWithTestTemplate(): void {
@@ -3165,7 +3236,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'trxn_id:::kazam',
       'contactID:::' . $this->_params['contact_id'],
       'contributionID:::' . $contribution['id'],
-      'financialTypeId:::1',
+      'financialTypeId:::' . $this->getFinancialTypeID('Donation'),
       'financialTypeName:::Donation',
     ]);
     $this->mut->stop();
@@ -3180,7 +3251,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'receipt_from_name' => 'Mickey Mouse',
       'receipt_from_email' => 'mickey@mouse.com',
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'NZD',
       'goal_amount' => 50,
       'is_pay_later' => 1,
@@ -3237,7 +3308,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionRecur['id'],
       'return' => ['next_sched_contribution_date', 'contribution_status_id'],
     ]);
-    $this->assertEquals(5, $contributionRecur['contribution_status_id']);
+    $this->assertSame('5', $contributionRecur['contribution_status_id']);
     $this->assertEquals($dataSet['expected'], $contributionRecur['next_sched_contribution_date']);
     $this->callAPISuccess('Contribution', 'create', array_merge(
       $this->_params,
@@ -3250,7 +3321,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionRecur['id'],
       'return' => ['contribution_status_id'],
     ]);
-    $this->assertEquals(1, $contributionRecur['contribution_status_id']);
+    $this->assertSame('1', $contributionRecur['contribution_status_id']);
   }
 
   /**
@@ -3319,13 +3390,13 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $pledge = $this->callAPISuccessGetSingle('Pledge', [
       'id' => $this->ids['Pledge']['default'],
     ]);
-    $this->assertEquals('Completed', $pledge['pledge_status']);
+    $this->assertSame('Completed', $pledge['pledge_status']);
 
     $status = $this->callAPISuccessGetValue('PledgePayment', [
       'pledge_id' => $this->ids['Pledge']['default'],
       'return' => 'status_id',
     ]);
-    $this->assertEquals(1, $status);
+    $this->assertSame('1', $status);
     $mut->checkMailLog([
       'amount:::$500.00',
       // The `receive_date` should remain as it was created.
@@ -3356,7 +3427,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'trxn_date' => '1 Feb 2013',
     ]);
-    $this->assertEquals('In Progress', Pledge::get()
+    $this->assertSame('In Progress', Pledge::get()
       ->addWhere('id', '=', $this->ids['Pledge']['default'])
       ->addSelect('status_id:name')->execute()->first()['status_id:name']
     );
@@ -3371,7 +3442,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addValue('trxn_date', $contribution['values'][$contribution['id']]['receive_date'])
       ->execute();
 
-    $this->assertEquals('Completed', Pledge::get()
+    $this->assertSame('Completed', Pledge::get()
       ->addWhere('id', '=', $this->ids['Pledge']['default'])
       ->addSelect('status_id:name')->execute()->first()['status_id:name']
     );
@@ -3392,16 +3463,15 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->createJoinedProfile(['entity_id' => $this->ids['Event']['PaidEvent'], 'entity_table' => 'civicrm_event']);
     $this->createJoinedProfile(['entity_id' => $this->ids['Event']['PaidEvent'], 'entity_table' => 'civicrm_event', 'weight' => 2], ['name' => 'post_1', 'title' => 'title_post_2', 'frontend_title' => 'public 2']);
     $this->createJoinedProfile(['entity_id' => $this->ids['Event']['PaidEvent'], 'entity_table' => 'civicrm_event', 'weight' => 3], ['name' => 'post_2', 'title' => 'title_post_3', 'frontend_title' => 'public 3']);
-    $this->eliminateUFGroupOne();
 
     $this->callAPISuccess('contribution', 'completetransaction', ['id' => $contributionID]);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['id' => $contributionID, 'return' => ['contribution_source']]);
-    $this->assertEquals('Online Event Registration: Annual CiviCRM meet', $contribution['contribution_source']);
+    $this->assertSame('Online Event Registration: Annual CiviCRM meet', $contribution['contribution_source']);
     $participantStatus = $this->callAPISuccessGetValue('participant', [
       'id' => $this->_ids['participant'],
       'return' => 'participant_status_id',
     ]);
-    $this->assertEquals(1, $participantStatus);
+    $this->assertEquals($this->getParticipantStatusID('Registered'), $participantStatus);
 
     //Assert only three activities are created.
     $activities = $this->callAPISuccess('Activity', 'get', [
@@ -3409,11 +3479,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ])['values'];
 
     $this->assertCount(3, $activities);
-    $activityNames = array_count_values(CRM_Utils_Array::collect('activity_name', $activities));
+    $activityNames = array_count_values(array_column($activities, 'activity_name'));
     // record two activities before and after completing payment for Event registration
-    $this->assertEquals(2, $activityNames['Event Registration']);
+    $this->assertSame(2, $activityNames['Event Registration']);
     // update the original 'Contribution' activity created after completing payment
-    $this->assertEquals(1, $activityNames['Contribution']);
+    $this->assertSame(1, $activityNames['Contribution']);
 
     $mut->checkMailLog([
       'Annual CiviCRM meet',
@@ -3455,7 +3525,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $logs = $this->callAPISuccess('MembershipLog', 'get', [
       'membership_id' => $this->getMembershipID(),
     ]);
-    $this->assertEquals(4, $logs['count']);
+    $this->assertSame(4, $logs['count']);
     //Assert activities are created.
     $activityNames = (array) ActivityContact::get(FALSE)
       ->addWhere('contact_id', '=', $membership['contact_id'])
@@ -3470,6 +3540,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Completed via offline
    */
   public function testPendingToCompleteContribution(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $this->createPriceSetWithPage();
     $this->setUpPendingContribution($this->ids['PriceFieldValue']['one_term_membership'], 'new');
     $this->callAPISuccess('membership', 'getsingle', ['id' => $this->_ids['membership']]);
@@ -3479,21 +3550,21 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'source_record_id' => $this->_ids['membership'],
       'status_id' => 'Scheduled',
     ]);
-    $this->assertEquals(1, $activity['count']);
+    $this->assertSame(1, $activity['count']);
     $submittedValues = [
       'total_amount' => 20,
       'net_amount' => 20,
       'fee_amount' => 0,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->individualID,
       'contribution_status_id' => 1,
       'billing_middle_name' => '',
       'billing_last_name' => 'Adams',
-      'billing_street_address-5' => '790L Lincoln St S',
-      'billing_city-5' => 'Mary knoll',
-      'billing_state_province_id-5' => 1031,
-      'billing_postal_code-5' => 10545,
-      'billing_country_id-5' => 1228,
+      "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+      "billing_city-$billingLocationTypeID" => 'Mary knoll',
+      "billing_state_province_id-$billingLocationTypeID" => 1031,
+      "billing_postal_code-$billingLocationTypeID" => 10545,
+      "billing_country_id-$billingLocationTypeID" => 1228,
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'installments' => '',
@@ -3519,14 +3590,14 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'source_record_id' => $this->getMembershipID(),
       'status_id' => 'Completed',
     ]);
-    $this->assertEquals(1, $activity['count']);
+    $this->assertSame(1, $activity['count']);
     // 2.b Contribution activity created to record successful payment
     $activity = $this->callAPISuccess('Activity', 'get', [
       'activity_type_id' => 'Contribution',
       'source_record_id' => $this->getContributionID(),
       'status_id' => 'Completed',
     ]);
-    $this->assertEquals(1, $activity['count']);
+    $this->assertSame(1, $activity['count']);
 
     // 2.c 'Change membership type' activity created to record Membership status change from Grace to Current
     $activity = $this->callAPISuccess('Activity', 'get', [
@@ -3534,11 +3605,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'source_record_id' => $this->getMembershipID(),
       'status_id' => 'Completed',
     ]);
-    $this->assertEquals(1, $activity['count']);
-    $this->assertEquals('Status changed from Pending to New', $activity['values'][$activity['id']]['subject']);
+    $this->assertSame(1, $activity['count']);
+    $this->assertSame('Status changed from Pending to New', $activity['values'][$activity['id']]['subject']);
     $membershipLogs = $this->callAPISuccess('MembershipLog', 'get', ['sequential' => 1])['values'];
-    $this->assertEquals('Pending', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membershipLogs[0]['status_id']));
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membershipLogs[1]['status_id']));
+    $this->assertSame('Pending', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membershipLogs[0]['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membershipLogs[1]['status_id']));
     //Create another pending contribution for renewal
     $this->setUpPendingContribution($this->ids['PriceFieldValue']['one_term_membership'], 'second', [], ['entity_id' => $this->getMembershipID()], ['id' => $this->getMembershipID()]);
 
@@ -3636,7 +3707,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $contactID,
       'receive_date' => date('Ymd'),
       'total_amount' => 20.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument_id' => 'Credit Card',
       'non_deductible_amount' => 10.00,
       'source' => 'SSF',
@@ -3650,7 +3721,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
               'entity_table' => 'civicrm_membership',
               'unit_price' => 20,
               'line_total' => 20,
-              'financial_type_id' => 1,
+              'financial_type_id' => $this->getFinancialTypeID('Donation'),
               'price_field_value_id' => $priceFieldValueID,
             ], $lineParams),
           ],
@@ -3660,7 +3731,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ], $contributionParams));
 
     $this->ids['Contribution'][$key] = $contribution['id'];
-    $this->_ids['membership'] = $this->callAPISuccessGetValue('MembershipPayment', ['return' => 'membership_id', 'contribution_id' => $contribution['id']]);
+    $this->_ids['membership'] = $this->callAPISuccessGetValue('MembershipPayment', ['return' => 'membership_id', 'contribution_id' => $contribution['id'], 'version' => 3]);
   }
 
   /**
@@ -3673,13 +3744,13 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $orderParams['api.PaymentProcessor.pay'] = [
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],
       'credit_card_type' => 'Visa',
-      'credit_card_number' => 41111111111111,
+      'credit_card_number' => '41111111111111',
       'amount' => 5,
     ];
 
     $order = $this->callAPISuccess('Order', 'create', $orderParams);
     $this->callAPISuccess('Payment', 'create', ['total_amount' => 5, 'is_send_notification' => 0, 'order_id' => $order['id']]);
-    $address = $this->callAPISuccess('Address', 'create', ['contribution_id' => $order['id'], 'name' => 'bob', 'contact_id' => 1, 'street_address' => 'blah']);
+    $address = $this->callAPISuccess('Address', 'create', ['contribution_id' => $order['id'], 'name' => 'bob', 'contact_id' => $orderParams['contact_id'], 'street_address' => 'blah']);
     $this->callAPISuccess('Contribution', 'create', ['id' => $order['id'], 'address_id' => $address['id']]);
     $this->callAPISuccess('contribution', 'sendconfirmation', [
       'id' => $order['id'],
@@ -3695,7 +3766,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->checkCreditCardDetails($mut, $order['id']);
     $mut->stop();
     $tplVars = CRM_Core_Smarty::singleton()->getTemplateVars();
-    $this->assertEquals('USD', $tplVars['currency']);
+    $this->assertSame('USD', $tplVars['currency']);
   }
 
   /**
@@ -3709,8 +3780,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     // Create contribution page
     $pageParams = [
       'title' => 'Webform Contributions',
-      'financial_type_id' => 1,
-      'contribution_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'contribution_type_id' => $this->getFinancialTypeID('Donation'),
       'is_confirm_enabled' => 1,
       'is_pay_later' => 1,
       'pay_later_text' => 'I will send payment by cheque',
@@ -3721,7 +3792,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     // Create pay later contribution
     $contribution = $this->callAPISuccess('Order', 'create', [
       'contact_id' => $this->individualID,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_pay_later' => 1,
       'contribution_status_id' => 2,
       'contribution_page_id' => $contributionPage['id'],
@@ -3844,7 +3915,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $participantParams = [
       'contact_id' => $this->individualID,
       'event_id' => $event['id'],
-      'status_id' => 1,
+      'status_id' => $this->getParticipantStatusID('Registered'),
       'role_id' => 1,
       // to ensure it matches later on
       'register_date' => '2007-07-21 00:00:00',
@@ -3934,7 +4005,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    */
   public function createPendingParticipantContribution(): int {
     $this->ids['Event']['PaidEvent'] = $this->eventCreatePaid(['is_email_confirm' => 1, 'confirm_from_email' => 'test@civicrm.org', 'confirm_email_text' => ''])['id'];
-    $participantID = $this->participantCreate(['event_id' => $this->ids['Event']['PaidEvent'], 'status_id' => 6, 'contact_id' => $this->individualID]);
+    $participantID = $this->participantCreate(['event_id' => $this->ids['Event']['PaidEvent'], 'status_id' => $this->getParticipantStatusID('Pending from incomplete transaction'), 'contact_id' => $this->individualID]);
     $this->_ids['participant'] = $participantID;
     $params = array_merge($this->_params, ['contact_id' => $this->individualID, 'contribution_status_id' => 2, 'financial_type_id' => 'Event Fee']);
     $contribution = $this->callAPISuccess('contribution', 'create', $params);
@@ -4010,7 +4081,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     if ($context === 'refund') {
       $compareParams = [
         'status_id' => 1,
-        'financial_account_id' => 1,
+        'financial_account_id' => $this->getFinancialAccountID('Donation'),
         'amount' => -100,
       ];
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialItem', $params, $compareParams);
@@ -4018,7 +4089,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     elseif ($context === 'cancelPending') {
       $compareParams = [
         'status_id' => 3,
-        'financial_account_id' => 1,
+        'financial_account_id' => $this->getFinancialAccountID('Donation'),
         'amount' => -100,
       ];
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialItem', $params, $compareParams);
@@ -4030,11 +4101,11 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
         'amount' => -100,
       ];
       $compareParams = [
-        'financial_account_id' => 1,
+        'financial_account_id' => $this->getFinancialAccountID('Donation'),
       ];
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialItem', $params, $compareParams);
       $params = [
-        'financial_account_id' => 3,
+        'financial_account_id' => $this->getFinancialAccountID('Campaign Contribution'),
         'entity_id' => $lineKey,
       ];
       $compareParams = [
@@ -4090,13 +4161,13 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       $this->assertEquals($transaction['status_id'], $financialTrxn['status_id']);
       $this->assertEquals($transaction['amount'], $financialTrxn['total_amount']);
       $this->assertEquals($transaction['amount'], $financialTrxn['net_amount']);
-      $this->assertEquals(0, $financialTrxn['fee_amount']);
+      $this->assertSame('0.00', $financialTrxn['fee_amount']);
       $this->assertEquals($transaction['payment_instrument_id'], $financialTrxn['payment_instrument_id']);
       $this->assertEquals($transaction['to_financial_account_id'], $financialTrxn['to_financial_account_id']);
 
       // Generic checks.
-      $this->assertEquals(1, $financialTrxn['is_payment']);
-      $this->assertEquals('USD', $financialTrxn['currency']);
+      $this->assertSame('1', $financialTrxn['is_payment']);
+      $this->assertSame('USD', $financialTrxn['currency']);
       $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($financialTrxn['trxn_date'])));
     }
   }
@@ -4119,7 +4190,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $params = ['id' => $trxn['financial_trxn_id']];
     if ($context === 'refund') {
       $compareParams = [
-        'to_financial_account_id' => 6,
+        'to_financial_account_id' => $this->getFinancialAccountID('Deposit Bank Account'),
         'total_amount' => -100,
         'status_id' => 7,
         'trxn_date' => '2015-01-01 09:00:00',
@@ -4129,7 +4200,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     }
     elseif ($context === 'cancelPending') {
       $compareParams = [
-        'to_financial_account_id' => 7,
+        'to_financial_account_id' => $this->getFinancialAccountID('Accounts Receivable'),
         'total_amount' => -100,
         'status_id' => 3,
       ];
@@ -4166,7 +4237,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
         $compareParams['payment_instrument_id'] = $instrumentId;
       }
       else {
-        $compareParams['to_financial_account_id'] = 12;
+        $compareParams['to_financial_account_id'] = $this->getFinancialAccountID('Payment Processor Account');
       }
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialTrxn', $trxnParams1, array_merge($compareParams, $extraParams));
       $compareParams['total_amount'] = 100;
@@ -4185,7 +4256,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * @return mixed
    */
   public function _addPaymentInstrument() {
-    $gId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'payment_instrument', 'id', 'name');
+    $gId = $this->getOptionGroupID('payment_instrument');
     $optionParams = [
       'option_group_id' => $gId,
       'label' => 'Test Card',
@@ -4200,7 +4271,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'entity_table' => 'civicrm_option_value',
       'entity_id' => $optionValue['id'],
       'account_relationship' => $relationTypeId,
-      'financial_account_id' => 7,
+      'financial_account_id' => $this->getFinancialAccountID('Accounts Receivable'),
     ];
     CRM_Financial_BAO_EntityFinancialAccount::add($financialParams);
     $this->assertNotEmpty($optionValue['values'][$optionValue['id']]['value']);
@@ -4279,7 +4350,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
     $membershipType = $this->callAPISuccess('MembershipType', 'create', [
       'domain_id' => 'Default Domain Name',
-      'member_of_contact_id' => 1,
+      'member_of_contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
       'financial_type_id' => 'Member Dues',
       'duration_unit' => 'month',
       'duration_interval' => 1,
@@ -4306,7 +4377,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
         'contribution_recur_id' => $contributionRecur['id'],
         'financial_type_id' => 'Member Dues',
         'api.Payment.create' => ['total_amount' => 100, 'payment_instrument_id' => 'Credit card'],
-        'invoice_id' => 2345,
+        'invoice_id' => '2345',
         'line_items' => [
           [
             'line_item' => [
@@ -4327,10 +4398,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ], $generalParams)
     );
     $lineItem = $this->callAPISuccess('LineItem', 'getsingle', []);
-    $this->assertEquals('civicrm_membership', $lineItem['entity_table']);
+    $this->assertSame('civicrm_membership', $lineItem['entity_table']);
     $membership = $this->callAPISuccess('Membership', 'getsingle', ['id' => $lineItem['entity_id']]);
     $this->callAPISuccess('LineItem', 'getsingle', []);
-    $this->callAPISuccessGetCount('MembershipPayment', ['membership_id' => $membership['id']], 1);
+    $this->callAPISuccessGetCount('MembershipPayment', ['membership_id' => $membership['id'], 'version' => 3], 1);
 
     return [$originalContribution, $membership];
   }
@@ -4425,7 +4496,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addValue('total_amount', 100)
       ->addValue('trxn_date', $contribution2['values'][$contribution2['id']]['receive_date'])
       ->execute();
-    $this->assertEquals('Debit Card', CRM_Contribute_PseudoConstant::getLabel('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', $contribution2['values'][$contribution2['id']]['payment_instrument_id']));
+    $this->assertSame('Debit Card', CRM_Contribute_PseudoConstant::getLabel('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', $contribution2['values'][$contribution2['id']]['payment_instrument_id']));
   }
 
   /**
@@ -4441,9 +4512,9 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'status_id' => 'Expired',
     ]);
     $repeatedContribution = $this->callAPISuccess('contribution', 'repeattransaction', [
-      'contribution_recur_id' => $originalContribution['values'][1]['contribution_recur_id'],
+      'contribution_recur_id' => $originalContribution['values'][$originalContribution['id']]['contribution_recur_id'],
       'contribution_status_id' => 'Pending',
-      'trxn_id' => 1234,
+      'trxn_id' => '1234',
     ]);
     $membershipStatusId = $this->callAPISuccess('membership', 'getvalue', [
       'id' => $membership['id'],
@@ -4451,18 +4522,18 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     ]);
 
     // Let's see if the membership payments got created while we're at it.
-    $membershipPayments = $this->callAPISuccess('MembershipPayment', 'get', [
+    $membershipPayments = $this->callApiV3Success('MembershipPayment', 'get', [
       'membership_id' => $membership['id'],
     ]);
-    $this->assertEquals(2, $membershipPayments['count']);
+    $this->assertSame(2, $membershipPayments['count']);
 
-    $this->assertEquals('Expired', CRM_Core_PseudoConstant::getLabel('CRM_Member_BAO_Membership', 'status_id', $membershipStatusId));
+    $this->assertSame('Expired', CRM_Core_PseudoConstant::getLabel('CRM_Member_BAO_Membership', 'status_id', $membershipStatusId));
     $this->callAPISuccess('Contribution', 'completetransaction', ['id' => $repeatedContribution['id']]);
     $membership = $this->callAPISuccessGetSingle('membership', [
       'id' => $membership['id'],
       'return' => 'status_id, end_date',
     ]);
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membership['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $membership['status_id']));
     $this->assertEquals(date('Y-m-d', strtotime('yesterday + 1 month')), $membership['end_date']);
   }
 
@@ -4570,7 +4641,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $mut = new CiviMailUtils($this, TRUE);
     $contribution = $this->setUpRepeatTransaction([], 'single');
     $contribution2 = $this->callAPISuccess('contribution', 'repeattransaction', [
-      'trxn_id' => 7890,
+      'trxn_id' => '7890',
       'original_contribution_id' => $contribution['id'],
     ]);
     Payment::create(FALSE)
@@ -4618,7 +4689,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ])
     );
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
-      'trxn_id' => 5678,
+      'trxn_id' => '5678',
       'original_contribution_id' => $originalContribution['id'],
     ]
     );
@@ -4652,7 +4723,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     }
     $domain = $this->callAPISuccess('domain', 'getsingle', ['id' => CRM_Core_Config::domainID()]);
     $contribution = $this->callAPISuccess('contribution', 'repeattransaction', [
-      'trxn_id' => 4567,
+      'trxn_id' => '4567',
       'original_contribution_id' => $originalContribution['id'],
     ]);
     Payment::create(FALSE)
@@ -4684,7 +4755,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'receipt_from_name' => 'Mickey Mouse',
       'receipt_from_email' => 'mickey@mouse.com',
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'CAD',
       'is_monetary' => TRUE,
       'is_email_receipt' => TRUE,
@@ -4701,10 +4772,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $contactId,
       'receive_date' => '2016-01-20',
       'total_amount' => 100,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument' => 'Credit Card',
       'card_type_id' => $creditCardTypeIDs['Visa'],
-      'pan_truncation' => 4567,
+      'pan_truncation' => '4567',
     ];
     $contribution = $this->callAPISuccess('contribution', 'create', $params);
     $lastFinancialTrxnId = CRM_Core_BAO_FinancialTrxn::getFinancialTrxnId($contribution['id'], 'DESC');
@@ -4716,10 +4787,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ]
     );
     $this->assertEquals($creditCardTypeIDs['Visa'], $financialTrxn['card_type_id']);
-    $this->assertEquals(4567, $financialTrxn['pan_truncation']);
+    $this->assertSame('4567', $financialTrxn['pan_truncation']);
     $params = [
       'id' => $contribution['id'],
-      'pan_truncation' => 2345,
+      'pan_truncation' => '2345',
       'card_type_id' => $creditCardTypeIDs['Amex'],
     ];
     $this->callAPISuccess('Contribution', 'create', $params);
@@ -4731,7 +4802,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ]
     );
     $this->assertEquals($creditCardTypeIDs['Amex'], $financialTrxn['card_type_id']);
-    $this->assertEquals(2345, $financialTrxn['pan_truncation']);
+    $this->assertSame('2345', $financialTrxn['pan_truncation']);
   }
 
   /**
@@ -4743,7 +4814,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $originalContribution = $this->setUpRepeatTransaction(['currency' => 'AUD'], 'single', ['currency' => 'AUD']);
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'original_contribution_id' => $originalContribution['id'],
-      'trxn_id' => 3456,
+      'trxn_id' => '3456',
     ]);
     Payment::create(FALSE)
       ->setNotificationForCompleteOrder(FALSE)
@@ -4752,7 +4823,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addValue('trxn_date', $contribution['values'][$contribution['id']]['receive_date'])
       ->execute();
 
-    $this->assertEquals('AUD', $contribution['values'][$contribution['id']]['currency']);
+    $this->assertSame('AUD', $contribution['values'][$contribution['id']]['currency']);
   }
 
   /**
@@ -4776,7 +4847,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    */
   public function testContributionGetUnique(): void {
     $result = $this->callAPISuccess('Contribution', 'getunique', []);
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
     $this->assertEquals(['trxn_id'], $result['values']['UI_contrib_trxn_id']);
     $this->assertEquals(['invoice_id'], $result['values']['UI_contrib_invoice_id']);
   }
@@ -4841,21 +4912,21 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->execute();
 
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['sequential' => 1, 'trxn_id' => 'test-2', 'return' => ['total_amount', 'tax_amount']]);
-    $this->assertEquals(200, $contribution['total_amount']);
-    $this->assertEquals(18.18, $contribution['tax_amount']);
+    $this->assertSame('200.00', $contribution['total_amount']);
+    $this->assertSame('18.18', $contribution['tax_amount']);
   }
 
   public function testGetCurrencyOptions(): void {
     $result = $this->callAPISuccess('Contribution', 'getoptions', [
       'field' => 'currency',
     ]);
-    $this->assertEquals('US Dollar', $result['values']['USD']);
+    $this->assertSame('US Dollar', $result['values']['USD']);
     $this->assertNotContains('$', $result['values']);
     $result = $this->callAPISuccess('Contribution', 'getoptions', [
       'field' => 'currency',
       'context' => 'abbreviate',
     ]);
-    $this->assertEquals('$', $result['values']['USD']);
+    $this->assertSame('$', $result['values']['USD']);
     $this->assertNotContains('US Dollar', $result['values']);
   }
 
@@ -4876,8 +4947,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contribution['id'],
       'return' => ['id', 'custom_' . $this->ids['CustomField']['text'], 'custom_' . $this->ids['CustomField']['int']],
     ]);
-    $this->assertEquals(5, $getContribution['values'][$contribution['id']][$this->getCustomFieldName('int')]);
-    $this->assertEquals('Some Text', $getContribution['values'][$contribution['id']]['custom_' . $this->ids['CustomField']['text']]);
+    $this->assertSame('5', $getContribution['values'][$contribution['id']][$this->getCustomFieldName('int')]);
+    $this->assertSame('Some Text', $getContribution['values'][$contribution['id']]['custom_' . $this->ids['CustomField']['text']]);
     $this->callAPISuccess('CustomField', 'delete', ['id' => $this->ids['CustomField']['text']]);
     $this->callAPISuccess('CustomField', 'delete', ['id' => $this->ids['CustomField']['int']]);
     $this->callAPISuccess('CustomGroup', 'delete', ['id' => $this->ids['CustomGroup']['Custom Group']]);
@@ -4952,7 +5023,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'return' => ['next_sched_contribution_date', 'contribution_status_id'],
     ]);
     // Check that next_sched_contribution_date is empty
-    $this->assertEquals('', $contributionRecur['next_sched_contribution_date'] ?? '');
+    $this->assertSame('', $contributionRecur['next_sched_contribution_date'] ?? '');
 
     $contribution = $this->callAPISuccess('Contribution', 'repeattransaction', [
       'contribution_recur_id' => $contributionRecur['id'],
@@ -5086,7 +5157,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'getSingle', [
       'id' => $contributionID,
     ]);
-    $this->assertEquals('2020-02-02 00:00:00', $contribution['receive_date']);
+    $this->assertSame('2020-02-02 00:00:00', $contribution['receive_date']);
   }
 
   /**
@@ -5119,7 +5190,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
     ]);
     // payment status should be 'Partially paid'
-    $this->assertEquals('Partially paid', $contribution['contribution_status']);
+    $this->assertSame('Partially paid', $contribution['contribution_status']);
 
     // Record the the Payment with instrument other than Check, e.g Cash (pay all remaining amount)
     $paymentParams = [
@@ -5134,8 +5205,8 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccess('Contribution', 'getSingle', [
       'id' => $contributionID,
     ]);
-    $this->assertEquals('Cash', $contribution['payment_instrument']);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('Cash', $contribution['payment_instrument']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
   }
 
   /**
@@ -5144,7 +5215,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCleanMoney(): void {
     $params = [
       'contact_id' => $this->individualID,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'total_amount' => '$100',
       'fee_amount' => '$20',
       'net_amount' => '$80',
@@ -5154,10 +5225,10 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $id = $this->callAPISuccess('Contribution', 'create', $params)['id'];
     // Reading the return values of the API isn't reliable here; get the data from the db.
     $contribution = $this->callAPISuccess('Contribution', 'getsingle', ['id' => $id]);
-    $this->assertEquals('100.00', $contribution['total_amount']);
-    $this->assertEquals('20.00', $contribution['fee_amount']);
-    $this->assertEquals('80.00', $contribution['net_amount']);
-    $this->assertEquals('80.00', $contribution['non_deductible_amount']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertSame('20.00', $contribution['fee_amount']);
+    $this->assertSame('80.00', $contribution['net_amount']);
+    $this->assertSame('80.00', $contribution['non_deductible_amount']);
   }
 
   /**
@@ -5199,7 +5270,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'name' => 'quick config set',
       'title' => 'basic price set',
       'is_quick_config' => TRUE,
-      'extends' => 2,
+      'extends:name' => ['CiviContribute'],
     ], 'basic')['id'];
 
     $priceFieldID = PriceField::create()->setValues([

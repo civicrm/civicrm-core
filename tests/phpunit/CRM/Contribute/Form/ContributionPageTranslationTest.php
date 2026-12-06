@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\UFJoin;
+
 /**
  * Test ContributionPage translation features.
  *
@@ -16,6 +18,8 @@
  * @group locale
  */
 class CRM_Contribute_Form_ContributionPageTranslationTest extends CiviUnitTestCase {
+
+  protected $_apiversion = 4;
 
   public function setUp(): void {
     parent::setUp();
@@ -39,7 +43,7 @@ class CRM_Contribute_Form_ContributionPageTranslationTest extends CiviUnitTestCa
 
     $params = [
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_for_organization' => 0,
       'for_organization' => ' I am contributing on behalf of an organization',
       'goal_amount' => '400',
@@ -47,8 +51,7 @@ class CRM_Contribute_Form_ContributionPageTranslationTest extends CiviUnitTestCa
       'honor_block_is_active' => 1,
       'honor_block_title' => 'In Honor Title EN',
       'honor_block_text' => 'In Honor Text EN',
-      // Honoree Individual
-      'honoree_profile' => 13,
+      'honoree_profile' => $this->getProfileID('honoree_individual'),
       // In Honor Of
       'soft_credit_types' => 1,
       'start_date' => '20091022105900',
@@ -77,17 +80,16 @@ class CRM_Contribute_Form_ContributionPageTranslationTest extends CiviUnitTestCa
     $form = $this->getFormObject('CRM_Contribute_Form_ContributionPage_Settings', $params);
     $form->postProcess();
 
-    $uf = $this->callAPISuccess('UFJoin', 'getsingle', [
-      'entity_id' => $contributionPage->id,
-      'module' => 'soft_credit',
-    ]);
+    $moduleData = UFJoin::get(FALSE)
+      ->addSelect('module_data')
+      ->addWhere('entity_id', '=', $contributionPage->id)
+      ->addWhere('module', '=', 'soft_credit')
+      ->execute()->single()['module_data'];
 
-    $json = json_decode($uf['module_data'], TRUE);
-
-    $this->assertEquals('In Honor Title EN', $json['soft_credit']['en_US']['honor_block_title']);
-    $this->assertEquals('In Honor Text EN', $json['soft_credit']['en_US']['honor_block_text']);
-    $this->assertEquals('In Honor Title FR', $json['soft_credit']['fr_FR']['honor_block_title']);
-    $this->assertEquals('In Honor Text FR', $json['soft_credit']['fr_FR']['honor_block_text']);
+    $this->assertSame('In Honor Title EN', $moduleData['soft_credit']['en_US']['honor_block_title']);
+    $this->assertSame('In Honor Text EN', $moduleData['soft_credit']['en_US']['honor_block_text']);
+    $this->assertSame('In Honor Title FR', $moduleData['soft_credit']['fr_FR']['honor_block_title']);
+    $this->assertSame('In Honor Text FR', $moduleData['soft_credit']['fr_FR']['honor_block_text']);
   }
 
 }

@@ -17,6 +17,13 @@
 class CRM_Report_Utils_Report {
 
   /**
+   * Whether the last processed report was skipped because it had no rows.
+   *
+   * @var bool
+   */
+  public static bool $skippedEmpty = FALSE;
+
+  /**
    * @param int $instanceID
    *
    * @return null|string
@@ -169,9 +176,7 @@ WHERE  inst.report_id = %1";
       return FALSE;
     }
 
-    list($domainEmailName,
-      $domainEmailAddress
-      ) = CRM_Core_BAO_Domain::getNameAndEmail();
+    [$domainEmailName, $domainEmailAddress] = CRM_Core_BAO_Domain::getNameAndEmail();
 
     $params = ['id' => $instanceID];
     $instanceInfo = [];
@@ -209,7 +214,11 @@ WHERE  inst.report_id = %1";
     //Force a download and name the file using the current timestamp.
     $datetime = date('Ymd-Gi', $_SERVER['REQUEST_TIME']);
     CRM_Utils_System::setHttpHeader('Content-Disposition', 'attachment; filename=Report_' . $datetime . '.csv');
-    echo self::makeCsv($form, $rows);
+    $output = self::makeCsv($form, $rows);
+    if (CIVICRM_UF === 'UnitTests') {
+      throw new CRM_Core_Exception_PrematureExitException('csv output called', ['csv' => $output]);
+    }
+    echo $output;
     CRM_Utils_System::civiExit();
   }
 
@@ -316,6 +325,46 @@ WHERE  inst.report_id = %1";
   }
 
   /**
+   * Check if user has permission to access a report instance.
+   *
+   * @param int $instanceId
+   * @param int|null $contactId
+   *
+   * @return bool
+   */
+  public static function checkInstancePermission(int $instanceId, ?int $contactId = NULL): bool {
+    if (!$instanceId || !CRM_Core_DAO::getFieldValue('CRM_Report_BAO_ReportInstance', $instanceId, 'id')) {
+      return FALSE;
+    }
+    if (CRM_Core_Permission::check('administer Reports', $contactId)) {
+      return TRUE;
+    }
+
+    $permission = CRM_Report_BAO_ReportInstance::getDbVal('permission', $instanceId);
+    $groupRole = CRM_Report_BAO_ReportInstance::getDbVal('grouprole', $instanceId);
+
+    $permsToCheck = [];
+    if (!empty($permission) && !str_starts_with($permission, '@report:') && $permission !== CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION) {
+      $permsToCheck[] = $permission;
+    }
+    if (!empty($groupRole)) {
+      $rolePerms = [];
+      foreach ($groupRole as $role) {
+        $rolePerms[] = "has user role $role";
+      }
+      if ($rolePerms) {
+        $permsToCheck[] = $rolePerms;
+      }
+    }
+
+    if (empty($permsToCheck)) {
+      return TRUE;
+    }
+
+    return CRM_Core_Permission::check($permsToCheck, $contactId);
+  }
+
+  /**
    * @param int $instanceId
    *
    * @return bool
@@ -389,6 +438,7 @@ WHERE  inst.report_id = %1";
     // hack for now, CRM-8358
     $_REQUEST['instanceId'] = $instanceId;
     $_REQUEST['sendmail'] = $params['sendmail'] ?? 1;
+    $_REQUEST['skip_empty'] = !empty($params['skip_empty']) ? 1 : 0;
 
     // if cron is run from terminal --output is reserved, and therefore we would provide another name 'format'
     $_REQUEST['output'] = $params['format'] ?? $params['output'] ?? 'pdf';
@@ -427,7 +477,14 @@ WHERE  inst.report_id = %1";
           ],
           'ignoreKey' => TRUE,
         ];
-        $messages[] = $wrapper->run($templateInfo['name'], NULL, $arguments);
+        self::$skippedEmpty = FALSE;
+        $runResult = $wrapper->run($templateInfo['name'], NULL, $arguments);
+        if (self::$skippedEmpty) {
+          $messages = [ts('Skipped: report has no rows')];
+        }
+        else {
+          $messages[] = $runResult;
+        }
       }
       else {
         $is_error = 1;

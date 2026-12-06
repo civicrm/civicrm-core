@@ -11,42 +11,28 @@
 
 namespace Civi\Api4\Provider;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\API\Event\ResolveEvent;
 use Civi\API\Provider\ProviderInterface;
 use Civi\Api4\Generic\AbstractAction;
-use Civi\API\Events;
 use Civi\Api4\Utils\ReflectionUtils;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoService;
 use Civi\Core\ClassScanner;
 use Civi\Api4\Generic\EntityInterface;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Accept $apiRequests based on \Civi\API\Action
  *
  * @service action_object_provider
  */
-class ActionObjectProvider extends AutoService implements EventSubscriberInterface, ProviderInterface {
-
-  /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    // Using a high priority allows adhoc implementations
-    // to override standard implementations -- which is
-    // handy for testing/mocking.
-    return [
-      'civi.api.resolve' => [
-        ['onApiResolve', Events::W_EARLY],
-      ],
-    ];
-  }
+class ActionObjectProvider extends AutoService implements ProviderInterface {
 
   /**
    * @param \Civi\API\Event\ResolveEvent $event
    *   API resolution event.
    */
+  #[CiviEventListener(event: 'civi.api.resolve', priority: 100)]
   public function onApiResolve(ResolveEvent $event) {
     $apiRequest = $event->getApiRequest();
     if ($apiRequest instanceof AbstractAction) {
@@ -154,7 +140,7 @@ class ActionObjectProvider extends AutoService implements EventSubscriberInterfa
         $this->resolveChainLinks($v, $result);
       }
     }
-    elseif (is_string($val) && strlen($val) > 1 && substr($val, 0, 1) === '$') {
+    elseif (is_string($val) && strlen($val) > 1 && str_starts_with($val, '$')) {
       $key = substr($val, 1);
       $val = $result[$key] ?? \CRM_Utils_Array::pathGet($result, explode('.', $key)) ?? $val;
     }
@@ -214,6 +200,9 @@ class ActionObjectProvider extends AutoService implements EventSubscriberInterfa
       $event = GenericHookEvent::create(['entities' => &$entities]);
       \Civi::dispatcher()->dispatch('civi.api4.entityTypes', $event);
       $this->fillEntityDefaults($entities);
+      foreach (array_diff_key(\Civi\Schema\EntityRepository::getFacades(), $entities) as $facadeName => $facade) {
+        \Civi::log()->warning("Facade $facadeName has no APIv4 entity. Add a class Civi\\Api4\\$facadeName which extends the API class of {$facade['facade_of']}.");
+      }
       ksort($entities);
       $cache->set('api4.entities.info', $entities);
     }

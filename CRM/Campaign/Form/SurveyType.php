@@ -52,7 +52,7 @@ class CRM_Campaign_Form_SurveyType extends CRM_Admin_Form {
 
     $this->_BAOName = 'CRM_Core_BAO_OptionValue';
     $this->_gName = 'activity_type';
-    $this->_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $this->_gName, 'id', 'name');
+    $this->_gid = CRM_Core_BAO_OptionGroup::getIdByName($this->_gName);
 
     $session = CRM_Core_Session::singleton();
     $url = CRM_Utils_System::url('civicrm/admin/campaign/surveyType', 'reset=1');
@@ -115,9 +115,8 @@ class CRM_Campaign_Form_SurveyType extends CRM_Admin_Form {
       $fieldValues = ['option_group_id' => $this->_gid];
       $wt = CRM_Utils_Weight::delWeight('CRM_Core_DAO_OptionValue', $this->_id, $fieldValues);
 
-      if (CRM_Core_BAO_OptionValue::deleteRecord(['id' => $this->_id])) {
-        CRM_Core_Session::setStatus(ts('Selected Survey type has been deleted.'), ts('Record Deleted'), 'success');
-      }
+      CRM_Core_BAO_OptionValue::deleteRecord(['id' => $this->_id]);
+      CRM_Core_Session::setStatus(ts('Selected Survey type has been deleted.'), ts('Record Deleted'), 'success');
     }
     else {
       $params = $ids = [];
@@ -131,7 +130,7 @@ class CRM_Campaign_Form_SurveyType extends CRM_Admin_Form {
       $params['component_id'] = CRM_Core_Component::getComponentID('CiviCampaign');
       $optionValue = CRM_Core_OptionValue::addOptionValue($params, $this->_gName, $this->_action, $this->_id);
 
-      CRM_Core_Session::setStatus(ts('The Survey type \'%1\' has been saved.', [1 => $optionValue->label]), ts('Saved'), 'success');
+      CRM_Core_Session::setStatus(ts("The Survey type '%1' has been saved.", [1 => $optionValue->label]), ts('Saved'), 'success');
     }
   }
 

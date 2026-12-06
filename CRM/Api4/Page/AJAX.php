@@ -50,10 +50,10 @@ class CRM_Api4_Page_AJAX extends CRM_Core_Page {
     }
 
     // Two call formats. Which one was used? Note: CRM_Api4_Permission::check() and CRM_Api4_Page_AJAX::run() should have matching conditionals.
-    if (empty($this->urlPath[3])) {
-      // Received multi-call format
-      $calls = CRM_Utils_Request::retrieve('calls', 'String', NULL, TRUE, NULL, 'POST');
-      $calls = json_decode($calls, TRUE);
+    $isMultiCall = empty($this->urlPath[3]);
+    $this->checkJsonBodyKeys($isMultiCall ? ['calls'] : ['params', 'index']);
+    if ($isMultiCall) {
+      $calls = $this->getJsonInput('calls', 'POST') ?? throw new CRM_Core_Exception(ts('Could not find valid value for %1', [1 => 'calls']));
       foreach ($calls as $index => $call) {
         $response[$index] = call_user_func_array([$this, 'execute'], $call);
       }
@@ -62,27 +62,52 @@ class CRM_Api4_Page_AJAX extends CRM_Core_Page {
       // Received single-call format
       $entity = $this->urlPath[3];
       $action = $this->urlPath[4];
-      $params = $this->getParamsFromRequest($entity, $action);
-      $index = CRM_Utils_Request::retrieve('index', 'String');
+      $params = static::parseRequestParams($entity, $action);
+      if ($params === NULL) {
+        $this->sendMalformedJsonResponse('params');
+      }
+      $index = CRM_Utils_Request::getJsonBody()['index'] ?? CRM_Utils_Request::retrieve('index', 'String');
+      if (!is_null($index) && !is_string($index) && !is_int($index)) {
+        $this->sendBadRequest("Malformed 'index': expected a string or an integer.");
+      }
       $response = $this->execute($entity, $action, $params, $index);
     }
 
     CRM_Utils_System::sendJSONResponse($response, $this->httpResponseCode);
   }
 
-  private function getParamsFromRequest(string $entity, string $action): array {
+  /**
+   * Examine the request ($_REQUEST, $_GET) to extract any APIv4 `$params`.
+   *
+   * @param string $entity
+   * @param string $action
+   * @return array|null
+   *   NULL if the request parameters have syntactic errors. Otherwise, an array with the params.
+   * @internal
+   *   This may be referenced in civicrm-core but is not intended for third-party usage.
+   */
+  public static function parseRequestParams(string $entity, string $action): ?array {
     $config = CRM_Core_Config::singleton();
-    $params = CRM_Utils_Request::retrieve('params', 'String');
-    $params = $params ? json_decode($params, TRUE) : [];
+    try {
+      $params = CRM_Utils_Request::retrieveJson('params', 'REQUEST') ?? [];
+    }
+    catch (CRM_Core_Exception $e) {
+      return NULL;
+    }
 
     // Add query params if they are not in the params json and if they are allowed by the api action
     $queryParams = array_diff_key($_GET, $params);
     unset($queryParams['params'], $queryParams['index'], $queryParams[$config->userFrameworkURLVar]);
     if (count($queryParams) > 0) {
-      $allowedParams = civicrm_api4($entity, 'getActions', [
-        'checkPermissions' => FALSE,
-        'where' => [['name', '=', $action]],
-      ], ['params'])->single();
+      try {
+        $allowedParams = civicrm_api4($entity, 'getActions', [
+          'checkPermissions' => FALSE,
+          'where' => [['name', '=', $action]],
+        ], ['params'])->single();
+      }
+      catch (\Civi\API\Exception\NotImplementedException $e) {
+        $allowedParams = [];
+      }
       foreach ($queryParams as $key => $value) {
         if (array_key_exists($key, $allowedParams)) {
           $params[$key] = $value;
@@ -90,6 +115,51 @@ class CRM_Api4_Page_AJAX extends CRM_Core_Page {
       }
     }
     return $params;
+  }
+
+  /**
+   * @return array|null
+   *   NULL if the input is absent.
+   */
+  private function getJsonInput(string $name, string $method = 'REQUEST'): ?array {
+    try {
+      return CRM_Utils_Request::retrieveJson($name, $method);
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->sendMalformedJsonResponse($name);
+      return NULL;
+    }
+  }
+
+  /**
+   * A JSON body carries the same top-level keys as form data; reject others rather than run the call without them.
+   */
+  private function checkJsonBodyKeys(array $allowedKeys): void {
+    $unknownKeys = [];
+    try {
+      $unknownKeys = array_diff(array_keys(CRM_Utils_Request::getJsonBody()), $allowedKeys);
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->sendMalformedJsonResponse('request body');
+    }
+    if ($unknownKeys) {
+      $this->sendBadRequest('Unknown key(s) in JSON request body: ' . implode(', ', $unknownKeys) . '. Expected: ' . implode(', ', $allowedKeys) . '.');
+    }
+  }
+
+  /**
+   * A body cut short (e.g. the browser navigating away mid-upload) decodes to NULL.
+   */
+  private function sendMalformedJsonResponse(string $name): void {
+    $this->sendBadRequest("Malformed JSON in '$name'.");
+  }
+
+  private function sendBadRequest(string $message): void {
+    $this->httpResponseCode = 400;
+    CRM_Utils_System::sendJSONResponse([
+      'error_code' => 400,
+      'error_message' => $message,
+    ], $this->httpResponseCode);
   }
 
   /**
@@ -173,7 +243,7 @@ class CRM_Api4_Page_AJAX extends CRM_Core_Page {
       // If at least one call succeeded, we give a success code
       $this->httpResponseCode = 200;
     }
-    catch (Exception $e) {
+    catch (Throwable $e) {
       $statusMap = [
         \Civi\API\Exception\UnauthorizedException::class => 403,
       ];
@@ -215,8 +285,8 @@ class CRM_Api4_Page_AJAX extends CRM_Core_Page {
       if (method_exists($e, 'getErrorData')) {
         $errorData = $e->getErrorData();
         if (!empty($errorData['validation'])) {
-          $response['error_code'] = (string) $error_data['error_code'] ?? '1';
-          $response['error_message'] = implode("\n", $errorData['validation']);
+          $response['error_code'] = (string) ($errorData['error_code'] ?? '1');
+          $response['error_message'] = implode("\n", (array) $errorData['validation']);
           $bFormError = TRUE;
         }
       }

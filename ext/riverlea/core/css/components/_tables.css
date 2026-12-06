@@ -12,7 +12,6 @@
   background-color: var(--crm-table-header-bg-color);
 }
 .crm-container th,
-.crm-container table thead.sticky th,
 .crm-container table.dataTable thead th,
 .crm-container tr.columnheader td {
   background-color: var(--crm-table-header-bg-color);
@@ -82,23 +81,12 @@
 }
 
 /* Sticky header */
-.crm-sticky thead > tr > th,
-.crm-container table thead.sticky {
-  background-color: var(--crm-table-header-bg-color);
-}
-.crm-container thead div.sticky-header {
-  height: var(--crm-l-reg);
-}
-.crm-sticky thead,
-.crm-container thead div.sticky-header {
-  border-bottom: 2px solid #cfcec3;
-  background-color: var(--crm-table-header-bg-color);
-  z-index: 10;
-}
-.crm-sticky thead {
-  position: sticky;
-  top: var(--crm-menubar-bottom);
-  box-shadow: 0 2px 2px -1px #cfcec3;
+@media (min-width: 768px) {
+  table.crm-sticky-header > thead > tr {
+    position: sticky !important;
+    top: var(--crm-menubar-bottom, 0);
+    z-index: 2;
+  }
 }
 
 /* Data Tables */
@@ -162,23 +150,22 @@ tbody .crm-row-child:not(:has(~ .crm-row-child)) td {
 }
 
 /* Advance search compressed table */
-#search-status table.form-layout-compressed {
+#search-status {
   background: var(--crm-container-bg-color);
-  width: 100%;
-  border: 0;
   padding: var(--crm-padding-reg);
   border-radius: var(--crm-l-radius);
-  margin: 0;
+  box-shadow: var(--crm-shadow-block);
 }
-#search-status table.form-layout-compressed tr {
+#search-status table.form-layout-compressed,
+#search-status table.form-layout-compressed :is(tr,td) {
   border: 0;
+  margin: 0;
+  line-height: 1;
+  background: transparent;
+  box-shadow: none;
 }
-#search-status table.form-layout-compressed td {
-  padding-inline: var(--crm-padding-reg);
-}
-#search-status table.form-layout-compressed tr:first-of-type td,
-#search-status table.form-layout-compressed tr:last-of-type td {
-  padding-block: var(--crm-padding-reg);
+#search-status .select2-container-disabled a {
+  background-color: var(--crm-layer2-bg-color);
 }
 
 /* Report table */
@@ -304,7 +291,7 @@ tbody.scrollContent tr.alternateRow:hover,
 }
 .crm-container .table > :is(thead,tbody,tfoot) > :is(tr > td.active,tr > th.active,tr.active > td,tr.active > th) {
   background-color: var(--crm-table-row-bg-color);
-}*/
+}
 .crm-container .table-hover > tbody > :is(tr > td.active:hover,th.active:hover,tr.active:hover > td,tr:hover > .active,tr.active:hover > th) {
   background-color: var(--crm-table-row-hover-color);
 }
@@ -313,7 +300,7 @@ tbody.scrollContent tr.alternateRow:hover,
 .crm-container .table tr.success > td,
 .crm-container .table tr.success > th,
 .crm-container table tr.crm-row-ok,
-.crm-container table tr.crm-row-ok > td {
+.crm-container table tr.crm-row-ok:not(.crm-row-selected) > td {
   background-color: var(--crm-alert-success-bg-color);
   color: var(--crm-alert-success-text-color);
 }
@@ -347,7 +334,7 @@ tbody.scrollContent tr.alternateRow:hover,
 .crm-container table tr.error > td,
 .crm-container table tr.error,
 .crm-container table tr.crm-row-error,
-.crm-container table tr.crm-row-error > td {
+.crm-container table tr.crm-row-error:not(.crm-row-selected) > td {
   background-color: var(--crm-alert-danger-bg-color);
   color: var(--crm-alert-danger-text-color);
 }

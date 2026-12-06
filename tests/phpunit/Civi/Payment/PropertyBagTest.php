@@ -10,6 +10,8 @@ use PHPUnit\Framework\Error\Deprecated as DeprecatedError;
  */
 class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInterface, TransactionalInterface {
 
+  use \Civi\Test\LookupHelperTrait;
+
   /**
    * @return \Civi\Test\CiviEnvBuilder
    */
@@ -27,21 +29,21 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     // Do things proper.
     $propertyBag = new PropertyBag();
     $propertyBag->setContactID(123);
-    $this->assertEquals(123, $propertyBag->getContactID());
+    $this->assertSame(123, $propertyBag->getContactID());
 
     // Same but this time set contact ID with string.
     // (php should throw its own warnings about this because of the signature)
     $propertyBag = new PropertyBag();
     $propertyBag->setContactID('123');
     $this->assertIsInt($propertyBag->getContactID());
-    $this->assertEquals(123, $propertyBag->getContactID());
+    $this->assertSame(123, $propertyBag->getContactID());
 
     // Test we can have different labels
     $propertyBag = new PropertyBag();
     $propertyBag->setContactID(123);
     $propertyBag->setContactID(456, 'new');
-    $this->assertEquals(123, $propertyBag->getContactID());
-    $this->assertEquals(456, $propertyBag->getContactID('new'));
+    $this->assertSame(123, $propertyBag->getContactID());
+    $this->assertSame(456, $propertyBag->getContactID('new'));
   }
 
   /**
@@ -128,7 +130,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       error_reporting($ignoreUserDeprecatedErrors);
       $propertyBag[$prop] = 123;
       error_reporting($oldLevel);
-      $this->assertEquals(123, $propertyBag->getContactID());
+      $this->assertSame(123, $propertyBag->getContactID());
 
       // Getting by array access should also cause deprecation error.
       try {
@@ -140,17 +142,17 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
 
       // But again, it should work.
       error_reporting($ignoreUserDeprecatedErrors);
-      $this->assertEquals(123, $propertyBag[$prop], "Getting '$prop' by array access should work");
+      $this->assertSame(123, $propertyBag[$prop], "Getting '$prop' by array access should work");
       error_reporting($oldLevel);
     }
   }
 
   /**
-   * Test that emails set by the legacy method of 'email-5' can be retrieved with getEmail.
+   * Test that emails set by the legacy method of 'email-{billing location type id}' can be retrieved with getEmail.
    */
   public function testSetBillingEmailLegacy(): void {
-    $localPropertyBag = PropertyBag::cast(['email-' . \CRM_Core_BAO_LocationType::getBilling() => 'a@b.com']);
-    $this->assertEquals('a@b.com', $localPropertyBag->getEmail());
+    $localPropertyBag = PropertyBag::cast(['email-' . $this->getLocationTypeID('Billing') => 'a@b.com']);
+    $this->assertSame('a@b.com', $localPropertyBag->getEmail());
   }
 
   /**
@@ -172,8 +174,8 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       'contactID' => 123,
       'contributionRecurID' => 456,
     ]);
-    $this->assertEquals(123, $propertyBag->getContactID());
-    $this->assertEquals(456, $propertyBag->getContributionRecurID());
+    $this->assertSame(123, $propertyBag->getContactID());
+    $this->assertSame(456, $propertyBag->getContributionRecurID());
   }
 
   /**
@@ -186,8 +188,8 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     // The proper way.
     $propertyBag = new PropertyBag();
     $propertyBag->setCustomProperty('customThingForMyProcessor', 'fidget');
-    $this->assertEquals('fidget', $propertyBag->getCustomProperty('customThingForMyProcessor'));
-    $this->assertEquals('', $propertyBag->lastWarning);
+    $this->assertSame('fidget', $propertyBag->getCustomProperty('customThingForMyProcessor'));
+    $this->assertNull($propertyBag->lastWarning);
 
     // Test we can do this with array, although we should get a warning.
     $propertyBag = new PropertyBag();
@@ -205,7 +207,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     error_reporting($ignoreUserDeprecatedErrors);
     $propertyBag['customThingForMyProcessor'] = 'fidget';
     error_reporting($oldLevel);
-    $this->assertEquals('fidget', $propertyBag->getCustomProperty('customThingForMyProcessor'));
+    $this->assertSame('fidget', $propertyBag->getCustomProperty('customThingForMyProcessor'));
 
     // Getting by array access should also cause deprecation error.
     try {
@@ -217,7 +219,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
 
     // But again, it should work.
     error_reporting($ignoreUserDeprecatedErrors);
-    $this->assertEquals('fidget', $propertyBag['customThingForMyProcessor']);
+    $this->assertSame('fidget', $propertyBag['customThingForMyProcessor']);
     error_reporting($oldLevel);
 
   }
@@ -267,12 +269,14 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
    * @dataProvider otherParamsDataProvider
    */
   public function testOtherParams($prop, $legacy_names, $valid_values, $invalid_values) {
+    // The data provider runs before the location types exist, so legacy billing names end in '-Billing'; use the id.
+    $legacy_names = preg_replace('/-Billing$/', '-' . $this->getLocationTypeID('Billing'), $legacy_names);
     $setter = 'set' . ucfirst($prop);
     $getter = 'get' . ucfirst($prop);
 
     // Using the setter and getter, check we can pass stuff in and get expected out.
     foreach ($valid_values as $_) {
-      list($given, $expect) = $_;
+      [$given, $expect] = $_;
       $propertyBag = new PropertyBag();
       try {
         $propertyBag->$setter($given);
@@ -310,7 +314,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     error_reporting($ignoreUserDeprecatedErrors);
     foreach (array_merge([$prop], $legacy_names) as $name) {
       foreach ($valid_values as $_) {
-        list($given, $expect) = $_;
+        [$given, $expect] = $_;
         $propertyBag = new PropertyBag();
         $propertyBag[$name] = $given;
         $this->assertEquals($expect, $propertyBag->$getter(), "Failed to set $prop via array access on $name");
@@ -320,6 +324,15 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       }
     }
     error_reporting($oldLevel);
+  }
+
+  /**
+   * The description is stored as given, also when it looks like a system-generated source.
+   */
+  public function testSetDescriptionKeepsText(): void {
+    $propertyBag = new PropertyBag();
+    $propertyBag->setDescription('Online Contribution: Annual appeal');
+    $this->assertSame('Online Contribution: Annual appeal', $propertyBag->getDescription());
   }
 
   /**
@@ -335,7 +348,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       $propertyBag->require(['contactID', 'description', 'contributionID', 'somethingthatdoesntexist']);
     }
     catch (\InvalidArgumentException $e) {
-      $this->assertEquals('Required properties missing: contributionID, somethingthatdoesntexist', $e->getMessage());
+      $this->assertSame('Required properties missing: contributionID, somethingthatdoesntexist', $e->getMessage());
     }
   }
 
@@ -349,10 +362,10 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $oldLevel = error_reporting();
     $ignoreUserDeprecatedErrors = $oldLevel & ~E_USER_DEPRECATED;
     error_reporting($ignoreUserDeprecatedErrors);
-    $this->assertEquals(123, \CRM_Utils_Array::value('contact_id', $propertyBag));
+    $this->assertSame(123, \CRM_Utils_Array::value('contact_id', $propertyBag));
 
     // Test that using utils array value to get a nonexistent property returns the default.
-    $this->assertEquals(456, \CRM_Utils_Array::value('ISawAManWhoWasntThere', $propertyBag, 456));
+    $this->assertSame(456, \CRM_Utils_Array::value('ISawAManWhoWasntThere', $propertyBag, 456));
     error_reporting($oldLevel);
   }
 
@@ -421,14 +434,14 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $valid_ints = [[123, 123], ['123', 123]];
     $invalid_ints = [-1, 0, NULL, ''];
     return [
-      ['billingStreetAddress', ['billing_street_address', 'street_address', 'billing_street_address-5'], $valid_strings_inc_null, []],
+      ['billingStreetAddress', ['billing_street_address', 'street_address', 'billing_street_address-Billing'], $valid_strings_inc_null, []],
       ['billingSupplementalAddress1', [], $valid_strings_inc_null, []],
       ['billingSupplementalAddress2', [], $valid_strings_inc_null, []],
       ['billingSupplementalAddress3', [], $valid_strings_inc_null, []],
-      ['billingCity', ['billing_city', 'city', 'billing_city-5'], $valid_strings_inc_null, []],
-      ['billingPostalCode', ['billing_postal_code', 'postal_code', 'billing_postal_code-5'], $valid_strings_inc_null, []],
+      ['billingCity', ['billing_city', 'city', 'billing_city-Billing'], $valid_strings_inc_null, []],
+      ['billingPostalCode', ['billing_postal_code', 'postal_code', 'billing_postal_code-Billing'], $valid_strings_inc_null, []],
       ['billingCounty', [], $valid_strings_inc_null, []],
-      ['billingStateProvince', ['billing_state_province', 'state_province', 'billing_state_province-5'], $valid_strings_inc_null, []],
+      ['billingStateProvince', ['billing_state_province', 'state_province', 'billing_state_province-Billing'], $valid_strings_inc_null, []],
       ['contributionID', ['contribution_id'], $valid_ints, $invalid_ints],
       ['contributionRecurID', ['contribution_recur_id'], $valid_ints, $invalid_ints],
       ['description', [], [['foo' , 'foo'], ['', '']], []],
@@ -468,7 +481,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       $this->assertCount(1, $propertyBag->logs);
       $latestLog = end($propertyBag->logs);
       $this->assertMatchesRegularExpression("/setBillingCountry input warnings.*Expected string.*munged to: \"\"/s", $latestLog);
-      $this->assertEquals('', $propertyBag->getBillingCountry());
+      $this->assertSame('', $propertyBag->getBillingCountry());
     }
 
     // '' special case
@@ -478,7 +491,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $this->assertCount(1, $propertyBag->logs);
     $latestLog = end($propertyBag->logs);
     $this->assertMatchesRegularExpression('/setBillingCountry input warnings.+\nNot ISO 3166-1.+\n.*munged to: ""/', $latestLog);
-    $this->assertEquals('', $propertyBag->getBillingCountry());
+    $this->assertSame('', $propertyBag->getBillingCountry());
 
     // Invalid country name
     $propertyBag = new PropertyBag();
@@ -487,7 +500,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $this->assertCount(1, $propertyBag->logs);
     $latestLog = end($propertyBag->logs);
     $this->assertMatchesRegularExpression('/setBillingCountry input warnings.+\nNot ISO 3166-1.+\nGiven input did not match a country name\.\n.*munged to: ""/', $latestLog);
-    $this->assertEquals('', $propertyBag->getBillingCountry());
+    $this->assertSame('', $propertyBag->getBillingCountry());
 
     // Valid country name
     $propertyBag = new PropertyBag();
@@ -496,7 +509,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $this->assertCount(1, $propertyBag->logs);
     $latestLog = end($propertyBag->logs);
     $this->assertMatchesRegularExpression('/setBillingCountry input warnings.+\nNot ISO 3166-1.+\nGiven input matched a country name.*?\n.*munged to: "GB"/', $latestLog);
-    $this->assertEquals('GB', $propertyBag->getBillingCountry());
+    $this->assertSame('GB', $propertyBag->getBillingCountry());
 
     // Invalid country ID
     $propertyBag = new PropertyBag();
@@ -505,7 +518,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $this->assertCount(1, $propertyBag->logs);
     $latestLog = end($propertyBag->logs);
     $this->assertMatchesRegularExpression('/setBillingCountry input warnings.+\nExpected string\nGiven input looked like it could be a country ID but did not.*?\n.*munged to: ""/', $latestLog);
-    $this->assertEquals('', $propertyBag->getBillingCountry());
+    $this->assertSame('', $propertyBag->getBillingCountry());
 
     // Valid country ID
     $propertyBag = new PropertyBag();
@@ -514,7 +527,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $this->assertCount(1, $propertyBag->logs);
     $latestLog = end($propertyBag->logs);
     $this->assertMatchesRegularExpression('/setBillingCountry input warnings.+\nExpected string\nGiven input matched a country ID.*?\n.*munged to: "NZ"/', $latestLog);
-    $this->assertEquals('NZ', $propertyBag->getBillingCountry());
+    $this->assertSame('NZ', $propertyBag->getBillingCountry());
   }
 
   /**
@@ -525,16 +538,16 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
     $propertyBag = new PropertyBag();
 
     $propertyBag->setter('contactID', 123);
-    $this->assertEquals(123, $propertyBag->getContactID(), "Failed testing that a valid property was set correctly");
+    $this->assertSame(123, $propertyBag->getContactID(), "Failed testing that a valid property was set correctly");
 
     $result = $propertyBag->getter('contactID');
-    $this->assertEquals(123, $result, "Failed testing the getter on a set property");
+    $this->assertSame(123, $result, "Failed testing the getter on a set property");
 
     $result = $propertyBag->getter('contactID', TRUE, 456);
-    $this->assertEquals(123, $result, "Failed testing the getter on a set property when providing a default");
+    $this->assertSame(123, $result, "Failed testing the getter on a set property when providing a default");
 
     $result = $propertyBag->getter('contributionRecurID', TRUE, 456);
-    $this->assertEquals(456, $result, "Failed testing the getter on an unset property when providing a default");
+    $this->assertSame(456, $result, "Failed testing the getter on an unset property when providing a default");
 
     try {
       $result = $propertyBag->getter('contributionRecurID', FALSE);
@@ -550,7 +563,7 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       $result = $propertyBag->getter('contribution_recur_id');
     }
     catch (\InvalidArgumentException $e) {
-      $this->assertEquals("Attempted to get 'contribution_recur_id' via getCustomProperty - must use using its getter.", $e->getMessage());
+      $this->assertSame("Attempted to get 'contribution_recur_id' via getCustomProperty - must use using its getter.", $e->getMessage());
     }
 
     // Nb. up to 5.26, the custom property getter did not throw an exception if the property is unset, it just returned NULL.
@@ -569,14 +582,14 @@ class PropertyBagTest extends \PHPUnit\Framework\TestCase implements HeadlessInt
       $this->fail("Expected to get an exception when trying to use setter for a non-standard property.");
     }
     catch (\BadMethodCallException $e) {
-      $this->assertEquals("Cannot use generic setter with non-standard properties; you must use setCustomProperty for custom properties.", $e->getMessage());
+      $this->assertSame("Cannot use generic setter with non-standard properties; you must use setCustomProperty for custom properties.", $e->getMessage());
     }
 
     // Test labels.
     $propertyBag->setter('contactID', '100', 'original');
-    $this->assertEquals(123, $propertyBag->getContactID(), "Looks like the setter did not respect the label.");
-    $this->assertEquals(100, $propertyBag->getContactID('original'), "Failed to retrieve the labelled property");
-    $this->assertEquals(100, $propertyBag->getter('contactID', FALSE, NULL, 'original'), "Failed using the getter to retrieve the labelled property");
+    $this->assertSame(123, $propertyBag->getContactID(), "Looks like the setter did not respect the label.");
+    $this->assertSame(100, $propertyBag->getContactID('original'), "Failed to retrieve the labelled property");
+    $this->assertSame(100, $propertyBag->getter('contactID', FALSE, NULL, 'original'), "Failed using the getter to retrieve the labelled property");
 
   }
 

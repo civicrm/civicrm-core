@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -18,7 +20,7 @@
 /**
  * Class CRM_Campaign_BAO_Survey.
  */
-class CRM_Campaign_BAO_Survey extends CRM_Campaign_DAO_Survey implements Civi\Core\HookInterface {
+class CRM_Campaign_BAO_Survey extends CRM_Campaign_DAO_Survey {
 
   /**
    * @deprecated
@@ -28,21 +30,6 @@ class CRM_Campaign_BAO_Survey extends CRM_Campaign_DAO_Survey implements Civi\Co
    */
   public static function retrieve($params, &$defaults) {
     return self::commonRetrieve(self::class, $params, $defaults);
-  }
-
-  /**
-   * @deprecated
-   *
-   * @param array $params
-   *
-   * @return bool|CRM_Campaign_DAO_Survey
-   */
-  public static function create($params) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    if (empty($params)) {
-      return FALSE;
-    }
-    return self::writeRecord($params);
   }
 
   /**
@@ -141,75 +128,10 @@ SELECT  survey.id    as id,
   }
 
   /**
-   * @deprecated since 5.71 will be removed around 5.85.
-   *
-   * @param array $surveyTypes
-   * @return array
-   */
-  public static function getSurveyCustomGroups($surveyTypes = []) {
-    CRM_Core_Error::deprecatedFunctionWarning('API');
-    $customGroups = [];
-    if (!is_array($surveyTypes)) {
-      $surveyTypes = [$surveyTypes];
-    }
-
-    if (!empty($surveyTypes)) {
-      $activityTypes = array_flip($surveyTypes);
-    }
-    else {
-      $activityTypes = self::getSurveyActivityType();
-    }
-
-    if (!empty($activityTypes)) {
-      $extendSubType = implode('[[:>:]]|[[:<:]]', array_keys($activityTypes));
-
-      $query = "SELECT cg.id, cg.name, cg.title, cg.extends_entity_column_value
-                      FROM civicrm_custom_group cg
-                      WHERE cg.is_active = 1 AND cg.extends_entity_column_value REGEXP '[[:<:]]{$extendSubType}[[:>:]]'";
-
-      $dao = CRM_Core_DAO::executeQuery($query);
-      while ($dao->fetch()) {
-        $customGroups[$dao->id]['id'] = $dao->id;
-        $customGroups[$dao->id]['name'] = $dao->name;
-        $customGroups[$dao->id]['title'] = $dao->title;
-        $customGroups[$dao->id]['extends'] = $dao->extends_entity_column_value;
-      }
-    }
-
-    return $customGroups;
-  }
-
-  /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return CRM_Core_DAO::setFieldValue('CRM_Campaign_DAO_Survey', $id, 'is_active', $is_active);
-  }
-
-  /**
-   * Delete a survey.
-   *
-   * @param int $id
-   * @deprecated
-   * @return mixed|null
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    if (!$id) {
-      return NULL;
-    }
-    self::deleteRecord(['id' => $id]);
-    return 1;
-  }
-
-  /**
    * Event fired prior to modifying a Survey.
    * @param \Civi\Core\Event\PreEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete' && $event->id) {
       $reportId = self::getReportID($event->id);
@@ -332,6 +254,11 @@ SELECT  survey.id    as id,
       return $activityDetails;
     }
 
+    $actTypeId = CRM_Core_DAO::getFieldValue('CRM_Campaign_DAO_Survey', $surveyId, 'activity_type_id');
+    if (!$actTypeId) {
+      return $activityDetails;
+    }
+
     $whereClause = NULL;
     if (is_array($statusIds) && !empty($statusIds)) {
       $whereClause = ' AND ( activity.status_id IN ( ' . implode(',', array_values($statusIds)) . ' ) )';
@@ -343,6 +270,7 @@ SELECT  survey.id    as id,
     $targetID = CRM_Utils_Array::key('Activity Targets', $activityContacts);
 
     $params[1] = [$surveyId, 'Integer'];
+    $params[2] = [$actTypeId, 'Integer'];
     $query = "
     SELECT  activity.id, activity.status_id,
             activityTarget.contact_id as voter_id,
@@ -353,10 +281,11 @@ INNER JOIN  civicrm_activity_contact activityTarget
 INNER JOIN  civicrm_activity_contact activityAssignment
   ON ( activityAssignment.activity_id = activity.id AND activityAssignment.record_type_id = $assigneeID )
      WHERE  activity.source_record_id = %1
+       AND  activity.activity_type_id = %2
      AND  activity.is_deleted = 0 ";
     if (!empty($interviewerId)) {
-      $query .= "AND activityAssignment.contact_id = %2 ";
-      $params[2] = [$interviewerId, 'Integer'];
+      $query .= "AND activityAssignment.contact_id = %3 ";
+      $params[3] = [$interviewerId, 'Integer'];
     }
     $query .= "AND  activityTarget.contact_id IN {$targetContactIds}
             $whereClause";
@@ -556,9 +485,14 @@ INNER JOIN  civicrm_contact contact_a ON ( activityTarget.contact_id = contact_a
     if ($activity->find(TRUE) &&
       $activity->source_record_id
     ) {
-      $surveyActTypes = self::getSurveyActivityType();
+      $surveyActTypes = self::getSurveyActivityType() ?? [];
       if (array_key_exists($activity->activity_type_id, $surveyActTypes)) {
-        $isSurveyActivity = TRUE;
+        $survey = new CRM_Campaign_DAO_Survey();
+        $survey->id = $activity->source_record_id;
+        $survey->selectAdd('activity_type_id');
+        if ($survey->find(TRUE) && (int) $survey->activity_type_id === (int) $activity->activity_type_id) {
+          $isSurveyActivity = TRUE;
+        }
       }
     }
 
@@ -604,35 +538,31 @@ INNER JOIN  civicrm_contact contact_a ON ( activityTarget.contact_id = contact_a
 
     static $voterLinks = [];
     if (empty($voterLinks)) {
-      $permissioned = FALSE;
-      if (CRM_Core_Permission::check('manage campaign') ||
-        CRM_Core_Permission::check('administer CiviCampaign')
-      ) {
-        $permissioned = TRUE;
-      }
-
-      if ($permissioned || CRM_Core_Permission::check("reserve campaign contacts")) {
+      if (CRM_Core_Permission::check('reserve campaign contacts')) {
         $voterLinks['reserve'] = [
           'name' => 'reserve',
           'url' => 'civicrm/survey/search',
           'qs' => 'sid=%%id%%&reset=1&op=reserve',
           'title' => ts('Reserve Respondents'),
+          'weight' => 0,
         ];
       }
-      if ($permissioned || CRM_Core_Permission::check("interview campaign contacts")) {
+      if (CRM_Core_Permission::check('interview campaign contacts')) {
         $voterLinks['release'] = [
           'name' => 'interview',
           'url' => 'civicrm/survey/search',
           'qs' => 'sid=%%id%%&reset=1&op=interview&force=1',
           'title' => ts('Interview Respondents'),
+          'weight' => 10,
         ];
       }
-      if ($permissioned || CRM_Core_Permission::check("release campaign contacts")) {
+      if (CRM_Core_Permission::check('release campaign contacts')) {
         $voterLinks['interview'] = [
           'name' => 'release',
           'url' => 'civicrm/survey/search',
           'qs' => 'sid=%%id%%&reset=1&op=release&force=1',
           'title' => ts('Release Respondents'),
+          'weight' => 20,
         ];
       }
     }
@@ -645,6 +575,7 @@ INNER JOIN  civicrm_contact contact_a ON ( activityTarget.contact_id = contact_a
           'url' => "civicrm/report/instance/{$reportID}",
           'qs' => 'reset=1',
           'title' => ts('View Survey Report'),
+          'weight' => 30,
         ];
       }
     }
@@ -696,7 +627,7 @@ INNER JOIN  civicrm_contact contact_a ON ( activityTarget.contact_id = contact_a
         'module' => 'CiviCampaign',
       ];
 
-      list($first, $second) = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
+      [$first, $second] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
 
       if ($first) {
         $ufIDs[$surveyId] = [$first];
@@ -864,7 +795,7 @@ INNER JOIN  civicrm_contact contact_a ON ( activityTarget.contact_id = contact_a
       FROM  civicrm_contact contact
 INNER JOIN civicrm_activity_contact assignment ON ( assignment.contact_id = contact.id AND record_type_id = $assigneeID )
 INNER JOIN  civicrm_activity activity ON ( activity.id = assignment.activity_id )
-INNER JOIN  civicrm_survey survey ON ( activity.source_record_id = survey.id )
+INNER JOIN  civicrm_survey survey ON ( activity.source_record_id = survey.id AND activity.activity_type_id = survey.activity_type_id )
             {$whereClause}";
 
     $interviewer = CRM_Core_DAO::executeQuery($query);
@@ -900,7 +831,7 @@ INNER JOIN  civicrm_survey survey ON ( activity.source_record_id = survey.id )
             survey.id as surveyId,
             survey.release_frequency as release_frequency
       FROM  civicrm_activity activity
-INNER JOIN  civicrm_survey survey ON ( survey.id = activity.source_record_id )
+INNER JOIN  civicrm_survey survey ON ( survey.id = activity.source_record_id AND survey.activity_type_id = activity.activity_type_id )
      WHERE  activity.is_deleted = 0
        AND  activity.status_id = %1
        AND  activity.activity_type_id IN ( ' . implode(', ', $surveyActivityTypesIds) . ' )';

@@ -13,17 +13,36 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     $userID = $this->createLoggedInUser();
 
     $addTimeline = civicrm_api3('Case', 'addtimeline', [
-      'case_id' => 1,
+      'case_id' => $this->ids['Case']['fixture'],
       'timeline' => "standard_timeline",
     ]);
 
-    $query = CRM_Case_BAO_Case::getCaseActivityQuery('recent', $userID, ' civicrm_case.id IN( 1 )');
+    $query = CRM_Case_BAO_Case::getCaseActivityQuery('recent', $userID, " civicrm_case.id IN({$this->ids['Case']['fixture']})");
     $res = CRM_Core_DAO::executeQuery($query);
     $openCaseType = CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Open Case');
     while ($res->fetch()) {
-      $message = 'Failed asserting that the latest activity from Case ID 1 was "Open Case":';
+      $message = 'Failed asserting that the latest activity from the case was "Open Case":';
       $this->assertEquals($openCaseType, $res->activity_type_id, $message . PHP_EOL . print_r($res, TRUE));
     }
+  }
+
+  public function testGetCaseActivityCountsAllActivitiesOnMiddlePage(): void {
+    $this->createLoggedInUser();
+    $caseID = $this->ids['Case']['fixture'];
+    civicrm_api3('Case', 'addtimeline', ['case_id' => $caseID, 'timeline' => 'standard_timeline']);
+    $contactID = (int) CRM_Core_DAO::singleValueQuery('SELECT contact_id FROM civicrm_case_contact WHERE case_id = %1', [1 => [$caseID, 'Integer']]);
+
+    $allParams = ['page' => 1, 'rp' => 100];
+    $all = CRM_Case_BAO_Case::getCaseActivity($caseID, $allParams, $contactID);
+    $activityCount = count($all['data']);
+    $this->assertGreaterThan(3, $activityCount);
+    $this->assertSame($activityCount, $all['recordsTotal']);
+
+    $pageParams = ['page' => 2, 'rp' => 2];
+    $page = CRM_Case_BAO_Case::getCaseActivity($caseID, $pageParams, $contactID);
+    $this->assertCount(2, $page['data']);
+    $this->assertSame($activityCount, $page['recordsTotal']);
+    $this->assertSame($activityCount, $page['recordsFiltered']);
   }
 
   /**
@@ -37,13 +56,13 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
   public function testAddCaseToContact(): void {
     $this->createLoggedInUser();
     $params = [
-      'case_id' => 1,
+      'case_id' => $this->ids['Case']['fixture'],
       'contact_id' => $this->individualCreate(),
     ];
     CRM_Case_BAO_CaseContact::writeRecord($params);
 
     $recent = CRM_Utils_Recent::get();
-    $this->assertEquals('Mr. Anthony Anderson II - Housing Support', $recent[0]['title']);
+    $this->assertSame('Mr. Anthony Anderson II - Housing Support', $recent[0]['title']);
   }
 
   /**
@@ -143,7 +162,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
       'Roy, Darric',
       'Pitt, Adam',
     ];
-    $unsortedActualContactNames = CRM_Utils_Array::collect('sort_name', $cases);
+    $unsortedActualContactNames = array_column($cases, 'sort_name');
     foreach ($unsortedExpectedContactNames as $key => $name) {
       // Something has changed recently that has exposed one of the problems with queries that are not full-groupby-compliant. Temporarily commenting this out until figure out what to do since this exact query doesn't seem to come up anywhere on common screens.
       //$this->assertContains($name, $unsortedActualContactNames[$key]);
@@ -191,7 +210,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
       'Pitt, Adam',
       'Roy, Darric',
     ];
-    $sortedActualContactNames = CRM_Utils_Array::collect('sort_name', $cases);
+    $sortedActualContactNames = array_column($cases, 'sort_name');
     foreach ($sortedExpectedContactNames as $key => $name) {
       $this->assertStringContainsString($name, $sortedActualContactNames[$key]);
     }
@@ -223,13 +242,13 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
   }
 
   public function testGetCaseType(): void {
-    $caseTypeLabel = CRM_Case_BAO_Case::getCaseType(1);
-    $this->assertEquals('Housing Support', $caseTypeLabel);
+    $caseTypeLabel = CRM_Case_BAO_Case::getCaseType($this->ids['Case']['fixture']);
+    $this->assertSame('Housing Support', $caseTypeLabel);
   }
 
   public function testRetrieveCaseIdsByContactId(): void {
-    $caseIds = CRM_Case_BAO_Case::retrieveCaseIdsByContactId(3, FALSE, 'housing_support');
-    $this->assertEquals([1], $caseIds);
+    $caseIds = CRM_Case_BAO_Case::retrieveCaseIdsByContactId($this->ids['Contact']['site_admin'], FALSE, 'housing_support');
+    $this->assertEquals([$this->ids['Case']['fixture']], $caseIds);
   }
 
   /**
@@ -265,8 +284,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     ]);
 
     // Create two files to attach to the new case
-    $customFilesSetting = Civi::settings()->get('customFileUploadDir');
-    $filepath = Civi::paths()->getPath($customFilesSetting);
+    $filepath = Civi::settings()->getPath('customFileUploadDir');
 
     CRM_Utils_File::createFakeFile($filepath, 'Bananas do not bend themselves without a little help.', 'i_bend_bananas.txt');
     $fileA = $this->callAPISuccess('File', 'create', ['uri' => "i_bend_bananas.txt"]);
@@ -321,7 +339,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
    */
   public function testGetCasesSummary(): void {
     $cases = CRM_Case_BAO_Case::getCasesSummary();
-    $this->assertEquals(1, $cases['rows']['Housing Support']['Ongoing']['count']);
+    $this->assertSame(1, $cases['rows']['Housing Support']['Ongoing']['count']);
   }
 
   /**
@@ -461,7 +479,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     ]);
     $activity = array_shift($result['values']);
 
-    $this->assertEquals($activity['subject'], 'Case status changed from Ongoing to Resolved');
+    $this->assertSame('Case status changed from Ongoing to Resolved', $activity['subject']);
     $this->assertEquals($activity['activity_date_time'], $now_date);
     $this->assertEquals($activity['status_id'], $completed_status);
 
@@ -491,7 +509,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = [];
     $groupInfo = [];
     $groupContacts = CRM_Case_BAO_Case::getGlobalContacts($groupInfo);
-    $this->assertEquals(0, count($groupContacts));
+    $this->assertSame(0, count($groupContacts));
 
     //Verify if contact is returned correctly.
     CRM_Core_Config::singleton()->userPermissionClass->permissions = [
@@ -500,7 +518,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     ];
     $groupInfo = [];
     $groupContacts = CRM_Case_BAO_Case::getGlobalContacts($groupInfo);
-    $this->assertEquals(1, count($groupContacts));
+    $this->assertSame(1, count($groupContacts));
     $this->assertEquals($caseResourceContactID, key($groupContacts));
   }
 
@@ -514,17 +532,17 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     $case_id = $caseObj->id;
 
     // Sanity check to make sure we'll be testing what we think we're testing.
-    $this->assertEquals(1, $caseObj->case_type_id);
+    $this->assertEquals($this->caseTypeId, $caseObj->case_type_id);
 
     // Get the case type
     $result = $this->callAPISuccess('CaseType', 'get', [
       'sequential' => 1,
-      'id' => 1,
+      'id' => $this->caseTypeId,
     ]);
     $caseType = array_shift($result['values']);
     $activityTypeName = $caseType['definition']['activityTypes'][1]['name'];
     // Sanity check to make sure we'll be testing what we think we're testing.
-    $this->assertEquals('Medical evaluation', $activityTypeName);
+    $this->assertSame('Medical evaluation', $activityTypeName);
 
     // Look up the activity type label - we need it later
     $result = $this->callAPISuccess('OptionValue', 'get', [
@@ -801,7 +819,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
       // and sometimes you get one returned and sometimes the other. If the
       // second case type timeline is altered in future it's possible the
       // same problem could intermittently occur.
-      'case_type_id' => 2,
+      'case_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Case_BAO_Case', 'case_type_id', 'adult_day_care_referral'),
       'case_type' => 'adult_day_care_referral',
     ]);
     $individual[2] = $this->individualCreate([], 1);
@@ -809,7 +827,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     // create a second case with a different start date
     $other_date = strtotime($input['other_date']);
     $caseObj[2] = $this->createCase($individual[2], $loggedInUser, [
-      'case_type_id' => 2,
+      'case_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Case_BAO_Case', 'case_type_id', 'adult_day_care_referral'),
       'case_type' => 'adult_day_care_referral',
       'start_date' => date('Y-m-d', $other_date),
       'start_date_time' => date('YmdHis', $other_date),
@@ -847,6 +865,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
         $expected[$type][$counter]['case_id'] = $caseObj[$offset]->id;
         $expected[$type][$counter]['contact_id'] = $individual[$offset];
         $expected[$type][$counter]['activity_type_id'] = $activity_type_map[$expected[$type][$counter]['activity_type_id']];
+        $expected[$type][$counter]['case_type_id'] = (int) CRM_Core_PseudoConstant::getKey('CRM_Case_BAO_Case', 'case_type_id', $expected[$type][$counter]['case_type_id']);
         $expected[$type][$counter]['case_start_date'] = $caseObj[$offset]->start_date;
         // To avoid a millisecond rollover bug, where e.g. the dataprovider
         // runs a whole second before this test, we make this relative to the
@@ -879,7 +898,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -895,7 +914,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -912,7 +931,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Open Case',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 2,
               'case_start_date' => 'REPLACE_ME',
@@ -928,7 +947,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Open Case',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 2,
               'case_start_date' => 'REPLACE_ME',
@@ -954,7 +973,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -969,7 +988,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -986,7 +1005,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Open Case',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 2,
               'case_start_date' => 'REPLACE_ME',
@@ -1002,7 +1021,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Open Case',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 2,
               'case_start_date' => 'REPLACE_ME',
@@ -1028,7 +1047,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -1043,7 +1062,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -1060,7 +1079,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Open Case',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 2,
               'case_start_date' => 'REPLACE_ME',
@@ -1086,7 +1105,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -1101,7 +1120,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Medical evaluation',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 1,
               'case_start_date' => 'REPLACE_ME',
@@ -1118,7 +1137,7 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
               'phone' => NULL,
               'contact_type' => 'Individual',
               'activity_type_id' => 'Open Case',
-              'case_type_id' => 2,
+              'case_type_id' => 'adult_day_care_referral',
               'case_status_id' => 1,
               'status_id' => 2,
               'case_start_date' => 'REPLACE_ME',
@@ -1292,8 +1311,8 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     $caseResult = \Civi\Api4\CiviCase::get(TRUE)
       ->addWhere('id', '=', $caseObj->id)
       ->execute()->first();
-    $this->assertEquals(1, $caseResult['case_type_id']);
-    $this->assertEquals('Case Subject', $caseResult['subject']);
+    $this->assertEquals($this->caseTypeId, $caseResult['case_type_id']);
+    $this->assertSame('Case Subject', $caseResult['subject']);
     $caseContact = \Civi\Api4\CaseContact::get(TRUE)
       ->addWhere('case_id', '=', $caseObj->id)
       ->execute()->first();
@@ -1370,8 +1389,77 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
       'subject' => 'backdated',
       'case_id' => $this->ids['Case']['form-created'],
     ]);
-    $this->assertEquals(0, CRM_Case_BAO_Case::getCases(TRUE, ['type' => 'upcoming'], 'dashboard', TRUE));
-    $this->assertEquals(1, CRM_Case_BAO_Case::getCases(TRUE, ['type' => 'recent'], 'dashboard', TRUE));
+    $this->assertSame('0', CRM_Case_BAO_Case::getCases(TRUE, ['type' => 'upcoming'], 'dashboard', TRUE));
+    $this->assertSame('1', CRM_Case_BAO_Case::getCases(TRUE, ['type' => 'recent'], 'dashboard', TRUE));
+  }
+
+  private function countCaseActivities(int $caseId, int $activityId): int {
+    return \Civi\Api4\CaseActivity::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('case_id', '=', $caseId)
+      ->addWhere('activity_id', '=', $activityId)
+      ->execute()
+      ->rowCount;
+  }
+
+  /**
+   * Test the (un)assignment of activities to cases
+   *
+   * @see CRM_Case_BAO_Case::updateCaseActivity()
+   */
+  public function testUpdateCaseActivity(): void {
+    $loggedInUserId = $this->createLoggedInUser();
+    $clientId = $this->individualCreate();
+    $firstCase = $this->createCase($clientId, $loggedInUserId);
+    $secondCase = $this->createCase($clientId, $loggedInUserId);
+
+    // Create an activity with no case_id
+    $activity = \Civi\Api4\Activity::create(FALSE)
+      ->addValue('source_contact_id', $loggedInUserId)
+      ->addValue('target_contact_id', [$clientId])
+      ->addValue('activity_type_id:name', 'Open Case')
+      ->addValue('case_id', '')
+      ->execute()
+      ->first();
+
+    $this->assertSame(0, $this->countCaseActivities($firstCase->id, $activity['id']));
+    $this->assertSame(0, $this->countCaseActivities($secondCase->id, $activity['id']));
+
+    // Link the activity to the first case
+    \Civi\Api4\Activity::update(FALSE)
+      ->addWhere('id', '=', $activity['id'])
+      ->addValue('case_id', $firstCase->id)
+      ->execute();
+
+    $this->assertSame(1, $this->countCaseActivities($firstCase->id, $activity['id']));
+    $this->assertSame(0, $this->countCaseActivities($secondCase->id, $activity['id']));
+
+    // Link the activity to the first case again
+    \Civi\Api4\Activity::update(FALSE)
+      ->addWhere('id', '=', $activity['id'])
+      ->addValue('case_id', $firstCase->id)
+      ->execute();
+
+    $this->assertSame(1, $this->countCaseActivities($firstCase->id, $activity['id']));
+    $this->assertSame(0, $this->countCaseActivities($secondCase->id, $activity['id']));
+
+    // Link the activity to the second case
+    \Civi\Api4\Activity::update(FALSE)
+      ->addWhere('id', '=', $activity['id'])
+      ->addValue('case_id', $secondCase->id)
+      ->execute();
+
+    $this->assertSame(0, $this->countCaseActivities($firstCase->id, $activity['id']));
+    $this->assertSame(1, $this->countCaseActivities($secondCase->id, $activity['id']));
+
+    // Unset the case_id of the activity
+    \Civi\Api4\Activity::update(FALSE)
+      ->addWhere('id', '=', $activity['id'])
+      ->addValue('case_id', NULL)
+      ->execute();
+
+    $this->assertSame(0, $this->countCaseActivities($firstCase->id, $activity['id']));
+    $this->assertSame(0, $this->countCaseActivities($secondCase->id, $activity['id']));
   }
 
 }

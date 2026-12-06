@@ -42,6 +42,7 @@ class CRM_Contact_Form_Task_SaveSearch extends CRM_Contact_Form_Task {
       $values = $this->controller->exportValues('Advanced');
     }
     elseif ($this->_action == CRM_Core_Action::PROFILE) {
+      // Legacy Search Builder only (deprecated, see CRM_Contact_Form_Search_Builder) - SearchKit is the replacement.
       $values = $this->controller->exportValues('Builder');
     }
     elseif ($this->_action == CRM_Core_Action::COPY) {
@@ -85,7 +86,7 @@ class CRM_Contact_Form_Task_SaveSearch extends CRM_Contact_Form_Task {
     );
 
     $groupTypes = CRM_Core_OptionGroup::values('group_type', TRUE);
-    unset($groupTypes['Access Control']);
+    $groupTypes = array_diff($groupTypes, [CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Access Control')]);
     if (!CRM_Core_Permission::access('CiviMail')) {
       $isWorkFlowEnabled = CRM_Mailing_Info::workflowEnabled();
       if ($isWorkFlowEnabled &&
@@ -93,7 +94,7 @@ class CRM_Contact_Form_Task_SaveSearch extends CRM_Contact_Form_Task {
         !CRM_Core_Permission::check('schedule mailings') &&
         !CRM_Core_Permission::check('approve mailings')
       ) {
-        unset($groupTypes['Mailing List']);
+        $groupTypes = array_diff($groupTypes, [CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Mailing List')]);
       }
     }
 
@@ -140,6 +141,7 @@ class CRM_Contact_Form_Task_SaveSearch extends CRM_Contact_Form_Task {
     $isSearchBuilder = $this->get('isSearchBuilder');
 
     // add mapping record only for search builder saved search
+    // Legacy Search Builder only (deprecated, see CRM_Contact_Form_Search_Builder) - SearchKit is the replacement.
     $mappingId = NULL;
     if ($isAdvanced == '2' && $isSearchBuilder == '1') {
       //save the mapping for search builder

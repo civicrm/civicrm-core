@@ -1,7 +1,7 @@
 <?php
 
 // Nothing is created yet at the time we're called, so do the same thing as the civimix SqlGenerator
-$bin_collation = strpos(CRM_Core_BAO_SchemaHandler::DEFAULT_COLLATION, 'utf8mb4') !== FALSE ? 'utf8mb4_bin' : 'utf8_bin';
+$bin_collation = str_contains(CRM_Core_BAO_SchemaHandler::DEFAULT_COLLATION, 'utf8mb4') ? 'utf8mb4_bin' : 'utf8_bin';
 
 return [
   'name' => 'WordReplacement',
@@ -18,6 +18,7 @@ return [
       'fields' => [
         'domain_id' => TRUE,
         'find_word' => TRUE,
+        'language' => TRUE,
       ],
       'unique' => TRUE,
       'add' => '4.4',
@@ -92,6 +93,18 @@ return [
       'entity_reference' => [
         'entity' => 'Domain',
         'key' => 'id',
+      ],
+    ],
+    'language' => [
+      'title' => ts('Language'),
+      'sql_type' => 'varchar(5)',
+      'input_type' => 'Select',
+      'description' => ts('Word Replacement Language'),
+      'add' => '6.20',
+      'default_callback' => ['CRM_Core_I18n', 'getLocale'],
+      'pseudoconstant' => [
+        'option_group_name' => 'languages',
+        'key_column' => 'name',
       ],
     ],
   ],

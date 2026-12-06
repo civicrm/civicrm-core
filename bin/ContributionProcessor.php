@@ -124,11 +124,11 @@ class CiviContributeProcessor {
 
       $keyArgs['method'] = 'GetTransactionDetails';
       foreach ($result as $name => $value) {
-        if (substr($name, 0, 15) == 'l_transactionid') {
+        if (str_starts_with($name, 'l_transactionid')) {
 
           // We don't/can't process subscription notifications, which appear
           // to be identified by transaction ids beginning with S-
-          if (substr($value, 0, 2) == 'S-') {
+          if (str_starts_with($value, 'S-')) {
             continue;
           }
 
@@ -200,16 +200,16 @@ class CiviContributeProcessor {
   public static function process() {
     require_once 'CRM/Utils/Request.php';
 
-    $type = CRM_Utils_Request::retrieve('type', 'String', CRM_Core_DAO::$_nullObject, FALSE, 'csv', 'REQUEST');
+    $type = CRM_Utils_Request::retrieve('type', 'String', NULL, FALSE, 'csv', 'REQUEST');
     $type = strtolower($type);
 
     switch ($type) {
       case 'paypal':
         $start = CRM_Utils_Request::retrieve('start', 'String',
-          CRM_Core_DAO::$_nullObject, FALSE, 31, 'REQUEST'
+          NULL, FALSE, 31, 'REQUEST'
         );
         $end = CRM_Utils_Request::retrieve('end', 'String',
-          CRM_Core_DAO::$_nullObject, FALSE, 0, 'REQUEST'
+          NULL, FALSE, 0, 'REQUEST'
         );
         if ($start < $end) {
           throw new CRM_Core_Exception("Start offset can't be less than End offset.");
@@ -219,10 +219,10 @@ class CiviContributeProcessor {
         $end = date('Y-m-d', time() - $end * 24 * 60 * 60) . 'T23:59:00.00Z';
 
         $ppID = CRM_Utils_Request::retrieve('ppID', 'Integer',
-          CRM_Core_DAO::$_nullObject, TRUE, NULL, 'REQUEST'
+          NULL, TRUE, NULL, 'REQUEST'
         );
         $mode = CRM_Utils_Request::retrieve('ppMode', 'String',
-          CRM_Core_DAO::$_nullObject, FALSE, 'live', 'REQUEST'
+          NULL, FALSE, 'live', 'REQUEST'
         );
 
         $paymentProcessor = CRM_Financial_BAO_PaymentProcessor::getPayment($ppID, $mode);
@@ -276,7 +276,7 @@ class CiviContributeProcessor {
                 'M' => 'month',
                 'Y' => 'year',
               ];
-              list($frequency_interval, $frequency_unit) = explode(' ', $val);
+              [$frequency_interval, $frequency_unit] = explode(' ', $val);
               $transaction['frequency_interval'] = $frequency_interval;
               $transaction['frequency_unit'] = $freqUnits[$frequency_unit];
               break;

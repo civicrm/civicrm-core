@@ -85,10 +85,7 @@ class CRM_Group_Form_Edit extends CRM_Core_Form {
    * @throws \CRM_Core_Exception
    */
   public function preProcess() {
-    $this->addExpectedSmartyVariables([
-      'parent_groups',
-      'editSmartGroupURL',
-    ]);
+    $this->addExpectedSmartyVariable('editSmartGroupURL');
     // current set id
     $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this);
     if ($this->_id) {
@@ -179,12 +176,12 @@ class CRM_Group_Form_Edit extends CRM_Core_Form {
     }
 
     if (!$this->isPermitMailingGroupAccess()) {
-      $groupTypes = CRM_Core_OptionGroup::values('group_type', TRUE);
-      if ($defaults['group_type'][$groupTypes['Mailing List']] == 1) {
-        $this->assign('freezeMailingList', $groupTypes['Mailing List']);
+      $mailingListType = CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Mailing List');
+      if (!empty($defaults['group_type'][$mailingListType])) {
+        $this->assign('freezeMailingList', $mailingListType);
       }
       else {
-        $this->assign('hideMailingList', $groupTypes['Mailing List']);
+        $this->assign('hideMailingList', $mailingListType);
       }
     }
 
@@ -220,7 +217,7 @@ class CRM_Group_Form_Edit extends CRM_Core_Form {
     $groupTypes = CRM_Core_OptionGroup::values('group_type', TRUE);
 
     if (isset($this->_id) && !empty($this->_groupValues['saved_search_id'])) {
-      unset($groupTypes['Access Control']);
+      $groupTypes = array_diff($groupTypes, [CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Access Control')]);
     }
 
     if (!empty($groupTypes)) {
@@ -234,7 +231,7 @@ class CRM_Group_Form_Edit extends CRM_Core_Form {
     $this->add('select', 'visibility', ts('Visibility'), CRM_Core_SelectValues::groupVisibility(), TRUE);
 
     //CRM-14190
-    $parentGroups = self::buildParentGroups($this);
+    self::buildParentGroups($this);
     self::buildGroupOrganizations($this);
 
     // is_reserved property CRM-9936
@@ -250,7 +247,6 @@ class CRM_Group_Form_Edit extends CRM_Core_Form {
 
     $options = [
       'selfObj' => $this,
-      'parentGroups' => $parentGroups,
     ];
     $this->addFormRule(['CRM_Group_Form_Edit', 'formRule'], $options);
   }
@@ -288,8 +284,12 @@ WHERE  title = %1
 
       $grpCnt = CRM_Core_DAO::singleValueQuery($query, $params);
       if ($grpCnt) {
-        $errors['title'] = ts('Group \'%1\' already exists.', [1 => $fields['title']]);
+        $errors['title'] = ts("Group '%1' already exists.", [1 => $fields['title']]);
       }
+    }
+
+    if (!CRM_Contact_BAO_Group::checkReservedGroupPermission($self->_id, $fields['is_reserved'] ?? NULL)) {
+      $errors['is_reserved'] = ts('You do not have permission to alter reserved groups.');
     }
 
     return empty($errors) ? TRUE : $errors;
@@ -301,11 +301,9 @@ WHERE  title = %1
   public function postProcess() {
     Civi::rebuild(['system' => TRUE])->execute();
 
-    $updateNestingCache = FALSE;
     if ($this->_action & CRM_Core_Action::DELETE) {
       CRM_Contact_BAO_Group::discard($this->_id);
       CRM_Core_Session::setStatus(ts("The Group '%1' has been deleted.", [1 => $this->_groupValues['title']]), ts('Group Deleted'), 'success');
-      $updateNestingCache = TRUE;
     }
     else {
       // store the submitted values in an array
@@ -338,7 +336,7 @@ WHERE  title = %1
       // Set the entity id so it is available to postProcess hook consumers
       $this->setEntityId($group->id);
 
-      CRM_Core_Session::setStatus(ts('The Group \'%1\' has been saved.', [1 => $group->title]), ts('Group Saved'), 'success');
+      CRM_Core_Session::setStatus(ts("The Group '%1' has been saved.", [1 => $group->title]), ts('Group Saved'), 'success');
 
       // Add context to the session, in case we are adding members to the group
       if ($this->_action & CRM_Core_Action::ADD) {
@@ -356,53 +354,36 @@ WHERE  title = %1
    * Build parent groups form elements.
    *
    * @param CRM_Core_Form $form
-   *
-   * @return array
-   *   parent groups
    */
-  public static function buildParentGroups(&$form) {
+  public static function buildParentGroups($form) {
     $groupNames = CRM_Core_PseudoConstant::group(textFormat: 'plain');
-    $parentGroups = $parentGroupElements = [];
-    if (isset($form->_id) && !empty($form->_groupValues['parents'])) {
-      $parentGroupIds = explode(',', $form->_groupValues['parents']);
-      foreach ($parentGroupIds as $parentGroupId) {
-        $parentGroups[$parentGroupId] = $groupNames[$parentGroupId];
-        if (array_key_exists($parentGroupId, $groupNames)) {
-          $parentGroupElements[$parentGroupId] = $groupNames[$parentGroupId];
-        }
-      }
-    }
-    $form->assign('parent_groups', $parentGroupElements);
 
-    if (isset($form->_id)) {
-      $potentialParentGroupIds = CRM_Contact_BAO_GroupNestingCache::getPotentialCandidates($form->_id, $groupNames);
-      // put back current groups because they are selected by default
-      if (!empty($parentGroupIds)) {
-        $potentialParentGroupIds = array_merge($potentialParentGroupIds, $parentGroupIds);
+    if (!empty($form->_id)) {
+      $candidates = CRM_Contact_BAO_GroupNestingCache::getPotentialCandidates($form->_id, $groupNames);
+      if (!empty($form->_groupValues['parents'])) {
+        $candidates = array_merge($candidates, explode(',', $form->_groupValues['parents']));
       }
+      $parentGroupSelectValues = array_intersect_key($groupNames, array_flip($candidates));
     }
     else {
-      $potentialParentGroupIds = array_keys($groupNames);
+      $parentGroupSelectValues = $groupNames;
     }
 
-    $parentGroupSelectValues = [];
-    foreach ($potentialParentGroupIds as $potentialParentGroupId) {
-      if (array_key_exists($potentialParentGroupId, $groupNames)) {
-        $parentGroupSelectValues[$potentialParentGroupId] = $groupNames[$potentialParentGroupId];
-      }
-    }
-
-    if (count($parentGroupSelectValues) > 1) {
+    if ($parentGroupSelectValues) {
       if (CRM_Core_Permission::isMultisiteEnabled()) {
-        $required = !isset($form->_id) || ($form->_id && CRM_Core_BAO_Domain::isDomainGroup($form->_id)) ? FALSE : empty($parentGroups);
+        $required = !empty($form->_id) && !CRM_Core_BAO_Domain::isDomainGroup($form->_id) && empty($form->_groupValues['parents']);
       }
       else {
         $required = FALSE;
       }
-      $form->add('select', 'parents', ts('Parents'), $parentGroupSelectValues, $required, ['class' => 'crm-select2', 'multiple' => TRUE]);
+      $multiple = Civi::settings()->get('group_multiple_parents');
+      $label = $multiple ? ts('Parent Groups') : ts('Parent Group');
+      $form->add('select', 'parents', $label, $parentGroupSelectValues, $required, [
+        'placeholder' => ts('- none -'),
+        'class' => 'crm-select2',
+        'multiple' => $multiple,
+      ]);
     }
-
-    return $parentGroups;
   }
 
   /**

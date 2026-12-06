@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -20,7 +21,7 @@ use Civi\Api4\Utils\CoreUtil;
 /**
  * BAO object for crm_log table
  */
-class CRM_Core_BAO_File extends CRM_Core_DAO_File implements \Civi\Core\HookInterface {
+class CRM_Core_BAO_File extends CRM_Core_DAO_File {
 
   public static $_signableFields = ['entityTable', 'entityID', 'fileID'];
 
@@ -44,6 +45,7 @@ class CRM_Core_BAO_File extends CRM_Core_DAO_File implements \Civi\Core\HookInte
    * Event fired before an action is taken on a File record.
    * @param \Civi\Core\Event\PreEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'create') {
       if (empty($event->params['created_id'])) {
@@ -836,6 +838,40 @@ HEREDOC;
   }
 
   /**
+   * Generate the token for a file's delete link. A download token does not allow deleting.
+   *
+   * @param int $fileId
+   * @return string
+   */
+  public static function generateFileDeleteHash(int $fileId): string {
+    return Civi::service('crypto.jwt')->encode([
+      'exp' => CRM_Utils_Time::time() + 24 * 60 * 60 * Civi::settings()->get('checksum_timeout'),
+      'civi.file' => $fileId,
+      'civi.file.action' => 'delete',
+    ], ['SIGN', 'WEAK_SIGN']);
+  }
+
+  /**
+   * Validate the token of a file's delete link.
+   *
+   * @param string|null $hash
+   * @param int|null $fileId
+   * @return bool
+   */
+  public static function validateFileDeleteHash(?string $hash, ?int $fileId): bool {
+    if (!$hash || !$fileId) {
+      return FALSE;
+    }
+    try {
+      $payload = Civi::service('crypto.jwt')->decode($hash, ['SIGN', 'WEAK_SIGN']);
+      return ($payload['civi.file'] ?? NULL) == $fileId && ($payload['civi.file.action'] ?? NULL) === 'delete';
+    }
+    catch (\Civi\Crypto\Exception\CryptoException $e) {
+      return FALSE;
+    }
+  }
+
+  /**
    * Validate a file access token.
    *
    * @param string $hash
@@ -890,6 +926,7 @@ HEREDOC;
       'civicrm_case' => ts('Case'),
       'civicrm_note' => ts('Note'),
       'civicrm_saved_search' => ts('Saved Search'),
+      'civicrm_msg_template' => ts('Message Template'),
     ];
   }
 

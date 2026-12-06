@@ -37,6 +37,25 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that permissioned contacts are found through any of several relationship types.
+   */
+  public function testGetPermissionedContactsWithSeveralRelationshipTypes(): void {
+    $firstTypeID = $this->relationshipTypeCreate(['name_a_b' => 'First type of', 'name_b_a' => 'First type for']);
+    $secondTypeID = $this->relationshipTypeCreate(['name_a_b' => 'Second type of', 'name_b_a' => 'Second type for']);
+    $individualID = $this->individualCreate();
+    $organizationID = $this->organizationCreate();
+    $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organizationID,
+      'relationship_type_id' => $secondTypeID,
+      'is_permission_a_b' => 1,
+    ]);
+
+    $contacts = CRM_Contact_BAO_Relationship::getPermissionedContacts($individualID, "$firstTypeID,$secondTypeID");
+    $this->assertSame([$organizationID], array_keys($contacts));
+  }
+
+  /**
    * Test Relationship Type Options Will Return Specified Type
    *
    * @throws \CRM_Core_Exception
@@ -227,7 +246,7 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
 
     $startDate = date('Y-m') . '-19';
     $joinDate = date('Y-m', strtotime('1 month ago')) . '-19';
-    $this->callAPISuccess('Membership', 'create', [
+    $this->createTestEntity('Membership', [
       'membership_type_id' => $membershipType['id'],
       'contact_id' => $organisationID,
       'start_date' => $startDate,
@@ -306,7 +325,7 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
     $this->assertEquals($relationshipObj->relationship_type_id, $relationship_type_id_1);
     $this->assertEquals($relationshipObj->contact_id_a, $contact_id_1);
     $this->assertEquals($relationshipObj->contact_id_b, $contact_id_2);
-    $this->assertEquals($relationshipObj->is_active, 1);
+    $this->assertSame(1, $relationshipObj->is_active);
 
     // demonstrate PR 15103 - should fail before the patch and pass after
     $today = date('Ymd');
@@ -318,7 +337,7 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
     $this->assertEquals($relationshipObj->relationship_type_id, $relationship_type_id_1);
     $this->assertEquals($relationshipObj->contact_id_a, $contact_id_1);
     $this->assertEquals($relationshipObj->contact_id_b, $contact_id_2);
-    $this->assertEquals($relationshipObj->is_active, 1);
+    $this->assertSame('1', $relationshipObj->is_active);
     $this->assertEquals($relationshipObj->end_date, $today);
   }
 
@@ -408,9 +427,9 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
 
     $result = CRM_Contact_BAO_Relationship::createMultiple($params, 'a');
 
-    $this->assertEquals(1, $result['valid']);
-    $this->assertEquals(1, $result['duplicate']);
-    $this->assertEquals(1, $result['invalid']);
+    $this->assertSame(1, $result['valid']);
+    $this->assertSame(1, $result['duplicate']);
+    $this->assertSame(1, $result['invalid']);
     $this->assertCount(1, $result['relationship_ids']);
 
     // Verify created relationship in DB
@@ -442,9 +461,9 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
 
     $resultB = CRM_Contact_BAO_Relationship::createMultiple($paramsB, 'b');
 
-    $this->assertEquals(1, $resultB['valid']);
-    $this->assertEquals(1, $resultB['duplicate']);
-    $this->assertEquals(2, $resultB['invalid']);
+    $this->assertSame(1, $resultB['valid']);
+    $this->assertSame(1, $resultB['duplicate']);
+    $this->assertSame(2, $resultB['invalid']);
     $this->assertCount(1, $resultB['relationship_ids']);
 
     $createdRelB = Relationship::get(FALSE)

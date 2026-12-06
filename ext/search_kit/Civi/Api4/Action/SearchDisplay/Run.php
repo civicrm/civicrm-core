@@ -2,6 +2,7 @@
 
 namespace Civi\Api4\Action\SearchDisplay;
 
+use Civi\Api4\Generic\Result;
 use Civi\API\Request;
 use Civi\Api4\Query\Api4SelectQuery;
 use Civi\Api4\Query\SqlExpression;
@@ -9,6 +10,7 @@ use Civi\Api4\Result\SearchDisplayRunResult;
 use Civi\Api4\SearchDisplay;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\Api4\Utils\FormattingUtil;
+use CRM_Search_ExtensionUtil as E;
 
 /**
  * Load the results for rendering a SearchDisplay.
@@ -56,30 +58,79 @@ class Run extends AbstractRunAction {
       [$runMode, $page] = explode(':', $runMode);
     }
 
-    $this->preprocessLinks();
-    $this->augmentSelectClause($apiParams);
+    if ($runMode === 'facet_counts') {
+      $facets = $this->getAfformFacetFields();
+      if (!$facets) {
+        throw new \CRM_Core_Exception("SavedSearch.run return=facet_counts, but there are no facet fields");
+      }
+
+      // we remove facet field values from filters (so we can show the counts if that
+      // option isnt selected)
+      $facetFilters = \array_intersect_key($this->getFilters(), array_flip($facets));
+      $this->setFilters(array_diff_key($this->getFilters(), $facetFilters));
+    }
+    // This looks like an unused variable but is not.
+    // The CRM_Utils_AutoClean instance must be stored or it will be destoyed immediately.
+    $autoClean = $this->applyTimeout();
+
+    // Row counts on an Afform can skip links.
+    if ($runMode !== 'row_count' || !$this->afform) {
+      $this->preprocessLinks();
+    }
+    $this->augmentSelectClause();
     $this->applyFilters();
 
     switch ($runMode) {
-      case 'id':
-        $key = CoreUtil::getIdFieldName($entityName);
-        $index = [$key];
-        // Fallthrough because row_count does the same processing
-      case 'row_count':
+      case 'tally':
+        $result[] = $this->getTally();
+        return;
+
+      case 'facet_counts':
+        // add facet fields to the group by in order to summarise counts
+        $apiParams['groupBy'] = array_merge($apiParams['groupBy'] ?? [], $facets);
+
+        // remove unnecessary selects (if there is having they might be needed)
         if (empty($apiParams['having'])) {
           $apiParams['select'] = [];
         }
-        // Add row_count to select clause (or `id` if fallthrough from 'id' mode)
-        $key ??= 'row_count';
-        if (!in_array($key, $apiParams['select'], TRUE)) {
-          $apiParams['select'][] = $key;
+
+        // select the facet values and the row count
+        $key = CoreUtil::getIdFieldName($entityName);
+        $apiParams['select'] = \array_merge($apiParams['select'], $facets, ["COUNT(DISTINCT $key)"]);
+
+        // remove unnecessary orders and incompatible limits
+        unset($apiParams['orderBy'], $apiParams['limit']);
+
+        $apiResult = $this->runGet($entityName, $apiParams, $index);
+        $result->exchangeArray($this->processFacetCountResult((array) $apiResult, $key, $facets, $facetFilters));
+        return;
+
+      case 'id':
+        $keyFields = array_values($this->getRowKeyFields());
+        if (!$keyFields) {
+          $result->exchangeArray([]);
+          return;
+        }
+        if (empty($apiParams['having'])) {
+          $apiParams['select'] = [];
+        }
+        foreach ($keyFields as $keyField) {
+          if (!in_array($keyField, $apiParams['select'], TRUE)) {
+            $apiParams['select'][] = $keyField;
+          }
         }
         unset($apiParams['orderBy'], $apiParams['limit']);
         break;
 
-      case 'tally':
-        $result[] = $this->getTally();
-        return;
+      case 'row_count':
+        if (empty($apiParams['having'])) {
+          $apiParams['select'] = [];
+        }
+        if (!in_array('row_count', $apiParams['select'], TRUE)) {
+          $apiParams['select'][] = 'row_count';
+        }
+        unset($apiParams['orderBy'], $apiParams['limit']);
+        break;
 
       case 'draggableWeight':
         // Used when refreshing after a drag-sort.
@@ -89,7 +140,10 @@ class Run extends AbstractRunAction {
         }
         $idField = CoreUtil::getIdFieldName($entityName);
         $weightField = $this->display['settings']['draggable'];
-        $apiParams['select'] = [$idField, $weightField];
+        if (empty($apiParams['having'])) {
+          $apiParams['select'] = [];
+        }
+        $apiParams['select'] = array_merge($apiParams['select'], [$idField, $weightField]);
         $index = [$idField => $weightField];
         break;
 
@@ -123,18 +177,23 @@ class Run extends AbstractRunAction {
         throw new \CRM_Core_Exception("Unknown search mode '$runMode'");
     }
 
-    try {
-      $apiResult = civicrm_api4($entityName, 'get', $apiParams, $index);
-    }
-    catch (\Throwable $e) {
-      \Civi::log()->error("SearchDisplay.Run error: " . get_class($e) . ": {$entityName}.get: [display_id] " . ($this->display['id'] ?? 'null') . ' [saved_search_id] ' . ($this->display['saved_search_id'] ?? 'null') . ' [label] ' . ($this->display['label'] ?? '') . ' [error] ' . $e->getMessage());
-      throw $e;
-    }
+    $apiResult = $this->runGet($entityName, $apiParams, $index);
+
     // Copy over meta properties to this result
     $result->rowCount = $apiResult->rowCount;
     $result->debug = $apiResult->debug;
 
-    if (in_array($runMode, ['row_count', 'id', 'draggableWeight'], TRUE)) {
+    if ($runMode === 'id') {
+      $keys = [];
+      foreach ($apiResult as $record) {
+        $rowKey = $this->getRowKey($record);
+        if (isset($rowKey)) {
+          $keys[] = $rowKey;
+        }
+      }
+      $result->exchangeArray(array_values(array_unique($keys)));
+    }
+    elseif (in_array($runMode, ['row_count', 'draggableWeight'], TRUE)) {
       $result->exchangeArray($apiResult->getArrayCopy());
     }
     else {
@@ -148,6 +207,27 @@ class Run extends AbstractRunAction {
       }
       $result->exchangeArray($this->formatResult($apiResult));
       $result->labels = $this->filterLabels;
+    }
+  }
+
+  protected function runGet($entityName, $apiParams, $index): Result {
+    try {
+      return civicrm_api4($entityName, 'get', $apiParams, $index);
+    }
+    catch (\Civi\Core\Exception\DBQueryException $e) {
+      // MySQL error 3024 = ER_QUERY_TIMEOUT; MariaDB error 1969 = ER_STATEMENT_TIMEOUT
+      if (in_array($e->getSQLErrorCode(), [3024, 1969], TRUE)) {
+        throw new \CRM_Core_Exception(
+          E::ts('The search query timed out. Try narrowing your search or contact your administrator.'),
+          'search_timeout'
+        );
+      }
+      \Civi::log()->error('SearchDisplay.Run error: ' . get_class($e) . ": {$entityName}.get: [display_id] " . ($this->display['id'] ?? 'null') . ' [saved_search_id] ' . ($this->display['saved_search_id'] ?? 'null') . ' [label] ' . ($this->display['label'] ?? '') . ' [error] ' . $e->getMessage());
+      throw $e;
+    }
+    catch (\Throwable $e) {
+      \Civi::log()->error("SearchDisplay.Run error: " . get_class($e) . ": {$entityName}.get: [display_id] " . ($this->display['id'] ?? 'null') . ' [saved_search_id] ' . ($this->display['saved_search_id'] ?? 'null') . ' [label] ' . ($this->display['label'] ?? '') . ' [error] ' . $e->getMessage());
+      throw $e;
     }
   }
 
@@ -287,6 +367,45 @@ class Run extends AbstractRunAction {
         }
       }
     }
+  }
+
+  private function processFacetCountResult(array $getResult, string $entityKey, array $facetFields, array $facetFilters): array {
+    $countsByFacetByValue = [];
+
+    foreach ($facetFields as $facetField) {
+
+      $countsByFacetByValue[$facetField] = [];
+
+      $otherFacetFilters = array_diff_key($facetFilters, [$facetField => TRUE]);
+
+      foreach ($getResult as $countRow) {
+        if (!$this->facetCountRowMatchesFilters($countRow, $otherFacetFilters)) {
+          continue;
+        }
+        $facetValue = $countRow[$facetField];
+        foreach ((array) $facetValue as $v) {
+          // stringify to avoid munging false / 0 etc
+          $valueIndex = \json_encode($v);
+          $countsByFacetByValue[$facetField][$valueIndex] ??= 0;
+          $countsByFacetByValue[$facetField][$valueIndex] += $countRow["COUNT:{$entityKey}"];
+        }
+      }
+    }
+
+    return $countsByFacetByValue;
+  }
+
+  private function facetCountRowMatchesFilters(array $countRow, array $filters): bool {
+
+    foreach ($filters as $key => $filterValue) {
+      $rowValue = $countRow[$key];
+
+      if (!\array_intersect((array) $rowValue, (array) $filterValue)) {
+        return FALSE;
+      }
+    }
+
+    return TRUE;
   }
 
 }

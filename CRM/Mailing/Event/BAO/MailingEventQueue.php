@@ -139,8 +139,8 @@ class CRM_Mailing_Event_BAO_MailingEventQueue extends CRM_Mailing_Event_DAO_Mail
    *   Offset.
    * @param int $rowCount
    *   Number of rows.
-   * @param array $sort
-   *   Sort array.
+   * @param string|CRM_Utils_Sort|null $sort
+   *   Sort order string or object.
    *
    * @return array
    *   Result set
@@ -293,33 +293,6 @@ SELECT DISTINCT(civicrm_mailing_event_queue.contact_id) as contact_id,
     // No point returning a big array but the standard function signature is to return an array
     // records
     return [];
-  }
-
-  /**
-   * @deprecated
-   * @param array $params
-   * @param null $now
-   */
-  public static function bulkCreate($params, $now = NULL) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecords');
-    if (!$now) {
-      $now = time();
-    }
-
-    // construct a bulk insert statement
-    $values = [];
-    foreach ($params as $param) {
-      $hash = static::hash();
-      $values[] = "( {$param[0]}, {$param[1]}, {$param[2]}, {$param[3]}, '" . $hash . "' )";
-      // FIXME: This (non)escaping is valid as currently used but is not robust to change. This should use CRM_Utils_SQL_Insert...
-    }
-
-    while (!empty($values)) {
-      $input = array_splice($values, 0, CRM_Core_DAO::BULK_INSERT_COUNT);
-      $str = implode(',', $input);
-      $sql = "INSERT INTO civicrm_mailing_event_queue ( job_id, email_id, contact_id, phone_id, hash ) VALUES $str;";
-      CRM_Core_DAO::executeQuery($sql);
-    }
   }
 
 }

@@ -20,18 +20,6 @@ use Civi\Schema\EntityRepository;
 class CRM_Core_DAO_AllCoreTables {
 
   /**
-   * @deprecated in 5.73 will be removed in 5.90
-   *
-   * @param bool $fresh Deprecated parameter, use flush() to flush.
-   */
-  public static function init(bool $fresh = FALSE): void {
-    CRM_Core_Error::deprecatedFunctionWarning('CRM_Core_DAO_AllCoreTables::flush()');
-    if ($fresh) {
-      EntityRepository::flush();
-    }
-  }
-
-  /**
    * Flush class cache.
    */
   public static function flush(): void {
@@ -43,10 +31,19 @@ class CRM_Core_DAO_AllCoreTables {
    *   [EntityName => [table => table_name, class => CRM_DAO_ClassName]][]
    */
   public static function getEntities(): array {
-    $allEntities = EntityRepository::getEntities();
-    // Filter out entities without a table or class
+    return array_filter(EntityRepository::getEntities(), [self::class, 'hasTableAndClass']);
+  }
 
-    return array_filter($allEntities, fn($entity) => (!empty($entity['table']) && !empty($entity['class'])));
+  /**
+   * One entry of getEntities(), looked up without filtering the full list.
+   */
+  private static function getEntity(?string $entityName): ?array {
+    $entity = EntityRepository::getEntity((string) $entityName);
+    return $entity && self::hasTableAndClass($entity) ? $entity : NULL;
+  }
+
+  private static function hasTableAndClass(array $entity): bool {
+    return !empty($entity['table']) && !empty($entity['class']);
   }
 
   /**
@@ -69,40 +66,12 @@ class CRM_Core_DAO_AllCoreTables {
   }
 
   /**
-   * @deprecated in 5.72 will be removed in 5.90.
-   */
-  public static function get() {
-    CRM_Core_Error::deprecatedFunctionWarning('CRM_Core_DAO_AllCoreTables::getEntities');
-    $entities = [];
-    foreach (self::getEntities() as $name => $entity) {
-      $entities[$name] = $entity + [
-        'name' => $name,
-        'fields_callback' => $entity['fields_callback'] ?? NULL,
-        'links_callback' => $entity['links_callback'] ?? NULL,
-      ];
-    }
-    return $entities;
-  }
-
-  /**
    * Mapping from table-names to class-names.
    * @return string[]
    *   [table_name => CRM_DAO_ClassName]
    */
   public static function tables() {
     return array_column(self::getEntities(), 'class', 'table');
-  }
-
-  /**
-   * Get the declared token classes.
-   * @return string[]
-   *   [table_name => token class]
-   *
-   * @deprecated since 6.6 will be removed around 6.20.
-   */
-  public static function tokenClasses(): array {
-    CRM_Core_Error::deprecatedFunctionWarning('use getClassesByProperty');
-    return \CRM_Core_DAO_AllCoreTables::getClassesByProperty('token_class');
   }
 
   /**
@@ -324,7 +293,7 @@ class CRM_Core_DAO_AllCoreTables {
       $tableName = str_replace($dbLocale, '', $tableName);
     }
     $entityName = self::getEntitiesByTable()[$tableName] ?? '';
-    return self::getEntities()[$entityName]['class'] ?? NULL;
+    return self::getEntity($entityName)['class'] ?? NULL;
   }
 
   /**
@@ -336,7 +305,7 @@ class CRM_Core_DAO_AllCoreTables {
    *   Ex: 'CRM_Contact_DAO_Contact'.
    */
   public static function getDAONameForEntity(?string $entityName) {
-    return self::getEntities()[$entityName]['class'] ?? NULL;
+    return self::getEntity($entityName)['class'] ?? NULL;
   }
 
   /**
@@ -373,7 +342,7 @@ class CRM_Core_DAO_AllCoreTables {
    */
   public static function getTableForClass($className) {
     $entityName = self::getEntityNameForClass($className);
-    return self::getEntities()[$entityName]['table'] ?? FALSE;
+    return self::getEntity($entityName)['table'] ?? FALSE;
   }
 
   /**
@@ -386,7 +355,7 @@ class CRM_Core_DAO_AllCoreTables {
    *   e.g. 'civicrm_activity'
    */
   public static function getTableForEntityName($entityName): ?string {
-    return self::getEntities()[$entityName]['table'] ?? NULL;
+    return self::getEntity($entityName)['table'] ?? NULL;
   }
 
   /**

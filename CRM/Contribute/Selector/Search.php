@@ -246,7 +246,7 @@ class CRM_Contribute_Selector_Search extends CRM_Core_Selector_Base implements C
    * @param array $params
    */
   public function getPagerParams($action, &$params) {
-    $params['status'] = ts('Contribution') . ' %%StatusMessage%%';
+    $params['status'] = ts('Contribution %1', [1 => '%%StatusMessage%%']);
     $params['csvString'] = NULL;
     if ($this->_limit) {
       $params['rowCount'] = $this->_limit;
@@ -285,8 +285,8 @@ class CRM_Contribute_Selector_Search extends CRM_Core_Selector_Base implements C
    *   The row number to start from.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string $sort
-   *   The sql string that describes the sort order.
+   * @param string|CRM_Utils_Sort|null $sort
+   *   The sort order string or object.
    * @param string $output
    *   What should the result set include (web/email/csv).
    *
@@ -331,14 +331,14 @@ class CRM_Contribute_Selector_Search extends CRM_Core_Selector_Base implements C
       ) {
         // @todo explain when this condition might occur.
         $componentContext = $this->_compContext;
-        $qfKey = CRM_Utils_Request::retrieve('qfKey', 'String', CRM_Core_DAO::$_nullObject, NULL, FALSE, 'REQUEST');
+        $qfKey = CRM_Utils_Request::retrieve('qfKey', 'String', NULL, NULL, FALSE, 'REQUEST');
       }
       // CRM-17628 for some reason qfKey is not always set when searching from contribution search.
       // as a result if the edit link is opened using right-click + open in new tab
       // then the browser is not returned to the search results on save.
       // This is an effort to getting the qfKey without, sadly, understanding the intent of those who came before me.
       if (empty($qfKey)) {
-        $qfKey = CRM_Utils_Request::retrieve('qfKey', 'String', CRM_Core_DAO::$_nullObject, NULL, FALSE, 'REQUEST');
+        $qfKey = CRM_Utils_Request::retrieve('qfKey', 'String', NULL, NULL, FALSE, 'REQUEST');
       }
     }
 

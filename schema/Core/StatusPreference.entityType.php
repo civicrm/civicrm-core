@@ -11,11 +11,13 @@ return [
     'add' => '4.7',
   ],
   'getIndices' => fn() => [
-    'UI_status_pref_name' => [
+    'UI_name_domain_id' => [
       'fields' => [
         'name' => TRUE,
+        'domain_id' => TRUE,
       ],
-      'add' => '4.7',
+      'unique' => TRUE,
+      'add' => '6.21',
     ],
   ],
   'getFields' => fn() => [
@@ -82,7 +84,8 @@ return [
       'input_type' => 'Select',
       'description' => ts('Hush messages up to and including this severity.'),
       'add' => '4.7',
-      'default' => 1,
+      'required' => TRUE,
+      'default' => 0,
       'usage' => [
         'import',
         'export',
@@ -96,14 +99,14 @@ return [
       'title' => ts('Status Preferences'),
       'sql_type' => 'varchar(255)',
       'input_type' => 'Text',
-      'description' => ts('These settings are per-check, and can\'t be compared across checks.'),
+      'description' => ts("These settings are per-check, and can't be compared across checks."),
       'add' => '4.7',
     ],
     'check_info' => [
       'title' => ts('Check Info'),
       'sql_type' => 'varchar(255)',
       'input_type' => 'Text',
-      'description' => ts('These values are per-check, and can\'t be compared across checks.'),
+      'description' => ts("These values are per-check, and can't be compared across checks."),
       'add' => '4.7',
     ],
     'is_active' => [

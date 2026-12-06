@@ -25,9 +25,16 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    */
   protected $userJobID;
 
+  /**
+   * CSV files written by the test, to be removed in tearDown.
+   *
+   * @var string[]
+   */
+  private array $csvFiles = [];
+
   protected function setUp(): void {
     parent::setUp();
-    $this->callAPISuccess('Extension', 'install', ['keys' => 'civiimport']);
+    \Civi\Api4\Extension::enable(FALSE)->addWhere('key', '=', 'civiimport')->execute();
   }
 
   /**
@@ -54,7 +61,22 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
       ->addWhere('name', '=', 'IndividualUnsupervised')
       ->setValues(['is_reserved' => TRUE])
       ->execute();
+    foreach ($this->csvFiles as $csvFile) {
+      unlink($csvFile);
+    }
     parent::tearDown();
+  }
+
+  /**
+   * Write a CSV file to the data directory, using ids only known at runtime.
+   *
+   * @param string $fileName
+   * @param string $content
+   */
+  private function writeCSV(string $fileName, string $content): void {
+    $path = __DIR__ . '/data/' . $fileName;
+    file_put_contents($path, $content);
+    $this->csvFiles[] = $path;
   }
 
   /**
@@ -62,13 +84,11 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Event_Import_Form_DataSource
+   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
-  protected function getDataSourceForm(array $submittedValues): CRM_Event_Import_Form_DataSource {
-    /** @var \CRM_Event_Import_Form_DataSource $form */
-    $form = $this->getFormObject('CRM_Event_Import_Form_DataSource', $submittedValues);
-    return $form;
+  protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Event_Import_Form_DataSource', $submittedValues);
   }
 
   /**
@@ -78,14 +98,11 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Event_Import_Form_MapField
-   * @noinspection PhpUnnecessaryLocalVariableInspection
+   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
-  protected function getMapFieldForm(array $submittedValues): CRM_Event_Import_Form_MapField {
-    /** @var \CRM_Event_Import_Form_MapField $form */
-    $form = $this->getFormObject('CRM_Event_Import_Form_MapField', $submittedValues);
-    return $form;
+  protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Event_Import_Form_MapField', $submittedValues, ['id' => $this->userJobID]);
   }
 
   /**
@@ -95,13 +112,11 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Event_Import_Form_Preview
+   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
-  protected function getPreviewForm(array $submittedValues): CRM_Event_Import_Form_Preview {
-    /** @var CRM_Event_Import_Form_Preview $form */
-    $form = $this->getFormObject('CRM_Event_Import_Form_Preview', $submittedValues);
-    return $form;
+  protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Event_Import_Form_Preview', $submittedValues, ['id' => $this->userJobID]);
   }
 
   /**
@@ -142,7 +157,7 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
     ]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('ERROR', $row['_status']);
+    $this->assertSame('ERROR', $row['_status']);
   }
 
   /**
@@ -151,16 +166,16 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testImportUpdateUsingID() :void {
-    // Ensure that the next id on the participant table is 1 since that is in the csv.
-    $this->quickCleanup(['civicrm_participant']);
     $this->individualCreate();
     $this->createCustomGroupWithFieldOfType(['extends' => 'Participant'], 'radio', '', ['data_type' => 'Boolean']);
-    $this->createTestEntity('Participant', [
+    $participantID = $this->createTestEntity('Participant', [
       'status_id:name' => 'Pending from pay later',
       'contact_id' => $this->individualCreate(),
       'event_id' => $this->eventCreatePaid()['id'],
       'role_id:name' => ['Attendee'],
-    ]);
+    ])['id'];
+    $missingParticipantID = $participantID + 1;
+    $this->writeCSV('cancel_participant.csv', "id,Status,Yes-no-field\n$participantID,Cancelled,yes\n$missingParticipantID,Cancelled,no\n");
     $this->importCSV('cancel_participant.csv', [
       ['name' => 'Participant.id'],
       ['name' => 'Participant.status_id'],
@@ -168,15 +183,15 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
     ], [], 'update');
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status'], $row['_status_message']);
+    $this->assertSame('IMPORTED', $row['_status'], $row['_status_message']);
     $participant = Participant::get(FALSE)
       ->addWhere('id', '=', $row['_entity_id'])
       ->addSelect($this->getCustomFieldName('radio', 4))
       ->execute()->first();
-    $this->assertEquals(TRUE, $participant[$this->getCustomFieldName('radio', 4)]);
+    $this->assertTrue($participant[$this->getCustomFieldName('radio', 4)]);
     $row = $dataSource->getRow();
-    $this->assertEquals('ERROR', $row['_status']);
-    $this->assertEquals('Participant record not found for id 2', $row['_status_message']);
+    $this->assertSame('ERROR', $row['_status']);
+    $this->assertEquals('Participant record not found for id ' . $missingParticipantID, $row['_status_message']);
   }
 
   /**
@@ -185,9 +200,9 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testImportToTemplateEvent() :void {
-    // When setting up for the test make sure the IDs match those in the csv.
-    $this->assertEquals(1, $this->eventCreatePaid(['is_template' => TRUE])['id']);
-    $this->assertEquals(3, $this->individualCreate());
+    $eventID = $this->eventCreatePaid(['is_template' => TRUE])['id'];
+    $contactID = $this->individualCreate();
+    $this->writeCSV('participant_with_event_id.csv', "Event ID,Campaign ID,Contact ID,Fee Amount,Fee Currency,Fee level,Is Pay Later,Participant Role,Participant Source,Participant Status,Register date,Do not import,Color\n$eventID,Soccer Cup,$contactID,5000.55,USD,High,No,\"Attendee, Volunteer\",Phoned up,Registered,2022-12-07,,\"Purple, Mauve\"\n");
 
     $this->importCSV('participant_with_event_id.csv', [
       ['name' => 'Participant.event_id'],
@@ -206,8 +221,8 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
     ], ['onDuplicate' => CRM_Import_Parser::DUPLICATE_UPDATE]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('ERROR', $row['_status']);
-    $this->assertEquals('Missing required fields: Participant ID OR Event ID', $row['_status_message']);
+    $this->assertSame('ERROR', $row['_status']);
+    $this->assertSame('Missing required fields: Participant ID OR Event ID', $row['_status_message']);
   }
 
   /**
@@ -244,11 +259,11 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
       ->execute()->first();
     $this->assertEquals($row['event_title'], $participant['event_id.title']);
     $this->assertEquals($row['fee_amount'], $participant['fee_amount']);
-    $this->assertEquals('Phoned up', $participant['source']);
+    $this->assertSame('Phoned up', $participant['source']);
     $this->assertEquals($row['participant_status'], $participant['status_id:label']);
-    $this->assertEquals('2022-12-07 00:00:00', $participant['register_date']);
+    $this->assertSame('2022-12-07 00:00:00', $participant['register_date']);
     $this->assertEquals(['Attendee', 'Volunteer'], $participant['role_id:label']);
-    $this->assertEquals(0, $participant['is_pay_later']);
+    $this->assertFalse($participant['is_pay_later']);
     $this->assertEquals(['P', 'M'], $participant[$this->getCustomFieldName('checkbox', 4)]);
   }
 
@@ -282,9 +297,9 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
     ], ['onDuplicate' => CRM_Import_Parser::DUPLICATE_SKIP]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('DUPLICATE', $row['_status'], $row['_status_message']);
+    $this->assertSame('DUPLICATE', $row['_status'], $row['_status_message']);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $participants = Participant::get()
       ->addWhere('contact_id', '=', $contactID)
       ->addSelect('event_id.title')
@@ -292,9 +307,9 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
       ->execute();
     $this->assertCount(2, $participants);
     $participant = $participants->first();
-    $this->assertEquals('Rain-forest Cup Youth Soccer Tournament', $participant['event_id.title']);
+    $this->assertSame('Rain-forest Cup Youth Soccer Tournament', $participant['event_id.title']);
     $participant = $participants->last();
-    $this->assertEquals('Second event', $participant['event_id.title']);
+    $this->assertSame('Second event', $participant['event_id.title']);
   }
 
   /**
@@ -327,9 +342,9 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
     ], ['onDuplicate' => CRM_Import_Parser::DUPLICATE_NOCHECK]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status'], $row['_status_message']);
+    $this->assertSame('IMPORTED', $row['_status'], $row['_status_message']);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $participant = Participant::get()
       ->addWhere('contact_id', '=', $contactID)
       ->addSelect('event_id.title')
@@ -381,8 +396,9 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    * @dataProvider requiredFields
    */
   public function testRequiredFields(array $dataProvider): void {
-    $this->eventCreateUnpaid(['title' => 'Rain-forest Cup Youth Soccer Tournament']);
-    $this->individualCreate(['external_identifier' => 'abc', 'email' => 'jenny@example.com']);
+    $eventID = $this->eventCreateUnpaid(['title' => 'Rain-forest Cup Youth Soccer Tournament'])['id'];
+    $contactID = $this->individualCreate(['external_identifier' => 'abc', 'email' => 'jenny@example.com']);
+    $this->writeCSV('participant_with_multiple_identifiers.csv', "Event ID, Participant ID, Contact ID, External Identifier, Email,Status\n$eventID,1,$contactID,abc, jenny@example.com,Registered\n");
     $mapper = [
       ['name' => 'Participant.event_id'],
       ['name' => 'Participant.id'],
@@ -400,7 +416,7 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
     $this->importCSV('participant_with_multiple_identifiers.csv', $mapper, ['onDuplicate' => CRM_Import_Parser::DUPLICATE_NOCHECK, 'saveMapping' => FALSE]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
   }
 
   public static function requiredFields(): array {

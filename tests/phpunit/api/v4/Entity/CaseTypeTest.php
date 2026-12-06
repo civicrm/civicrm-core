@@ -6,16 +6,18 @@ use api\v4\Api4TestBase;
 use Civi\Api4\Activity;
 use Civi\Api4\CaseType;
 use Civi\Api4\CiviCase;
+use Civi\Api4\Tag;
 
 /**
  * @group headless
  */
 class CaseTypeTest extends Api4TestBase {
 
+  protected ?array $enableComponents = ['CiviCase'];
+
   public function setUp(): void {
     parent::setUp();
-    \CRM_Core_Dao::executeQuery('DELETE FROM civicrm_case_type WHERE id > 2');
-    \CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+    \CRM_Core_DAO::executeQuery("DELETE FROM civicrm_case_type WHERE name NOT IN ('housing_support', 'adult_day_care_referral')");
   }
 
   public function testGetCaseTypeDefinition(): void {
@@ -24,7 +26,7 @@ class CaseTypeTest extends Api4TestBase {
       ->addWhere('name', '=', 'housing_support')
       ->execute()->single();
 
-    $this->assertEquals('Open Case', $caseType['definition']['activityTypes'][0]['name']);
+    $this->assertSame('Open Case', $caseType['definition']['activityTypes'][0]['name']);
   }
 
   public function testGetCaseTypeDefinitionViaJoin(): void {
@@ -42,7 +44,30 @@ class CaseTypeTest extends Api4TestBase {
       ->execute()->first();
 
     $definition = $get['case.case_type_id.definition'];
-    $this->assertEquals('Open Case', $definition['activityTypes'][0]['name']);
+    $this->assertSame('Open Case', $definition['activityTypes'][0]['name']);
+  }
+
+  public function testGetCaseTypeDefinitionViaTagJoin(): void {
+    $case = $this->createTestRecord('Case', [
+      'case_type_id:name' => 'housing_support',
+    ]);
+    $tag = $this->createTestRecord('Tag', [
+      'used_for' => ['civicrm_case'],
+    ]);
+    $this->createTestRecord('EntityTag', [
+      'tag_id' => $tag['id'],
+      'entity_id' => $case['id'],
+      'entity_table' => 'civicrm_case',
+    ]);
+    $get = Tag::get(FALSE)
+      ->addJoin('EntityTag AS entity_tag', 'INNER', ['id', '=', 'entity_tag.tag_id'])
+      ->addJoin('Case AS case', 'INNER', ['entity_tag.entity_id', '=', 'case.id'])
+      ->addSelect('case.case_type_id.definition')
+      ->addWhere('id', '=', $tag['id'])
+      ->execute()->first();
+
+    $definition = $get['case.case_type_id.definition'];
+    $this->assertSame('Open Case', $definition['activityTypes'][0]['name']);
   }
 
   public function testGetStatusIdPerCaseType(): void {
@@ -105,6 +130,7 @@ class CaseTypeTest extends Api4TestBase {
         'definition' => $xmlString,
       ],
     ])->single()['id'];
+    $this->registerTestRecord('CaseType', $id);
 
     $dbDefinition = \CRM_Core_DAO::singleValueQuery('SELECT definition FROM civicrm_case_type WHERE id = ' . $id);
     $this->assertStringContainsString('<CaseType>', $dbDefinition);
@@ -116,7 +142,7 @@ class CaseTypeTest extends Api4TestBase {
       ->addWhere('id', '=', $id)
       ->execute()->single();
 
-    $this->assertEquals('Open Case', $caseType['definition']['activityTypes'][0]['name']);
+    $this->assertSame('Open Case', $caseType['definition']['activityTypes'][0]['name']);
   }
 
 }

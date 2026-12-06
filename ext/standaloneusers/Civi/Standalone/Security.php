@@ -1,9 +1,12 @@
 <?php
 namespace Civi\Standalone;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi;
+use Civi\Authx\CheckCredential;
+use Civi\Authx\CheckCredentialEvent;
+use Civi\Authx\CheckPolicyEvent;
 use CRM_Standaloneusers_BAO_Role;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Security related functions for Standaloneusers.
@@ -22,14 +25,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  *
  * @service standaloneusers.security
  */
-class Security extends Civi\Core\Service\AutoService implements EventSubscriberInterface {
-
-  public static function getSubscribedEvents(): array {
-    return [
-      '&civi.standalone.loadUser' => ['onLoadUser', 1000],
-      '&civi.standalone.checkPassword' => ['onCheckPassword', -500],
-    ];
-  }
+class Security extends Civi\Core\Service\AutoService {
 
   /**
    * @return Security
@@ -103,10 +99,8 @@ class Security extends Civi\Core\Service\AutoService implements EventSubscriberI
    * High level function to encrypt password using the site-default mechanism.
    */
   public function hashPassword(string $plaintext): string {
-    // For now, we just implement D7's but this should be configurable.
-    // Sites should be able to move from one password hashing algo to another
-    // e.g. if a vulnerability is discovered.
-    $algo = new \Civi\Standalone\PasswordAlgorithms\Drupal7();
+    // use PHP standard library hashing by default
+    $algo = new \Civi\Standalone\PasswordAlgorithms\PhpStandard();
     return $algo->hashPassword($plaintext);
   }
 
@@ -135,6 +129,7 @@ class Security extends Civi\Core\Service\AutoService implements EventSubscriberI
     return $success ?: FALSE;
   }
 
+  #[CiviEventListener(event: '&civi.standalone.checkPassword', priority: -500)]
   public function onCheckPassword(array $cred, array $user, ?bool &$success): void {
     if ($success === NULL && !empty($user['hashed_password']) && $this->checkHashedPassword($cred['password'], $user['hashed_password'])) {
       $success = TRUE;
@@ -158,6 +153,7 @@ class Security extends Civi\Core\Service\AutoService implements EventSubscriberI
     return $user;
   }
 
+  #[CiviEventListener(event: '&civi.standalone.loadUser', priority: 1000)]
   public function onLoadUser(array $cred, ?array &$user): void {
     $user = \Civi\Api4\User::get(FALSE)
       ->addWhere('username', '=', $cred['username'])
@@ -182,8 +178,14 @@ class Security extends Civi\Core\Service\AutoService implements EventSubscriberI
   protected function checkHashedPassword(string $plaintextPassword, string $storedHashedPassword): bool {
 
     if (preg_match('@^\$S\$[A-Za-z./0-9]{52}$@', $storedHashedPassword)) {
-      // Looks like a default D7 password.
+      // Looks like a D7 password.
       $algo = new \Civi\Standalone\PasswordAlgorithms\Drupal7();
+      return $algo->checkPassword($plaintextPassword, $storedHashedPassword);
+    }
+
+    if (preg_match('@^\$2y\$[0-9]{1,2}\$@', $storedHashedPassword)) {
+      // Looks like a D10/php standard library password.
+      $algo = new \Civi\Standalone\PasswordAlgorithms\PhpStandard();
       return $algo->checkPassword($plaintextPassword, $storedHashedPassword);
     }
 
@@ -204,7 +206,6 @@ class Security extends Civi\Core\Service\AutoService implements EventSubscriberI
       \$([a-zA-Z0-9\/+.-]+) # Match 4 salt
       \$([a-zA-Z0-9\/+]+)   # Match 5 B64 encoded hash
       $/x', $storedHashedPassword, $matches)) {
-
       Civi::log()->warning("Denying access to user whose stored password is not in a format we can parse.");
       return FALSE;
     }
@@ -240,6 +241,35 @@ class Security extends Civi\Core\Service\AutoService implements EventSubscriberI
     // Implement a pluggable interface here to handle some of these password types or more.
     Civi::log()->warning("Denying access to user whose stored password relies on '$algo' which we have not implemented yet.");
     return FALSE;
+  }
+
+  /**
+   * Leave a HTTP "Basic" credential unchecked when MFA is required.
+   *
+   * The password is never verified, so the policy check below rejects the
+   * credential without revealing whether the password was right.
+   *
+   * @param \Civi\Authx\CheckCredentialEvent $check
+   */
+  #[CiviEventListener(event: 'civi.authx.checkCredential', priority: CheckCredential::PRIORITY_BASIC_USER + 1)]
+  public function skipBasicAuthIfMFAEnabled(CheckCredentialEvent $check): void {
+    if ($check->credFormat === 'Basic' && MFA\Base::getAvailableClasses()) {
+      $check->stopPropagation();
+    }
+  }
+
+  /**
+   * Disallow HTTP "Basic" credential as `username:password` when MFA is required.
+   *
+   * Note this run after ignoreImprovisedFirewall.
+   *
+   * @param \Civi\Authx\CheckPolicyEvent $check
+   */
+  #[CiviEventListener(event: 'civi.authx.checkPolicy', priority: -600)]
+  public function disallowBasicAuthIfMFAEnabled(CheckPolicyEvent $check): void {
+    if (str_starts_with((string) $check->target->cred, 'Basic ') && MFA\Base::getAvailableClasses()) {
+      $check->reject("Basic credentials not supported on systems with MFA enabled.");
+    }
   }
 
 }

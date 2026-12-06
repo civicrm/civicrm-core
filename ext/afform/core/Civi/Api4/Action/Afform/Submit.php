@@ -2,6 +2,7 @@
 
 namespace Civi\Api4\Action\Afform;
 
+use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Generic\Traits\ArrayQueryActionTrait;
 use CRM_Afform_ExtensionUtil as E;
 use Civi\Afform\Event\AfformSubmitEvent;
@@ -30,17 +31,17 @@ class Submit extends AbstractProcessor {
     // preprocess submitted values
     $this->_entityValues = $this->preprocessSubmittedValues($this->values);
 
-    // get the submission information if we have submission id.
-    // currently we don't support processing of already processed forms
-    // return validation error in those cases
+    // A stored submission is completed only by someone allowed to see it, and only once.
     if (!empty($this->args['sid'])) {
-      $afformSubmissionData = \Civi\Api4\AfformSubmission::get(FALSE)
+      $storedSubmission = AfformSubmission::get($this->getCheckPermissions())
         ->addWhere('id', '=', $this->args['sid'])
         ->addWhere('afform_name', '=', $this->name)
-        ->addWhere('status_id:name', '=', 'Processed')
-        ->execute()->count();
-
-      if ($afformSubmissionData > 0) {
+        ->addSelect('status_id:name')
+        ->execute()->first();
+      if (!$storedSubmission) {
+        throw new UnauthorizedException(E::ts('Submission %1 is not available to process.', [1 => $this->args['sid']]));
+      }
+      if ($storedSubmission['status_id:name'] === 'Processed') {
         throw new \CRM_Core_Exception(ts('Submission Processed'), 0, ['validation' => ts('Submission is already processed.')]);
       }
     }
@@ -58,62 +59,65 @@ class Submit extends AbstractProcessor {
       throw new \CRM_Core_Exception(implode("\n", $errors), 0, ['show_detailed_error' => TRUE]);
     }
 
-    // Save submission record
-    if (!empty($this->_afform['create_submission']) && empty($this->args['sid'])) {
-      $userId = \CRM_Core_Session::getLoggedInContactID();
+    \CRM_Core_Transaction::create()->run(function () {
+      // Save submission record
+      if (!empty($this->_afform['create_submission']) && empty($this->args['sid'])) {
+        $userId = \CRM_Core_Session::getLoggedInContactID();
 
-      $submissionRecord = [
-        'contact_id' => $userId,
-        'afform_name' => $this->name,
-        'data' => $this->getValues(),
-        'status_id:name' => 'Pending',
-      ];
-      // Update draft if it exists
-      if ($userId) {
-        $draft = AfformSubmission::get(FALSE)
-          ->addWhere('contact_id', '=', $userId)
-          ->addWhere('status_id:name', '=', 'Draft')
-          ->addWhere('afform_name', '=', $this->name)
-          ->addSelect('id')
+        $submissionRecord = [
+          'contact_id' => $userId,
+          'afform_name' => $this->name,
+          'data' => $this->getValues(),
+          'status_id:name' => 'Pending',
+        ];
+        // Update draft if it exists
+        if ($userId) {
+          $draft = AfformSubmission::get(FALSE)
+            ->addWhere('contact_id', '=', $userId)
+            ->addWhere('status_id:name', '=', 'Draft')
+            ->addWhere('afform_name', '=', $this->name)
+            ->addSelect('id')
+            ->execute()->first();
+          if ($draft) {
+            $submissionRecord['id'] = $draft['id'];
+          }
+        }
+
+        $submission = AfformSubmission::save(FALSE)
+          ->addRecord($submissionRecord)
           ->execute()->first();
-        if ($draft) {
-          $submissionRecord['id'] = $draft['id'];
-        }
       }
 
-      $submission = AfformSubmission::save(FALSE)
-        ->addRecord($submissionRecord)
-        ->execute()->first();
-    }
+      // let's not save the data in other CiviCRM table if manual verification is needed.
+      if (!empty($this->_afform['manual_processing']) && empty($this->args['sid'])) {
+        // check for verification email
+        $this->processVerificationEmail($submission['id']);
+      }
+      else {
+        // process and save various entities
+        $this->processFormData($this->_entityValues);
 
-    // let's not save the data in other CiviCRM table if manual verification is needed.
-    if (!empty($this->_afform['manual_processing']) && empty($this->args['sid'])) {
-      // check for verification email
-      $this->processVerificationEmail($submission['id']);
-    }
-    else {
-      // process and save various entities
-      $this->processFormData($this->_entityValues);
+        $submissionData = $this->combineValuesAndIds($this->getValues(), $this->_entityIds);
+        // Update submission record with entity IDs.
+        if (!empty($this->_afform['create_submission'])) {
+          $submissionId = !empty($this->args['sid']) ? $this->args['sid'] : $submission['id'];
 
-      $submissionData = $this->combineValuesAndIds($this->getValues(), $this->_entityIds);
-      // Update submission record with entity IDs.
-      if (!empty($this->_afform['create_submission'])) {
-        $submissionId = $submission['id'];
-        if (!empty($this->args['sid'])) {
-          $submissionId = $this->args['sid'];
+          AfformSubmission::update(FALSE)
+            ->addWhere('id', '=', $submissionId)
+            ->addValue('data', $submissionData)
+            ->addValue('status_id:name', 'Processed')
+            ->execute();
         }
 
-        AfformSubmission::update(FALSE)
-          ->addWhere('id', '=', $submissionId)
-          ->addValue('data', $submissionData)
-          ->addValue('status_id:name', 'Processed')
-          ->execute();
+        // Return ids plus token for uploading files
+        foreach ($this->_entityIds as $key => $value) {
+          $this->setResponseItem($key, $value);
+        }
       }
+    });
 
-      // Return ids plus token for uploading files
-      foreach ($this->_entityIds as $key => $value) {
-        $this->setResponseItem($key, $value);
-      }
+    if (empty($this->_afform['manual_processing']) || !empty($this->args['sid'])) {
+      $this->dispatchSubmitted();
     }
 
     // todo - add only if needed?
@@ -127,7 +131,7 @@ class Submit extends AbstractProcessor {
       $this->setResponseItem('message', $message);
     }
     elseif ($this->_afform['redirect']) {
-      $redirect = $this->replaceTokens($this->_afform['redirect']);
+      $redirect = $this->replaceTokens($this->_afform['redirect'], 'url');
       $this->setResponseItem('redirect', $redirect);
     }
 
@@ -166,61 +170,6 @@ class Submit extends AbstractProcessor {
   }
 
   /**
-   * PHP interpretation of the "af-if" directive to determine conditional status.
-   * @return bool - Is this conditional true or not.
-   */
-  public static function checkAfformConditional(array $conditional, array $allEntityValues) : bool {
-    foreach ($conditional as $clause) {
-      $clauseResult = self::checkAfformConditionalClause($clause, $allEntityValues);
-      if (!$clauseResult) {
-        return FALSE;
-      }
-    }
-    return TRUE;
-  }
-
-  private static function checkAfformConditionalClause(array $clause, array $allEntityValues) {
-    if ($clause[0] == 'OR') {
-      // recurse here.
-      $orResult = FALSE;
-      foreach ($clause[1] as $subClause) {
-        $orResult = $orResult || self::checkAfformConditionalClause($subClause, $allEntityValues);
-      }
-      return $orResult;
-    }
-    else {
-      $submittedValue = self::getValueFromEntity($clause[0], $allEntityValues);
-      // `==` is deprecated in favor of `=`
-      $op = $clause[1] === '==' ? '=' : $clause[1];
-      $expected = isset($clause[2]) ? \CRM_Utils_JS::decode($clause[2]) : NULL;
-      return self::compareValues($submittedValue, $op, $expected);
-    }
-  }
-
-  /**
-   * Given a value like "Individual1[0][fields][Volunteer_Info.Residency_History]", searches a multi-dimensional array for the corresponding value if it exists.
-   */
-  private static function getValueFromEntity(string $getThisValue, array $allEntityValues) {
-    $keys = explode('[', str_replace(']', '', $getThisValue));
-
-    // Initialize the value to the original array
-    $value = $allEntityValues;
-
-    foreach ($keys as $key) {
-      // Strip quotes from array key
-      $key = trim($key, '\'"');
-      if (isset($value[$key])) {
-        $value = $value[$key];
-      }
-      else {
-        // If any key is not found, return null
-        return NULL;
-      }
-    }
-    return $value;
-  }
-
-  /**
    * Validate all fields of type "EntityRef" contain values that are allowed by filters
    *
    * @param \Civi\Afform\Event\AfformValidateEvent $event
@@ -255,20 +204,15 @@ class Submit extends AbstractProcessor {
    */
   private static function getFieldInputError(AfformValidateEvent $event, string $fieldName, array $fieldDefn, array $attributes, $value) {
     // Check if element is disabled
-    $isDisabled = FALSE;
-    $disabledConditionals = $attributes['af-disabled'] ?? [];
-    foreach ($disabledConditionals as $conditional) {
-      if (self::checkAfformConditional($conditional, $event->getSubmittedValues())) {
-        $isDisabled = TRUE;
-        break;
-      }
-    }
+    $disabledWhen = $attributes['af-disabled'] ?? NULL;
+    $isDisabled = $disabledWhen && $event->getApiRequest()->checkAfformConditional($disabledWhen);
     if ($isDisabled) {
       return NULL;
     }
 
     return self::getRequiredFieldError($event, $fieldName, $fieldDefn, $attributes, $value) ??
       self::getMaxlengthError($fieldName, $fieldDefn, $value) ??
+      self::getMinlengthError($fieldName, $fieldDefn, $value) ??
       self::getMinMaxError($fieldName, $fieldDefn, $value);
   }
 
@@ -289,30 +233,16 @@ class Submit extends AbstractProcessor {
       return NULL;
     }
 
-    $isRequired = !empty($fieldDefn['required']);
-    if (!$isRequired && !empty($attributes['af-required'])) {
-      $isRequired = TRUE;
-      foreach ($attributes['af-required'] as $conditional) {
-        if (!self::checkAfformConditional($conditional, $event->getSubmittedValues())) {
-          $isRequired = FALSE;
-          break;
-        }
-      }
-    }
-
+    $isAlwaysRequired = !empty($fieldDefn['required']);
+    $requiredWhen = $attributes['af-required'] ?? NULL;
+    $isRequired = $isAlwaysRequired || ($requiredWhen && $event->getApiRequest()->checkAfformConditional($requiredWhen));
     if (!$isRequired) {
       return NULL;
     }
 
     // Check if element is visible
-    $isVisible = TRUE;
-    $conditionals = $attributes['af-if'] ?? [];
-    foreach ($conditionals as $conditional) {
-      $isVisible = self::checkAfformConditional($conditional, $event->getSubmittedValues());
-      if (!$isVisible) {
-        break;
-      }
-    }
+    $visibleWhen = $attributes['af-if'] ?? NULL;
+    $isVisible = !$visibleWhen || $event->getApiRequest()->checkAfformConditional($visibleWhen);
     if ($isVisible) {
       $label = $fieldDefn['label'] ?? $fieldDefn['title'] ?? $fieldName;
       return E::ts('%1 is a required field.', [1 => $label]);
@@ -335,6 +265,24 @@ class Submit extends AbstractProcessor {
     if ($maxlength && mb_strlen($value) > $maxlength) {
       $label = $fieldDefn['label'] ?? $fieldDefn['title'] ?? $fieldName;
       return E::ts('%1 has a max length of %2.', [1 => $label, 2 => $maxlength]);
+    }
+  }
+
+  /**
+   * If a string value is shorter than the minlength, return an error message.
+   */
+  private static function getMinlengthError(string $fieldName, array $fieldDefn, $value) {
+    // If we have no value, no need to check minlength (`required` has already been checked)
+    if (!$value || !is_string($value) || ($fieldDefn['data_type'] ?? '') !== 'String') {
+      return NULL;
+    }
+
+    $minlength = $fieldDefn['input_attrs']['minlength'] ?? NULL;
+
+    // Use mb_strlen() which better matches the behavior of javascript's String.length
+    if ($minlength && mb_strlen($value) < $minlength) {
+      $label = $fieldDefn['label'] ?? $fieldDefn['title'] ?? $fieldName;
+      return E::ts('%1 has a min length of %2.', [1 => $label, 2 => $minlength]);
     }
   }
 
@@ -427,6 +375,10 @@ class Submit extends AbstractProcessor {
    * @param \Civi\Afform\Event\AfformSubmitEvent $event
    */
   public static function preprocessParentFormValues(AfformSubmitEvent $event): void {
+    // Only a quick-add form takes over values from the form it was opened from.
+    if (!str_starts_with($event->getAfform()['server_route'] ?? '', 'civicrm/quick-add/')) {
+      return;
+    }
     $entityType = $event->getEntityType();
     $apiRequest = $event->getApiRequest();
     $args = $apiRequest->getArgs();
@@ -446,9 +398,11 @@ class Submit extends AbstractProcessor {
         if (!$entity || $entity['type'] !== $entityType || empty($entity['data'])) {
           return;
         }
+        // Values preset on this form are not replaced
+        $parentData = array_diff_key($entity['data'], $event->getEntity()['data'] ?? []);
         $records = $event->getRecords();
         foreach ($records as &$record) {
-          $record['fields'] = $entity['data'] + $record['fields'];
+          $record['fields'] = $parentData + $record['fields'];
         }
         $event->setRecords($records);
       }
@@ -491,6 +445,132 @@ class Submit extends AbstractProcessor {
   }
 
   /**
+   * Drop new records the user left blank and which lack required values, e.g. an optional
+   * activity block. Records complete from form defaults alone are still created.
+   *
+   * @param \Civi\Afform\Event\AfformSubmitEvent $event
+   * @see afform_civicrm_config
+   */
+  public static function preprocessBlankRecords(AfformSubmitEvent $event): void {
+    $entityType = $event->getEntityType();
+    if (!$entityType || CoreUtil::isContact($entityType) || $entityType === 'Contribution') {
+      return;
+    }
+    $entity = $event->getEntity();
+    $idField = CoreUtil::getIdFieldName($entityType);
+    foreach ($event->records as $index => $record) {
+      $fields = $record['fields'] ?? [];
+      if (!$fields || !empty($fields[$idField]) || $event->getEntityId($index)) {
+        continue;
+      }
+      if (self::hasEnteredValue($fields, $entity['fields'] ?? [], $entity['data'] ?? [], $entityType, TRUE)) {
+        continue;
+      }
+      foreach ($record['joins'] ?? [] as $joinEntity => $joinRecords) {
+        foreach ($joinRecords as $joinValues) {
+          if (self::hasEnteredValue($joinValues ?? [], $entity['joins'][$joinEntity]['fields'] ?? [], $entity['joins'][$joinEntity]['data'] ?? [], $joinEntity, FALSE)) {
+            continue 3;
+          }
+        }
+      }
+      $values = [];
+      foreach ($fields as $key => $value) {
+        $values[explode(':', $key)[0]] = $value;
+      }
+      $createAction = \Civi\API\Request::create($entityType, 'create', ['version' => 4, 'checkPermissions' => FALSE]);
+      if ($createAction->checkRequiredFields($values)) {
+        $event->records[$index]['fields'] = NULL;
+      }
+    }
+  }
+
+  /**
+   * Whether the user entered a value in a field shown on the form.
+   *
+   * @param array $values
+   * @param array $formFields
+   *   Field definitions from the form markup, keyed by field name.
+   * @param array $predetermined
+   *   Values from the entity or join `data` attribute, keyed by field name.
+   *   These override submitted values in preprocessSubmittedValues(), so the
+   *   user cannot have entered them.
+   * @param string $entityType
+   * @param bool $resolveDates
+   *   Whether replaceRelativeDates() processed these values (it skips joins).
+   * @return bool
+   */
+  private static function hasEnteredValue(array $values, array $formFields, array $predetermined, string $entityType, bool $resolveDates): bool {
+    foreach ($formFields as $fieldName => $formField) {
+      $inputType = $formField['defn']['input_type'] ?? NULL;
+      if (in_array($inputType, ['Hidden', 'DisplayOnly'], TRUE)) {
+        continue;
+      }
+      if (array_key_exists($fieldName, $predetermined)) {
+        continue;
+      }
+      $value = $values[$fieldName] ?? NULL;
+      if ($value === NULL || $value === '' || $value === []) {
+        continue;
+      }
+      if (array_key_exists('afform_default', $formField['defn'] ?? [])) {
+        $field = self::getEntityField($entityType, explode(':', $fieldName)[0]) ?? [];
+        $inputType = $formField['defn']['input_type'] ?? $field['input_type'] ?? NULL;
+        $isMulti = in_array($inputType, ['CheckBox', 'Toggle', 'Multi-Select'], TRUE)
+          || !empty($formField['defn']['input_attrs']['multiple']) || !empty($field['input_attrs']['multiple']);
+        $default = $formField['defn']['afform_default'];
+        if (self::matchesDefault($value, $default, $resolveDates && in_array($field['data_type'] ?? NULL, ['Date', 'Timestamp'], TRUE), $isMulti)
+          || self::matchesClientResolvedDefault($value, $default, $inputType, $field['fk_entity'] ?? NULL, $isMulti)) {
+          continue;
+        }
+      }
+      return TRUE;
+    }
+    return FALSE;
+  }
+
+  private static function matchesDefault($value, $default, bool $resolveDates, bool $isMulti): bool {
+    if (is_bool($default) || is_bool($value)) {
+      return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === filter_var($default, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    }
+    // replaceRelativeDates() has already replaced a relative date filter default
+    // (e.g. "this.day") with the absolute date it represents; compare against the
+    // resolved value too, not just the raw string from the markup.
+    if ($resolveDates && is_string($default) && array_key_exists($default, (array) \CRM_Core_OptionGroup::values('relative_date_filters'))) {
+      [$from, $to] = \CRM_Utils_Date::getFromTo($default);
+      $resolved = $from ?: $to;
+      if ($resolved && $value == $resolved) {
+        return TRUE;
+      }
+    }
+    if ($isMulti && is_array($value) && is_array($default) && array_is_list($value) && array_is_list($default)) {
+      // The order of selected options is not significant, unlike other arrays.
+      sort($value);
+      sort($default);
+    }
+    return $value == $default;
+  }
+
+  /**
+   * Compare against a default that afField resolves in the browser before submitting:
+   * "user_contact_id" becomes the current contact, "now [+-N day|week|year]" a date.
+   */
+  private static function matchesClientResolvedDefault($value, $default, ?string $inputType, ?string $fkEntity, bool $isMulti): bool {
+    if ($inputType === 'EntityRef' && in_array($fkEntity, ['Contact', 'Individual'], TRUE)) {
+      $userId = \CRM_Core_Session::getLoggedInContactID();
+      $replace = fn($id) => $id === 'user_contact_id' ? $userId : $id;
+      $resolved = is_array($default) ? array_map($replace, $default) : $replace($default);
+      return $resolved !== $default && self::matchesDefault($value, $resolved, FALSE, $isMulti);
+    }
+    if ($inputType === 'Date' && is_string($default) && is_string($value) && preg_match('/^now(?: ([-+]?\d+) (day|week|year))?$/', $default, $match)) {
+      // Mirrors getRelativeDate() in afField; the browser's time zone may put its date one day off.
+      $days = (int) ($match[1] ?? 0) * ['day' => 1, 'week' => 7, 'year' => 365][$match[2] ?? 'day'];
+      $entered = strtotime(substr($value, 0, 10));
+      return $entered !== FALSE && abs($entered - strtotime(date('Y-m-d', strtotime("$days days")))) <= 86400;
+    }
+    return FALSE;
+  }
+
+  /**
    * Preprocess submitted values to unset fields that are disabled.
    *
    * @param \Civi\Afform\Event\AfformSubmitEvent $event
@@ -510,14 +590,8 @@ class Submit extends AbstractProcessor {
       // Check main entity fields
       foreach ($afEntity['fields'] as $fieldName => $attributes) {
         if (isset($record['fields'][$fieldName])) {
-          $isDisabled = FALSE;
-          $disabledConditionals = $attributes['af-disabled'] ?? [];
-          foreach ($disabledConditionals as $conditional) {
-            if (self::checkAfformConditional($conditional, $event->getSubmittedValues())) {
-              $isDisabled = TRUE;
-              break;
-            }
-          }
+          $disabledWhen = $attributes['af-disabled'] ?? NULL;
+          $isDisabled = $disabledWhen && $event->getApiRequest()->checkAfformConditional($disabledWhen);
           if ($isDisabled) {
             unset($record['fields'][$fieldName]);
           }
@@ -530,14 +604,8 @@ class Submit extends AbstractProcessor {
           foreach ($record['joins'][$joinEntity] as $joinIndex => &$joinValues) {
             foreach ($join['fields'] ?? [] as $fieldName => $attributes) {
               if (isset($joinValues[$fieldName])) {
-                $isDisabled = FALSE;
-                $disabledConditionals = $attributes['af-disabled'] ?? [];
-                foreach ($disabledConditionals as $conditional) {
-                  if (self::checkAfformConditional($conditional, $event->getSubmittedValues())) {
-                    $isDisabled = TRUE;
-                    break;
-                  }
-                }
+                $disabledWhen = $attributes['af-disabled'] ?? NULL;
+                $isDisabled = $disabledWhen && $event->getApiRequest()->checkAfformConditional($disabledWhen);
                 if ($isDisabled) {
                   unset($joinValues[$fieldName]);
                 }
@@ -568,18 +636,13 @@ class Submit extends AbstractProcessor {
         // We add a specific check here to ensure that it is not processed by the generic entity save.
         continue;
       }
-      try {
-        $idField = CoreUtil::getIdFieldName($event->getEntityType());
-        $saved = $api4($event->getEntityType(), 'save', ['records' => [$record['fields']]])->first();
-        $event->setEntityId($index, $saved[$idField]);
-        $event->setSaved($index, $saved);
-        self::saveJoins($event, $index, $saved[$idField], $record['joins'] ?? []);
+      // An existing record found by e.g. a dedupe rule stays as it is on a create-only form
+      if (!empty($record['fields'][CoreUtil::getIdFieldName($event->getEntityType())]) && empty($event->getEntity()['actions']['update'])) {
+        continue;
       }
-      catch (\CRM_Core_Exception $e) {
-        // What to do here? Sometimes we should silently ignore errors, e.g. an optional entity
-        // intentionally left blank. Other times it's a real error the user should know about.
-        \Civi::log('afform')->debug('Afform: ' . $event->getAfform()['name'] . ': Silently ignoring exception on submit in processGenericEntity call for "' . $event->getEntityName() . '". Message: ' . $e->getMessage());
-      }
+      $saved = $api4($event->getEntityType(), 'save', ['records' => [$record['fields']]])->first();
+      $event->setSaved($index, $saved);
+      self::saveJoins($event, $index, $event->getEntityId($index), $record['joins'] ?? []);
     }
   }
 
@@ -596,6 +659,8 @@ class Submit extends AbstractProcessor {
     // Iterate through multiple relationships (if using af-repeat)
     foreach ($event->records as $relationship) {
       $relationship = $relationship['fields'] ?? [];
+      // For handling suffixed values, particularly relationship_type_id:name since we do reference relationship_type_id specifically here.
+      $event->getApiRequest()->formatWriteValues($relationship, 'Relationship', 'create');
       if (empty($relationship['contact_id_a']) || empty($relationship['contact_id_b']) || empty($relationship['relationship_type_id'])) {
         self::saveRelationshipById($relationship, $event->getEntity(), $api4);
       }
@@ -657,8 +722,10 @@ class Submit extends AbstractProcessor {
             $params['id'] = $existing['id'];
             unset($params['contact_id_a'], $params['contact_id_b']);
             // If this is a flipped reciprocal relationship, also flip the permissions
-            $params['is_permission_a_b'] = $relationship['is_permission_b_a'] ?? NULL;
-            $params['is_permission_b_a'] = $relationship['is_permission_a_b'] ?? NULL;
+            if ($existing['contact_id_a'] != $contact_id_a) {
+              $params['is_permission_a_b'] = $relationship['is_permission_b_a'] ?? NULL;
+              $params['is_permission_b_a'] = $relationship['is_permission_a_b'] ?? NULL;
+            }
           }
         }
         $api4('Relationship', 'save', ['records' => [$params]]);
@@ -683,14 +750,25 @@ class Submit extends AbstractProcessor {
       $mainIdField = CoreUtil::getIdFieldName($mainEntity['type']);
       $joinIdField = CoreUtil::getIdFieldName($joinEntityName);
       $joinAllowedAction = self::getJoinAllowedAction($mainEntity, $joinEntityName);
+      // The submitter of a dedupe match never saw the stored records, so none are removed.
+      if (!empty($event->dedupeMatches[$index])) {
+        $joinAllowedAction['delete'] = FALSE;
+      }
 
       // Forward FK e.g. Event.loc_block_id => LocBlock
       $forwardFkField = self::getFkField($mainEntity['type'], $joinEntityName);
       if ($forwardFkField && $values) {
-        // Add id to values for update op, but only if id is not already on the form
-        if ($whereClause && $joinAllowedAction['update'] && empty($mainEntity['joins'][$joinEntityName]['fields'][$joinIdField])) {
-          $values[0][$joinIdField] = $whereClause[0][2];
+        $existingId = $whereClause[0][2] ?? NULL;
+        $hasOtherFields = count(array_diff(array_keys($values[0]), [$joinIdField])) > 0;
+        // Add id to values for update op if id is not on the form
+        if ($existingId && $joinAllowedAction['update'] && empty($mainEntity['joins'][$joinEntityName]['fields'][$joinIdField])) {
+          $values[0][$joinIdField] = $existingId;
         }
+        // If modifying fields, do not allow updating a record that does not belong to this entity
+        if ($hasOtherFields && !empty($values[0][$joinIdField]) && (!$joinAllowedAction['update'] || $values[0][$joinIdField] != $existingId)) {
+          unset($values[0][$joinIdField]);
+        }
+        $joinAction = empty($values[0][$joinIdField]) ? 'create' : 'update';
         $result = civicrm_api4($joinEntityName, 'save', [
           // Disable permission checks because the main entity has already been vetted
           'checkPermissions' => FALSE,
@@ -703,6 +781,7 @@ class Submit extends AbstractProcessor {
         ]);
         $indexedResult = array_combine(array_keys($values), (array) $result);
         $event->setJoinIds($index, $joinEntityName, $indexedResult);
+        $event->setJoinActions($index, $joinEntityName, [array_key_first($values) => $joinAction]);
       }
 
       // Reverse FK e.g. Contact <= Email.contact_id
@@ -710,9 +789,16 @@ class Submit extends AbstractProcessor {
         // In update mode, set ids of existing values
         if ($joinAllowedAction['update']) {
           $existingJoinValues = $event->getApiRequest()->loadJoins($joinEntityName, $mainEntity, $entityId, $index);
+          $existingIds = array_filter(array_column($existingJoinValues, $joinIdField));
           foreach ($existingJoinValues as $joinIndex => $existingJoin) {
             if (!empty($existingJoin[$joinIdField]) && !empty($values[$joinIndex])) {
               $values[$joinIndex][$joinIdField] = $existingJoin[$joinIdField];
+            }
+          }
+          // Do not allow updating a record that does not belong to this entity
+          foreach ($values as $key => $value) {
+            if (!empty($value[$joinIdField]) && !in_array($value[$joinIdField], $existingIds)) {
+              unset($values[$key][$joinIdField]);
             }
           }
         }
@@ -721,6 +807,10 @@ class Submit extends AbstractProcessor {
             unset($values[$key][$joinIdField]);
           }
         }
+        $joinActions = array_map(
+          fn($value) => empty($value[$joinIdField]) ? 'create' : 'update',
+          $values
+        );
         // Use REPLACE action if update+delete are both allowed (only need to check for 'delete' as it implies 'update')
         if ($joinAllowedAction['delete']) {
           $result = civicrm_api4($joinEntityName, 'replace', [
@@ -741,6 +831,7 @@ class Submit extends AbstractProcessor {
         }
         $indexedResult = array_combine(array_keys($values), (array) $result);
         $event->setJoinIds($index, $joinEntityName, $indexedResult);
+        $event->setJoinActions($index, $joinEntityName, $joinActions);
       }
       // REPLACE doesn't work if there are no records, have to use DELETE
       elseif ($joinAllowedAction['delete']) {
@@ -830,7 +921,11 @@ class Submit extends AbstractProcessor {
       'exp' => $expires,
       // Note: Scope is not the same as "authx" scope. "Authx" tokens are user-login tokens. This one is a more limited access token.
       'scope' => 'afformPostSubmit',
-      'civiAfformSubmission' => ['name' => $this->name, 'data' => $this->_entityIds],
+      'civiAfformSubmission' => [
+        'name' => $this->name,
+        'data' => $this->_entityIds,
+        'actions' => $this->_entityActions,
+      ],
     ]);
   }
 

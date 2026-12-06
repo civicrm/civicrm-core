@@ -13,6 +13,7 @@ use Civi\Api4\Contribution;
 use Civi\Api4\FinancialType;
 use Civi\Api4\LineItem;
 use Civi\Api4\Participant;
+use Civi\Api4\Payment;
 use Civi\Payment\Exception\PaymentProcessorException;
 
 /**
@@ -538,17 +539,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       }
     }
 
-    if (!empty($defaults['contribution_status_id']) && in_array(
-        CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $defaults['contribution_status_id']),
-        // Historically not 'Cancelled' hence not using CRM_Contribute_BAO_Contribution::isContributionStatusNegative.
-        ['Refunded', 'Chargeback']
-      )) {
-      $defaults['refund_trxn_id'] = CRM_Core_BAO_FinancialTrxn::getRefundTransactionTrxnID($this->_id);
-    }
-    else {
-      $defaults['refund_trxn_id'] = $defaults['trxn_id'] ?? NULL;
-    }
-
     if (!empty($defaults['contribution_status_id'])
       && ('Template' === CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $defaults['contribution_status_id']))) {
       if ($this->elementExists('contribution_status_id')) {
@@ -731,12 +721,11 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     if (!$this->_mode) {
       // payment_instrument isn't required in edit and will not be present when payment block is enabled.
       $required = !$this->_id;
-      $checkPaymentID = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check');
       $paymentInstrument = $this->add('select', 'payment_instrument_id',
         ts('Payment Method'),
         ['' => ts('- select -')] + CRM_Contribute_BAO_Contribution::buildOptions('payment_instrument_id', 'create', ['filter' => 0]),
         $required,
-        ['onChange' => "return showHideByValue('payment_instrument_id','{$checkPaymentID}','checkNumber','table-row','select',false);", 'class' => 'crm-select2']
+        ['class' => 'crm-select2']
       );
     }
 
@@ -826,6 +815,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
           NULL,
           ['onchange' => 'buildAmount( this.value, ' . json_encode($financialTypeIds) . ');', 'class' => 'crm-select2']
         );
+        $element->setOptionTextEscaped();
         if ($this->_online && !($this->_action & CRM_Core_Action::UPDATE)) {
           $element->freeze();
         }
@@ -989,16 +979,14 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * Build the price set form.
    */
   private function buildPriceSet(): void {
-    $form = $this;
-    $this->_priceSet = $this->getOrder()->getPriceSetMetadata();
-    foreach ($this->getPriceFieldMetaData() as $id => $field) {
+    foreach ($this->getPriceFieldMetaData() as $field) {
       $options = $field['options'] ?? NULL;
       if (!is_array($options)) {
         continue;
       }
 
       if (!empty($options)) {
-        CRM_Price_BAO_PriceField::addQuickFormElement($form,
+        CRM_Price_BAO_PriceField::addQuickFormElement($this,
           'price_' . $field['id'],
           $field['id'],
           FALSE,
@@ -1008,7 +996,9 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
         );
       }
     }
-    $form->assign('priceSet', $form->_priceSet);
+    $priceSet = $this->getOrder()->getPriceSetMetadata();
+    $priceSet['fields'] = $this->getPriceFieldMetaData();
+    $this->assign('priceSet', $priceSet);
   }
 
   /**
@@ -1093,7 +1083,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     }
     //FIXME FOR NEW DATA FLOW http://wiki.civicrm.org/confluence/display/CRM/CiviAccounts+4.3+Data+Flow
     if (!empty($fields['fee_amount']) && !empty($fields['financial_type_id']) && $financialType = CRM_Contribute_BAO_Contribution::validateFinancialType($fields['financial_type_id'])) {
-      $errors['financial_type_id'] = ts("Financial Account of account relationship of 'Expense Account is' is not configured for Financial Type : ") . $financialType;
+      $errors['financial_type_id'] = ts("Financial Account of account relationship of 'Expense Account is' is not configured for Financial Type: %1", [1 => $financialType]);
     }
 
     // $trxn_id must be unique CRM-13919
@@ -1106,7 +1096,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       }
       $tCnt = CRM_Core_DAO::singleValueQuery($query, $queryParams);
       if ($tCnt) {
-        $errors['trxn_id'] = ts('Transaction ID\'s must be unique. Transaction \'%1\' already exists in your database.', [1 => $fields['trxn_id']]);
+        $errors['trxn_id'] = ts("Transaction ID's must be unique. Transaction '%1' already exists in your database.", [1 => $fields['trxn_id']]);
       }
     }
     // CRM-16189
@@ -1132,7 +1122,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    */
   public function postProcess() {
     if ($this->_action & CRM_Core_Action::DELETE) {
-      CRM_Contribute_BAO_Contribution::deleteContribution($this->_id);
+      CRM_Contribute_BAO_Contribution::deleteRecord(['id' => $this->_id]);
       CRM_Core_Session::singleton()->replaceUserContext(CRM_Utils_System::url('civicrm/contact/view',
         "reset=1&cid={$this->_contactID}&selectedChild=contribute"
       ));
@@ -1203,20 +1193,9 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * @throws \CRM_Core_Exception
    */
   protected function processCreditCard($submittedValues, $contactID) {
-    $isTest = ($this->_mode === 'test') ? 1 : 0;
 
     $paymentObject = Civi\Payment\System::singleton()->getById($submittedValues['payment_processor_id']);
     $this->_paymentProcessor = $paymentObject->getPaymentProcessor();
-
-    // Set source if not set
-    if (empty($submittedValues['source'])) {
-      $userID = CRM_Core_Session::singleton()->get('userID');
-      $userSortName = CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', $userID,
-        'sort_name'
-      );
-      $userSortName = htmlentities($userSortName);
-      $submittedValues['source'] = ts('Submit Credit Card Payment by: %1', [1 => $userSortName]);
-    }
 
     $params = $submittedValues;
     $this->_params = array_merge($this->_params, $submittedValues);
@@ -1226,15 +1205,9 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
 
     $now = date('YmdHis');
 
-    $this->processBillingAddress($contactID, (string) $this->getContactValue('email_primary.email'));
-    if (!empty($params['source'])) {
-      unset($params['source']);
-    }
-
     $this->_params['amount'] = $this->_params['total_amount'];
     // @todo - stop setting amount level in this function - use $this->order->getAmountLevel()
     $this->_params['amount_level'] = 0;
-    $this->_params['description'] = ts("Contribution submitted by a staff person using contributor's credit card");
     $this->_params['currencyID'] = $this->_params['currency'] ?? CRM_Core_Config::singleton()->defaultCurrency;
 
     $this->_params['pcp_display_in_roll'] = $params['pcp_display_in_roll'] ?? NULL;
@@ -1254,9 +1227,8 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     // At this point we've created a contact and stored its address etc
     // all the payment processors expect the name and address to be in the
     // so we copy stuff over to first_name etc.
-    $paymentParams = $this->_params;
+    $paymentParams = $this->prepareParamsForPaymentProcessor($this->_params);
     $paymentParams['contactID'] = $contactID;
-    CRM_Core_Payment_Form::mapParams(NULL, $this->_params, $paymentParams, TRUE);
 
     $financialType = new CRM_Financial_DAO_FinancialType();
     $financialType->id = $params['financial_type_id'];
@@ -1286,16 +1258,16 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       $this->set('is_deductible', TRUE);
     }
     $contributionParams = [
-      'id' => $this->_params['contribution_id'] ?? NULL,
-      'contact_id' => $contactID,
+      'id' => $this->getContributionID(),
+      'contact_id' => $this->getContactID(),
       'line_item' => [$this->getOrder()->getPriceSetID() => $this->getOrder()->getLineItems()],
-      'is_test' => $isTest,
-      'campaign_id' => $this->_params['campaign_id'] ?? NULL,
-      'contribution_page_id' => $this->_params['contribution_page_id'] ?? NULL,
-      'source' => $paymentParams['source'] ?? $paymentParams['description'] ?? NULL,
-      'thankyou_date' => $this->_params['thankyou_date'] ?? NULL,
+      'is_test' => $this->isTest(),
+      'campaign_id' => $this->getSubmittedValue('campaign_id'),
+      'contribution_page_id' => $this->getSubmittedValue('contribution_page_id'),
+      'source' => $this->getSource(),
+      'thankyou_date' => $this->getSubmittedValue('thankyou_date'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID(),
     ];
-    $contributionParams['payment_instrument_id'] = $this->_paymentProcessor['payment_instrument_id'];
 
     $contribution = $this->processFormContribution(
       $this->_params,
@@ -1336,8 +1308,8 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
               'payment_processor_id' => $this->_paymentProcessor['id'],
               'is_transactional' => FALSE,
               'fee_amount' => $result['fee_amount'] ?? NULL,
-              'card_type_id' => $paymentParams['card_type_id'] ?? NULL,
-              'pan_truncation' => $paymentParams['pan_truncation'] ?? NULL,
+              'card_type_id' => $this->getCreditCardType(),
+              'pan_truncation' => $this->getPanTruncation(),
               'is_email_receipt' => FALSE,
             ]);
             // This has now been set to 1 in the DB - declare it here also
@@ -1430,7 +1402,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     }
     // We may no longer need to set params['is_recur'] - it used to be used in processRecurringContribution
     $params['is_recur'] = $isRecur;
-    $params['payment_instrument_id'] = $contributionParams['payment_instrument_id'] ?? NULL;
+    $params['payment_instrument_id'] = $this->getPaymentInstrumentID();
     $recurringContributionID = !$isRecur ? NULL : $this->processRecurringContribution($form, $params, [
       'contact_id' => $contactID,
       'financial_type_id' => $financialType->id,
@@ -1463,7 +1435,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     CRM_Contribute_BAO_ContributionSoft::processSoftContribution($params, $contribution);
 
     if ($isPledge) {
-      $this->processPledge($params, $contributionParams, $pledgeID, $contribution, $isEmailReceipt);
+      $this->processPledge($params['pledge_amount'], $pledgeID, $contribution);
     }
 
     if ($contribution) {
@@ -1579,20 +1551,19 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
   /**
    * Previously shared code. Probably handles an online-only workflow & that code can go.
    *
-   * @param $params
-   * @param $contributionParams
+   * @param array $pledgeAmounts
    * @param $pledgeID
    * @param $contribution
-   * @param $isEmailReceipt
+   *
+   * @throws \CRM_Core_Exception
    */
-  private function processPledge($params, $contributionParams, $pledgeID, $contribution, $isEmailReceipt): void {
-    $form = $this;
+  private function processPledge($pledgeAmounts, $pledgeID, $contribution): void {
+    $amount = $this->getOrder()->getTotalAmount();
     if ($pledgeID) {
       //when user doing pledge payments.
       //update the schedule when payment(s) are made
-      $amount = $params['amount'];
       $pledgePaymentParams = [];
-      foreach ($params['pledge_amount'] as $paymentId => $dontCare) {
+      foreach ($pledgeAmounts as $paymentId => $dontCare) {
         $scheduledAmount = CRM_Core_DAO::getFieldValue(
           'CRM_Pledge_DAO_PledgePayment',
           $paymentId,
@@ -1615,7 +1586,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
         $pledgePaymentParams[count($pledgePaymentParams) - 1]['actual_amount'] += $amount;
       }
       foreach ($pledgePaymentParams as $p) {
-        CRM_Pledge_BAO_PledgePayment::add($p);
+        CRM_Pledge_BAO_PledgePayment::writeRecord($p);
       }
 
       //update pledge status according to the new payment statuses
@@ -1709,15 +1680,9 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     $recurParams['frequency_interval'] = $params['frequency_interval'] ?? NULL;
     $recurParams['installments'] = $params['installments'] ?? NULL;
     $recurParams['currency'] = $params['currency'] ?? NULL;
-    $recurParams['payment_instrument_id'] = $params['payment_instrument_id'];
+    $recurParams['payment_instrument_id'] = $this->getPaymentInstrumentID();
 
-    $recurParams['is_test'] = 0;
-    if (($form->_action & CRM_Core_Action::PREVIEW) ||
-      (isset($form->_mode) && ($form->_mode == 'test'))
-    ) {
-      $recurParams['is_test'] = 1;
-    }
-
+    $recurParams['is_test'] = $this->isTest();
     $recurParams['start_date'] = $recurParams['create_date'] = $recurParams['modified_date'] = date('YmdHis');
     if (!empty($params['receive_date'])) {
       $recurParams['start_date'] = date('YmdHis', strtotime($params['receive_date']));
@@ -1729,8 +1694,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     // We set trxn_id=invoiceID specifically for paypal IPN. It is reset this when paypal sends us the real trxn id, CRM-2991
     $recurParams['processor_id'] = $recurParams['trxn_id'] = ($params['trxn_id'] ?? $params['invoiceID']);
 
-    $campaignId = $params['campaign_id'] ?? $form->_values['campaign_id'] ?? NULL;
-    $recurParams['campaign_id'] = $campaignId;
+    $recurParams['campaign_id'] = $this->getSubmittedValue('campaign_id');
     $recurring = CRM_Contribute_BAO_ContributionRecur::add($recurParams);
     $form->_params['contributionRecurID'] = $recurring->id;
 
@@ -1760,13 +1724,9 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       'invoice_id' => $params['invoiceID'],
       'currency' => $params['currencyID'],
       'is_pay_later' => $params['is_pay_later'] ?? 0,
-      //configure cancel reason, cancel date and thankyou date
-      //from 'contribution' type profile if included
-      'cancel_reason' => $params['cancel_reason'] ?? 0,
-      'cancel_date' => isset($params['cancel_date']) ? CRM_Utils_Date::format($params['cancel_date']) : NULL,
-      'thankyou_date' => isset($params['thankyou_date']) ? CRM_Utils_Date::format($params['thankyou_date']) : NULL,
-      //setting to make available to hook - although seems wrong to set on form for BAO hook availability
-      'skipLineItem' => $params['skipLineItem'] ?? 0,
+      'cancel_reason' => $this->getSubmittedValue('cancel_reason'),
+      'cancel_date' => $this->getSubmittedValue('cancel_date'),
+      'thankyou_date' => $this->getSubmittedValue('thankyou_date'),
     ];
 
     if (!empty($params["is_email_receipt"])) {
@@ -1780,15 +1740,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     }
 
     $contributionParams['contribution_status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending');
-    if (isset($contributionParams['invoice_id'])) {
-      $contributionParams['id'] = CRM_Core_DAO::getFieldValue(
-        'CRM_Contribute_DAO_Contribution',
-        $contributionParams['invoice_id'],
-        'id',
-        'invoice_id'
-      );
-    }
-
     return $contributionParams;
   }
 
@@ -1980,12 +1931,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       }
     }
 
-    // Process price set and get total amount and line items - @todo the following lines should be obsolete.
-    if ($this->isQuickConfig() && !$this->_id) {
-      // @todo - probably these lines are not required.
-      $this->_priceSetId = $priceSetId = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceSet', 'default_contribution_amount', 'id', 'name');
-      $this->_priceSet = current(CRM_Price_BAO_PriceSet::getSetDetail($priceSetId));
-    }
     $submittedValues['total_amount'] = $this->getOrder()->getTotalAmount();
     // @todo - ideally do not set tax_level - it is not required lower down
     // if line items are provide appropriately. The BAO prefers to self-calculate tax.
@@ -2044,6 +1989,8 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       $this->_contactID = $submittedValues['contact_id'];
     }
 
+    $this->processBillingAddress($this->_contactID, (string) $this->getContactValue('email_primary.email'));
+
     $formValues = $submittedValues;
 
     // Credit Card Contribution.
@@ -2072,11 +2019,12 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       // get the required field value only.
 
       $params = [
-        'contact_id' => $this->_contactID,
+        'contact_id' => $this->getContactID(),
         'currency' => $this->getCurrency(),
         'skipCleanMoney' => TRUE,
-        'id' => $this->_id,
+        'id' => $this->getContributionID(),
         'financial_type_id' => $this->getFinancialTypeID(),
+        'source' => $this->getSource(),
       ];
 
       //format soft-credit/pcp param first
@@ -2087,14 +2035,13 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
         'financial_type_id',
         'payment_instrument_id',
         'cancel_reason',
-        'source',
         'check_number',
-        'card_type_id',
         'pan_truncation',
       ];
       foreach ($fields as $f) {
         $params[$f] = $formValues[$f] ?? NULL;
       }
+      $params['card_type_id'] = $this->getCreditCardType();
       if ($this->_id && $action & CRM_Core_Action::UPDATE) {
         // @todo - should we remove all this - if it's going from Pending to Completed then
         // add payment handles that - what statuses CAN be changed here?
@@ -2148,19 +2095,25 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
         unset($params['note']);
       }
       $previousStatus = CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $this->_values['contribution_status_id'] ?? NULL);
+      $submittedStatus = CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $this->getSubmittedValue('contribution_status_id'));
       // process associated membership / participant, CRM-4395
       if ($this->getContributionID() && $this->getAction() & CRM_Core_Action::UPDATE
-        && in_array($previousStatus, ['Pending', 'Partially paid'], TRUE)
-        && 'Completed' === CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $this->getSubmittedValue('contribution_status_id'))) {
+        && $previousStatus !== 'Completed' && $submittedStatus === 'Completed'
+        && (float) $this->getContributionValue('balance_amount') !== 0.0
+      ) {
+        // Any transition to Completed settles the balance: a payment of whatever is unpaid, or
+        // a refund of an overpayment (Pending refund). Route it through Payment.create rather
+        // than letting it fall through to FinancialProcessor's generic status-change handling
+        // below, which has no reliable way to know the correct amount.
         // @todo make users use add payment form.
-        civicrm_api3('Payment', 'create', [
-          'is_send_contribution_notification' => FALSE,
-          'contribution_id' => $this->getContributionID(),
-          'total_amount' => $this->getContributionValue('balance_amount'),
-          'currency' => $this->getSubmittedValue('currency'),
-          'payment_instrument_id' => $this->getSubmittedValue('payment_instrument_id'),
-          'check_number' => $this->getSubmittedValue('check_number'),
-        ]);
+        Payment::create(FALSE)
+          ->setNotificationForCompleteOrder(FALSE)
+          ->addValue('contribution_id', $this->getContributionID())
+          ->addValue('total_amount', $this->getContributionValue('balance_amount'))
+          ->addValue('currency', $this->getSubmittedValue('currency'))
+          ->addValue('payment_instrument_id', $this->getSubmittedValue('payment_instrument_id'))
+          ->addValue('check_number', $this->getSubmittedValue('check_number'))
+          ->execute();
       }
       if ($this->isAmountFrozen()) {
         // If the user has no opportunity to edit these then don't update them.
@@ -2473,9 +2426,13 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     }
 
     $statuses = CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id');
+    $previousContributionStatusID = (int) CRM_Utils_Array::key($this->getPreviousContributionStatus(), $statusNames);
 
     foreach ($statuses as $statusID => $label) {
-      if (!array_key_exists($statusID, $statusNames)) {
+      if (!array_key_exists($statusID, $statusNames)
+        || ((int) $statusID !== $previousContributionStatusID
+          && !CRM_Contribute_BAO_Contribution::isValidStatusTransition($previousContributionStatusID, (int) $statusID))
+      ) {
         unset($statuses[$statusID]);
       }
     }
@@ -2774,6 +2731,21 @@ WHERE  contribution_id = {$id}
       return TRUE;
     }
     return FALSE;
+  }
+
+  /**
+   * @return string
+   * @throws \CRM_Core_Exception
+   */
+  protected function getSource(): string {
+    $source = (string) $this->getSubmittedValue('source');
+    if (!$source) {
+      $user = CRM_Core_Session::singleton()->getLoggedInContactDisplayName();
+      if ($this->isSubmitProcessorPayment()) {
+        $source = ts('Submit Credit Card Payment by: %1', [1 => $user]);
+      }
+    }
+    return $source;
   }
 
 }

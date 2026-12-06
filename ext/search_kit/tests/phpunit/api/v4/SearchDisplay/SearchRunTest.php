@@ -6,7 +6,6 @@ require_once __DIR__ . '/../../../../../../../tests/phpunit/api/v4/Api4TestBase.
 
 use api\v4\Api4TestBase;
 use Civi\API\Exception\UnauthorizedException;
-use Civi\Api4\Action\GetLinks;
 use Civi\Api4\Activity;
 use Civi\Api4\Address;
 use Civi\Api4\Contact;
@@ -78,7 +77,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(1, $result);
-    $this->assertEquals(3, $result[0]['data']['COUNT_first_name']);
+    $this->assertSame(3, $result[0]['data']['COUNT_first_name']);
   }
 
   public function testRunWithFilters() {
@@ -167,21 +166,21 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $params['filters']['first_name'] = ['One', 'Two'];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(2, $result);
-    $this->assertEquals('One', $result[0]['data']['first_name']);
-    $this->assertEquals('Two', $result[1]['data']['first_name']);
+    $this->assertSame('One', $result[0]['data']['first_name']);
+    $this->assertSame('Two', $result[1]['data']['first_name']);
     $count = civicrm_api4('SearchDisplay', 'run', ['return' => 'row_count'] + $params);
     $this->assertCount(2, $count);
 
     // Raw value should be boolean, view value should be string
-    $this->assertEquals(FALSE, $result[0]['data']['is_deceased']);
+    $this->assertFalse($result[0]['data']['is_deceased']);
     $this->assertEquals(ts('No'), $result[0]['columns'][4]['val']);
 
     $params['filters'] = ['last_name' => $lastName, 'id' => ['>' => $result[0]['data']['id'], '<=' => $result[1]['data']['id'] + 1]];
     $params['sort'] = [['first_name', 'ASC']];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(2, $result);
-    $this->assertEquals('Three', $result[0]['data']['first_name']);
-    $this->assertEquals('Two', $result[1]['data']['first_name']);
+    $this->assertSame('Three', $result[0]['data']['first_name']);
+    $this->assertSame('Two', $result[1]['data']['first_name']);
     $count = civicrm_api4('SearchDisplay', 'run', ['return' => 'row_count'] + $params);
     $this->assertCount(2, $count);
 
@@ -204,6 +203,55 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(2, $result);
     $count = civicrm_api4('SearchDisplay', 'run', ['return' => 'row_count'] + $params);
     $this->assertCount(2, $count);
+  }
+
+  /**
+   * A filter on a field that only a link adds to the SELECT clause must also apply to row counts.
+   */
+  public function testRowCountWithFilterAllowedByLink(): void {
+    $contactIds = $this->saveTestRecords('Individual', [
+      'records' => [
+        ['first_name' => 'One', 'middle_name' => 'Linked'],
+        ['first_name' => 'Two', 'middle_name' => 'Linked'],
+        ['first_name' => 'Three', 'middle_name' => 'Other'],
+      ],
+    ])->column('id');
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'return' => 'row_count',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'first_name'],
+          'where' => [['id', 'IN', $contactIds]],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => 'testDisplay',
+        'settings' => [
+          'columns' => [
+            [
+              'key' => 'first_name',
+              'label' => 'First Name',
+              'type' => 'field',
+              // middle_name is only in the SELECT clause because of this link
+              'link' => ['path' => 'civicrm/test?middle=[middle_name]'],
+            ],
+          ],
+        ],
+      ],
+      'afform' => NULL,
+    ];
+
+    $this->assertCount(3, civicrm_api4('SearchDisplay', 'run', $params));
+
+    $params['filters'] = ['middle_name' => 'Linked'];
+    $this->assertCount(2, civicrm_api4('SearchDisplay', 'run', $params));
+    $params['return'] = 'page:1';
+    $this->assertCount(2, civicrm_api4('SearchDisplay', 'run', $params));
   }
 
   public function testDefaultDisplayLinks(): void {
@@ -252,7 +300,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(1, $result[0]['columns'][0]['links']);
-    $this->assertEquals('', $result[0]['columns'][1]['val']);
+    $this->assertSame('', $result[0]['columns'][1]['val']);
     $this->assertArrayNotHasKey('links', $result[0]['columns'][1]);
     $this->assertCount(1, $result[1]['columns'][0]['links']);
     $this->assertCount(1, $result[1]['columns'][1]['links']);
@@ -347,8 +395,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals('Individual', $result->first()['data']['contact_type']);
-    $this->assertEquals('Unit test', $result->first()['data']['source']);
+    $this->assertSame('Individual', $result->first()['data']['contact_type']);
+    $this->assertSame('Unit test', $result->first()['data']['source']);
     $this->assertEquals($lastName, $result->first()['data']['last_name']);
   }
 
@@ -402,7 +450,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
                   'target' => 'crm-popup',
                 ],
                 [
-                  'path' => 'civicrm/test',
+                  // Intentional user-error (omitting the `?`) AbstractRunAction::preprocessLink should automatically fix this
+                  'path' => 'civicrm/test&foo=1&bar=2',
                   'text' => 'Test Link',
                   'title' => 'View [contact_id.display_name]',
                   'icon' => 'fa-test',
@@ -418,26 +467,28 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     // TODO: This test may need to be updated as core tasks evolve
-    $this->assertEquals(1, $result->count());
+    $this->assertSame(1, $result->count());
     // 1st link is to a quickform-based search task (CRM_Contribute_Task::PDF_RECEIPT)
     $this->assertArrayNotHasKey('task', $result[0]['columns'][1]['links'][0]);
     $this->assertStringContainsString('id=' . $contributions[0]['id'] . '&qfKey=', $result[0]['columns'][1]['links'][0]['url']);
-    $this->assertEquals('fa-external-link', $result[0]['columns'][1]['links'][0]['icon']);
+    $this->assertSame('fa-external-link', $result[0]['columns'][1]['links'][0]['icon']);
     // 2nd link is to the native SK bulk-update task
     $this->assertArrayNotHasKey('url', $result[0]['columns'][1]['links'][1]);
     $this->assertArrayNotHasKey('action', $result[0]['columns'][1]['links'][1]);
-    $this->assertEquals('update', $result[0]['columns'][1]['links'][1]['task']);
-    $this->assertEquals('fa-pencil', $result[0]['columns'][1]['links'][1]['icon']);
+    $this->assertSame('update', $result[0]['columns'][1]['links'][1]['task']);
+    $this->assertSame('fa-pencil', $result[0]['columns'][1]['links'][1]['icon']);
     // 3rd link is a popup link to the delete contribution quickform
     $this->assertArrayNotHasKey('task', $result[0]['columns'][1]['links'][2]);
     $this->assertStringContainsString('action=delete&id=' . $contributions[0]['id'], $result[0]['columns'][1]['links'][2]['url']);
-    $this->assertEquals('crm-popup', $result[0]['columns'][1]['links'][2]['target']);
-    $this->assertEquals('fa-trash', $result[0]['columns'][1]['links'][2]['icon']);
-    $this->assertEquals('Delete', $result[0]['columns'][1]['links'][2]['title']);
+    $this->assertSame('crm-popup', $result[0]['columns'][1]['links'][2]['target']);
+    $this->assertSame('fa-trash', $result[0]['columns'][1]['links'][2]['icon']);
+    $this->assertSame('Delete', $result[0]['columns'][1]['links'][2]['title']);
     // 4th link tests token replacement in title
-    $this->assertEquals('Test Link', $result[0]['columns'][1]['links'][3]['text']);
+    $this->assertSame('Test Link', $result[0]['columns'][1]['links'][3]['text']);
     $this->assertEquals('View ' . $result[0]['data']['contact_id.display_name'], $result[0]['columns'][1]['links'][3]['title']);
-    $this->assertEquals('fa-test', $result[0]['columns'][1]['links'][3]['icon']);
+    $this->assertSame('fa-test', $result[0]['columns'][1]['links'][3]['icon']);
+    // The user-error malformed path should have been fixed
+    $this->assertStringContainsString('?q=civicrm/test&foo=1&bar=2', $result[0]['columns'][1]['links'][3]['url']);
   }
 
   public function testContactMapLink(): void {
@@ -487,7 +538,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals(1, $result->count());
+    $this->assertSame(1, $result->count());
     // The task link should have been converted to a legacy URL link
     $this->assertArrayNotHasKey('task', $result[0]['columns'][1]['links'][0]);
     // The URL parameter should be "cids", not "cid" or "id"
@@ -549,13 +600,150 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals(1, $result->count());
+    $this->assertSame(1, $result->count());
     $this->assertCount(1, $result[0]['columns'][1]['links']);
     // Native SK tasks should not have a url
     $this->assertArrayNotHasKey('url', $result[0]['columns'][1]['links'][0]);
     $this->assertArrayNotHasKey('action', $result[0]['columns'][1]['links'][0]);
-    $this->assertEquals('disable', $result[0]['columns'][1]['links'][0]['task']);
-    $this->assertEquals('fa-pencil', $result[0]['columns'][1]['links'][0]['icon']);
+    $this->assertSame('disable', $result[0]['columns'][1]['links'][0]['task']);
+    $this->assertSame('fa-pencil', $result[0]['columns'][1]['links'][0]['icon']);
+  }
+
+  public function testGroupEnableDisableTaskLinks(): void {
+    $this->createLoggedInUser();
+
+    $unreservedActive = $this->createTestRecord('Group', [
+      'is_reserved' => FALSE,
+      'is_active' => TRUE,
+    ]);
+    $unreservedInactive = $this->createTestRecord('Group', [
+      'is_reserved' => FALSE,
+      'is_active' => FALSE,
+    ]);
+    $reservedActive = $this->createTestRecord('Group', [
+      'is_reserved' => TRUE,
+      'is_active' => TRUE,
+    ]);
+    $reservedInactive = $this->createTestRecord('Group', [
+      'is_reserved' => TRUE,
+      'is_active' => FALSE,
+    ]);
+
+    $search = SavedSearch::create(FALSE)
+      ->setValues([
+        'name' => uniqid(__FUNCTION__),
+        'api_entity' => 'Group',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'title'],
+          'where' => [['id', 'IN', [
+            $unreservedActive['id'],
+            $unreservedInactive['id'],
+            $reservedActive['id'],
+            $reservedInactive['id'],
+          ],
+          ],
+          ],
+        ],
+      ])
+      ->addChain('display', SearchDisplay::create()
+        ->setValues([
+          'type' => 'table',
+          'label' => uniqid(__FUNCTION__),
+          'saved_search_id' => '$id',
+          'settings' => [
+            'actions' => TRUE,
+            'pager' => [],
+            'columns' => [
+              [
+                'key' => 'title',
+                'label' => 'Title',
+                'type' => 'field',
+              ],
+              [
+                'type' => 'menu',
+                'links' => [
+                  [
+                    'task' => 'enable',
+                    'entity' => 'Group',
+                    'target' => 'crm-popup',
+                    'icon' => 'fa-toggle-on',
+                    'text' => 'Enable',
+                    'style' => 'default',
+                    'condition' => [],
+                  ],
+                  [
+                    'task' => 'disable',
+                    'entity' => 'Group',
+                    'target' => 'crm-popup',
+                    'icon' => 'fa-toggle-off',
+                    'text' => 'Disable',
+                    'style' => 'default',
+                    'condition' => [],
+                  ],
+                ],
+              ],
+            ],
+            'sort' => [
+              ['id', 'ASC'],
+            ],
+          ],
+        ]), 0)
+      ->execute()->first();
+
+    $params = [
+      'return' => 'page:1',
+      'savedSearch' => $search['name'],
+      'display' => $search['display']['name'],
+    ];
+
+    // User without 'administer reserved groups'
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit groups',
+      'view all contacts',
+    ];
+
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $rows = [];
+    foreach ($result as $row) {
+      $rows[$row['data']['id']] = $row['columns'][1]['links'];
+    }
+
+    // Unreserved groups show enable or disable according to is_active
+    $this->assertCount(1, $rows[$unreservedActive['id']]);
+    $this->assertSame('disable', $rows[$unreservedActive['id']][0]['task']);
+    $this->assertCount(1, $rows[$unreservedInactive['id']]);
+    $this->assertSame('enable', $rows[$unreservedInactive['id']][0]['task']);
+
+    // Reserved groups have no enable/disable links without permission
+    $this->assertCount(0, $rows[$reservedActive['id']]);
+    $this->assertCount(0, $rows[$reservedInactive['id']]);
+
+    // Grant 'administer reserved groups'
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit groups',
+      'view all contacts',
+      'administer reserved groups',
+    ];
+
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $rows = [];
+    foreach ($result as $row) {
+      $rows[$row['data']['id']] = $row['columns'][1]['links'];
+    }
+
+    // All groups show enable or disable according to is_active
+    $this->assertCount(1, $rows[$unreservedActive['id']]);
+    $this->assertSame('disable', $rows[$unreservedActive['id']][0]['task']);
+    $this->assertCount(1, $rows[$unreservedInactive['id']]);
+    $this->assertSame('enable', $rows[$unreservedInactive['id']][0]['task']);
+
+    $this->assertCount(1, $rows[$reservedActive['id']]);
+    $this->assertSame('disable', $rows[$reservedActive['id']][0]['task']);
+    $this->assertCount(1, $rows[$reservedInactive['id']]);
+    $this->assertSame('enable', $rows[$reservedInactive['id']][0]['task']);
   }
 
   public function testRelationshipCacheLinks():void {
@@ -641,18 +829,106 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertArrayNotHasKey('task', $result[0]['columns'][1]['links'][0]);
     $this->assertStringContainsString('id=' . $relationships[0]['id'], $result[0]['columns'][1]['links'][0]['url']);
     // 2nd link is to delete
-    $this->assertEquals('fa-trash', $result[0]['columns'][1]['links'][1]['icon']);
+    $this->assertSame('fa-trash', $result[0]['columns'][1]['links'][1]['icon']);
     // Ensure "empty" titles are still returned
-    $this->assertEquals('0', $result[0]['columns'][1]['links'][1]['title']);
+    $this->assertSame('0', $result[0]['columns'][1]['links'][1]['title']);
     // 3rd link is the disable task for active relationships or the enable task for inactive ones
-    $this->assertEquals('disable', $result[0]['columns'][1]['links'][2]['task']);
-    $this->assertEquals('disable', $result[1]['columns'][1]['links'][2]['task']);
-    $this->assertEquals('enable', $result[2]['columns'][1]['links'][2]['task']);
-    $this->assertEquals('enable', $result[3]['columns'][1]['links'][2]['task']);
+    $this->assertSame('disable', $result[0]['columns'][1]['links'][2]['task']);
+    $this->assertSame('disable', $result[1]['columns'][1]['links'][2]['task']);
+    $this->assertSame('enable', $result[2]['columns'][1]['links'][2]['task']);
+    $this->assertSame('enable', $result[3]['columns'][1]['links'][2]['task']);
     $this->assertStringContainsString('Enable', $result[3]['columns'][1]['links'][2]['title']);
     // 4th link is to the case, and only for the relevant entity
-    $this->assertEquals('Manage Case', $result[2]['columns'][1]['links'][3]['text']);
+    $this->assertSame('Manage Case', $result[2]['columns'][1]['links'][3]['text']);
     $this->assertStringContainsString("id={$case['id']}", $result[3]['columns'][1]['links'][3]['url']);
+  }
+
+  public function testCaseManagerJoinedContactLinks(): void {
+    $uid = $this->createLoggedInUser();
+    $client = $this->createTestRecord('Contact');
+    $case = $this->createTestRecord('Case', [
+      'creator_id' => 'user_contact_id',
+      'contact_id' => $client['id'],
+    ]);
+
+    $params = [
+      'checkPermissions' => TRUE,
+      'savedSearch' => [
+        'api_entity' => 'Case',
+        'api_params' => [
+          'version' => 4,
+          'select' => [
+            'id',
+            'GROUP_CONCAT(DISTINCT Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01.display_name) AS case_manager_name',
+          ],
+          'join' => [
+            [
+              'Contact AS Case_CaseContact_Contact_01',
+              'LEFT',
+              'CaseContact',
+              ['id', '=', 'Case_CaseContact_Contact_01.case_id'],
+            ],
+            [
+              'Contact AS Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01',
+              'LEFT',
+              'RelationshipCache',
+              ['Case_CaseContact_Contact_01.id', '=', 'Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01.far_contact_id'],
+              ['Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01.near_relation:name', '=', '"Homeless Services Coordinator"'],
+              ['Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01.case_id', '=', 'id'],
+            ],
+          ],
+          'where' => [['id', '=', $case['id']]],
+          'groupBy' => ['id'],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => 'testDisplay',
+        'settings' => [
+          'columns' => [
+            [
+              'key' => 'case_manager_name',
+              'label' => 'Case Manager',
+              'type' => 'field',
+              'link' => [
+                'entity' => 'Contact',
+                'action' => 'view',
+                'join' => 'Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01',
+              ],
+            ],
+            [
+              'type' => 'buttons',
+              'links' => [
+                [
+                  'entity' => 'Contact',
+                  'action' => 'view',
+                  'join' => 'Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01',
+                  'text' => 'View Contact Button',
+                ],
+              ],
+            ],
+            [
+              'type' => 'menu',
+              'links' => [
+                [
+                  'entity' => 'Contact',
+                  'action' => 'view',
+                  'join' => 'Case_CaseContact_Contact_01_Contact_RelationshipCache_Contact_01',
+                  'text' => 'View Contact Menu',
+                ],
+              ],
+            ],
+          ],
+        ],
+      ],
+    ];
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $this->assertNotEmpty($result[0]['columns'][0]['links']);
+    $this->assertStringContainsString("cid=$uid", $result[0]['columns'][0]['links'][0]['url']);
+    $this->assertNotEmpty($result[0]['columns'][1]['links']);
+    $this->assertStringContainsString("cid=$uid", $result[0]['columns'][1]['links'][0]['url']);
+    $this->assertNotEmpty($result[0]['columns'][2]['links']);
+    $this->assertStringContainsString("cid=$uid", $result[0]['columns'][2]['links'][0]['url']);
   }
 
   public function testRelatedContactSearch(): void {
@@ -713,8 +989,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(2, $result);
-    $this->assertEquals('Green', $result[0]['columns'][1]['val']);
-    $this->assertEquals('Red', $result[1]['columns'][1]['val']);
+    $this->assertSame('Green', $result[0]['columns'][1]['val']);
+    $this->assertSame('Red', $result[1]['columns'][1]['val']);
   }
 
   public function testRelatedContactSearchWithRelationshipCustomFieldFilter(): void {
@@ -787,7 +1063,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(1, $result);
-    $this->assertEquals('Red', $result[0]['columns'][1]['val']);
+    $this->assertSame('Red', $result[0]['columns'][1]['val']);
   }
 
   /**
@@ -856,10 +1132,10 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals("Uno $lastName", $result[0]['columns'][1]['val']);
-    $this->assertEquals("Two $lastName", $result[1]['columns'][1]['val']);
-    $this->assertEquals("testmail@unit.test (Home)", $result[0]['columns'][2]['val']);
-    $this->assertEquals("", $result[1]['columns'][2]['val']);
+    $this->assertSame("Uno $lastName", $result[0]['columns'][1]['val']);
+    $this->assertSame("Two $lastName", $result[1]['columns'][1]['val']);
+    $this->assertSame("testmail@unit.test (Home)", $result[0]['columns'][2]['val']);
+    $this->assertSame("", $result[1]['columns'][2]['val']);
 
     // Try running it with illegal tags like {crmApi}
     $params['display']['columns'][1]['rewrite'] = '{crmApi entity="Email" action="get" va="notAllowed"}';
@@ -910,8 +1186,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals("#{$contacts[0]['id']} is #{$contacts[0]['id']}", $result[0]['columns'][0]['val']);
-    $this->assertEquals("Uno $lastName", $result[0]['columns'][1]['val']);
+    $this->assertSame("#{$contacts[0]['id']} is #{$contacts[0]['id']}", $result[0]['columns'][0]['val']);
+    $this->assertSame("Uno $lastName", $result[0]['columns'][1]['val']);
   }
 
   /**
@@ -963,10 +1239,10 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals("Alpha Middle $lastName", $result[0]['columns'][0]['val']);
-    $this->assertEquals("Beta $lastName", $result[1]['columns'][0]['val']);
-    $this->assertEquals("Alpha (Al)", $result[0]['columns'][1]['val']);
-    $this->assertEquals("Beta", $result[1]['columns'][1]['val']);
+    $this->assertSame("Alpha Middle $lastName", $result[0]['columns'][0]['val']);
+    $this->assertSame("Beta $lastName", $result[1]['columns'][0]['val']);
+    $this->assertSame("Alpha (Al)", $result[0]['columns'][1]['val']);
+    $this->assertSame("Beta", $result[1]['columns'][1]['val']);
   }
 
   /**
@@ -1538,18 +1814,18 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ->execute();
 
     // Non-conditional style rule
-    $this->assertEquals('text-center', $result[0]['columns'][0]['cssClass']);
+    $this->assertSame('text-center', $result[0]['columns'][0]['cssClass']);
     // First contact is deceased, gets strikethrough class
-    $this->assertEquals('strikethrough', $result[0]['cssClass']);
+    $this->assertSame('strikethrough', $result[0]['cssClass']);
     $this->asserttrue(empty($result[1]['cssClass']));
     // Ensure the view contact link was formed
     $this->assertStringContainsString('cid=' . $contacts[0]['id'], $result[0]['columns'][1]['links'][0]['url']);
-    $this->assertEquals('_blank', $result[0]['columns'][1]['links'][0]['target']);
+    $this->assertSame('_blank', $result[0]['columns'][1]['links'][0]['target']);
     // 1st column gets static + conditional style
     $this->assertStringContainsString('text-right', $result[0]['columns'][2]['cssClass']);
     $this->assertStringContainsString('bg-danger', $result[0]['columns'][2]['cssClass']);
     // 2nd row gets static style but no conditional styles apply
-    $this->assertEquals('text-right', $result[1]['columns'][2]['cssClass']);
+    $this->assertSame('text-right', $result[1]['columns'][2]['cssClass']);
     // 3rd column gets static + conditional style
     $this->assertStringContainsString('text-right', $result[2]['columns'][2]['cssClass']);
     $this->assertStringContainsString('bg-warning', $result[2]['columns'][2]['cssClass']);
@@ -1708,14 +1984,14 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ->execute();
 
     // Has a nick name
-    $this->assertEquals("Nick $lastName", $result[0]['columns'][1]['val']);
-    $this->assertEquals("Nick $lastName", $result[0]['columns'][1]['links'][0]['text']);
+    $this->assertSame("Nick $lastName", $result[0]['columns'][1]['val']);
+    $this->assertSame("Nick $lastName", $result[0]['columns'][1]['links'][0]['text']);
     // Title is display name
-    $this->assertEquals("Zero $lastName", $result[0]['columns'][1]['title']);
+    $this->assertSame("Zero $lastName", $result[0]['columns'][1]['title']);
     // No nick name - using first name instead per empty_value setting
-    $this->assertEquals("First $lastName", $result[1]['columns'][1]['val']);
-    $this->assertEquals("First $lastName", $result[1]['columns'][1]['title']);
-    $this->assertEquals("First $lastName", $result[1]['columns'][1]['links'][0]['text']);
+    $this->assertSame("First $lastName", $result[1]['columns'][1]['val']);
+    $this->assertSame("First $lastName", $result[1]['columns'][1]['title']);
+    $this->assertSame("First $lastName", $result[1]['columns'][1]['links'][0]['text']);
     // Check links
     $this->assertNotEmpty($result[0]['columns'][1]['links'][0]['url']);
     $this->assertNotEmpty($result[1]['columns'][1]['links'][0]['url']);
@@ -1756,7 +2032,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       ->execute();
 
     $this->assertCount(1, $result);
-    $this->assertEquals('Contact', $result[0]['columns'][0]['val']);
+    $this->assertSame('Contact', $result[0]['columns'][0]['val']);
   }
 
   public function testGroupByContactType(): void {
@@ -1793,9 +2069,9 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(3, $result);
     $data = array_column($result->column('data'), 'COUNT_id', 'contact_type:label');
-    $this->assertEquals(3, $data['Individual']);
-    $this->assertEquals(2, $data['Organization']);
-    $this->assertEquals(1, $data['Household']);
+    $this->assertSame(3, $data['Individual']);
+    $this->assertSame(2, $data['Organization']);
+    $this->assertSame(1, $data['Household']);
   }
 
   public function testGroupByAddress(): void {
@@ -1852,8 +2128,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(1, $result);
-    $this->assertEquals(6, $result[0]['data']['COUNT_id']);
-    $this->assertEquals('123', $result[0]['data']['Contact_Address_contact_id_01.street_address']);
+    $this->assertSame(6, $result[0]['data']['COUNT_id']);
+    $this->assertSame('123', $result[0]['data']['Contact_Address_contact_id_01.street_address']);
     sort($result[0]['data']['GROUP_CONCAT_contact_type_label']);
     $this->assertEquals(['Household', 'Individual', 'Organization'], $result[0]['data']['GROUP_CONCAT_contact_type_label']);
   }
@@ -1923,14 +2199,14 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(3, $result);
 
     // Currency should have been fetched automatically and used to format the value
-    $this->assertEquals('GBP', $result[2]['data']['currency']);
-    $this->assertEquals('£100.00', $result[2]['columns'][0]['val']);
+    $this->assertSame('GBP', $result[2]['data']['currency']);
+    $this->assertSame('£100.00', $result[2]['columns'][0]['val']);
 
-    $this->assertEquals('USD', $result[1]['data']['currency']);
-    $this->assertEquals('$200.00', $result[1]['columns'][0]['val']);
+    $this->assertSame('USD', $result[1]['data']['currency']);
+    $this->assertSame('$200.00', $result[1]['columns'][0]['val']);
 
-    $this->assertEquals('JPY', $result[0]['data']['currency']);
-    $this->assertEquals('¥500', $result[0]['columns'][0]['val']);
+    $this->assertSame('JPY', $result[0]['data']['currency']);
+    $this->assertSame('¥500', $result[0]['columns'][0]['val']);
 
     // Now do a search for the contribution line-items
     $params['savedSearch'] = [
@@ -1946,14 +2222,14 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(3, $result);
 
     // An automatic join should have been added to fetch the contribution currency
-    $this->assertEquals('GBP', $result[2]['data']['contribution_id.currency']);
-    $this->assertEquals('£100.00', $result[2]['columns'][0]['val']);
+    $this->assertSame('GBP', $result[2]['data']['contribution_id.currency']);
+    $this->assertSame('£100.00', $result[2]['columns'][0]['val']);
 
-    $this->assertEquals('USD', $result[1]['data']['contribution_id.currency']);
-    $this->assertEquals('$200.00', $result[1]['columns'][0]['val']);
+    $this->assertSame('USD', $result[1]['data']['contribution_id.currency']);
+    $this->assertSame('$200.00', $result[1]['columns'][0]['val']);
 
-    $this->assertEquals('JPY', $result[0]['data']['contribution_id.currency']);
-    $this->assertEquals('¥500', $result[0]['columns'][0]['val']);
+    $this->assertSame('JPY', $result[0]['data']['contribution_id.currency']);
+    $this->assertSame('¥500', $result[0]['columns'][0]['val']);
 
     // Now try it via joins
     $params['savedSearch'] = [
@@ -1972,14 +2248,14 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(3, $result);
 
     // The parent join should have been used rather than adding an unnecessary implicit join
-    $this->assertEquals('GBP', $result[2]['data']['contribution.currency']);
-    $this->assertEquals('£100.00', $result[2]['columns'][0]['val']);
+    $this->assertSame('GBP', $result[2]['data']['contribution.currency']);
+    $this->assertSame('£100.00', $result[2]['columns'][0]['val']);
 
-    $this->assertEquals('USD', $result[1]['data']['contribution.currency']);
-    $this->assertEquals('$200.00', $result[1]['columns'][0]['val']);
+    $this->assertSame('USD', $result[1]['data']['contribution.currency']);
+    $this->assertSame('$200.00', $result[1]['columns'][0]['val']);
 
-    $this->assertEquals('JPY', $result[0]['data']['contribution.currency']);
-    $this->assertEquals('¥500', $result[0]['columns'][0]['val']);
+    $this->assertSame('JPY', $result[0]['data']['contribution.currency']);
+    $this->assertSame('¥500', $result[0]['columns'][0]['val']);
   }
 
   public function testContributionAggregateCurrency():void {
@@ -2012,17 +2288,17 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(3, $result);
 
     // Currency should have been used to format the aggregated values
-    $this->assertEquals('GBP', $result[0]['data']['currency']);
-    $this->assertEquals('£100.00', $result[0]['columns'][0]['val']);
-    $this->assertEquals(1, $result[0]['columns'][1]['val']);
+    $this->assertSame('GBP', $result[0]['data']['currency']);
+    $this->assertSame('£100.00', $result[0]['columns'][0]['val']);
+    $this->assertSame(1, $result[0]['columns'][1]['val']);
 
-    $this->assertEquals('JPY', $result[1]['data']['currency']);
-    $this->assertEquals('¥500', $result[1]['columns'][0]['val']);
-    $this->assertEquals(1, $result[1]['columns'][1]['val']);
+    $this->assertSame('JPY', $result[1]['data']['currency']);
+    $this->assertSame('¥500', $result[1]['columns'][0]['val']);
+    $this->assertSame(1, $result[1]['columns'][1]['val']);
 
-    $this->assertEquals('USD', $result[2]['data']['currency']);
-    $this->assertEquals('$400.00', $result[2]['columns'][0]['val']);
-    $this->assertEquals(2, $result[2]['columns'][1]['val']);
+    $this->assertSame('USD', $result[2]['data']['currency']);
+    $this->assertSame('$400.00', $result[2]['columns'][0]['val']);
+    $this->assertSame(2, $result[2]['columns'][1]['val']);
 
     $params = [
       'checkPermissions' => FALSE,
@@ -2047,17 +2323,17 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(4, $result);
 
     // Currency should have been used to format the aggregated values
-    $this->assertEquals('GBP', $result[0]['data']['currency']);
-    $this->assertEquals('£100.00', $result[0]['columns'][0]['val']);
+    $this->assertSame('GBP', $result[0]['data']['currency']);
+    $this->assertSame('£100.00', $result[0]['columns'][0]['val']);
 
-    $this->assertEquals('USD', $result[1]['data']['currency']);
-    $this->assertEquals('$150.00', $result[1]['columns'][0]['val']);
+    $this->assertSame('USD', $result[1]['data']['currency']);
+    $this->assertSame('$150.00', $result[1]['columns'][0]['val']);
 
-    $this->assertEquals('JPY', $result[2]['data']['currency']);
-    $this->assertEquals('¥500', $result[2]['columns'][0]['val']);
+    $this->assertSame('JPY', $result[2]['data']['currency']);
+    $this->assertSame('¥500', $result[2]['columns'][0]['val']);
 
-    $this->assertEquals('USD', $result[3]['data']['currency']);
-    $this->assertEquals('$250.00', $result[3]['columns'][0]['val']);
+    $this->assertSame('USD', $result[3]['data']['currency']);
+    $this->assertSame('$250.00', $result[3]['columns'][0]['val']);
   }
 
   public function testCustomFieldCurrency(): void {
@@ -2137,15 +2413,15 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(1, $result);
 
     // 1. Custom money field controlled by another custom Currency field (JPY -> ¥500)
-    $this->assertEquals('JPY', $result[0]['data']['test_part_grp.custom_currency']);
-    $this->assertEquals('¥500', $result[0]['columns'][0]['val']);
+    $this->assertSame('JPY', $result[0]['data']['test_part_grp.custom_currency']);
+    $this->assertSame('¥500', $result[0]['columns'][0]['val']);
 
     // 2. Custom money field controlled by core fee_currency field (GBP -> £300.00)
-    $this->assertEquals('GBP', $result[0]['data']['fee_currency']);
-    $this->assertEquals('£300.00', $result[0]['columns'][1]['val']);
+    $this->assertSame('GBP', $result[0]['data']['fee_currency']);
+    $this->assertSame('£300.00', $result[0]['columns'][1]['val']);
 
     // 3. Custom money field with no control field (uses default currency -> $200.00)
-    $this->assertEquals('$200.00', $result[0]['columns'][2]['val']);
+    $this->assertSame('$200.00', $result[0]['columns'][2]['val']);
   }
 
   public function testTally(): void {
@@ -2510,9 +2786,9 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(3, $result);
 
-    $this->assertEquals(1, $result[0]['columns'][1]['val']);
-    $this->assertEquals(2, $result[1]['columns'][1]['val']);
-    $this->assertEquals(3, $result[2]['columns'][1]['val']);
+    $this->assertSame(1.0, $result[0]['columns'][1]['val']);
+    $this->assertSame(2.0, $result[1]['columns'][1]['val']);
+    $this->assertSame(3.0, $result[2]['columns'][1]['val']);
   }
 
   public function testSelectPseudoFields() {
@@ -2580,8 +2856,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertEquals(\CRM_Utils_Date::customFormat($result[1]['data']['NOW:']), $result[1]['columns'][3]['val']);
 
     // Check result_row_num
-    $this->assertEquals(1, $result[0]['columns'][1]['val']);
-    $this->assertEquals(2, $result[1]['columns'][1]['val']);
+    $this->assertSame(1, $result[0]['columns'][1]['val']);
+    $this->assertSame(2, $result[1]['columns'][1]['val']);
   }
 
   public function testLinkConditions() {
@@ -2641,6 +2917,78 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     // Link should appear for 2nd activity but not the first
     $this->assertCount(0, $result[0]['columns'][1]['links']);
     $this->assertCount(1, $result[1]['columns'][1]['links']);
+  }
+
+  /**
+   * Test link condition with 'current_domain' substitution across ID, :name, and :label field formats.
+   */
+  public function testLinkConditionsCurrentDomain(): void {
+    $otherDomain = $this->createTestRecord('Domain', ['name' => uniqid('Other Domain ')]);
+    $navRecords = $this->saveTestRecords('Navigation', [
+      'records' => [
+        ['label' => 'Nav 1 Current Domain', 'domain_id' => \CRM_Core_Config::domainID()],
+        ['label' => 'Nav 2 Other Domain', 'domain_id' => $otherDomain['id']],
+      ],
+    ]);
+
+    foreach (['domain_id', 'domain_id:name', 'domain_id:label'] as $fieldKey) {
+      $params = [
+        'checkPermissions' => FALSE,
+        'return' => 'page:1',
+        'savedSearch' => [
+          'api_entity' => 'Navigation',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['id', 'domain_id', 'domain_id:name', 'domain_id:label'],
+            'where' => [['id', 'IN', $navRecords->column('id')]],
+          ],
+        ],
+        'display' => [
+          'type' => 'table',
+          'label' => 'testDisplay',
+          'settings' => [
+            'actions' => TRUE,
+            'pager' => [],
+            'sort' => [['id', 'ASC']],
+            'columns' => [
+              [
+                'type' => 'field',
+                'key' => 'id',
+                'label' => 'ID',
+              ],
+              [
+                'type' => 'buttons',
+                'links' => [
+                  [
+                    'entity' => 'Navigation',
+                    'action' => 'update',
+                    'text' => 'Edit',
+                    'condition' => [
+                      $fieldKey,
+                      '=',
+                      'current_domain',
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ],
+      ];
+
+      $result = civicrm_api4('SearchDisplay', 'run', $params);
+      $this->assertCount(2, $result);
+
+      // Link should appear for current domain record (row 0), but not other domain record (row 1)
+      $this->assertCount(1, $result[0]['columns'][1]['links'], "Link should appear for current domain using field $fieldKey");
+      $this->assertCount(0, $result[1]['columns'][1]['links'], "Link should not appear for other domain using field $fieldKey");
+
+      // Invert operator to '!='
+      $params['display']['settings']['columns'][1]['links'][0]['condition'][1] = '!=';
+      $result = civicrm_api4('SearchDisplay', 'run', $params);
+      $this->assertCount(0, $result[0]['columns'][1]['links'], "Link should not appear for current domain with != using field $fieldKey");
+      $this->assertCount(1, $result[1]['columns'][1]['links'], "Link should appear for other domain with != using field $fieldKey");
+    }
   }
 
   public function testLinksWithGroupBy() {
@@ -2829,16 +3177,17 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(3, $result);
 
     // Contacts will be returned in order by sort_name
-    $this->assertEquals('Both', $result[0]['columns'][0]['val']);
-    $this->assertEquals('fa-star', $result[0]['columns'][0]['icons']['left'][0]);
-    $this->assertEquals('No icon', $result[1]['columns'][0]['val']);
-    $this->assertEquals('fa-user', $result[1]['columns'][0]['icons']['left'][0]);
-    $this->assertEquals('Starry', $result[2]['columns'][0]['val']);
-    $this->assertEquals('fa-star', $result[2]['columns'][0]['icons']['left'][0]);
+    $this->assertSame('Both', $result[0]['columns'][0]['val']);
+    $this->assertSame('fa-star', $result[0]['columns'][0]['icons']['left'][0]);
+    $this->assertSame('No icon', $result[1]['columns'][0]['val']);
+    $this->assertSame('fa-user', $result[1]['columns'][0]['icons']['left'][0]);
+    $this->assertSame('Starry', $result[2]['columns'][0]['val']);
+    $this->assertSame('fa-star', $result[2]['columns'][0]['icons']['left'][0]);
   }
 
   public function testKeyIsReturned(): void {
-    $id = $this->createTestRecord('Email')['id'];
+    $contact = $this->createTestRecord('Contact');
+    $id = $this->createTestRecord('Email', ['contact_id' => $contact['id']])['id'];
     $params = [
       'checkPermissions' => FALSE,
       'return' => 'page:1',
@@ -2927,16 +3276,16 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     // With 'add contacts' permission the button will be shown
     \CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'add contacts';
     // Clear getLinks cache after changing permissions
-    \Civi::$statics[GetLinks::class] = [];
+    \Civi::$statics = [];
 
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertCount(1, $result->toolbar);
     $menu = $result->toolbar[0];
-    $this->assertEquals('Add Contact', $menu['text']);
-    $this->assertEquals('fa-plus', $menu['icon']);
+    $this->assertSame('Add Contact', $menu['text']);
+    $this->assertSame('fa-plus', $menu['icon']);
     $button = $menu['children'][0];
-    $this->assertEquals('fa-user', $button['icon']);
-    $this->assertEquals('Add Individual', $button['text']);
+    $this->assertSame('fa-user', $button['icon']);
+    $this->assertSame('Add Individual', $button['text']);
     $this->assertStringContainsString('=Individual', $button['url']);
 
     // Try with pseudoconstant (for proper test the label needs to be different from the name)
@@ -2949,10 +3298,10 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     unset($params['display']['settings']['toolbar'][0]['text']);
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $menu = $result->toolbar[0];
-    $this->assertEquals('Add Disorganization', $menu['text']);
+    $this->assertSame('Add Disorganization', $menu['text']);
     $button = $menu['children'][0];
     $this->assertStringContainsString('=Organization', $button['url']);
-    $this->assertEquals('Add Disorganization', $button['text']);
+    $this->assertSame('Add Disorganization', $button['text']);
 
     // Test legacy 'addButton' setting
     $params['display']['settings']['toolbar'] = NULL;
@@ -3020,17 +3369,17 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     // No matching contacts: both buttons appear in the same toolbar array.
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals(0, $result->rowCount);
+    $this->assertSame(0, $result->rowCount);
     $this->assertCount(2, $result->toolbar);
-    $this->assertEquals('Always', $result->toolbar[0]['text']);
-    $this->assertEquals('Add New', $result->toolbar[1]['text']);
+    $this->assertSame('Always', $result->toolbar[0]['text']);
+    $this->assertSame('Add New', $result->toolbar[1]['text']);
 
     // With matching contacts: the "no results" button is excluded from the toolbar.
     $params['filters'] = ['first_name' => 'ToolbarNoResultsTest'];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertGreaterThan(0, $result->rowCount);
     $this->assertCount(1, $result->toolbar);
-    $this->assertEquals('Always', $result->toolbar[0]['text']);
+    $this->assertSame('Always', $result->toolbar[0]['text']);
   }
 
   /**
@@ -3334,12 +3683,16 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
   public function testRunWithAddressProximity(): void {
     require_once __DIR__ . '/../../../../../../../tests/phpunit/CRM/Utils/Geocode/TestProvider.php';
+    $contact = $this->createTestRecord('Contact');
     $sampleData = [
       ['geo_code_1' => \CRM_Utils_Geocode_TestProvider::GEO_CODE_1, 'geo_code_2' => \CRM_Utils_Geocode_TestProvider::GEO_CODE_2],
       ['geo_code_1' => \CRM_Utils_Geocode_TestProvider::GEO_CODE_1 - .05, 'geo_code_2' => \CRM_Utils_Geocode_TestProvider::GEO_CODE_2 + .05],
       ['geo_code_1' => '0', 'geo_code_2' => '0'],
     ];
-    $addresses = $this->saveTestRecords('Address', ['records' => $sampleData])
+    $addresses = $this->saveTestRecords('Address', [
+      'records' => $sampleData,
+      'defaults' => ['contact_id' => $contact['id']],
+    ])
       ->column('id');
 
     \Civi\Api4\Setting::set(FALSE)
@@ -3443,17 +3796,17 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(5, $result);
     $row = $result->column('columns');
 
-    $this->assertEquals(1, $row[0][0]['val']);
+    $this->assertSame(1, $row[0][0]['val']);
     $this->assertEquals($tags->column('label'), $row[0][3]['val']);
 
-    $this->assertEquals(2, $row[1][0]['val']);
+    $this->assertSame(2, $row[1][0]['val']);
     $this->assertEquals([$tags[0]['label']], $row[1][3]['val']);
 
-    $this->assertEquals(3, $row[2][0]['val']);
+    $this->assertSame(3, $row[2][0]['val']);
     $this->assertEquals([$tags[1]['label']], $row[2][3]['val']);
 
-    $this->assertEquals(4, $row[3][0]['val']);
-    $this->assertEquals('', $row[3][3]['val']);
+    $this->assertSame(4, $row[3][0]['val']);
+    $this->assertSame('', $row[3][3]['val']);
   }
 
   /**
@@ -3625,7 +3978,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
       'records' => [
         ['html_type' => 'Text', 'name' => 'float', 'data_type' => 'Float'],
         ['html_type' => 'Text', 'name' => 'money', 'data_type' => 'Money'],
-        ['html_type' => 'Text', 'name' => 'bool', 'data_type' => 'Boolean'],
+        ['html_type' => 'Radio', 'name' => 'bool', 'data_type' => 'Boolean'],
         ['html_type' => 'Select', 'name' => 'floatopts', 'data_type' => 'Float', 'option_values' => ['1' => 'One', '2' => 'Two']],
       ],
     ]);
@@ -3961,8 +4314,8 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(2, $result);
 
     $data = array_column($result->column('data'), 'COUNT_id', 'status_id:label');
-    $this->assertEquals(1, $data['Resolved']);
-    $this->assertEquals(2, $data['Ongoing']);
+    $this->assertSame(1, $data['Resolved']);
+    $this->assertSame(2, $data['Ongoing']);
   }
 
   /**
@@ -4019,8 +4372,14 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertCount(2, $result);
 
     // Column index 1 is the birth_date column.
-    $this->assertEquals(1985, $result[0]['columns'][1]['val']);
-    $this->assertEquals(2001, $result[1]['columns'][1]['val']);
+    $this->assertSame('1985', $result[0]['columns'][1]['val']);
+    $this->assertSame('2001', $result[1]['columns'][1]['val']);
+
+    // Test with custom strftime format
+    $params['display']['settings']['columns'][1]['format'] = '%Y-%m';
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $this->assertSame('1985-03', $result[0]['columns'][1]['val']);
+    $this->assertSame('2001-11', $result[1]['columns'][1]['val']);
   }
 
   /**
@@ -4201,6 +4560,125 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $returnedIds = array_column(array_column($result->getArrayCopy(), 'data'), 'id');
     $this->assertContains($childGroup['id'], $returnedIds, 'Matching child group should be returned when filtering by title');
+  }
+
+  public function testMultiEntityAndGroupByRowKeys(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $cids = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'Fred'],
+        ['first_name' => 'Ford'],
+      ],
+      'defaults' => ['last_name' => $lastName],
+    ])->column('id');
+
+    $emailIds = $this->saveTestRecords('Email', [
+      'records' => [
+        ['contact_id' => $cids[0], 'email' => 'fred1@example.com'],
+        ['contact_id' => $cids[0], 'email' => 'fred2@example.com'],
+        ['contact_id' => $cids[1], 'email' => 'ford1@example.com'],
+      ],
+    ])->column('id');
+
+    // 1. Group By contact_id.id (dev/core#6894): row.key, return:'id', and download rowKeys all use contact_id.id
+    $groupedParams = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Email',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['contact_id.id', 'COUNT(id) AS COUNT_id'],
+          'where' => [['contact_id.last_name', '=', $lastName]],
+          'groupBy' => ['contact_id.id'],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'actions' => TRUE,
+          'columns' => [
+            ['type' => 'field', 'key' => 'contact_id.id', 'label' => 'Contact ID'],
+            ['type' => 'field', 'key' => 'COUNT_id', 'label' => 'Emails'],
+          ],
+          'sort' => [['contact_id.id', 'ASC']],
+        ],
+      ],
+    ];
+    $groupedPage = civicrm_api4('SearchDisplay', 'run', $groupedParams + ['return' => 'page:1']);
+    $this->assertSame($cids, $groupedPage->column('key'));
+    $groupedIds = civicrm_api4('SearchDisplay', 'run', $groupedParams + ['return' => 'id']);
+    $this->assertSame($cids, (array) $groupedIds);
+
+    $groupedDownload = (array) civicrm_api4('SearchDisplay', 'download', $groupedParams + [
+      'format' => 'array',
+      'rowKeys' => [$cids[1]],
+    ]);
+    $this->assertCount(2, $groupedDownload);
+    $this->assertSame($cids[1], $groupedDownload[1][0]);
+
+    // 2. Multi-entity join without groupBy: composite row.key + in-row joined task link + download rowKeys
+    $multiParams = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'first_name', 'Contact_Email_contact_id_01.email'],
+          'where' => [['last_name', '=', $lastName]],
+          'join' => [
+            ['Email AS Contact_Email_contact_id_01', 'INNER', ['id', '=', 'Contact_Email_contact_id_01.contact_id']],
+          ],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'actions' => TRUE,
+          'actions_entities' => ['', 'Contact_Email_contact_id_01'],
+          'columns' => [
+            ['type' => 'field', 'key' => 'first_name', 'label' => 'First Name'],
+            ['type' => 'field', 'key' => 'Contact_Email_contact_id_01.email', 'label' => 'Email'],
+            [
+              'type' => 'links',
+              'links' => [
+                ['entity' => 'Email', 'join' => 'Contact_Email_contact_id_01', 'task' => 'delete'],
+              ],
+            ],
+          ],
+          'sort' => [['Contact_Email_contact_id_01.id', 'ASC']],
+        ],
+      ],
+    ];
+    $expectedKeys = [
+      "{$cids[0]},{$emailIds[0]}",
+      "{$cids[0]},{$emailIds[1]}",
+      "{$cids[1]},{$emailIds[2]}",
+    ];
+    $multiPage = civicrm_api4('SearchDisplay', 'run', $multiParams + ['return' => 'page:1']);
+    $this->assertSame($expectedKeys, $multiPage->column('key'));
+    $this->assertSame('Contact_Email_contact_id_01:delete', $multiPage[0]['columns'][2]['links'][0]['task']);
+
+    $multiIds = civicrm_api4('SearchDisplay', 'run', $multiParams + ['return' => 'id']);
+    $this->assertSame($expectedKeys, (array) $multiIds);
+
+    $multiDownload = (array) civicrm_api4('SearchDisplay', 'download', $multiParams + [
+      'format' => 'array',
+      'rowKeys' => ["{$cids[0]},{$emailIds[1]}"],
+    ]);
+    $this->assertCount(2, $multiDownload);
+    $this->assertSame('fred2@example.com', $multiDownload[1][1]);
+
+    // 3. Task link on an aggregated join must NOT fall back to the main entity's task
+    $aggLinkParams = $multiParams;
+    $aggLinkParams['savedSearch']['api_params']['select'] = ['id', 'first_name', 'GROUP_CONCAT(Contact_Email_contact_id_01.email) AS emails'];
+    $aggLinkParams['savedSearch']['api_params']['groupBy'] = ['id'];
+    $aggLinkParams['display']['settings']['actions_entities'] = [''];
+    $aggLinkParams['display']['settings']['columns'][1]['key'] = 'emails';
+    $aggLinkParams['display']['settings']['sort'] = [['id', 'ASC']];
+    $aggLinkPage = civicrm_api4('SearchDisplay', 'run', $aggLinkParams + ['return' => 'page:1']);
+    $this->assertEmpty($aggLinkPage[0]['columns'][2]['links']);
   }
 
 }

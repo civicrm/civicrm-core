@@ -1,17 +1,33 @@
 <?php
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\Event\AuthorizeRecordEvent;
+use Civi\Core\Event\PreEvent;
 
-class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken implements \Civi\Core\HookInterface {
+class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken {
+
+  /**
+   * Preproceesing for create/edit/delete actions
+   */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
+  public static function self_hook_civicrm_pre(PreEvent $event): void {
+    if (in_array($event->action, ['create', 'edit', 'delete'], TRUE)) {
+      if (!empty($event->id) && empty($event->params['id'])) {
+        $event->params['id'] = $event->id;
+      }
+      self::fillAndValidate($event->params, CRM_Core_Session::getLoggedInContactID());
+    }
+  }
 
   /**
    * Create or update OAuthContactToken based on array-data
    *
    * @param array $record
    * @return CRM_OAuth_DAO_OAuthContactToken
+   * @deprecated
    */
   public static function create($record) {
-    self::fillAndValidate($record, CRM_Core_Session::getLoggedInContactID());
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
     return static::writeRecord($record);
   }
 
@@ -19,17 +35,17 @@ class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken im
    * @param $id
    * @return CRM_OAuth_BAO_OAuthContactToken
    * @throws CRM_Core_Exception
-   * @throws \Civi\API\Exception\UnauthorizedException
+   * @deprecated
    */
   public static function del($id) {
-    $record = ['id' => $id];
-    self::fillAndValidate($record, CRM_Core_Session::getLoggedInContactID());
-    return static::deleteRecord($record);
+    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
+    return static::deleteRecord(['id' => $id]);
   }
 
   /**
    * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
    */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
   public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
     $record = $e->getRecord();
     $userId = $e->getUserID();
@@ -49,8 +65,25 @@ class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken im
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   private static function fillAndValidate(&$record, $userId) {
-    if (!empty($record['id']) && empty($record['contact_id'])) {
-      $record['contact_id'] = CRM_Core_DAO::getFieldValue(__CLASS__, $record['id'], 'contact_id');
+    if (!empty($record['id'])) {
+      $storedCid = CRM_Core_DAO::getFieldValue(__CLASS__, $record['id'], 'contact_id');
+      if (!empty($record['check_permissions']) && $storedCid) {
+        if (!CRM_Contact_BAO_Contact_Permission::allow($storedCid, CRM_Core_Permission::EDIT, $userId)) {
+          throw new \Civi\API\Exception\UnauthorizedException('Access denied to contact');
+        }
+        if (
+          !CRM_Core_Permission::check(['manage all OAuth contact tokens'], $userId) &&
+          (string) $storedCid !== (string) $userId
+        ) {
+          throw new \Civi\API\Exception\UnauthorizedException('Access denied to OAuthContactToken for contact');
+        }
+        if (!empty($record['contact_id']) && (string) $record['contact_id'] !== (string) $storedCid && !CRM_Core_Permission::check(['manage all OAuth contact tokens'], $userId)) {
+          throw new \Civi\API\Exception\UnauthorizedException('Access denied to OAuthContactToken for contact');
+        }
+      }
+      if (empty($record['contact_id'])) {
+        $record['contact_id'] = $storedCid;
+      }
     }
     self::fillContactIdFromTag($record);
     if (!empty($record['check_permissions'])) {
@@ -63,7 +96,7 @@ class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken im
       }
       if (
         !CRM_Core_Permission::check(['manage all OAuth contact tokens'], $userId) &&
-        $cid != $userId
+        (string) $cid !== (string) $userId
       ) {
         throw new \Civi\API\Exception\UnauthorizedException('Access denied to OAuthContactToken for contact');
       }
@@ -80,7 +113,7 @@ class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken im
 
     $tag = $record['tag'] ?? NULL;
 
-    if ('linkContact:' === substr($tag, 0, 12)) {
+    if (str_starts_with($tag, 'linkContact:')) {
       $record['contact_id'] = substr($tag, 12);
     }
     elseif ('nullContactId' === $tag) {

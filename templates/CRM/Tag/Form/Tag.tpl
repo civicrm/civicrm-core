@@ -11,9 +11,10 @@
 {crmStyle file='bower_components/jstree/dist/themes/default/style.min.css'}
 {literal}
 <script type="text/javascript">
-  (function($, _){{/literal}
+  (function($){{/literal}
     var entityID={$entityID},
       entityTable='{$entityTable}',
+      readOnly={if $readOnly}true{else}false{/if},
       $form = $('form.{$form.formClass}');
     {literal}
 
@@ -26,11 +27,11 @@
             selected = $("#tagtree").jstree(true).get_selected(true);
           $.each(selected, function (k, item) {
             var $tag = $(item.text);
-            tags.push('<span class="crm-tag-item" style="' + $tag.attr('style') + '" title="' + ($.parseHTML(_.escape($tag.attr('title'))) || '') + '">' + _.escape($tag.text()) + '</span>');
+            tags.push('<span class="crm-tag-item" style="' + $tag.attr('style') + '" title="' + ($.parseHTML(CRM.utils.escapeHtml($tag.attr('title'))) || '') + '">' + CRM.utils.escapeHtml($tag.text()) + '</span>');
           });
           $('input.crm-contact-tagset').each(function () {
             $.each($(this).select2('data'), function (i, tag) {
-              tags.push('<span class="crm-tag-item" title="' + ($.parseHTML(tag.description?.text) || '') + '"' + (tag.color ? 'style="color: ' + CRM.utils.colorContrast(tag.color) + '; background-color: ' + tag.color + ';"' : '') + '>' + _.escape(tag.label) + '</span>');
+              tags.push('<span class="crm-tag-item" title="' + ($.parseHTML(tag.description?.text) || '') + '"' + (tag.color ? 'style="color: ' + CRM.utils.colorContrast(tag.color) + '; background-color: ' + tag.color + ';"' : '') + '>' + CRM.utils.escapeHtml(tag.label) + '</span>');
             });
           });
           // contact summary tabs and search forms both listen for this event
@@ -42,8 +43,8 @@
 
       // Load js tree.
       CRM.loadScript(CRM.config.resourceBase + 'bower_components/jstree/dist/jstree.min.js').done(function() {
-        $("#tagtree").jstree({
-          plugins : ['search', 'wholerow', 'checkbox'],
+        var jstreeConfig = {
+          plugins : readOnly ? ['search', 'wholerow'] : ['search', 'wholerow', 'checkbox'],
           core: {
             animation: 100,
             themes: {
@@ -59,13 +60,16 @@
           checkbox: {
             three_state: false
           }
-        })
-          .on('select_node.jstree deselect_node.jstree', function(e, selected) {
+        };
+        var tree = $("#tagtree").jstree(jstreeConfig);
+        if (!readOnly) {
+          tree.on('select_node.jstree deselect_node.jstree', function(e, selected) {
             var id = selected.node.a_attr.id.replace('tag_', ''),
               op = e.type === 'select_node' ? 'create' : 'delete';
             CRM.api3('entity_tag', op, {entity_table: entityTable, entity_id: entityID, tag_id: id}, true);
             updateContactSummaryTags();
           });
+        }
       });
 
       $(document).on('change', 'input.crm-contact-tagset', updateContactSummaryTags);
@@ -74,7 +78,7 @@
         $("#tagtree").jstree(true).search($(this).val());
       });
     });
-  })(CRM.$, CRM._);
+  })(CRM.$);
   {/literal}
 </script>
 <div id="Tag" class="view-content">
@@ -82,7 +86,7 @@
     <thead>
       <tr>
         <th>{ts}Tag Tree{/ts}</th>
-        {if $tagsetInfo.contact}<th>{ts}Tag Sets{/ts}</th>{/if}
+        {if !empty($tagsetInfo.contact)}<th>{ts}Tag Sets{/ts}</th>{/if}
       </tr>
     </thead>
     <tbody>
@@ -94,7 +98,7 @@
             {include file="CRM/Tag/Form/Tagtree.tpl" level=1}
           </div>
         </td>
-        {if $tagsetInfo.contact}
+        {if !empty($tagsetInfo.contact)}
         <td>
           {include file="CRM/common/Tagset.tpl"}
         </td>

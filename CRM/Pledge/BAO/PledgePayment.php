@@ -1,18 +1,18 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\Api4\Contribution;
 use Civi\Api4\Pledge;
 use Civi\Api4\PledgePayment;
-use Civi\Core\HookInterface;
 use Civi\Core\Event\GenericHookEvent;
 
 /**
@@ -20,7 +20,7 @@ use Civi\Core\Event\GenericHookEvent;
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Pledge_BAO_PledgePayment extends CRM_Pledge_DAO_PledgePayment implements HookInterface {
+class CRM_Pledge_BAO_PledgePayment extends CRM_Pledge_DAO_PledgePayment {
 
   /**
    * Get pledge payment details.
@@ -125,7 +125,7 @@ WHERE     pledge_id = %1
       }
 
       $params['scheduled_date'] = $prevScheduledDate[$i];
-      $payment = self::add($params);
+      $payment = self::writeRecord($params);
       if (is_a($payment, 'CRM_Core_Error')) {
         $transaction->rollback();
         return $payment;
@@ -146,37 +146,6 @@ WHERE     pledge_id = %1
   }
 
   /**
-   * Create individual pledge payment.
-   *
-   * @param array $params
-   *
-   * @return CRM_Pledge_DAO_PledgePayment
-   * @throws \CRM_Core_Exception
-   */
-  public static function create(array $params): CRM_Pledge_DAO_PledgePayment {
-    // set currency for CRM-1496
-    if (empty($params['id']) && !isset($params['currency'])) {
-      $params['currency'] = CRM_Core_Config::singleton()->defaultCurrency;
-    }
-    return self::writeRecord($params);
-  }
-
-  /**
-   * Add pledge payment.
-   *
-   * @deprecated - use the api which will use create (soon).
-   *
-   * @param array $params
-   *   Fields in line with the database entity.
-   *
-   * @return CRM_Pledge_DAO_PledgePayment
-   * @throws \CRM_Core_Exception
-   */
-  public static function add(array $params): CRM_Pledge_DAO_PledgePayment {
-    return self::create($params);
-  }
-
-  /**
    * @deprecated
    * @param array $params
    * @param array $defaults
@@ -184,18 +153,6 @@ WHERE     pledge_id = %1
    */
   public static function retrieve($params, &$defaults) {
     return self::commonRetrieve(self::class, $params, $defaults);
-  }
-
-  /**
-   * Delete pledge payment.
-   *
-   * @param int $id
-   * @deprecated
-   * @return bool
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) self::deleteRecord(['id' => $id]);
   }
 
   /**
@@ -220,7 +177,7 @@ WHERE     pledge_id = %1
       while ($payment->fetch()) {
         //also delete associated contribution.
         if ($payment->contribution_id) {
-          CRM_Contribute_BAO_Contribution::deleteContribution($payment->contribution_id);
+          CRM_Contribute_BAO_Contribution::deleteRecord(['id' => $payment->contribution_id]);
         }
         self::deleteRecord(['id' => $payment->id]);
       }
@@ -247,8 +204,6 @@ WHERE     pledge_id = %1
     if ($payment->find(TRUE)) {
       $payment->contribution_id = 'null';
       $payment->status_id = CRM_Core_PseudoConstant::getKey('CRM_Pledge_BAO_Pledge', 'status_id', 'Pending');
-      $payment->scheduled_date = NULL;
-      $payment->reminder_date = NULL;
       $payment->scheduled_amount = $payment->actual_amount;
       $payment->actual_amount = 'null';
       $payment->save();
@@ -375,7 +330,7 @@ WHERE     pledge_id = %1
             'scheduled_amount' => ($pledgeScheduledAmount - $actualAmount),
             'scheduled_date' => $ScheduledDate,
           ];
-          $payment = self::add($pledgeParams);
+          $payment = self::writeRecord($pledgeParams);
           // while editing schedule,  after adding a new pledge payemnt update the scheduled amount of the current payment
           if (!$paymentContributionId) {
             CRM_Core_DAO::setFieldValue('CRM_Pledge_DAO_PledgePayment', $payments, 'scheduled_amount', $actualAmount);
@@ -725,8 +680,6 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
         if ($payment->find(TRUE)) {
           $payment->contribution_id = 'null';
           $payment->status_id = array_search('Pending', $allStatus);
-          $payment->scheduled_date = NULL;
-          $payment->reminder_date = NULL;
           $payment->scheduled_amount = $pledgeScheduledAmount;
           $payment->actual_amount = 'null';
           $payment->save();
@@ -756,7 +709,7 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
         'scheduled_amount' => $pledgeScheduledAmount,
         'scheduled_date' => $ScheduledDate,
       ];
-      $payment = self::add($pledgeParams);
+      $payment = self::writeRecord($pledgeParams);
     }
     else {
       $nextPledgeInstallmentDue = self::getOldestPledgePayment($pledgeID);
@@ -839,6 +792,7 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
    *
    * @throws \CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_post')]
   public static function on_hook_civicrm_post(GenericHookEvent $event): void {
     if (!CRM_Core_Component::isEnabled('CiviPledge')) {
       return;
@@ -888,6 +842,18 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
         }
       }
     }
+  }
+
+  /**
+   * @param string|null $entityName
+   * @param int|null $userId
+   * @param array $conditions
+   * @inheritDoc
+   */
+  public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
+    $clauses['pledge_id'] = CRM_Utils_SQL::mergeSubquery('Pledge');
+    CRM_Utils_Hook::selectWhereClause($this, $clauses, $userId, $conditions);
+    return $clauses;
   }
 
 }

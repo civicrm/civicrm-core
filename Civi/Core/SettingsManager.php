@@ -134,6 +134,9 @@ class SettingsManager {
       // the value layers as the metadata might have
       // changed
       $this->reloadValues()->reloadDefaults()->useMandatory();
+
+      // finally we freeze all the constants
+      $this->freezeConstants();
     }
     return $this;
   }
@@ -196,6 +199,26 @@ class SettingsManager {
     foreach ($this->bagsByContact as $bag) {
       /** @var SettingsBag $bag */
       $bag->loadMandatory($this->getMandatory('contact'));
+    }
+
+    return $this;
+  }
+
+  /**
+   * Freeze constant values so they cannot be tinkered with
+   * during runtime
+   *
+   * @return SettingsManager
+   */
+  protected function freezeConstants() {
+    foreach ($this->bagsByDomain as $bag) {
+      /** @var SettingsBag $bag */
+      $bag->freezeConstants($this->getConstantKeys('domain'));
+    }
+
+    foreach ($this->bagsByContact as $bag) {
+      /** @var SettingsBag $bag */
+      $bag->freezeConstants($this->getConstantKeys('contact'));
     }
 
     return $this;
@@ -302,14 +325,18 @@ class SettingsManager {
   protected function getMandatory($entity) {
     if ($this->mandatory === NULL) {
       $this->mandatory = self::parseMandatorySettingsGlobalVar($GLOBALS['civicrm_setting'] ?? NULL);
+      $specs = SettingsMetadata::getMetadata([], NULL, FALSE, $this->bootPhase !== self::BOOT_PHASE_COMPLETE);
 
       // merge in settings from env - these take precedence over values from global
       // TODO: should we warn if env var is overriding $civicrm_setting setting?
       foreach (['domain', 'contact'] as $entityKey) {
         $this->mandatory[$entityKey] = array_merge(
             $this->mandatory[$entityKey] ?? [],
-            $this->getEnvSettingValues($entity)
+            $this->getEnvSettingValues($entityKey)
         );
+        foreach ($this->mandatory[$entityKey] as $key => $value) {
+          $this->mandatory[$entityKey][$key] = SettingsMetadata::castValue($specs[$key] ?? [], $value);
+        }
       }
     }
     return $this->mandatory[$entity];
@@ -343,6 +370,24 @@ class SettingsManager {
     }
 
     return $settings;
+  }
+
+  /**
+   * Get keys of settings which are constants - ie should be
+   * fixed at boot time
+   *
+   * @param string $entity
+   *   Ex: 'domain' or 'contact'.
+   *
+   * @return string[] $settingNames
+   */
+  protected function getConstantKeys($entity) {
+    $specs = SettingsMetadata::getMetadata([
+      'is_contact' => ($entity === 'contact' ? 1 : 0),
+      'is_constant' => TRUE,
+    ], NULL);
+
+    return array_keys($specs);
   }
 
   /**
@@ -443,18 +488,6 @@ class SettingsManager {
       $value = $envSettingsValues[$key] ?? NULL;
       if ($fqn && !defined($fqn) && !is_null($value)) {
         define($fqn, $value);
-      }
-    }
-
-    // we need to make an exceptional check for if we have a value for DSN that
-    // is composed from consituent parts *before* we load the settings
-    // file in order to:
-    // a) ensure the env values take precedence over define('CIVICRM_DSN'...) in the settings file
-    // b) provide the right source value for CIVICRM_LOGGING_DSN (set from CIVICRM_DSN in the settings file template)
-    if (!defined('CIVICRM_DSN')) {
-      $composedDsn = $bootSettingsManager->getBagByDomain(NULL)->get('civicrm_db_dsn');
-      if ($composedDsn) {
-        define('CIVICRM_DSN', $composedDsn);
       }
     }
 

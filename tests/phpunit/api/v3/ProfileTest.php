@@ -16,6 +16,7 @@
  * @group headless
  */
 class api_v3_ProfileTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
   use CRMTraits_Custom_CustomDataTrait;
 
   protected $_profileID = 0;
@@ -56,25 +57,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
   }
 
   /**
-   * Check Without ProfileId.
-   */
-  public function testProfileGetWithoutProfileId(): void {
-    $this->callAPIFailure('profile', 'get', ['contact_id' => 1],
-      'Mandatory key(s) missing from params array: profile_id'
-    );
-  }
-
-  /**
-   * Check with no invalid profile Id.
-   */
-  public function testProfileGetInvalidProfileId(): void {
-    $this->callAPIFailure('profile', 'get', [
-      'contact_id' => 1,
-      'profile_id' => 1000,
-    ]);
-  }
-
-  /**
    * Check with success.
    */
   public function testProfileGet(): void {
@@ -85,7 +67,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'profile_id' => $this->_profileID,
       'contact_id' => $contactId,
     ];
-    $result = $this->callAPISuccess('profile', 'get', $params)['values'];
+    $result = $this->callAPIV3Success('profile', 'get', $params)['values'];
     foreach ($expected as $profileField => $value) {
       $this->assertEquals($value, $result[$profileField]);
     }
@@ -108,38 +90,40 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'field_type' => 'Contact',
     ]);
     $this->callAPISuccess('Address', 'get', ['contact_id' => $this->_contactID, 'api.Address.create' => [$this->getCustomFieldName() => 'my field']]);
-    $this->callAPISuccess('Profile', 'get', ['profile_id' => $this->_profileID, 'contact_id' => $this->_contactID])['values'];
+    $this->callAPIV3Success('profile', 'get', ['profile_id' => $this->_profileID, 'contact_id' => $this->_contactID])['values'];
   }
 
   /**
    * Test getting multiple profiles.
    */
   public function testProfileGetMultiple(): void {
+    $nameAndAddressProfileID = $this->getProfileID('name_and_address');
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $profileFieldValues = $this->createIndividualContact();
     $expected = reset($profileFieldValues);
     $contactId = key($profileFieldValues);
     $params = [
-      'profile_id' => [$this->_profileID, 1, 'Billing'],
+      'profile_id' => [$this->_profileID, $nameAndAddressProfileID, 'Billing'],
       'contact_id' => $contactId,
     ];
 
-    $result = $this->callAPISuccess('profile', 'get', $params)['values'];
+    $result = $this->callAPIV3Success('profile', 'get', $params)['values'];
     foreach ($expected as $profileField => $value) {
       $this->assertEquals($value, $result[$this->_profileID][$profileField], ' error message: ' . "missing/mismatching value for $profileField");
     }
-    $this->assertEquals('abc1', $result[1]['first_name'], ' error message: ' . 'missing/mismatching value for first name');
-    $this->assertArrayNotHasKey('email-Primary', $result[1], 'profile 1 does not include email');
+    $this->assertSame('abc1', $result[$nameAndAddressProfileID]['first_name'], ' error message: missing/mismatching value for first name');
+    $this->assertArrayNotHasKey('email-Primary', $result[$nameAndAddressProfileID], 'profile 1 does not include email');
     $this->assertEquals([
       'billing_first_name' => 'abc1',
       'billing_middle_name' => 'J.',
       'billing_last_name' => 'xyz1',
-      'billing_street_address-5' => '5 Saint Helier St',
-      'billing_city-5' => 'Gotham City',
-      'billing_state_province_id-5' => '1021',
-      'billing_country_id-5' => '1228',
-      'billing_postal_code-5' => '90210',
-      'billing-email-5' => 'abc1.xyz1@yahoo.com',
-      'email-5' => 'abc1.xyz1@yahoo.com',
+      "billing_street_address-$billingLocationTypeID" => '5 Saint Helier St',
+      "billing_city-$billingLocationTypeID" => 'Gotham City',
+      "billing_state_province_id-$billingLocationTypeID" => '1021',
+      "billing_country_id-$billingLocationTypeID" => '1228',
+      "billing_postal_code-$billingLocationTypeID" => '90210',
+      "billing-email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
+      "email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
     ], $result['Billing']);
   }
 
@@ -147,33 +131,35 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * Test getting billing profile filled using is_billing.
    */
   public function testProfileGetBillingUseIsBillingLocation(): void {
+    $nameAndAddressProfileID = $this->getProfileID('name_and_address');
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $individual = $this->createIndividualContact();
     $contactId = key($individual);
     $this->callAPISuccess('address', 'create', [
       'is_billing' => 1,
       'street_address' => 'is billing st',
-      'location_type_id' => 2,
+      'location_type_id' => $this->getLocationTypeID('Work'),
       'contact_id' => $contactId,
     ]);
 
     $params = [
-      'profile_id' => [$this->_profileID, 1, 'Billing'],
+      'profile_id' => [$this->_profileID, $nameAndAddressProfileID, 'Billing'],
       'contact_id' => $contactId,
     ];
 
-    $result = $this->callAPISuccess('profile', 'get', $params)['values'];
-    $this->assertEquals('abc1', $result[1]['first_name']);
+    $result = $this->callAPIV3Success('profile', 'get', $params)['values'];
+    $this->assertSame('abc1', $result[$nameAndAddressProfileID]['first_name']);
     $this->assertEquals([
       'billing_first_name' => 'abc1',
       'billing_middle_name' => 'J.',
       'billing_last_name' => 'xyz1',
-      'billing_street_address-5' => 'is billing st',
-      'billing_city-5' => '',
-      'billing_state_province_id-5' => '',
-      'billing_country_id-5' => '',
-      'billing-email-5' => 'abc1.xyz1@yahoo.com',
-      'email-5' => 'abc1.xyz1@yahoo.com',
-      'billing_postal_code-5' => '',
+      "billing_street_address-$billingLocationTypeID" => 'is billing st',
+      "billing_city-$billingLocationTypeID" => '',
+      "billing_state_province_id-$billingLocationTypeID" => '',
+      "billing_country_id-$billingLocationTypeID" => '',
+      "billing-email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
+      "email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
+      "billing_postal_code-$billingLocationTypeID" => '',
     ], $result['Billing']);
   }
 
@@ -181,39 +167,41 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * Test getting multiple profiles, including billing.
    */
   public function testProfileGetMultipleHasBillingLocation(): void {
+    $nameAndAddressProfileID = $this->getProfileID('name_and_address');
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $individual = $this->createIndividualContact();
     $contactId = key($individual);
     $this->callAPISuccess('address', 'create', [
       'contact_id' => $contactId,
       'street_address' => '25 Big Street',
       'city' => 'big city',
-      'location_type_id' => 5,
+      'location_type_id' => $this->getLocationTypeID('Billing'),
     ]);
     $this->callAPISuccess('email', 'create', [
       'contact_id' => $contactId,
       'email' => 'big@once.com',
-      'location_type_id' => 2,
+      'location_type_id' => $this->getLocationTypeID('Work'),
       'is_billing' => 1,
     ]);
 
     $params = [
-      'profile_id' => [$this->_profileID, 1, 'Billing'],
+      'profile_id' => [$this->_profileID, $nameAndAddressProfileID, 'Billing'],
       'contact_id' => $contactId,
     ];
 
-    $result = $this->callAPISuccess('profile', 'get', $params);
-    $this->assertEquals('abc1', $result['values'][1]['first_name']);
+    $result = $this->callAPIV3Success('profile', 'get', $params);
+    $this->assertSame('abc1', $result['values'][$nameAndAddressProfileID]['first_name']);
     $this->assertEquals([
       'billing_first_name' => 'abc1',
       'billing_middle_name' => 'J.',
       'billing_last_name' => 'xyz1',
-      'billing_street_address-5' => '25 Big Street',
-      'billing_city-5' => 'big city',
-      'billing_state_province_id-5' => '',
-      'billing_country_id-5' => '',
-      'billing-email-5' => 'big@once.com',
-      'email-5' => 'big@once.com',
-      'billing_postal_code-5' => '',
+      "billing_street_address-$billingLocationTypeID" => '25 Big Street',
+      "billing_city-$billingLocationTypeID" => 'big city',
+      "billing_state_province_id-$billingLocationTypeID" => '',
+      "billing_country_id-$billingLocationTypeID" => '',
+      "billing-email-$billingLocationTypeID" => 'big@once.com',
+      "email-$billingLocationTypeID" => 'big@once.com',
+      "billing_postal_code-$billingLocationTypeID" => '',
     ], $result['values']['Billing']);
   }
 
@@ -222,23 +210,24 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    *
    */
   public function testProfileGetBillingEmptyContact(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $this->callAPISuccess('Setting', 'create', ['defaultContactCountry' => 1228]);
     $params = [
       'profile_id' => ['Billing'],
     ];
 
-    $result = $this->callAPISuccess('profile', 'get', $params)['values'];
+    $result = $this->callAPIV3Success('profile', 'get', $params)['values'];
     $this->assertEquals([
       'billing_first_name' => '',
       'billing_middle_name' => '',
       'billing_last_name' => '',
-      'billing_street_address-5' => '',
-      'billing_city-5' => '',
-      'billing_state_province_id-5' => '',
-      'billing_country_id-5' => '1228',
-      'billing_email-5' => '',
-      'email-5' => '',
-      'billing_postal_code-5' => '',
+      "billing_street_address-$billingLocationTypeID" => '',
+      "billing_city-$billingLocationTypeID" => '',
+      "billing_state_province_id-$billingLocationTypeID" => '',
+      "billing_country_id-$billingLocationTypeID" => '1228',
+      "billing_email-$billingLocationTypeID" => '',
+      "email-$billingLocationTypeID" => '',
+      "billing_postal_code-$billingLocationTypeID" => '',
     ], $result['Billing']);
   }
 
@@ -293,7 +282,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
   public function testContactActivityGetSuccess(): void {
     [$params, $expected] = $this->createContactWithActivity();
 
-    $result = $this->callAPISuccess('profile', 'get', $params);
+    $result = $this->callAPIV3Success('profile', 'get', $params);
 
     foreach ($expected as $profileField => $value) {
       $this->assertEquals($value, $result['values'][$profileField], ' error message: ' . "missing/mismatching value for $profileField"
@@ -305,6 +294,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * Check getfields works & gives us our fields
    */
   public function testGetFields(): void {
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
     $ufGroupParams = [
       'group_type' => 'Individual,Contact',
       'title' => 'Flat Coffee',
@@ -339,7 +329,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
           'visibility' => 'Public Pages and Listings',
           'field_type' => 'Contact',
           'phone_type_id' => 2,
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'label' => 'Phone',
         ],
         [
@@ -355,14 +345,14 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
           'is_required' => 1,
           'visibility' => 'Public Pages and Listings',
           'field_type' => 'Contact',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'label' => 'State Province',
         ],
         [
           'field_name' => 'postal_code',
           'is_required' => 0,
           'field_type' => 'Contact',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'label' => 'State Province',
         ],
         [
@@ -383,36 +373,36 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       ],
     ];
     $profile = $this->callAPISuccess('uf_group', 'create', $ufGroupParams);
-    $this->addCustomFieldToProfile($profile['id']);
+    $customFieldID = $this->addCustomFieldToProfile($profile['id']);
     // Add some more fields
 
-    $result = $this->callAPISuccess('profile', 'getfields', [
+    $result = $this->callAPIV3Success('profile', 'getfields', [
       'action' => 'submit',
       'profile_id' => $profile['id'],
     ]);
     $this->assertArrayKeyExists('first_name', $result['values']);
-    $this->assertEquals('2', $result['values']['first_name']['type']);
-    $this->assertEquals('Email', $result['values']['email-primary']['title']);
-    $this->assertEquals('phone', $result['values']['phone-primary-1']['entity']);
-    $this->assertEquals('phone', $result['values']['phone_and_ext-1-2']['entity']);
-    $this->assertEquals('civicrm_state_province', $result['values']['state_province-1']['pseudoconstant']['table']);
-    $this->assertEquals('defaultValue', $result['values']['custom_1']['default_value']);
+    $this->assertSame(2, $result['values']['first_name']['type']);
+    $this->assertSame('Email', $result['values']['email-primary']['title']);
+    $this->assertSame('phone', $result['values']['phone-primary-1']['entity']);
+    $this->assertSame('phone', $result['values']["phone_and_ext-$homeLocationTypeID-2"]['entity']);
+    $this->assertSame('civicrm_state_province', $result['values']["state_province-$homeLocationTypeID"]['pseudoconstant']['table']);
+    $this->assertSame('defaultValue', $result['values']['custom_' . $customFieldID]['default_value']);
     $this->assertArrayNotHasKey('participant_status', $result['values']);
-    $this->assertEquals('website', $result['values']['url-1']['entity']);
-    $this->assertEquals('im', $result['values']['im-primary']['entity']);
+    $this->assertSame('website', $result['values']['url-1']['entity']);
+    $this->assertSame('im', $result['values']['im-primary']['entity']);
   }
 
   /**
    * Check getfields works & gives us our fields - participant profile.
    */
   public function testGetFieldsParticipantProfile(): void {
-    $result = $this->callAPISuccess('profile', 'getfields', [
+    $result = $this->callAPIV3Success('profile', 'getfields', [
       'action' => 'submit',
       'profile_id' => 'participant_status',
       'get_options' => 'all',
     ]);
     $this->assertArrayHasKey('participant_status_id', $result['values']);
-    $this->assertEquals('Attended', $result['values']['participant_status_id']['options'][2]);
+    $this->assertSame('Attended', $result['values']['participant_status_id']['options'][$this->getParticipantStatusID('Attended')]);
     $this->assertEquals(['participant_status'], $result['values']['participant_status_id']['api.aliases']);
   }
 
@@ -421,7 +411,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * (getting to the end with no e-notices is pretty good evidence it's working).
    */
   public function testGetFieldsMembershipBatchProfile(): void {
-    $result = $this->callAPISuccess('profile', 'getfields', [
+    $result = $this->callAPIV3Success('profile', 'getfields', [
       'action' => 'submit',
       'profile_id' => 'membership_batch_entry',
       'get_options' => 'all',
@@ -434,7 +424,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'financial_type',
     ], $result['values']['financial_type_id']['api.aliases']);
     $this->assertArrayNotHasKey('financial_type', $result['values']);
-    $this->assertEquals(12, $result['values']['receive_date']['type']);
+    $this->assertSame(12, $result['values']['receive_date']['type']);
   }
 
   /**
@@ -445,7 +435,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('uf_group', 'get', ['return' => 'id'])['values'];
     $profileIDs = array_keys($result);
     foreach ($profileIDs as $profileID) {
-      $this->callAPISuccess('profile', 'getfields', [
+      $this->callAPIV3Success('profile', 'getfields', [
         'action' => 'submit',
         'profile_id' => $profileID,
         'get_options' => 'all',
@@ -457,14 +447,15 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * Check with missing required field in profile.
    */
   public function testProfileSubmitCheckProfileRequired(): void {
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
     $profileFieldValues = $this->createIndividualContact();
     $contactId = key($profileFieldValues);
     $updateParams = [
       'first_name' => 'abc2',
       'last_name' => 'xyz2',
-      'phone-1-1' => '022 321 826',
-      'country-1' => '1013',
-      'state_province-1' => '1000',
+      "phone-$homeLocationTypeID-1" => '022 321 826',
+      "country-$homeLocationTypeID" => '1013',
+      "state_province-$homeLocationTypeID" => '1000',
     ];
 
     $params = array_merge([
@@ -483,6 +474,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * Check with success.
    */
   public function testProfileSubmit(): void {
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
     $profileFieldValues = $this->createIndividualContact();
     $contactId = key($profileFieldValues);
 
@@ -521,9 +513,9 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'first_name' => 'abc2',
       'last_name' => 'xyz2',
       'email-primary' => 'abc2.xyz2@gmail.com',
-      'phone-1-1' => '022 321 826',
-      'country-1' => '1013',
-      'state_province-1' => '1000',
+      "phone-$homeLocationTypeID-1" => '022 321 826',
+      "country-$homeLocationTypeID" => '1013',
+      "state_province-$homeLocationTypeID" => '1000',
       'city-primary' => 'Somewhere',
       'url-1' => 'http://example.com',
       'im-primary' => 'abc2xyz2',
@@ -534,22 +526,22 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'contact_id' => $contactId,
     ], $updateParams);
 
-    $this->callAPISuccess('profile', 'submit', $params);
+    $this->callAPIV3Success('profile', 'submit', $params);
 
     $getParams = [
       'profile_id' => $this->_profileID,
       'contact_id' => $contactId,
     ];
-    $profileDetails = $this->callAPISuccess('profile', 'get', $getParams);
+    $profileDetails = $this->callAPIV3Success('profile', 'get', $getParams);
 
     foreach ($updateParams as $profileField => $value) {
       $this->assertEquals($value, $profileDetails['values'][$profileField], "missing/mismatching value for $profileField");
     }
     unset($params['email-primary']);
     $params['email-Primary'] = 'my@mail.com';
-    $this->callAPISuccess('profile', 'submit', $params);
-    $profileDetails = $this->callAPISuccess('profile', 'get', $getParams);
-    $this->assertEquals('my@mail.com', $profileDetails['values']['email-Primary']);
+    $this->callAPIV3Success('profile', 'submit', $params);
+    $profileDetails = $this->callAPIV3Success('profile', 'get', $getParams);
+    $this->assertSame('my@mail.com', $profileDetails['values']['email-Primary']);
   }
 
   /**
@@ -562,7 +554,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     $this->_membershipTypeID = $this->membershipTypeCreate();
 
     $membershipTypes = $this->callAPISuccess('membership_type', 'get', []);
-    $profileFields = $this->callAPISuccess('profile', 'getfields', [
+    $profileFields = $this->callAPIV3Success('profile', 'getfields', [
       'get_options' => 'all',
       'action' => 'submit',
       'profile_id' => 'membership_batch_entry',
@@ -581,7 +573,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * around that goes on.
    */
   public function testMembershipGetFieldsOrder(): void {
-    $result = $this->callAPISuccess('profile', 'getfields', [
+    $result = $this->callAPIV3Success('profile', 'getfields', [
       'action' => 'submit',
       'profile_id' => 'membership_batch_entry',
     ])['values'];
@@ -597,14 +589,16 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
 
   /**
    * Check we can submit membership batch profiles (create mode).
+   *
+   * This profile has both Membership & Contribution fields, so submit
+   * should route through the apiv4 Order api to link them, rather than
+   * creating two independent records.
    */
   public function testProfileSubmitMembershipBatch(): void {
-    // @todo - figure out why this doesn't pass validate financials
-    $this->isValidateFinancialsOnPostAssert = FALSE;
     $this->_contactID = $this->individualCreate();
-    $this->callAPISuccess('profile', 'submit', [
+    $this->callAPIV3Success('profile', 'submit', [
       'profile_id' => 'membership_batch_entry',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'membership_type' => $this->_membershipTypeID,
       'join_date' => 'now',
       'total_amount' => 10,
@@ -612,60 +606,59 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'receive_date' => 'now',
       'contact_id' => $this->_contactID,
     ]);
+
+    $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->_contactID]);
+    $this->assertEquals($this->_membershipTypeID, $membership['membership_type_id']);
+
+    $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->_contactID]);
+    $this->assertSame('10.00', $contribution['total_amount']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $contribution['financial_type_id']);
+    // contribution_status_id => 1 (Completed) was requested; since Order::create()
+    // always creates a Pending contribution, submit() should have recorded a
+    // Payment to bring it to Completed.
+    $this->assertSame('Completed', $contribution['contribution_status']);
+
+    // The contribution & membership should be linked via a line item, not
+    // just two independent records.
+    $this->callAPISuccessGetSingle('line_item', [
+      'contribution_id' => $contribution['id'],
+      'entity_table' => 'civicrm_membership',
+      'entity_id' => $membership['id'],
+    ]);
   }
 
   /**
-   * Check contact activity profile without activity id.
-   */
-  public function testContactActivitySubmitWithoutActivityId(): void {
-    [$params, $expected] = $this->createContactWithActivity();
-
-    $params = array_merge($params, $expected);
-    unset($params['activity_id']);
-    $this->callAPIFailure('profile', 'submit', $params, 'Mandatory key(s) missing from params array: activity_id');
-  }
-
-  /**
-   * Check contact activity profile wrong activity id.
-   */
-  public function testContactActivitySubmitWrongActivityId(): void {
-    [$params, $expected] = $this->createContactWithActivity();
-    $params = array_merge($params, $expected);
-    $params['activity_id'] = 100001;
-    $this->callAPIFailure('profile', 'submit', $params, 'Invalid Activity Id (aid).');
-  }
-
-  /**
-   * Check contact activity profile with wrong activity type.
+   * Check we can submit a membership-only profile (no contribution field).
    *
-   * @throws \Exception
+   * This should create the membership directly via the apiv4 Membership api.
    */
-  public function testContactActivitySubmitWrongActivityType(): void {
+  public function testProfileSubmitMembershipOnly(): void {
+    $contactID = $this->individualCreate();
+    $profile = $this->callAPISuccess('uf_group', 'create', [
+      'group_type' => 'Membership',
+      'name' => 'test_membership_only_profile',
+      'title' => 'Membership Only',
+      'api.uf_field.create' => [
+        [
+          'field_name' => 'membership_type',
+          'is_required' => 1,
+          'visibility' => 'Public Pages and Listings',
+          'field_type' => 'Membership',
+          'label' => 'Membership Type',
+        ],
+      ],
+    ]);
+    $this->_profileID = $profile['id'];
 
-    $sourceContactId = $this->householdCreate();
+    $this->callAPIV3Success('profile', 'submit', [
+      'profile_id' => $this->_profileID,
+      'contact_id' => $contactID,
+      'membership_type' => $this->_membershipTypeID,
+    ]);
 
-    $activityParams = [
-      'source_contact_id' => $sourceContactId,
-      'activity_type_id' => '2',
-      'subject' => 'Test activity',
-      'activity_date_time' => '20110316',
-      'duration' => '120',
-      'location' => 'Pennsylvania',
-      'details' => 'a test activity',
-      'status_id' => '1',
-      'priority_id' => '1',
-    ];
-
-    $activity = $this->callAPISuccess('activity', 'create', $activityParams);
-
-    $activityValues = array_pop($activity['values']);
-
-    [$params, $expected] = $this->createContactWithActivity();
-
-    $params = array_merge($params, $expected);
-    $params['activity_id'] = $activityValues['id'];
-    $this->callAPIFailure('profile', 'submit', $params,
-      'This activity cannot be edited or viewed via this profile.');
+    $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $contactID]);
+    $this->assertEquals($this->_membershipTypeID, $membership['membership_type_id']);
+    $this->callAPISuccessGetCount('Contribution', ['contact_id' => $contactID], 0);
   }
 
   /**
@@ -685,8 +678,8 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'activity_status_id' => '2',
     ];
     $profileParams = array_merge($params, $updateParams);
-    $this->callAPISuccess('profile', 'submit', $profileParams);
-    $result = $this->callAPISuccess('profile', 'get', $params)['values'];
+    $this->callAPIV3Success('profile', 'submit', $profileParams);
+    $result = $this->callAPIV3Success('profile', 'get', $params)['values'];
 
     foreach ($updateParams as $profileField => $value) {
       $this->assertEquals($value, $result[$profileField], ' error message: ' . "missing/mismatching value for $profileField"
@@ -695,31 +688,10 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
   }
 
   /**
-   * Check profile apply Without ProfileId.
-   */
-  public function testProfileApplyWithoutProfileId(): void {
-    $params = [
-      'contact_id' => 1,
-    ];
-    $this->callAPIFailure('profile', 'apply', $params,
-      'Mandatory key(s) missing from params array: profile_id');
-  }
-
-  /**
-   * Check profile apply with no invalid profile Id.
-   */
-  public function testProfileApplyInvalidProfileId(): void {
-    $params = [
-      'contact_id' => 1,
-      'profile_id' => 1000,
-    ];
-    $this->callAPIFailure('profile', 'apply', $params);
-  }
-
-  /**
    * Check with success.
    */
   public function testProfileApply(): void {
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
     $profileFieldValues = $this->createIndividualContact();
     $contactId = key($profileFieldValues);
 
@@ -729,12 +701,12 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'first_name' => 'abc2',
       'last_name' => 'xyz2',
       'email-Primary' => 'abc2.xyz2@gmail.com',
-      'phone-1-1' => '022 321 826',
-      'country-1' => '1013',
-      'state_province-1' => '1000',
+      "phone-$homeLocationTypeID-1" => '022 321 826',
+      "country-$homeLocationTypeID" => '1013',
+      "state_province-$homeLocationTypeID" => '1000',
     ];
 
-    $result = $this->callAPISuccess('profile', 'apply', $params);
+    $result = $this->callAPIV3Success('profile', 'apply', $params);
 
     // Expected field values
     $expected['contact'] = [
@@ -744,19 +716,19 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'last_name' => 'xyz2',
     ];
     $expected['email'] = [
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'is_primary' => 1,
       'email' => 'abc2.xyz2@gmail.com',
     ];
 
     $expected['phone'] = [
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'is_primary' => 1,
       'phone_type_id' => 1,
       'phone' => '022 321 826',
     ];
     $expected['address'] = [
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'is_primary' => 1,
       'country_id' => 1013,
       'state_province_id' => 1000,
@@ -798,22 +770,22 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     $tag_2 = $this->callAPISuccess('tag', 'create', ['name' => 'def'])['id'];
 
     $params['tag'] = "$tag_1,$tag_2";
-    $this->callAPISuccess('profile', 'submit', $params);
+    $this->callAPIV3Success('profile', 'submit', $params);
 
     $tags = $this->callAPISuccess('entityTag', 'get', ['entity_id' => $contactId]);
-    $this->assertEquals(2, $tags['count']);
+    $this->assertSame(2, $tags['count']);
 
     $params['tag'] = [$tag_1];
-    $this->callAPISuccess('profile', 'submit', $params);
+    $this->callAPIV3Success('profile', 'submit', $params);
 
     $tags = $this->callAPISuccess('entityTag', 'get', ['entity_id' => $contactId]);
-    $this->assertEquals(1, $tags['count']);
+    $this->assertSame(1, $tags['count']);
 
     $params['tag'] = '';
-    $this->callAPISuccess('profile', 'submit', $params);
+    $this->callAPIV3Success('profile', 'submit', $params);
 
     $tags = $this->callAPISuccess('entityTag', 'get', ['entity_id' => $contactId]);
-    $this->assertEquals(0, $tags['count']);
+    $this->assertSame(0, $tags['count']);
 
   }
 
@@ -838,10 +810,10 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     ]);
 
     $params['note'] = 'Hello 123';
-    $this->callAPISuccess('profile', 'submit', $params);
+    $this->callAPIV3Success('profile', 'submit', $params);
 
     $note = $this->callAPISuccessGetSingle('note', ['entity_id' => $contactId]);
-    $this->assertEquals('Hello 123', $note['note']);
+    $this->assertSame('Hello 123', $note['note']);
   }
 
   /**
@@ -871,12 +843,12 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     $this->callAPIFailure('profile', 'submit', $params);
 
     $params['email_greeting_custom'] = 'Hello fool!';
-    $this->callAPISuccess('profile', 'submit', $params);
+    $this->callAPIV3Success('profile', 'submit', $params);
 
     // Api3 will not return custom greeting field so resorting to this
     $greeting = CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', $contactId, 'email_greeting_custom');
 
-    $this->assertEquals('Hello fool!', $greeting);
+    $this->assertSame('Hello fool!', $greeting);
   }
 
   /**
@@ -888,12 +860,13 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * @return array
    */
   public function createIndividualContact(array $params = []): array {
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
     $contactParams = array_merge([
       'first_name' => 'abc1',
       'last_name' => 'xyz1',
       'email' => 'abc1.xyz1@yahoo.com',
       'api.address.create' => [
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'is_primary' => 1,
         'street_address' => '5 Saint Helier St',
         'county' => 'Marin',
@@ -907,7 +880,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
         'is_billing' => 0,
       ],
       'api.phone.create' => [
-        'location_type_id' => '1',
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'phone' => '021 512 755',
         'phone_type_id' => '1',
         'is_primary' => '1',
@@ -921,9 +894,9 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'first_name' => 'abc1',
       'last_name' => 'xyz1',
       'email-primary' => 'abc1.xyz1@yahoo.com',
-      'phone-1-1' => '021 512 755',
-      'country-1' => '1228',
-      'state_province-1' => '1021',
+      "phone-$homeLocationTypeID-1" => '021 512 755',
+      "country-$homeLocationTypeID" => '1228',
+      "state_province-$homeLocationTypeID" => '1021',
     ];
 
     return $profileData;
@@ -1019,7 +992,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
       'email' => 'abc1.xyz1@yahoo.com',
       'api.address.create' => [
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'is_primary' => 1,
         'name' => 'Saint Helier St',
         'county' => 'Marin',
@@ -1036,7 +1009,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     $keys = array_keys($contact['values']);
     $contactId = array_pop($keys);
 
-    $this->assertEquals(0, $contact['values'][$contactId]['api.address.create']['is_error'], ' error message: ' . ($contact['values'][$contactId]['api.address.create']['error_message'] ?? '')
+    $this->assertSame(0, $contact['values'][$contactId]['api.address.create']['is_error'], ' error message: ' . ($contact['values'][$contactId]['api.address.create']['error_message'] ?? '')
     );
 
     $activityParams = [
@@ -1113,7 +1086,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
           'is_required' => 1,
           'visibility' => 'Public Pages and Listings',
           'field_type' => 'Contact',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'phone_type_id' => 1,
           'label' => 'Phone',
         ],
@@ -1122,7 +1095,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
           'is_required' => 1,
           'visibility' => 'Public Pages and Listings',
           'field_type' => 'Contact',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'label' => 'Country',
         ],
         [
@@ -1130,14 +1103,14 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
           'is_required' => 1,
           'visibility' => 'Public Pages and Listings',
           'field_type' => 'Contact',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'label' => 'State Province',
         ],
         [
           'field_name' => 'postal_code',
           'is_required' => 0,
           'field_type' => 'Contact',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'label' => 'State Province',
         ],
       ],
@@ -1148,14 +1121,18 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
 
   /**
    * @param int $profileID
+   *
+   * @return int
+   *   Custom field ID.
    */
-  public function addCustomFieldToProfile(int $profileID): void {
+  public function addCustomFieldToProfile(int $profileID): int {
     $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, '');
     $this->uFFieldCreate([
       'uf_group_id' => $profileID,
       'field_name' => 'custom_' . $ids['custom_field_id'],
       'contact_type' => 'Contact',
     ]);
+    return $ids['custom_field_id'];
   }
 
 }

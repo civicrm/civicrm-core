@@ -11,37 +11,50 @@
 
 namespace Civi\Api4\Subscriber;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\Event\AuthorizeRecordEvent;
 use Civi\Api4\Utils\AfformSaveTrait;
-use Civi\Core\Service\AutoService;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Preprocess api authorize requests
- * @service
- * @internal
  */
-class AfformAccessSubscriber extends AutoService implements EventSubscriberInterface {
+class AfformAccessSubscriber {
   use AfformSaveTrait;
 
   /**
-   * @return array
+   * Users without 'administer afform' write only submissions of forms they created.
+   *
+   * @param \Civi\Api4\Event\AuthorizeRecordEvent $event
    */
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.api4.authorizeRecord::Afform' => ['onApiAuthorizeRecord', 500],
-    ];
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::AfformSubmission', priority: 500)]
+  public function onAuthorizeSubmission(AuthorizeRecordEvent $event): void {
+    $ownForms = \CRM_Afform_BAO_AfformSubmission::getOwnAfformNames($event->getUserID());
+    if ($ownForms === NULL) {
+      return;
+    }
+    $record = $event->getRecord();
+    $formNames = [];
+    if (!empty($record['id'])) {
+      $formNames[] = \CRM_Core_DAO::getFieldValue('CRM_Afform_DAO_AfformSubmission', $record['id'], 'afform_name');
+    }
+    if (array_key_exists('afform_name', $record) || empty($record['id'])) {
+      $formNames[] = $record['afform_name'] ?? NULL;
+    }
+    if (array_diff($formNames, $ownForms)) {
+      $event->setAuthorized(FALSE);
+    }
   }
 
   /**
    * @param \Civi\Api4\Event\AuthorizeRecordEvent $event
    *   API record authorize event
    */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::Afform', priority: 500)]
   public function onApiAuthorizeRecord(AuthorizeRecordEvent $event) {
     $apiRequest = $event->getApiRequest();
     $action = $apiRequest->getActionName();
 
-    if (!in_array($action, ['revert', 'delete', 'update'], TRUE)) {
+    if (!in_array($action, ['revert', 'delete', 'update', 'create'], TRUE)) {
       // We only care about these actions.
       return;
     }
@@ -52,13 +65,17 @@ class AfformAccessSubscriber extends AutoService implements EventSubscriberInter
 
     // Get user as we need to check for Test user
     $user_id = \CRM_Core_Session::getLoggedInContactID();
-    if ('update' === $action) {
+    if (in_array($action, ['update', 'create'], TRUE)) {
       $orig = [];
       $this->checkNameForAfform($afform, $orig, $scanner);
       // Check if updating or creating
       if ($orig) {
-        // We have an existing afform, so we need to check `manage own afform` permissions
-        if (!$this->checkAccess($apiRequest, $afform, $user_id)) {
+        // We have an existing afform, so we need to check `manage own afform` permissions.
+        // Its owner is the stored one: a submitted created_id is the value being written, and must
+        // pass as well, so an owner cannot hand the form to someone else.
+        $stored = ['created_id' => $orig['created_id'] ?? NULL] + $afform;
+        if (!$this->checkAccess($apiRequest, $stored, $user_id)
+          || (array_key_exists('created_id', $afform) && !$this->checkAccess($apiRequest, $afform, $user_id))) {
           $event->setAuthorized(FALSE);
         }
       }

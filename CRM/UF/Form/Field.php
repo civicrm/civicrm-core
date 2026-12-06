@@ -83,9 +83,7 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
     if ($this->getUFGroupID()) {
       $this->setPageTitle(ts('Profile Field'));
 
-      $url = CRM_Utils_System::url('civicrm/admin/uf/group/field',
-        "reset=1&action=browse&gid={$this->_gid}"
-      );
+      $url = CRM_Utils_System::url("civicrm/admin/uf/group/field#/?gid={$this->_gid}");
 
       $session = CRM_Core_Session::singleton();
       $session->pushUserContext($url);
@@ -131,7 +129,7 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
       $this->_fields = array_merge(CRM_Case_BAO_Query::getFields(), $this->_fields);
     }
 
-    $this->_fields = array_merge($this->_fields, CRM_Contact_BAO_Query_Hook::singleton()->getFields());
+    $this->_fields = array_merge($this->_fields, CRM_Contact_BAO_Query_Hook::singleton()->getContactFields());
 
     $this->_selectFields = [];
     foreach ($this->_fields as $name => $field) {
@@ -379,25 +377,7 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
 
     $js .= "</script>\n";
 
-    $legacyprofiles = function_exists('legacyprofiles_civicrm_config');
-    $this->assign('legacyprofiles', $legacyprofiles);
     $this->assign('initHideBoxes', $js);
-
-    if ($legacyprofiles) {
-      $this->add('select',
-        'visibility',
-        ts('Visibility'),
-        CRM_Core_SelectValues::ufVisibility(),
-        TRUE,
-        ['onChange' => "showHideSelectorSearch(this.value);"]
-      );
-    }
-
-    //CRM-4363
-    $js = ['onChange' => "mixProfile();"];
-    // should the field appear in selectors (as a column)?
-    $this->add('advcheckbox', 'in_selector', ts('Results Column?'), NULL, NULL, $js);
-    $this->add('advcheckbox', 'is_searchable', ts('Searchable?'), NULL, NULL, $js);
 
     $attributes = CRM_Core_DAO::getAttribute('CRM_Core_DAO_UFField');
 
@@ -518,10 +498,10 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
     if ($this->_action & CRM_Core_Action::DELETE) {
       $fieldValues = ['uf_group_id' => $this->_gid];
       CRM_Utils_Weight::delWeight('CRM_Core_DAO_UFField', $this->_id, $fieldValues);
-      $deleted = CRM_Core_BAO_UFField::deleteRecord(['id' => $this->_id]);
+      CRM_Core_BAO_UFField::deleteRecord(['id' => $this->_id]);
 
       //update group_type every time. CRM-3608
-      if ($this->_gid && $deleted) {
+      if ($this->_gid) {
         //get the profile type.
         $fieldsType = CRM_Core_BAO_UFGroup::calculateGroupType($this->_gid, TRUE);
         CRM_Core_BAO_UFGroup::updateGroupTypes($this->_gid, $fieldsType);
@@ -534,7 +514,7 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
     // store the submitted values in an array
     $params = $this->controller->exportValues('Field');
     $params['uf_group_id'] = $this->_gid;
-    if ($params['visibility'] == 'User and User Admin Only') {
+    if (($params['visibility'] ?? NULL) === 'User and User Admin Only') {
       $params['is_searchable'] = $params['in_selector'] = 0;
     }
     // When legacyprofiles is disabled the visibility field is not there
@@ -601,9 +581,7 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
       ));
     }
     else {
-      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/uf/group/field',
-        "reset=1&action=browse&gid={$this->_gid}"
-      ));
+      $session->replaceUserContext(CRM_Utils_System::url("civicrm/admin/uf/group/field#/?gid={$this->_gid}"));
     }
   }
 
@@ -674,19 +652,12 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
       'Activity',
       'Case',
     ])) {
-      $params = ['id' => $customGroupID];
-      $customGroup = [];
-      CRM_Core_BAO_CustomGroup::retrieve($params, $customGroup);
+      $customGroup = CRM_Core_BAO_CustomGroup::getGroup(['id' => $customGroupID]);
       if (($fieldType != ($customGroup['extends'] ?? NULL)) || empty($customGroup['extends_entity_column_value'])) {
         return $errors;
       }
 
-      $extendsColumnValues = [];
-      foreach (explode(CRM_Core_DAO::VALUE_SEPARATOR, $customGroup['extends_entity_column_value']) as $val) {
-        if ($val) {
-          $extendsColumnValues[] = $val;
-        }
-      }
+      $extendsColumnValues = array_filter((array) $customGroup['extends_entity_column_value']);
 
       if (empty($extendsColumnValues)) {
         return $errors;

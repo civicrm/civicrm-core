@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
   // Example usage: <af-form ctrl="afform">
   angular.module('af').component('afForm', {
@@ -112,16 +112,18 @@
           return crmApi4('Afform', 'prefill', params)
             .then((result) => {
               result.forEach((item) => {
-                // Use _.each() because item.values could be cast as an object if array keys are not sequential
-                _.each(item.values, (values, index) => {
+                // Object.entries handles item.values whether an array or an object (if array keys are not sequential)
+                Object.entries(item.values || {}).forEach(([index, values]) => {
                   data[item.name][index] = data[item.name][index] || {};
                   data[item.name][index].joins = data[item.name][index].joins || {};
-                  angular.merge(data[item.name][index], values, {fields: _.cloneDeep(schema[item.name]?.data || {})});
+                  angular.merge(data[item.name][index], values, {fields: structuredClone(schema[item.name]?.data || {})});
                 });
               });
+              // Field data values have been updated, things like tokens may need to re-render
+              $element[0].dispatchEvent(new Event('change'));
               $element.unblock();
             }, (error) => {
-              disableForm(error.error_message, ts('Sorry'), 'error');
+              disableForm(error.error_message);
               $element.unblock();
             });
         }
@@ -134,7 +136,7 @@
           // Delete object keys without breaking object references
           Object.keys(data[selectedEntity][selectedIndex].fields).forEach((key) => delete data[selectedEntity][selectedIndex].fields[key]);
           // Fill pre-set values
-          angular.merge(data[selectedEntity][selectedIndex].fields, _.cloneDeep(schema[selectedEntity].data || {}));
+          angular.merge(data[selectedEntity][selectedIndex].fields, structuredClone(schema[selectedEntity].data || {}));
           data[selectedEntity][selectedIndex].joins = {};
         }
       };
@@ -217,7 +219,7 @@
 
         // If autosave enabled, save every ten seconds if changes have been made
         if (autoSaveEnabled) {
-          autoSave = _.debounce(ctrl.submitDraft, 10000);
+          autoSave = CRM.utils.debounce(ctrl.submitDraft, 10000);
         }
 
         cancelDraftWatcher = $scope.$watch(() => data, function (newVal, oldVal) {
@@ -226,7 +228,7 @@
                 setDraftStatus('saved');
               } else {
                 setDraftStatus('unsaved');
-                autoSave(newVal);
+                autoSave();
               }
             }
           },
@@ -234,104 +236,119 @@
         );
       }
 
-      // Handle the logic for conditional fields
-      this.checkConditions = function(conditions, op) {
-        op = op || 'AND';
-        // OR and AND have the opposite behavior so the logic is inverted
-        // NOT works identically to OR but gets flipped at the end
-        let ret = op === 'AND',
-          flip = !ret;
-        _.each(conditions, function(clause) {
-          // Recurse into nested group
-          if (Array.isArray(clause[1])) {
-            if (ctrl.checkConditions(clause[1], clause[0]) === flip) {
-              ret = flip;
-            }
-          } else {
-            // Angular can't handle expressions with quotes inside brackets, so they are omitted
-            // Here we add them back to make valid js
-            if (typeof clause[0] === 'string' && clause[0].charAt(0) !== '"') {
-              clause[0] = clause[0].replace(/\[([^'"])/g, "['$1").replace(/([^'"])]/g, "$1']");
-            }
-            let parser1 = $parse(clause[0]);
-            let parser2 = $parse(clause[2]);
-            let result = compareConditions(parser1(data), clause[1], parser2(data));
-            if (result === flip) {
-              ret = flip;
-            }
-          }
-        });
-        return op === 'NOT' ? !ret : ret;
+      this.evaluateExpression = (expression) => {
+        if (Array.isArray(expression)) {
+          return this.evaluateBooleanExpression(expression);
+        }
+        throw new Error('Unsupported expression, expected boolean array');
       };
 
-      function compareConditions(val1, op, val2) {
-        const yes = (op !== '!=' && !op.includes('NOT '));
+      // Handle the logic for conditional arrays
+      this.evaluateBooleanExpression = (conditions) => {
+        if (conditions.every(Array.isArray)) {
+          // implicit AND => run as explicit AND
+          return this.evaluateBooleanExpression(['AND', conditions]);
+        }
+        if (conditions[0] === 'AND') {
+          return conditions[1].every((subcondition) => this.evaluateBooleanExpression(subcondition));
+        }
+        if (conditions[0] === 'OR') {
+          return conditions[1].some((subcondition) => this.evaluateBooleanExpression(subcondition));
+        }
+        if (conditions[0] === 'NOT') {
+          return conditions[1].every((subcondition) => !this.evaluateBooleanExpression(subcondition));
+        }
+        return compareValues(this.getTokenValue(conditions[0]), conditions[1], conditions[2]);
+      };
 
+      /**
+       * Clientside implementation of ArrayQueryActionTrait::compareValues
+       *
+       * @see ArrayQueryActionTrait::compareValues
+       * @todo this has stricter type comparison than PHP function - bring into line
+       *
+       * @param {mixed} value
+       * @param {string} op
+       * @param {mixed} expected
+       * @returns boolean
+       */
+      const compareValues = (value, op, expected) => {
         switch (op) {
           case '=':
-          case '!=':
           // Legacy operator, changed to '=', but may still exist on older forms.
           case '==':
             // Case-insensitive string comparisons
-            if (typeof val1 === 'string') {
-              val1 = val1.toLowerCase();
+            if (typeof value === 'string') {
+              value = value.toLowerCase();
             }
-            if (typeof val2 === 'string') {
-              val2 = val2.toLowerCase();
+            if (typeof expected === 'string') {
+              expected = expected.toLowerCase();
             }
-            return angular.equals(val1, val2) === yes;
+            return angular.equals(value, expected);
+
+          case '!=':
+            return !compareValues(value, '=', expected);
 
           case '>':
-            return val1 > val2;
+            return value > expected;
 
           case '<':
-            return val1 < val2;
+            return value < expected;
 
           case '>=':
-            return val1 >= val2;
+            return value >= expected;
 
           case '<=':
-            return val1 <= val2;
+            return value <= expected;
 
           case 'IS EMPTY':
-            return !val1;
+            return !value;
 
           case 'IS NOT EMPTY':
-            return !!val1;
+            return !compareValues(value, 'IS EMPTY', expected);
 
           case 'CONTAINS':
-          case 'NOT CONTAINS':
-            if (Array.isArray(val1)) {
-              return val1.includes(val2) === yes;
-            } else if (typeof val1 === 'string' && typeof val2 === 'string') {
-              return val1.toLowerCase().includes(val2.toLowerCase()) === yes;
+            if (Array.isArray(value)) {
+              return value.includes(expected);
             }
-            return angular.equals(val1, val2) === yes;
+            else if (typeof value === 'string' && typeof expected === 'string') {
+              return value.toLowerCase().includes(expected.toLowerCase());
+            }
+            return angular.equals(value, expected);
+
+          case 'NOT CONTAINS':
+            return !compareValues(value, 'CONTAINS', expected);
 
           case 'IN':
-          case 'NOT IN':
-            if (Array.isArray(val2)) {
-              return val2.includes(val1) === yes;
+            if (Array.isArray(expected)) {
+              return expected.includes(value);
             }
-            return angular.equals(val1, val2) === yes;
+            return angular.equals(value, expected);
+
+          case 'NOT IN':
+            return !compareValues(value, 'IN', expected);
 
           case 'BETWEEN':
-          case 'NOT BETWEEN':
-            if (Array.isArray(val2) && val2.length === 2) {
-              return (val1 >= val2[0] && val1 <= val2[1]) === yes;
+            if (Array.isArray(expected) && expected.length === 2) {
+              return (value >= expected[0] && value <= expected[1]);
             }
             return false;
 
-          case 'LIKE':
-          case 'NOT LIKE':
-            if (typeof val1 === 'string' && typeof val2 === 'string') {
-              return likeCompare(val1, val2) === yes;
-            }
-            return angular.equals(val1, val2) === yes;
-        }
-      }
+          case 'NOT BETWEEN':
+            return !compareValues(value, 'BETWEEN', expected);
 
-      function likeCompare(str, pattern) {
+          case 'LIKE':
+            if (typeof value === 'string' && typeof expected === 'string') {
+              return likeCompare(value, expected);
+            }
+            return angular.equals(value, expected);
+
+          case 'NOT LIKE':
+            return !compareValues(value, 'LIKE', expected);
+        }
+      };
+
+      const likeCompare = (str, pattern) => {
         // Escape regex special characters in the pattern, except for % and _
         const regexPattern = pattern
           .replace(/([.+?^=!:${}()|\[\]\/\\])/g, "\\$1")
@@ -339,7 +356,7 @@
           .replace(/_/g, '.'); // Convert _ to .
         const regex = new RegExp(`^${regexPattern}$`, 'i');
         return regex.test(str);
-      }
+      };
 
       // Called after form is submitted and files are uploaded
       function postProcess() {
@@ -392,6 +409,21 @@
         return valid;
       }
 
+      // Give a more specific error than "check all answers are valid" for common,
+      // easily-identifiable failures (e.g. a minlength on a text field).
+      function getInvalidInputMessage(input) {
+        if (input.classList.contains('ng-invalid-required')) {
+          return ts('Please fill all required fields.');
+        }
+        if (input.classList.contains('ng-invalid-minlength') && input.minLength > 0) {
+          const label = input.id && document.querySelector('label[for="' + input.id + '"]');
+          return label ?
+            ts('%1 must be at least %2 characters.', {1: label.textContent.trim(), 2: input.minLength}) :
+            ts('One or more fields must have at least %1 characters.', {1: input.minLength});
+        }
+        return ts('Please check all answers are valid.');
+      }
+
       function disableForm(errorMsg) {
         $('af-form[ng-form="' + ctrl.getFormMeta().name + '"]')
           .addClass('disabled')
@@ -429,8 +461,7 @@
         if (!ctrl.ngForm.$valid || !validateFileFields()) {
           // check whether its missing required or just invalid
           const firstInvalidInput = $element[0].closest('af-form').querySelector('.ng-invalid');
-          const isRequired = firstInvalidInput.classList.contains('ng-invalid-required');
-          const message = isRequired ? ts('Please fill all required fields.') : ts('Please check all answers are valid.');
+          const message = getInvalidInputMessage(firstInvalidInput);
 
           // at this point we want the user to know to check the invalid fields
           //
@@ -480,9 +511,9 @@
         }).then((response) => {
           submissionResponse = response;
           if (ctrl.fileUploader.getNotUploadedItems().length) {
-            _.each(ctrl.fileUploader.getNotUploadedItems(), function(file) {
+            ctrl.fileUploader.getNotUploadedItems().forEach((file) => {
               file.formData.push({
-                params: JSON.stringify(_.extend({
+                params: JSON.stringify(Object.assign({
                   token: response[0].token,
                   name: ctrl.getFormMeta().name
                 }, file.crmApiParams()))
@@ -527,7 +558,7 @@
             uploadingDraftFiles = true;
             ctrl.fileUploader.getNotUploadedItems().forEach((file) => {
               file.formData.push({
-                params: JSON.stringify(_.extend({
+                params: JSON.stringify(Object.assign({
                   name: ctrl.getFormMeta().name
                 }, file.crmApiParams()))
               });
@@ -606,35 +637,54 @@
           return null;
         }
         const tokens = new Set(message.match(/\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]/g));
-
         return tokens.size ? tokens : null;
       };
 
       this.getTokenValues = (tokens) => {
         const values = {};
-
-        tokens.forEach((token) => {
-          const parts = token.slice(1, -1).split('.');
-          const entity = parts[0];
-          const index = parts[1];
-          const fieldName = parts.slice(2).join('.');
-          if (!data || !data[entity] || !data[entity][index] || !data[entity][index].fields || (data[entity][index].fields[fieldName] === undefined) ) {
-            values[token] = '';
-          }
-          else {
-            values[token] = data[entity][index].fields[fieldName];
-          }
-        });
-
+        tokens.forEach((token) => values[token] = this.getTokenValue(token));
         return values;
+      };
+
+      this.getTokenValue = (token) => {
+        const parts = token.slice(1, -1).split('.');
+        const entity = parts[0];
+        const index = parts[1];
+        if (!data || !data[entity] || !data[entity][index]) {
+          return '';
+        }
+        // remember: custom field fieldnames contain `.`
+        const fieldName = parts.slice(2).join('.');
+
+        if (data[entity][index].fields && (data[entity][index].fields[fieldName] !== undefined) ) {
+          return data[entity][index].fields[fieldName];
+        }
+
+        const joinParts = fieldName.split('.');
+        const joinEntity = joinParts[0];
+        const joinIndex = joinParts[1];
+        const joinFieldName = joinParts.slice(2).join('.');
+
+        if (
+          data[entity][index].joins &&
+          data[entity][index].joins[joinEntity] &&
+          data[entity][index].joins[joinEntity][joinIndex] &&
+          (data[entity][index].joins[joinEntity][joinIndex][joinFieldName] !== undefined)
+        ) {
+          return data[entity][index].joins[joinEntity][joinIndex][joinFieldName];
+        }
+
+        return '';
       };
 
       this.replaceTokens = (message) => {
         const tokens = this.identifyTokens(message);
-        const tokenValues = this.getTokenValues(tokens);
-        tokens.forEach((token) => message = message.replaceAll(token, tokenValues[token]));
+        if (tokens) {
+          const tokenValues = this.getTokenValues(tokens);
+          tokens.forEach((token) => message = message.replaceAll(token, tokenValues[token]));
+        }
         return message;
       };
     }
   });
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

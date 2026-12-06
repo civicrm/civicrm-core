@@ -1,13 +1,29 @@
 <?php
 
+use Civi\Api4\OptionValue;
+
 /**
  * Class CRM_Utils_FileTest
  * @group headless
  */
 class CRM_Utils_FileTest extends CiviUnitTestCase {
 
+  /**
+   * Config directories a test has overridden, to restore.
+   *
+   * @var array
+   */
+  private array $originalConfigDirs = [];
+
   public function tearDown(): void {
-    $this->callAPISuccess('OptionValue', 'get', ['option_group_id' => 'safe_file_extension', 'value' => 17, 'api.option_value.delete' => ['id' => "\$value.id"]]);
+    OptionValue::delete(FALSE)
+      ->addWhere('option_group_id:name', '=', 'safe_file_extension')
+      ->addWhere('value', '=', 17)
+      ->execute();
+    foreach ($this->originalConfigDirs as $property => $dir) {
+      CRM_Core_Config::singleton()->$property = $dir;
+    }
+    Civi::fs()->remove(sys_get_temp_dir() . '/testCleanDir');
     parent::tearDown();
   }
 
@@ -88,7 +104,7 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
     $newFile = CRM_Utils_File::duplicate("/tmp/$fileName");
     $this->assertNotEquals("/tmp/$fileName", $newFile);
     $contents = file_get_contents($newFile);
-    $this->assertEquals('test file content', $contents);
+    $this->assertSame('test file content', $contents);
     unlink("/tmp/$fileName");
     unlink($newFile);
   }
@@ -96,14 +112,14 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
   public function testCreateDir() {
     foreach ([TRUE, FALSE, 'exception'] as $abortMode) {
       $validNewPath = sys_get_temp_dir() . '/testCreateDir-' . uniqid();
-      $this->assertEquals(TRUE, CRM_Utils_File::createDir($validNewPath, $abortMode), 'Should create directory');
+      $this->assertTrue(CRM_Utils_File::createDir($validNewPath, $abortMode), 'Should create directory');
       $this->assertTrue(is_dir($validNewPath));
       @rmdir($validNewPath);
     }
 
     foreach ([TRUE, FALSE, 'exception'] as $abortMode) {
       $existingPath = __DIR__;
-      $this->assertEquals(NULL, CRM_Utils_File::createDir($existingPath, $abortMode), 'Does not need to create directory');
+      $this->assertNull(CRM_Utils_File::createDir($existingPath, $abortMode), 'Does not need to create directory');
     }
   }
 
@@ -112,7 +128,7 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
     $this->assertFalse(is_dir($invalidPath));
 
     // If $abort=FALSE, then it simply returns outcome.
-    $this->assertEquals(FALSE, CRM_Utils_File::createDir($invalidPath, FALSE));
+    $this->assertFalse(CRM_Utils_File::createDir($invalidPath, FALSE));
     $this->assertFalse(is_dir($invalidPath));
 
     // If $abort='exception', then it raises a normal exception.
@@ -183,19 +199,19 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   public static function mimeTypeToExtension() {
     $cases = [];
-    $cases[] = ['text/plain', ['txt', 'text', 'conf', 'def', 'list', 'log', 'in', 'ini']];
-    $cases[] = ['image/jpeg', ['jpeg', 'jpg', 'jpe']];
+    $cases[] = ['text/plain', ['txt', 'text', 'conf', 'def', 'list', 'log', 'in', 'ini', 'asc']];
+    $cases[] = ['image/jpeg', ['jpeg', 'jpg', 'jpe', 'jfif']];
     $cases[] = ['image/png', ['png']];
     return $cases;
   }
 
   /**
    * @dataProvider mimeTypeToExtension
-   * @param stirng $mimeType
+   * @param string $mimeType
    * @param array $expectedExtensions
    */
   public function testMimeTypeToExtension($mimeType, $expectedExtensions) {
-    $this->assertEquals($expectedExtensions, CRM_Utils_File::getAcceptableExtensionsForMimeType($mimeType));
+    $this->assertEqualsCanonicalizing($expectedExtensions, CRM_Utils_File::getAcceptableExtensionsForMimeType($mimeType));
   }
 
   /**
@@ -399,9 +415,9 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
     // Therefore, we have to do that part of the test in a sub-process.
     // If you run directly in the same-process, then (eg) `phpunit` will have trouble writing error-data to JUnit XML files.
     [$exitCode, $stdout, $stderr] = $this->runStaticMethodAsScript(__CLASS__, 'doIsDirWithOpenBasedir', [$a_dir, $open_base_dirs, $input, $expected]);
-    $this->assertEquals('"OK"', trim($stdout), 'doIsDirWithOpenBasedir() should return OK');
-    $this->assertEquals('', trim($stderr), 'doIsDirWithOpenBasedir() should not generate warnings');
-    $this->assertEquals(0, $exitCode, 'doIsDirWithOpenBasedir() should exit normally');
+    $this->assertSame('"OK"', trim($stdout), 'doIsDirWithOpenBasedir() should return OK');
+    $this->assertSame('', trim($stderr), 'doIsDirWithOpenBasedir() should not generate warnings');
+    $this->assertSame(0, $exitCode, 'doIsDirWithOpenBasedir() should exit normally');
 
     unlink("{$a_dir}/isDirTest/ok/ok.txt");
     rmdir("{$a_dir}/isDirTest/ok");
@@ -718,30 +734,29 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
    * @dataProvider safeFileExtensionExamples
    */
   public function testSafeFileExtensionValidation($extension, $standardInstallCheck, $afterModificationCheck): void {
-    $this->assertEquals($standardInstallCheck, CRM_Utils_File::isExtensionSafe($extension));
-    $optionValue = $this->callAPISuccess('OptionValue', 'create', [
-      'option_group_id' => 'safe_file_extension',
+    $this->assertSame($standardInstallCheck, CRM_Utils_File::isExtensionSafe($extension));
+    $this->createTestEntity('OptionValue', [
+      'option_group_id:name' => 'safe_file_extension',
       'label' => $extension,
       'name' => $extension,
       'value' => 17,
     ]);
     unset(Civi::$statics['CRM_Utils_File']['file_extensions']);
-    $this->assertEquals($standardInstallCheck, CRM_Utils_File::isExtensionSafe($extension));
+    $this->assertSame($afterModificationCheck, CRM_Utils_File::isExtensionSafe($extension));
   }
 
   public function testCleanDir(): void {
     $a_dir = sys_get_temp_dir() . '/testCleanDir';
-    system('rm -rf ' . escapeshellarg($a_dir));
+    Civi::fs()->mkdir("$a_dir/externaldir1/sub1");
+    Civi::fs()->touch(["$a_dir/externalfile1", "$a_dir/externaldir1/file1"]);
     Civi::fs()->mkdir(["$a_dir/clean/sub1"]);
     Civi::fs()->touch(["$a_dir/clean/file1", "$a_dir/clean/sub1/file2"]);
     Civi::fs()->symlink("nonexistent", "$a_dir/clean/link1");
-    Civi::fs()->symlink("../external1", "$a_dir/clean/link2");
-    Civi::fs()->symlink("../external2", "$a_dir/clean/link3");
+    Civi::fs()->symlink("$a_dir/externalfile1", "$a_dir/clean/link2");
+    Civi::fs()->symlink("../externaldir1", "$a_dir/clean/link3");
     if (function_exists('posix_mkfifo')) {
       posix_mkfifo("$a_dir/clean/fifo1", 0644);
     }
-    Civi::fs()->mkdir("$a_dir/externaldir1/sub1");
-    Civi::fs()->touch(["$a_dir/externalfile1", "$a_dir/externaldir1/file1"]);
 
     CRM_Utils_File::cleanDir("$a_dir/clean", FALSE, FALSE);
     if (getenv('DEBUG')) {
@@ -753,18 +768,21 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
     $this->assertThat("$a_dir/externaldir1/sub1", $this->directoryExists());
     $this->assertThat("$a_dir/externaldir1/file1", $this->fileExists());
     $this->assertThat("$a_dir/clean", $this->directoryExists());
+    $this->assertThat("$a_dir/clean/file1", $this->logicalNot($this->fileExists()));
+    $this->assertThat("$a_dir/clean/sub1/file2", $this->logicalNot($this->fileExists()));
+    $this->assertFalse(is_link("$a_dir/clean/link1"));
+    $this->assertFalse(is_link("$a_dir/clean/link2"));
+    $this->assertFalse(is_link("$a_dir/clean/link3"));
+    $this->assertThat("$a_dir/clean/fifo1", $this->logicalNot($this->fileExists()));
 
     // The first call to `cleanDir(...$rmdir=FALSE...)` left behind the folder.
     // But you can also clean it up...
     CRM_Utils_File::cleanDir("$a_dir/clean", TRUE, FALSE);
     $this->assertThat("$a_dir/clean", $this->logicalNot($this->directoryExists()));
-
-    system('rm -rf ' . escapeshellarg($a_dir));
   }
 
   public function testCleanDir_TopLink(): void {
     $a_dir = sys_get_temp_dir() . '/testCleanDir';
-    system('rm -rf ' . escapeshellarg($a_dir));
     Civi::fs()->mkdir(["$a_dir/externaldir1/sub1"]);
     Civi::fs()->touch("$a_dir/externaldir1/file1");
     Civi::fs()->symlink("$a_dir/externaldir1", "$a_dir/my_dir");
@@ -781,8 +799,77 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
     $this->assertThat("$a_dir/externaldir1/file1", $this->fileExists());
     $this->assertThat("$a_dir/externaldir1/sub1", $this->directoryExists());
+  }
 
-    system('rm -rf ' . escapeshellarg($a_dir));
+  public function testCleanDir_TopLinkWithoutRmdir(): void {
+    $a_dir = sys_get_temp_dir() . '/testCleanDir';
+    $this->createSymlinkedDir($a_dir);
+
+    CRM_Utils_File::cleanDir("$a_dir/dyn", FALSE, FALSE);
+
+    $this->assertTrue(is_link("$a_dir/dyn"));
+    $this->assertThat("$a_dir/externaldir1/file1", $this->fileExists());
+    $this->assertThat("$a_dir/externaldir1/sub1/file2", $this->fileExists());
+    $this->assertTrue(is_link("$a_dir/externaldir1/link1"));
+  }
+
+  public static function symlinkedConfigDirExamples(): array {
+    return [
+      'templates_c' => ['templateCompileDir', 1],
+      'upload dir' => ['uploadDir', 2],
+    ];
+  }
+
+  /**
+   * @dataProvider symlinkedConfigDirExamples
+   */
+  public function testConfigCleanup_SymlinkedDir(string $property, int $cleanupValue): void {
+    $a_dir = sys_get_temp_dir() . '/testCleanDir';
+    $this->createSymlinkedDir($a_dir);
+    $config = CRM_Core_Config::singleton();
+    $this->originalConfigDirs[$property] = $config->$property;
+    $config->$property = "$a_dir/dyn/";
+
+    $config->cleanup($cleanupValue, rmdir: FALSE);
+
+    $this->assertSymlinkedDirEmptied($a_dir);
+  }
+
+  public function testAssetBuilderClear_SymlinkedCacheDir(): void {
+    $a_dir = sys_get_temp_dir() . '/testCleanDir';
+    // The asset cache is always the 'dyn' directory inside imageUploadDir.
+    $this->createSymlinkedDir($a_dir);
+    $config = CRM_Core_Config::singleton();
+    $this->originalConfigDirs['imageUploadDir'] = $config->imageUploadDir;
+    $config->imageUploadDir = "$a_dir/";
+
+    Civi::service('asset_builder')->clear(removeDir: FALSE);
+
+    $this->assertSymlinkedDirEmptied($a_dir);
+  }
+
+  /**
+   * Create $a_dir/dyn as a symlink to $a_dir/externaldir1, which holds files,
+   * a subdirectory and a relative symlink back out to the directory $a_dir/externaldir2.
+   *
+   * It's called 'dyn' so it can also stand in for the asset cache.
+   */
+  private function createSymlinkedDir(string $a_dir): void {
+    Civi::fs()->mkdir(["$a_dir/externaldir1/sub1", "$a_dir/externaldir2"]);
+    Civi::fs()->touch(["$a_dir/externaldir1/file1", "$a_dir/externaldir1/sub1/file2", "$a_dir/externaldir2/file3"]);
+    Civi::fs()->symlink("../externaldir2", "$a_dir/externaldir1/link1");
+    Civi::fs()->symlink("$a_dir/externaldir1", "$a_dir/dyn");
+  }
+
+  private function assertSymlinkedDirEmptied(string $a_dir): void {
+    $this->assertTrue(is_link("$a_dir/dyn"));
+    $this->assertThat("$a_dir/externaldir1/file1", $this->logicalNot($this->fileExists()));
+    $this->assertThat("$a_dir/externaldir1/sub1/file2", $this->logicalNot($this->fileExists()));
+    // rmdir is FALSE, so subdirectories are emptied but kept
+    $this->assertThat("$a_dir/externaldir1/sub1", $this->directoryExists());
+    // The nested symlink is removed, but not followed
+    $this->assertFalse(is_link("$a_dir/externaldir1/link1"));
+    $this->assertThat("$a_dir/externaldir2/file3", $this->fileExists());
   }
 
 }

@@ -260,11 +260,12 @@ class CRM_Report_Form_Contribute_Sybunt extends CRM_Report_Form {
         foreach ($table['filters'] as $fieldName => $field) {
           $clause = NULL;
           if ($fieldName == 'yid') {
+            $yidValue = CRM_Utils_Type::escape($this->_params['yid_value'], 'Integer');
             $clause = "contribution_civireport.contact_id NOT IN
 (SELECT distinct cont.id FROM civicrm_contact cont, civicrm_contribution contri
  WHERE  cont.id = contri.contact_id AND " .
               self::fiscalYearOffset('contri.receive_date') .
-              " = {$this->_params['yid_value']} AND contri.is_test = 0 AND contri.is_template = 0 )";
+              " = {$yidValue} AND contri.is_test = 0 AND contri.is_template = 0 )";
           }
           elseif (($field['type'] ?? 0) & CRM_Utils_Type::T_DATE
           ) {
@@ -341,6 +342,17 @@ class CRM_Report_Form_Contribute_Sybunt extends CRM_Report_Form {
     return $statistics;
   }
 
+  /**
+   * postProcess() skips the rollup's grand total row, so the last row is always a donor.
+   *
+   * @param array $rows
+   *
+   * @return bool
+   */
+  public function grandTotal(&$rows) {
+    return FALSE;
+  }
+
   public function postProcess() {
     // get ready with post process params
     $this->beginPostProcess();
@@ -350,13 +362,14 @@ class CRM_Report_Form_Contribute_Sybunt extends CRM_Report_Form {
     $rows = $contactIds = [];
     if (empty($this->_params['charts'])) {
       $this->limit();
-      $getContacts = "SELECT SQL_CALC_FOUND_ROWS {$this->_aliases['civicrm_contact']}.id as cid {$this->_from} {$this->_where} GROUP BY {$this->_aliases['civicrm_contact']}.id {$this->_limit}";
+      $getContacts = "SELECT {$this->_aliases['civicrm_contact']}.id as cid {$this->_from} {$this->_where} GROUP BY {$this->_aliases['civicrm_contact']}.id {$this->_limit}";
 
       $dao = CRM_Core_DAO::executeQuery($getContacts);
 
       while ($dao->fetch()) {
         $contactIds[] = $dao->cid;
       }
+      $this->setRowsFound($getContacts, count($contactIds));
       $this->setPager();
     }
 

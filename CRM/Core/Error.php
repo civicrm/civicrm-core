@@ -21,7 +21,6 @@ use Civi\Core\Exception\DBQueryException;
 
 require_once 'PEAR/ErrorStack.php';
 require_once 'PEAR/Exception.php';
-require_once 'CRM/Core/Exception.php';
 
 require_once 'Log.php';
 
@@ -249,6 +248,11 @@ class CRM_Core_Error extends PEAR_ErrorStack {
 
     $error = self::getErrorDetails($pearError);
 
+    // If we failed in web context, then report the failure.
+    if (!headers_sent()) {
+      http_response_code(500);
+    }
+
     // ensure that debug does not check permissions since we are in bootstrap
     // mode and need to print a decent message to help the user
     CRM_Core_Error::debug('Initialization Error', $error, TRUE, TRUE, FALSE);
@@ -408,7 +412,7 @@ class CRM_Core_Error extends PEAR_ErrorStack {
     try {
       CRM_Utils_Hook::unhandledException($exception);
     }
-    catch (Exception $other) {
+    catch (Throwable $other) {
       // if the exception-handler generates an exception, then that sucks! oh, well. carry on.
       CRM_Core_Error::debug_var('handleUnhandledException_nestedException', self::formatter('text')->formatException($other), TRUE, TRUE, '', PEAR_LOG_ERR);
     }
@@ -451,7 +455,7 @@ class CRM_Core_Error extends PEAR_ErrorStack {
     // Case C: Default error handler
 
     // log to file
-    CRM_Core_Error::debug_var('Fatal Error Details', $vars, FALSE, TRUE, '', PEAR_LOG_ERR);
+    self::debug_log_message('Fatal Error Details: ' . $vars['message'] . "\n" . self::formatter('text')->formatException($exception), FALSE, '', PEAR_LOG_ERR);
     CRM_Core_Error::backtrace('backTrace', TRUE);
 
     // print to screen
@@ -545,9 +549,9 @@ class CRM_Core_Error extends PEAR_ErrorStack {
    * @param mixed $variable
    *   Variable value.
    * @param bool $print
-   *   Use print_r (if true) or var_dump (if false).
+   *   Unused param.
    * @param bool $log
-   *   Log or return the output?
+   *   Unused param.
    * @param string $prefix
    *   Prefix for output logfile.
    * @param int $priority
@@ -556,8 +560,7 @@ class CRM_Core_Error extends PEAR_ErrorStack {
    * @return string
    *   The generated output
    *
-   * @see CRM_Core_Error::debug()
-   * @see CRM_Core_Error::debug_log_message()
+   * @deprecated prefer Civi::log().
    */
   public static function debug_var($variable_name, $variable, $print = TRUE, $log = TRUE, $prefix = '', $priority = NULL) {
     // check if variable is set
@@ -565,21 +568,8 @@ class CRM_Core_Error extends PEAR_ErrorStack {
       $out = "\$$variable_name is not set";
     }
     else {
-      if ($print) {
-        $out = print_r($variable, TRUE);
-        $out = "\$$variable_name = $out";
-      }
-      else {
-        // Use Symfony var-dumper to avoid circular references that exhaust
-        // memory when using var_dump().
-        // Use its CliDumper since if we use the simpler `dump()` then it
-        // comes out as some overly decorated html which is hard to read.
-        $dump = (new \Symfony\Component\VarDumper\Dumper\CliDumper('php://output'))
-          ->dump(
-            (new \Symfony\Component\VarDumper\Cloner\VarCloner())->cloneVar($variable),
-            TRUE);
-        $out = "\n\$$variable_name = $dump";
-      }
+      $out = print_r($variable, TRUE);
+      $out = "\$$variable_name = $out";
       // reset if it is an array
       if (is_array($variable)) {
         reset($variable);
@@ -888,7 +878,7 @@ class CRM_Core_Error extends PEAR_ErrorStack {
 
     // wrapped in case settings/log aren't available yet
     try {
-      $messageWithDetails = $message . ' ' . $pearError->getUserInfo();
+      $messageWithDetails = $message . ' ' . self::getUserInfoForLog($pearError);
 
       \Civi::log()->debug($messageWithDetails . "\n\n" . static::formatter('text')->formatBacktrace($pearError->getBacktrace()));
     }
@@ -902,6 +892,25 @@ class CRM_Core_Error extends PEAR_ErrorStack {
       throw new DBQueryException($message, $code, ['exception' => $pearError]);
     }
     throw new CRM_Core_Exception($message, $code, ['exception' => $pearError]);
+  }
+
+  /**
+   * Get the error's user info, with the middle of an over-long SQL statement cut out.
+   *
+   * A DB_Error's user info is the SQL followed by the database error,
+   * e.g. `INSERT ... [nativecode=1114 ** The table 'x' is full]`, so both the
+   * start and the end are kept.
+   *
+   * @param PEAR_Error $pearError
+   * @return mixed
+   */
+  private static function getUserInfoForLog($pearError) {
+    $userInfo = $pearError->getUserInfo();
+    // 600 is enough for the database error at the end, which is capped at 512 bytes.
+    if ($pearError instanceof DB_Error && mb_strlen($userInfo) >= 5600) {
+      return mb_substr($userInfo, 0, 5000) . '...' . mb_substr($userInfo, -600);
+    }
+    return $userInfo;
   }
 
   /**
@@ -942,19 +951,6 @@ class CRM_Core_Error extends PEAR_ErrorStack {
       $values = array_merge($values, $data);
     }
     return $values;
-  }
-
-  /**
-   * @param $file
-   */
-  public static function movedSiteError($file) {
-    $url = CRM_Utils_System::url('civicrm/admin/setting/updateConfigBackend',
-      'reset=1',
-      TRUE
-    );
-    echo "We could not write $file. Have you moved your site directory or server?<p>";
-    echo "Please fix the setting by running the <a href=\"$url\">update config script</a>";
-    exit();
   }
 
   /**
@@ -1008,7 +1004,7 @@ class CRM_Core_Error extends PEAR_ErrorStack {
    */
   public static function isAPIError($error, $type = CRM_Core_Error::FATAL_ERROR) {
     if (is_array($error) && !empty($error['is_error'])) {
-      $code = $error['error_message']['code'];
+      $code = $error['error_message']['code'] ?? NULL;
       if ($code == $type) {
         return TRUE;
       }
@@ -1021,19 +1017,24 @@ class CRM_Core_Error extends PEAR_ErrorStack {
    *
    * Deprecated class:function is automatically generated from calling function.
    *
-   * @param string $newMethod
+   * @param string|null $newMethod
    *   description of new method (eg. "buildOptions() method in the appropriate BAO object").
    * @param string|null $oldMethod
    *   optional description of old method (if not the calling method). eg. CRM_MyClass::myOldMethodToGetTheOptions()
    */
-  public static function deprecatedFunctionWarning(string $newMethod, ?string $oldMethod = NULL): void {
+  public static function deprecatedFunctionWarning(?string $newMethod = NULL, ?string $oldMethod = NULL): void {
     $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 4);
     if (!$oldMethod) {
       $callerFunction = $backtrace[1]['function'] ?? NULL;
       $callerClass = $backtrace[1]['class'] ?? NULL;
       $oldMethod = "{$callerClass}::{$callerFunction}";
     }
-    $message = "Deprecated function $oldMethod, use $newMethod.";
+    if ($newMethod) {
+      $message = "Deprecated function $oldMethod, use $newMethod.";
+    }
+    else {
+      $message = "Deprecated function $oldMethod should not be used.";
+    }
     // Add a mini backtrace. Just the function is too little to be meaningful but people are
     // saying they can't track down where the deprecated calls are coming from.
     $miniBacktrace = [];

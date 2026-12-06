@@ -45,14 +45,12 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
 
     \Civi\Api4\PriceSet::save(FALSE)
       ->addRecord([
-        // participant
-        'extends' => [1],
+        'extends:name' => ['CiviEvent'],
         'name' => 'participant_fields',
         'title' => 'Participant Options',
       ])
       ->addRecord([
-         // contribution
-        'extends' => [2],
+        'extends:name' => ['CiviContribute'],
         'name' => 'donation_options',
         'title' => 'Donation Options',
       ])
@@ -111,7 +109,7 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
     <af-form ctrl="afform">
       <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="FBAC" />
       <af-entity type="Participant" name="Participant1" label="Participant 1" data="{contact_id: 'Individual1'}" actions="{create: true, update: true}" security="FBAC" />
-      <af-entity type="Contribution" name="Contribution1" label="Contribution 1" data="{contact_id: 'Individual1', financial_type_id: 1}" actions="{create: true, update: false}" security="FBAC" />
+      <af-entity type="Contribution" name="Contribution1" label="Contribution 1" data="{contact_id: 'Individual1', 'financial_type_id:name': 'Donation'}" actions="{create: true, update: false}" security="FBAC" />
       <fieldset af-fieldset="Individual1" class="af-container" af-title="Individual 1">
         <div class="af-container">
           <af-field name="first_name" />
@@ -149,12 +147,12 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
 
   public function tearDown(): void {
     \Civi\Api4\PriceFieldValue::delete(FALSE)
-      ->addWhere('name', 'IN', ['in_person', 'online', 'admin_only'])
+      ->addWhere('name', 'IN', ['in_person', 'online', 'admin_only', 'unit'])
       //->addWhere('id', '>', 0)
       ->execute();
 
     \Civi\Api4\PriceField::delete(FALSE)
-      ->addWhere('name', 'IN', ['ticket_option', 'additional_donation'])
+      ->addWhere('name', 'IN', ['ticket_option', 'additional_donation', 'donation_qty'])
       //->addWhere('id', '>', 0)
       ->execute();
 
@@ -168,6 +166,23 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
     \Civi\Api4\Event::delete(FALSE)->addWhere('title', '=', 'Test event')->execute();
 
     \Civi::settings()->set('contribute_enable_afform_contributions', $this->afformContributionSettingBackup);
+  }
+
+  /**
+   * The submission token lets Afform.submitFile attach files to the new contribution.
+   */
+  public function testContributionCreateIsRecordedInToken(): void {
+    $submission = Afform::submit(FALSE)
+      ->setName('testAfformContribution')
+      ->setValues([
+        'Individual1' => [['fields' => ['first_name' => 'Test', 'last_name' => 'Contact']]],
+        'Participant1' => [['fields' => ['event_id' => $this->eventId, 'participant_fields.ticket_option' => $this->inPersonPriceFieldValueId]]],
+        'Contribution1' => [['fields' => ['source' => __FUNCTION__, 'donation_options.additional_donation' => 5]]],
+      ])
+      ->execute()->single();
+
+    $payload = json_decode(json_encode(\Civi::service('crypto.jwt')->decode($submission['token'])), TRUE);
+    $this->assertSame('create', $payload['civiAfformSubmission']['actions']['Contribution1'][0]['action'] ?? NULL);
   }
 
   /**
@@ -207,11 +222,11 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
 
     // check a valid contribution ID
     $contributionId = $response->single()['Contribution1'][0]['id'];
-    $this->assertEquals(TRUE, $contributionId > 0);
+    $this->assertTrue($contributionId > 0);
 
     // check a valid participant ID
     $participantId = $response->single()['Participant1'][0]['id'];
-    $this->assertEquals(TRUE, $participantId > 0);
+    $this->assertTrue($participantId > 0);
 
     $contribution = \Civi\Api4\Contribution::get(FALSE)
       ->addWhere('id', '=', $contributionId)
@@ -219,7 +234,7 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
       ->single();
 
     // check expected amount
-    $this->assertEquals(15, $contribution['total_amount']);
+    $this->assertSame(15.0, $contribution['total_amount']);
 
     // get line items
     $lineItems = \Civi\Api4\LineItem::get(FALSE)
@@ -227,15 +242,40 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
       ->execute();
 
     // should have 2 line items
-    $this->assertEquals(2, $lineItems->count());
+    $this->assertSame(2, $lineItems->count());
 
     // should have 1 participant line item
     $participantLineItems = array_filter((array) $lineItems, fn ($lineItem) => $lineItem['entity_table'] === 'civicrm_participant');
-    $this->assertEquals(1, count($participantLineItems));
+    $this->assertSame(1, count($participantLineItems));
 
     // should be linked to the participant
     $participantLineItem = array_values($participantLineItems)[0];
     $this->assertEquals($participantId, $participantLineItem['entity_id']);
+  }
+
+  /**
+   * A Contribution entity with no user-entered fields is still created from line items on other entities.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testContributionCreateFromParticipantOnly(): void {
+    $response = Afform::submit(FALSE)
+      ->setName('testAfformContribution')
+      ->setValues([
+        'Individual1' => [['fields' => ['first_name' => 'Test', 'last_name' => 'Contact']]],
+        'Participant1' => [['fields' => ['event_id' => $this->eventId, 'participant_fields.ticket_option' => $this->inPersonPriceFieldValueId]]],
+        'Contribution1' => [['fields' => []]],
+      ])
+      ->execute()
+      ->single();
+
+    $contributionId = $response['Contribution1'][0]['id'] ?? NULL;
+    $this->assertGreaterThan(0, $contributionId);
+    $contribution = \Civi\Api4\Contribution::get(FALSE)
+      ->addWhere('id', '=', $contributionId)
+      ->execute()
+      ->single();
+    $this->assertSame(10.0, $contribution['total_amount']);
   }
 
   /**
@@ -276,7 +316,7 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
       $this->fail('Afform::submit should have failed');
     }
     catch (\CRM_Core_Exception $e) {
-      $this->assertEquals(TRUE, \str_contains($e->getMessage(), 'No line items'));
+      $this->assertTrue(\str_contains($e->getMessage(), 'No line items'));
     }
 
   }
@@ -337,6 +377,42 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
     $this->assertContains($adminPfvId, $restricted);
     // The public "In person" value must NOT be treated as restricted.
     $this->assertNotContains($this->inPersonPriceFieldValueId, $restricted);
+  }
+
+  /**
+   * An `is_enter_qty` field whose only PriceFieldValue has been deactivated
+   * (rather than never existing) must not break getPriceFieldSpecs() for
+   * every other field - the field itself is simply unusable without a unit
+   * amount, so it is excluded from the specs (dev/core#6838).
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testEnterQtyFieldWithNoActiveValueIsSkipped(): void {
+    $qtyField = \Civi\Api4\PriceField::create(FALSE)
+      ->addValue('name', 'donation_qty')
+      ->addValue('label', 'Donation Qty')
+      ->addValue('html_type', 'Text')
+      ->addValue('is_enter_qty', TRUE)
+      ->addValue('price_set_id:name', 'donation_options')
+      ->execute()
+      ->single();
+
+    \Civi\Api4\PriceFieldValue::create(FALSE)
+      ->addValue('name', 'unit')
+      ->addValue('label', 'Unit')
+      ->addValue('amount', 1)
+      ->addValue('price_field_id', $qtyField['id'])
+      ->addValue('financial_type_id:name', 'Event Fee')
+      ->addValue('is_active', FALSE)
+      ->execute();
+
+    unset(\Civi::$statics[PriceFieldUtils::class]);
+
+    $specs = PriceFieldUtils::getPriceFieldSpecs();
+
+    $this->assertArrayNotHasKey('donation_options.donation_qty', $specs['Contribution']);
+    // The sibling field in the same PriceSet must still be present.
+    $this->assertArrayHasKey('donation_options.additional_donation', $specs['Contribution']);
   }
 
   /**
@@ -413,7 +489,7 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
       ->execute()
       ->single();
     // Only the admin ticket option (amount 20) contributes to the total.
-    $this->assertEquals(20, $contribution['total_amount']);
+    $this->assertSame(20.0, $contribution['total_amount']);
   }
 
   /**

@@ -23,6 +23,8 @@ class Api4EntitySetQuery extends Api4Query {
 
   /**
    * @param \Civi\Api4\Action\EntitySet\Get $api
+   *
+   * @throws \Civi\API\Exception\UnauthorizedException
    */
   public function __construct($api) {
     parent::__construct($api);
@@ -39,6 +41,15 @@ class Api4EntitySetQuery extends Api4Query {
       $params['checkPermissions'] = $api->getCheckPermissions();
       $params['version'] = 4;
       $apiRequest = Request::create($entity, $action, $params);
+
+      if ($params['checkPermissions']) {
+        // Neither Request::create() nor Api4SelectQuery will check API-level
+        // permissions, so we need to do it here
+        $kernel = \Civi::service('civi_api_kernel');
+        [$apiProvider, $apiRequest] = $kernel->resolve($apiRequest);
+        $kernel->authorize($apiProvider, $apiRequest);
+      }
+
       // For non-aggregated queries, add a tracking id so the rows can be identified
       // for output-formatting purposes
       if (!$isAggregate) {
@@ -148,6 +159,22 @@ class Api4EntitySetQuery extends Api4Query {
         $select = array_diff($select, [$item]);
       }
     }
+    // An outer expression belongs to no subquery, so without its own spec it is returned unformatted.
+    foreach ($this->selectAliases as $alias => $sql) {
+      if (isset($this->apiFieldSpec[$alias])) {
+        continue;
+      }
+      $expr = SqlExpression::convert($sql);
+      // Plain fields are resolved by base name in formatOutputValues(), which is what finds the
+      // options for a suffixed alias like `parent_id:name`; a spec keyed by the alias masks them.
+      if ($expr->getType() === 'SqlField') {
+        continue;
+      }
+      $this->addSpecField($alias, [
+        'sql_name' => "`$alias`",
+        'data_type' => $expr->getRenderedDataType($this),
+      ]);
+    }
     if ($select && !$this->isAggregateQuery()) {
       $this->selectAliases['_api_set_index'] = '_api_set_index';
       $this->query->select('`_api_set_index`');
@@ -172,29 +199,6 @@ class Api4EntitySetQuery extends Api4Query {
       throw new \CRM_Core_Exception("Invalid field '$expr'");
     }
     return $field ?: NULL;
-  }
-
-  protected function buildWhereClause() {
-    foreach ($this->getWhere() as $clause) {
-      $sql = $this->treeWalkClauses($clause, 'WHERE');
-      if ($sql) {
-        $this->query->where($sql);
-      }
-    }
-  }
-
-  /**
-   * Add HAVING clause to query
-   *
-   * Every expression referenced must also be in the SELECT clause.
-   */
-  protected function buildHavingClause() {
-    foreach ($this->getHaving() as $clause) {
-      $sql = $this->treeWalkClauses($clause, 'HAVING');
-      if ($sql) {
-        $this->query->having($sql);
-      }
-    }
   }
 
   /**

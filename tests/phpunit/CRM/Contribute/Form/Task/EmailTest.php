@@ -53,8 +53,8 @@ class CRM_Contribute_Form_Task_EmailTest extends CiviUnitTestCase {
       'cc_id' => '',
       'bcc_id' => '',
       'to' => implode(',', [
-        $contact1 . '::teresajensen-nielsen65@spamalot.co.in',
-        $contact2 . '::bob@example.com',
+        \Civi\Api4\Email::get(FALSE)->addWhere('contact_id', '=', $contact1)->execute()->single()['id'],
+        \Civi\Api4\Email::get(FALSE)->addWhere('contact_id', '=', $contact2)->execute()->single()['id'],
       ]),
       'subject' => '{contact.display_name} {contribution.total_amount}',
       'text_message' => '{contribution.financial_type_id:label} {contribution.invoice_number}',
@@ -69,7 +69,7 @@ class CRM_Contribute_Form_Task_EmailTest extends CiviUnitTestCase {
     ]);
     $form->set('cid', $contact1 . ',' . $contact2);
     $form->buildForm();
-    $this->assertEquals('<br /><br />--Benny, Benny', $form->_defaultValues['html_message']);
+    $this->assertSame('<br /><br />--Benny, Benny', $form->_defaultValues['html_message']);
     $form->postProcess();
     $mut->assertSubjects(['Mr. Anthony Anderson II $999.00', 'Mr. Elton Anderson II $100.00']);
     $mut->checkAllMailLog([

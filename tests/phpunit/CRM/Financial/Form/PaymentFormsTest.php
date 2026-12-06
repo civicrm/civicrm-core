@@ -31,16 +31,17 @@ use Civi\Api4\Participant;
  */
 class CRM_Financial_Form_PaymentFormsTest extends CiviUnitTestCase {
 
+  protected $_apiversion = 4;
+
   use CRM_Core_Payment_AuthorizeNetTrait;
 
   public function setUp(): void {
     parent::setUp();
-    $this->callAPISuccess('Extension', 'enable', ['keys' => ['eventcart']]);
+    \Civi\Api4\Extension::enable(FALSE)->addWhere('key', '=', 'eventcart')->execute();
   }
 
   public function tearDown(): void {
-    $this->callAPISuccess('Extension', 'disable', ['keys' => ['eventcart']]);
-    $this->callAPISuccess('Extension', 'uninstall', ['keys' => ['eventcart']]);
+    \Civi\Api4\Extension::uninstall(FALSE)->addWhere('key', '=', 'eventcart')->execute();
     parent::tearDown();
   }
 
@@ -50,7 +51,8 @@ class CRM_Financial_Form_PaymentFormsTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testEventPaymentForms(): void {
-    $this->callAPISuccess('Extension', 'install', ['keys' => ['eventcart']]);
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    \Civi\Api4\Extension::enable(FALSE)->addWhere('key', '=', 'eventcart')->execute();
     $this->createAuthorizeNetProcessor();
     $processors = [$this->ids['PaymentProcessor']['anet']];
     $eventID = $this->eventCreatePaid([
@@ -72,7 +74,7 @@ class CRM_Financial_Form_PaymentFormsTest extends CiviUnitTestCase {
       ],
     ];
     $genericParams = [
-      'credit_card_number' => 4111111111111111,
+      'credit_card_number' => '4111111111111111',
       'payment_processor_id' => $processors[0],
       'cvv2' => '123',
       'credit_card_exp_date' => [
@@ -84,11 +86,11 @@ class CRM_Financial_Form_PaymentFormsTest extends CiviUnitTestCase {
       'billing_first_name' => 'John',
       'billing_middle_name' => '',
       'billing_last_name' => "O'Connor",
-      'billing_street_address-5' => '8 Hobbitton Road',
-      'billing_city-5' => 'The Shire',
-      'billing_state_province_id-5' => 1012,
-      'billing_postal_code-5' => 5010,
-      'billing_country_id-5' => 1228,
+      "billing_street_address-$billingLocationTypeID" => '8 Hobbitton Road',
+      "billing_city-$billingLocationTypeID" => 'The Shire',
+      "billing_state_province_id-$billingLocationTypeID" => 1012,
+      "billing_postal_code-$billingLocationTypeID" => 5010,
+      "billing_country_id-$billingLocationTypeID" => 1228,
     ];
 
     $cart = CRM_Event_Cart_BAO_Cart::find_or_create_for_current_session();
@@ -101,6 +103,11 @@ class CRM_Financial_Form_PaymentFormsTest extends CiviUnitTestCase {
         $formValues = array_merge($genericParams, $values['submitValues'], ['qfKey' => $qfKey]);
         $form = $this->getFormObject($formName, $formValues);
         $form->preProcess();
+        if ($formName === 'CRM_Event_Cart_Form_Checkout_ParticipantsAndPrices') {
+          // The cart creates its participant in preProcess, so the submitted values can only be keyed by its id now.
+          $participantID = Participant::get(FALSE)->addWhere('event_id', '=', $eventID)->execute()->single()['id'];
+          $form->_submitValues['event'][$eventID]['participant'] = [$participantID => $form->_submitValues['event'][$eventID]['participant'][1]];
+        }
         $form->buildQuickForm();
         $form->postProcess();
         $qfKey = $form->controller->_key;
@@ -114,7 +121,7 @@ class CRM_Financial_Form_PaymentFormsTest extends CiviUnitTestCase {
       ->addWhere('participant_id', '=', $participant['id'])
       ->execute()->single()['cart_id'];
     $this->assertEquals($cart->id, $cartID);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Event_BAO_Participant', 'status_id', 'Registered'), $participant['status_id']);
+    $this->assertEquals($this->getParticipantStatusID('Registered'), $participant['status_id']);
     $this->assertRequestValid(['x_city' => 'The+Shire', 'x_state' => 'IL', 'x_amount' => 300.0]);
   }
 

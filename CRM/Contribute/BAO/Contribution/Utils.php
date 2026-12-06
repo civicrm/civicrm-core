@@ -27,7 +27,7 @@ class CRM_Contribute_BAO_Contribution_Utils {
    *   associated array
    */
   public static function contributionChartMonthly($param) {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
+    CRM_Core_Error::deprecatedFunctionWarning();
     if ($param) {
       $param = [1 => [$param, 'Integer']];
     }
@@ -69,7 +69,7 @@ INNER JOIN   civicrm_contact AS contact ON ( contact.id = contrib.contact_id )
    * @deprecated since 5.80 will be removed around 5.90
    */
   public static function contributionChartYearly() {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
+    CRM_Core_Error::deprecatedFunctionWarning();
     $config = CRM_Core_Config::singleton();
     $yearClause = "year(contrib.receive_date) as contribYear";
     if (!empty($config->fiscalYearStart) && ($config->fiscalYearStart['M'] != 1 || $config->fiscalYearStart['d'] != 1)) {
@@ -127,11 +127,14 @@ INNER JOIN   civicrm_contact contact ON ( contact.id = contrib.contact_id )
   }
 
   /**
+   * @deprecated since 6.22 will be removed around 6.28
+   *
    * @param int $contactID
    *
    * @return mixed
    */
   public static function getFirstLastDetails($contactID) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     static $_cache;
 
     if (!$_cache) {
@@ -229,7 +232,7 @@ LIMIT 1
    */
   public static function getContributionStatuses($usedFor = 'contribution', $name = NULL) {
     $statusNames = CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'validate');
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
+    CRM_Core_Error::deprecatedFunctionWarning();
     if ($usedFor !== 'contribution') {
       return self::getPendingAndCompleteStatuses();
     }
@@ -324,6 +327,7 @@ LIMIT 1
   public static function getPendingCompleteFailedAndCancelledStatuses(): array {
     $statusIDS = [
       CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'),
+      CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'In Progress'),
       CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed'),
       CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Failed'),
       CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Cancelled'),

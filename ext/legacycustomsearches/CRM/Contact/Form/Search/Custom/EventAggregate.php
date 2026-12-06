@@ -36,7 +36,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
     $this->_columns = [
       ts('Event') => 'event_name',
       ts('Type') => 'event_type',
-      ts('Number of<br />Participant') => 'participant_count',
+      ts('Number of Participants') => 'participant_count',
       ts('Total Payment') => 'payment_amount',
       ts('Fee') => 'fee',
       ts('Net Payment') => 'net_payment',
@@ -98,7 +98,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
    *
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $includeContactIDs
    * @param bool $justIDs
    *
@@ -179,6 +179,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
    */
   public function from() {
     $this->buildACLClause('contact_a');
+    $eventTypeGroupID = (int) CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'event_type', 'id', 'name');
     $from = "
         civicrm_participant_payment
         left join civicrm_participant
@@ -194,7 +195,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
         on civicrm_contribution.id = civicrm_participant_payment.contribution_id
 
         left join civicrm_option_value on
-        ( civicrm_option_value.value = civicrm_event.event_type_id AND civicrm_option_value.option_group_id = 14) {$this->_aclFrom}";
+        ( civicrm_option_value.value = civicrm_event.event_type_id AND civicrm_option_value.option_group_id = $eventTypeGroupID) {$this->_aclFrom}";
 
     return $from;
   }
@@ -209,7 +210,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
   public function where($includeContactIDs = FALSE) {
     $clauses = [];
 
-    $clauses[] = "civicrm_participant.status_id in ( 1 )";
+    $clauses[] = "civicrm_participant.status_id = " . CRM_Event_BAO_Participant::getDefaultStatusID();
     $clauses[] = "civicrm_contribution.is_test = 0";
     $clauses[] = "civicrm_contribution.is_template = 0";
     $onLine = $this->_formValues['paid_online'] ?? NULL;
@@ -219,15 +220,15 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
 
     // As we only allow date to be submitted we need to set default times so midnight for start time and just before midnight for end time.
     if ($this->_formValues['start_date']) {
-      $clauses[] = "civicrm_contribution.receive_date >= '{$this->_formValues['start_date']} 00:00:00'";
+      $clauses[] = "civicrm_contribution.receive_date >= '" . CRM_Utils_Type::escape($this->_formValues['start_date'], 'String') . " 00:00:00'";
     }
 
     if ($this->_formValues['end_date']) {
-      $clauses[] = "civicrm_contribution.receive_date <= '{$this->_formValues['end_date']} 23:59:59'";
+      $clauses[] = "civicrm_contribution.receive_date <= '" . CRM_Utils_Type::escape($this->_formValues['end_date'], 'String') . " 23:59:59'";
     }
 
     if (!empty($this->_formValues['event_id'])) {
-      $clauses[] = "civicrm_event.id = {$this->_formValues['event_id']}";
+      $clauses[] = "civicrm_event.id = " . CRM_Utils_Type::escape($this->_formValues['event_id'], 'Positive');
     }
 
     if ($includeContactIDs) {
@@ -312,7 +313,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
   /**
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $returnSQL Not used; included for consistency with parent; SQL is always returned
    *
    * @return string
@@ -332,7 +333,7 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
    * @param string $tableAlias
    */
   public function buildACLClause($tableAlias = 'contact') {
-    list($this->_aclFrom, $this->_aclWhere) = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
+    [$this->_aclFrom, $this->_aclWhere] = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
   }
 
   /**
@@ -352,7 +353,11 @@ class CRM_Contact_Form_Search_Custom_EventAggregate extends CRM_Contact_Form_Sea
     ];
     foreach ($formValues as $element => $value) {
       if (in_array($element, $dateFields) && !empty($value)) {
-        $formValues[$element] = date('Y-m-d', strtotime($value));
+        $time = strtotime($value);
+        if ($time === FALSE) {
+          throw new CRM_Core_Exception("Invalid date in $element");
+        }
+        $formValues[$element] = date('Y-m-d', $time);
       }
     }
 

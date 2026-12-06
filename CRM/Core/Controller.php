@@ -112,7 +112,7 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
    *
    * @var CRM_Core_Session
    */
-  static protected $_session;
+  protected static $_session;
 
   /**
    * The parent of this form if embedded.
@@ -428,7 +428,7 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
    * @param \const|int $action the mode in which the state machine is operating
    *                              typically this will be add/view/edit
    */
-  public function addPages(&$stateMachine, $action = CRM_Core_Action::NONE) {
+  public function addPages($stateMachine, $action = CRM_Core_Action::NONE) {
     $pages = $stateMachine->getPages();
     foreach ($pages as $name => $value) {
       $className = $value['className'] ?? $name;
@@ -441,13 +441,15 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
       else {
         $formName = CRM_Utils_String::getClassName($name);
       }
-
-      $ext = CRM_Extension_System::singleton()->getMapper();
-      if ($ext->isExtensionClass($className)) {
-        require_once $ext->classToPath($className);
-      }
-      else {
-        require_once str_replace('_', DIRECTORY_SEPARATOR, $className) . '.php';
+      // TODO: Remove this legacy extension support in 6.26
+      if (is_string($className) && preg_match('/\A[a-zA-Z0-9_\\\\]+\z/', $className) && !class_exists($className)) {
+        $ext = CRM_Extension_System::singleton()->getMapper();
+        if ($ext->isExtensionClass($className)) {
+          $classFile = $ext->getLegacyExtensionPath($ext->classToKey($className), 'report');
+          if ($classFile !== NULL) {
+            require_once $classFile;
+          }
+        }
       }
       $$stateName = new $className($stateMachine->find($className), $action, 'post', $formName);
       if ($title) {
@@ -474,12 +476,29 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
    * we have two submit buttons, we could have one displayed as a button and
    * the other as an image, both are of type 'submit'.
    *
+   * @param string|null $pageName
+   *   Pass this to find out which button was pressed on a page other than
+   *   the one currently being processed (e.g. a wizard page submitted
+   *   earlier in this same session) - '_qf_button_name' only reflects the
+   *   current request, but each page's own submitted values (stored in the
+   *   container regardless of request boundaries) still contain exactly one
+   *   '_qf_{pageName}_...' key, matching whichever button was clicked.
+   *
    * @return string
    *   the name of the button that has been pressed by the user
    */
-  public function getButtonName() {
-    $data = &$this->container();
-    return $data['_qf_button_name'] ?? '';
+  public function getButtonName(?string $pageName = NULL): string {
+    if ($pageName === NULL) {
+      $data = &$this->container();
+      return $data['_qf_button_name'] ?? '';
+    }
+    $prefix = '_qf_' . $pageName . '_';
+    foreach ($this->container()['values'][$pageName] ?? [] as $key => $value) {
+      if (str_starts_with($key, $prefix)) {
+        return substr($key, strlen($prefix));
+      }
+    }
+    return '';
   }
 
   /**
@@ -620,55 +639,7 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
   }
 
   /**
-   * Output HTTP headers for Word document
-   * (note .doc, not the newer .docx format)
-   *
-   * @deprecated
-   *
-   * @param string|null $fileName
-   * @return void
-   */
-  public function setWord($fileName = NULL) {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
-
-    //Mark as a CSV file.
-    CRM_Utils_System::setHttpHeader('Content-Type', 'application/vnd.ms-word');
-
-    //Force a download and name the file using the current timestamp.
-    if (!$fileName) {
-      $fileName = 'Contacts_' . $_SERVER['REQUEST_TIME'] . '.doc';
-    }
-    CRM_Utils_System::setHttpHeader("Content-Disposition", "attachment; filename=Contacts_$fileName");
-  }
-
-  /**
-   * Output HTTP headers for Excel document
-   * (note .xls, not the newer .xlsx format)
-   *
-   * @deprecated
-   *
-   * @param string|null $fileName
-   * @return void
-   */
-  public function setExcel($fileName = NULL) {
-    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
-
-    //Mark as an excel file.
-    CRM_Utils_System::setHttpHeader('Content-Type', 'application/vnd.ms-excel');
-
-    //Force a download and name the file using the current timestamp.
-    if (!$fileName) {
-      $fileName = 'Contacts_' . $_SERVER['REQUEST_TIME'] . '.xls';
-    }
-
-    CRM_Utils_System::setHttpHeader("Content-Disposition", "attachment; filename=Contacts_$fileName");
-  }
-
-  /**
    * Setter for print.
-   *
-   * Historically the $print argument has also accepted a string (xls or doc),
-   * but this usage is now deprecated.
    *
    * @param int|string $print
    *   Should match a CRM_Core_Smarty::PRINT_* constant,
@@ -677,12 +648,6 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
    * @return void
    */
   public function setPrint($print) {
-    if ($print === "xls") {
-      $this->setExcel();
-    }
-    elseif ($print === "doc") {
-      $this->setWord();
-    }
     $this->_print = $print;
   }
 

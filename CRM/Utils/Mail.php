@@ -40,8 +40,8 @@ class CRM_Utils_Mail {
     }
     elseif ($mailingInfo['outBound_option'] == CRM_Mailing_Config::OUTBOUND_OPTION_SMTP) {
       if ($mailingInfo['smtpServer'] == '' || !$mailingInfo['smtpServer']) {
-        Civi::log()->error(ts('There is no valid smtp server setting. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the SMTP Server.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
-        throw new CRM_Core_Exception(ts('There is no valid smtp server setting. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the SMTP Server.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+        Civi::log()->error(ts("There is no valid smtp server setting. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the SMTP Server.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+        throw new CRM_Core_Exception(ts("There is no valid smtp server setting. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the SMTP Server.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
       }
 
       $params['host'] = $mailingInfo['smtpServer'] ?: 'localhost';
@@ -76,8 +76,8 @@ class CRM_Utils_Mail {
       if ($mailingInfo['sendmail_path'] == '' ||
         !$mailingInfo['sendmail_path']
       ) {
-        Civi::log()->error(ts('There is no valid sendmail path setting. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the sendmail server.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
-        throw new CRM_Core_Exception(ts('There is no valid sendmail path setting. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the sendmail server.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+        Civi::log()->error(ts("There is no valid sendmail path setting. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the sendmail server.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+        throw new CRM_Core_Exception(ts("There is no valid sendmail path setting. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the sendmail server.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
       }
       $params['sendmail_path'] = $mailingInfo['sendmail_path'];
       $params['sendmail_args'] = $mailingInfo['sendmail_args'];
@@ -91,13 +91,13 @@ class CRM_Utils_Mail {
       $mailer = self::_createMailer('mock', $mailingInfo);
     }
     elseif ($mailingInfo['outBound_option'] == CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED) {
-      Civi::log()->info(ts('Outbound mail has been disabled. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
-      throw new CRM_Core_Exception(ts('Outbound mail has been disabled. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+      Civi::log()->info(ts("Outbound mail has been disabled. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+      throw new CRM_Core_Exception(ts("Outbound mail has been disabled. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
     }
     else {
-      Civi::log()->error(ts('There is no valid SMTP server Setting Or SendMail path setting. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+      Civi::log()->error(ts("There is no valid SMTP server Setting Or SendMail path setting. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
       CRM_Core_Error::debug_var('mailing_info', $mailingInfo);
-      throw new CRM_Core_Exception(ts('There is no valid SMTP server Setting Or sendMail path setting. Click <a href=\'%1\'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.', [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
+      throw new CRM_Core_Exception(ts("There is no valid SMTP server Setting Or sendMail path setting. Click <a href='%1'>Administer >> System Setting >> Outbound Email</a> to set the OutBound Email.", [1 => CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1')]));
     }
     return $mailer;
   }
@@ -121,6 +121,47 @@ class CRM_Utils_Mail {
 
     // Previously, CiviCRM bundled patches to change the behavior of 3 specific drivers. Use wrapper/filters to avoid patching.
     $mailer = new CRM_Utils_Mail_FilteredPearMailer($driver, $params, $mailer);
+    // CRM-1367: every message needs a Date header (RFC 5322 requires it; some
+    // MTAs, e.g. qmail with local delivery, never add one themselves). Doing
+    // it here, rather than relying on the pear/mail patch, means it applies
+    // regardless of which code composed the headers.
+    $mailer->addFilter('0100_date', function ($mailer, &$recipients, &$headers, &$body) {
+      if (!array_key_exists('Date', $headers)) {
+        $headers['Date'] = date('r');
+      }
+    });
+    if ($driver === 'mail') {
+      // CRM-5946: Mail_mail::send() never derives the sendmail -f (envelope
+      // sender) argument from the message's own headers, so it falls back
+      // to the server default regardless of Return-Path. Set it here,
+      // rather than relying on the pear/mail patch.
+      $mailer->addFilter('0150_envelope_sender', function ($mailer, &$recipients, &$headers, &$body) {
+        $from = $headers['Return-Path'] ?? NULL;
+        if (empty($from) && !empty($headers['From'])) {
+          $from = CRM_Utils_Mail::pluckEmailFromHeader($headers['From']) ?: $headers['From'];
+        }
+        if (!empty($from)) {
+          $mailer->getDelegate()->_params = '-f' . $from;
+        }
+      });
+    }
+    if ($driver === 'smtp') {
+      // CRM-8744: Net_SMTP::parseResponse() raises a generic, unhelpful
+      // 'Invalid response code received from server' error whenever the
+      // server's response doesn't match what was expected, with no pointer
+      // to how to fix it. Rewrite that specific message here, rather than
+      // relying on the pear/net_smtp patch, so it applies wherever the
+      // result surfaces (including FlexMailer's bulk-send bounce handling).
+      $mailer->addResultFilter('0100_friendly_response_error', function ($mailer, $result, $recipients, $headers, $body) {
+        if (is_a($result, 'PEAR_Error') && $result->getMessage() === 'Invalid response code received from server') {
+          return PEAR::raiseError(
+            'Invalid response code received from SMTP server while sending email.  This is often caused by a misconfiguration in Outbound Email settings. Please verify the settings at Administer CiviCRM >> Global Settings >> Outbound Email (SMTP).',
+            $result->getCode(),
+            PEAR_ERROR_RETURN
+          );
+        }
+      });
+    }
     if (in_array($driver, ['smtp', 'mail', 'sendmail'])) {
       $mailer->addFilter('2000_log', ['CRM_Utils_Mail_Logger', 'filter']);
       $mailer->addFilter('2100_validate', function ($mailer, &$recipients, &$headers, &$body) {
@@ -198,7 +239,7 @@ class CRM_Utils_Mail {
       return FALSE;
     }
 
-    list($headers, $message) = self::setEmailHeaders($params);
+    [$headers, $message] = self::setEmailHeaders($params);
 
     $to = [$params['toEmail']];
     $mailer = \Civi::service('pear_mail');
@@ -246,7 +287,7 @@ class CRM_Utils_Mail {
         CRM_Core_Session::setStatus(ts('Unable to send email. Please report this message to the site administrator'), ts('Mailing Error'), 'error');
         return FALSE;
       }
-      if (is_a($result, 'PEAR_Error')) {
+      if ($result instanceof PEAR_Error) {
         $errorMessage = self::errorMessage($mailer, $result);
         // append error message in case multiple calls are being made to
         // this method in the course of sending a batch of messages.
@@ -275,11 +316,11 @@ class CRM_Utils_Mail {
     CRM_Utils_Hook::alterMailParams($params, 'testEmail');
     $to = $params['toEmail'];
 
-    list($headers, $message) = self::setEmailHeaders($params);
+    [$headers, $message] = self::setEmailHeaders($params);
 
     $from = self::pluckEmailFromHeader($headers['From']);
 
-    $testMailStatusMsg = ts('Sending test email.') . ':<br />'
+    $testMailStatusMsg = ts('Sending test email:') . '<br />'
       . ts('From: %1', [1 => $from]) . '<br />'
       . ts('To: %1', [1 => $to]) . '<br />';
 
@@ -463,16 +504,16 @@ class CRM_Utils_Mail {
   public static function errorMessage($mailer, $result) {
     $message = '<p>' . ts('An error occurred when CiviCRM attempted to send an email (via %1). If you received this error after submitting on online contribution or event registration - the transaction was completed, but we were unable to send the email receipt.', [
       1 => 'SMTP',
-    ]) . '</p>' . '<p>' . ts('The mail library returned the following error message:') . '<br /><span class="font-red"><strong>' . $result->getMessage() . '</strong></span></p>' . '<p>' . ts('This is probably related to a problem in your Outbound Email Settings (Administer CiviCRM &raquo; System Settings &raquo; Outbound Email), OR the FROM email address specifically configured for your contribution page or event. Possible causes are:') . '</p>';
+    ]) . '</p><p>' . ts('The mail library returned the following error message:') . '<br /><span class="font-red"><strong>' . $result->getMessage() . '</strong></span></p><p>' . ts('This is probably related to a problem in your Outbound Email Settings (Administer CiviCRM &raquo; System Settings &raquo; Outbound Email), OR the FROM email address specifically configured for your contribution page or event. Possible causes are:') . '</p>';
 
     if (is_a($mailer, 'Mail_smtp')) {
-      $message .= '<ul>' . '<li>' . ts('Your SMTP Username or Password are incorrect.') . '</li>' . '<li>' . ts('Your SMTP Server (machine) name is incorrect.') . '</li>' . '<li>' . ts('You need to use a Port other than the default port 25 in your environment.') . '</li>' . '<li>' . ts('Your SMTP server is just not responding right now (it is down for some reason).') . '</li>';
+      $message .= '<ul><li>' . ts('Your SMTP Username or Password are incorrect.') . '</li><li>' . ts('Your SMTP Server (machine) name is incorrect.') . '</li><li>' . ts('You need to use a Port other than the default port 25 in your environment.') . '</li><li>' . ts('Your SMTP server is just not responding right now (it is down for some reason).') . '</li>';
     }
     else {
-      $message .= '<ul>' . '<li>' . ts('Your Sendmail path is incorrect.') . '</li>' . '<li>' . ts('Your Sendmail argument is incorrect.') . '</li>';
+      $message .= '<ul><li>' . ts('Your Sendmail path is incorrect.') . '</li><li>' . ts('Your Sendmail argument is incorrect.') . '</li>';
     }
 
-    $message .= '<li>' . ts('The Site From Email Address configured for this feature may not be a valid sender based on your email service provider rules.') . '</li>' . '</ul>' . '<p>' . ts('Check <a href="%1">this page</a> for more information.', [
+    $message .= '<li>' . ts('The Site From Email Address configured for this feature may not be a valid sender based on your email service provider rules.') . '</li></ul><p>' . ts('Check <a href="%1">this page</a> for more information.', [
       1 => CRM_Utils_System::docURL2('user/advanced-configuration/email-system-configuration', TRUE),
     ]) . '</p>';
 
@@ -532,7 +573,7 @@ class CRM_Utils_Mail {
   }
 
   /**
-   * @param $message
+   * @param Mail_mime $message
    * @param array $params
    *
    * @return mixed
@@ -551,7 +592,77 @@ class CRM_Utils_Mail {
       }
       $params = $mimeParams;
     }
+    $html = $message->getHTMLBody();
+    if (is_string($html) && $html !== '') {
+      $message->setHTMLBody(self::wrapLongLines($html, TRUE));
+    }
+    $text = $message->getTXTBody();
+    if (is_string($text) && $text !== '') {
+      $message->setTXTBody(self::wrapLongLines($text));
+    }
     return $message->get($params);
+  }
+
+  /**
+   * Break the long lines of an email body at 750 characters, as wordwrap() does.
+   *
+   * SMTP limits a line to 998 characters (RFC 5321), so the body is wrapped
+   * well below that (CRM-3133).
+   *
+   * In HTML, a line break inside a quoted attribute value, or inside a string
+   * in a <style> block, becomes part of that value. For a CSS value such as
+   * font-family: 'Open Sans', email clients then drop the whole style
+   * (dev/core#6202). So, in HTML, spaces inside those quotes are not used as
+   * break points. A line that would still be over 998 characters is wrapped
+   * at any space, as before.
+   *
+   * @param string $body
+   * @param bool $isHtml
+   * @param int $width
+   *
+   * @return string
+   */
+  public static function wrapLongLines(string $body, bool $isHtml = FALSE, int $width = 750): string {
+    $placeholder = "\x1A";
+    if (!$isHtml || str_contains($body, $placeholder) || !preg_match('/[^\n]{' . ($width + 1) . '}/', $body)) {
+      return wordwrap($body, $width);
+    }
+    $protected = self::protectQuotedSpaces($body, $placeholder);
+    if ($protected === NULL) {
+      return wordwrap($body, $width);
+    }
+    $lines = explode("\n", str_replace($placeholder, ' ', wordwrap($protected, $width)));
+    foreach ($lines as &$line) {
+      if (strlen(rtrim($line, "\r")) > 998) {
+        $line = wordwrap($line, $width);
+      }
+    }
+    unset($line);
+    return implode("\n", $lines);
+  }
+
+  /**
+   * Replace the spaces inside quoted attribute values and <style> strings.
+   *
+   * @param string $html
+   * @param string $placeholder
+   *
+   * @return string|null
+   *   NULL if the HTML could not be parsed.
+   */
+  private static function protectQuotedSpaces(string $html, string $placeholder): ?string {
+    $protect = function (array $match) use ($placeholder): string {
+      return str_replace(' ', $placeholder, $match[0]);
+    };
+    $html = preg_replace_callback('/<[a-zA-Z][^\s\/>]*(?:\s+[^\s=\/>]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]*))?)*\s*\/?>/', function (array $tag) use ($protect): string {
+      return preg_replace_callback('/=\s*(?:"[^"]*"|\'[^\']*\')/', $protect, $tag[0]);
+    }, $html);
+    if ($html === NULL) {
+      return NULL;
+    }
+    return preg_replace_callback('/(<style\b[^>]*>)(.*?)(<\/style\s*>)/is', function (array $block) use ($protect): string {
+      return $block[1] . preg_replace_callback('/"[^"\n]*"|\'[^\'\n]*\'/', $protect, $block[2]) . $block[3];
+    }, $html);
   }
 
   /**
@@ -588,8 +699,8 @@ class CRM_Utils_Mail {
     $name = trim($name ?? '');
 
     // strip out double quotes if present at the beginning AND end
-    if (substr($name, 0, 1) == '"' &&
-      substr($name, -1, 1) == '"'
+    if (str_starts_with($name, '"') &&
+      str_ends_with($name, '"')
     ) {
       $name = substr($name, 1, -1);
     }
@@ -628,7 +739,7 @@ class CRM_Utils_Mail {
     $name = trim($name);
     if (!empty($name)) {
       // remove the quotes around the name part if they are already there
-      if (substr($name, 0, 1) == '"' && substr($name, -1) == '"') {
+      if (str_starts_with($name, '"') && str_ends_with($name, '"')) {
         $name = substr($name, 1, -1);
       }
 

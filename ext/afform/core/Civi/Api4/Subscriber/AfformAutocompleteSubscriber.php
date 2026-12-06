@@ -11,34 +11,25 @@
 
 namespace Civi\Api4\Subscriber;
 
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Core\Attribute\CiviEventListener;
+use CRM_Afform_ExtensionUtil as E;
 use Civi\Api4\SavedSearch;
-use Civi\Core\Service\AutoService;
 use Civi\Afform\FormDataModel;
 use Civi\Api4\Afform;
 use Civi\Api4\Generic\AutocompleteAction;
 use Civi\Api4\Utils\CoreUtil;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Preprocess api autocomplete requests
- * @service
- * @internal
  */
-class AfformAutocompleteSubscriber extends AutoService implements EventSubscriberInterface {
-
-  /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.api.prepare' => ['onApiPrepare', 200],
-    ];
-  }
+class AfformAutocompleteSubscriber {
 
   /**
    * @param \Civi\API\Event\PrepareEvent $event
    *   API preparation event.
    */
+  #[CiviEventListener(event: 'civi.api.prepare', priority: 200)]
   public function onApiPrepare(\Civi\API\Event\PrepareEvent $event): void {
     $apiRequest = $event->getApiRequest();
     if (is_object($apiRequest) && is_a($apiRequest, 'Civi\Api4\Generic\AutocompleteAction')) {
@@ -108,6 +99,15 @@ class AfformAutocompleteSubscriber extends AutoService implements EventSubscribe
       $formField = $entity['fields'][$fieldName]['defn'] ?? [];
     }
 
+    // The field's saved search and security setting are for the entity it refers to; nothing else is searched through it.
+    $fullDefn = FormDataModel::getField($apiEntity, $fieldName, $entity ? 'create' : 'get') ?? [];
+    $fieldEntities = array_values($fullDefn['dfk_entities'] ?? []);
+    $fieldEntities[] = $formField['fk_entity'] ?? $fullDefn['fk_entity'] ?? $apiEntity;
+    $resolve = [CoreUtil::class, 'resolveFacade'];
+    if (!in_array($resolve($apiRequest->getEntityName()), array_map($resolve, $fieldEntities), TRUE)) {
+      throw new UnauthorizedException(E::ts('Field %1 does not refer to %2.', [1 => $fieldName, 2 => $apiRequest->getEntityName()]));
+    }
+
     // Set standard fieldName so core AutocompleteFieldSubscriber can handle filters from the schema
     // @see \Civi\Api4\Event\Subscriber\AutocompleteFieldSubscriber::onApiPrepare
     $apiRequest->setFieldName("$apiEntity.$fieldName");
@@ -148,13 +148,9 @@ class AfformAutocompleteSubscriber extends AutoService implements EventSubscribe
     }
     switch ($fieldName) {
       case 'autocompleteSavedSearch':
-        if (CoreUtil::isContact($apiRequest->getFilters()['api_entity'])) {
-          $filter = ['Contact', $apiRequest->getFilters()['api_entity']];
-          $apiRequest->addFilter('api_entity', $filter);
-        }
-        else {
-          $apiRequest->addFilter('api_entity', $apiRequest->getFilters()['api_entity']);
-        }
+        // A facade (e.g. Individual) can also use searches of its parent entity (e.g. Contact)
+        $apiEntity = $apiRequest->getFilters()['api_entity'];
+        $apiRequest->addFilter('api_entity', array_unique([CoreUtil::resolveFacade($apiEntity), $apiEntity]));
         $apiRequest->addFilter('is_template', FALSE);
         return;
 

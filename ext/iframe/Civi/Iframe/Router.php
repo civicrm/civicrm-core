@@ -44,7 +44,7 @@ class Router extends AutoService {
       return TRUE;
     }
 
-    $list = explode("\n", \Civi::settings()->get('iframe_allow_other'));
+    $list = array_map(fn ($item) => trim($item), explode("\n", \Civi::settings()->get('iframe_allow_other')));
     \Civi::dispatcher()->dispatch('civi.iframe.allowRoutes', \Civi\Core\Event\GenericHookEvent::create([
       'routes' => &$list,
     ]));

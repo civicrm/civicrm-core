@@ -27,6 +27,7 @@ use Civi\Api4\UserJob;
 class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
 
   use CRMTraits_Custom_CustomDataTrait;
+  use CRMTraits_Import_MapperTrait;
 
   /**
    * Map field form.
@@ -59,6 +60,15 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testSubmit(array $params, array $mapper, array $expecteds = []): void {
+    $mapper = $this->convertMapperNamesToIDs($mapper);
+    foreach ($expecteds as &$expected) {
+      foreach ($expected['result'] ?? [] as $key => $expectedValues) {
+        if (isset($expectedValues['location_type_id'])) {
+          $expected['result'][$key]['location_type_id'] = $this->getLocationTypeID($expectedValues['location_type_id']);
+        }
+      }
+    }
+    unset($expected);
     $form = $this->getMapFieldFormObject(array_merge($params, ['mapper' => $mapper]));
     $form->preProcess();
     $form->postProcess();
@@ -66,12 +76,16 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
     CRM_Core_DAO::executeQuery('DROP TABLE civicrm_tmp_d_import_job_xxx');
     if (!empty($expecteds)) {
       foreach ($expecteds as $expected) {
-        $result = $this->callAPISuccess($expected['entity'], 'get', array_merge($expected['values'], ['sequential' => 1]));
-        $this->assertEquals($expected['count'], $result['count']);
+        $where = [];
+        foreach ($expected['values'] as $field => $value) {
+          $where[] = [$field, '=', $value];
+        }
+        $result = civicrm_api4($expected['entity'], 'get', ['where' => $where, 'orderBy' => ['id' => 'ASC'], 'checkPermissions' => FALSE]);
+        $this->assertCount($expected['count'], $result);
         if (isset($expected['result'])) {
           foreach ($expected['result'] as $key => $expectedValues) {
             foreach ($expectedValues as $valueKey => $value) {
-              $this->assertEquals($value, $result['values'][$key][$valueKey]);
+              $this->assertEquals($value, $result[$key][$valueKey]);
             }
           }
         }
@@ -95,7 +109,7 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
           0 => [0 => 'do_not_import'],
           1 => [0 => 'first_name'],
           2 => [0 => 'last_name'],
-          3 => [0 => 'street_address', 1 => 2],
+          3 => [0 => 'street_address', 1 => 'Work'],
         ],
       ],
       'save_mapping' => [
@@ -108,20 +122,19 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
           0 => [0 => 'do_not_import'],
           1 => [0 => 'first_name'],
           2 => [0 => 'last_name'],
-          3 => [0 => 'street_address', 1 => 2],
+          3 => [0 => 'street_address', 1 => 'Work'],
         ],
         [
-          ['entity' => 'mapping', 'count' => 1, 'values' => ['name' => 'new mapping']],
+          ['entity' => 'Mapping', 'count' => 1, 'values' => ['name' => 'new mapping']],
           [
-            'entity' =>
-            'mapping_field',
+            'entity' => 'MappingField',
             'count' => 4,
             'values' => [],
             'result' => [
               0 => ['name' => 'do_not_import'],
               1 => ['name' => 'first_name'],
               2 => ['name' => 'last_name'],
-              3 => ['name' => 'street_address', 'location_type_id' => 2],
+              3 => ['name' => 'street_address', 'location_type_id' => 'Work'],
             ],
           ],
         ],
@@ -186,8 +199,18 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testLoadSavedMapping(array $fieldSpec, string $expectedJS, array $expectedDefaults): void {
-    $mapping = $this->callAPISuccess('Mapping', 'create', ['name' => 'my test']);
-    $this->callAPISuccess('MappingField', 'create', array_merge(['mapping_id' => $mapping['id']], $fieldSpec));
+    if (isset($fieldSpec['relationship_type_id'])) {
+      // The data provider runs before the relationship types exist, so it gives the name; look up the id.
+      $fieldSpec['relationship_type_id'] = $this->getRelationshipTypeID($fieldSpec['relationship_type_id']);
+      $expectedDefaults['mapper[0]'][0] = sprintf($expectedDefaults['mapper[0]'][0], $fieldSpec['relationship_type_id']);
+    }
+    if (isset($fieldSpec['location_type_id'])) {
+      // As above, the data provider gives the location type name.
+      $fieldSpec['location_type_id'] = $this->getLocationTypeID($fieldSpec['location_type_id']);
+      $expectedDefaults['mapper[0]'][1] = $fieldSpec['location_type_id'];
+    }
+    $mapping = $this->createTestEntity('Mapping', ['name' => 'my test']);
+    $this->createTestEntity('MappingField', array_merge(['mapping_id' => $mapping['id']], $fieldSpec));
     $this->form = $this->form = $this->getMapFieldFormObject(['savedMapping' => $mapping['id'], 'sqlQuery' => 'SELECT nada FROM civicrm_tmp_d_import_job_xxx']);
     $expectedJS = "<script type='text/javascript'>
 " . $expectedJS . '</script>';
@@ -212,15 +235,15 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
     $processor = new CRM_Import_ImportProcessor();
     $processor->setMappingID($mapping['id']);
     $processor->setMetadata($parser->getFieldsMetadata());
-    $this->assertEquals(3, $processor->getPhoneOrIMTypeID(10));
-    $this->assertEquals(3, $processor->getPhoneTypeID(10));
-    $this->assertEquals(1, $processor->getLocationTypeID(10));
-    $this->assertEquals(2, $processor->getWebsiteTypeID(8));
-    $this->assertEquals('4_a_b', $processor->getRelationshipKey(9));
-    $this->assertEquals('addressee', $processor->getFieldName(0));
-    $this->assertEquals('street_address', $processor->getFieldName(3));
+    $this->assertSame('3', $processor->getPhoneOrIMTypeID(10));
+    $this->assertSame('3', $processor->getPhoneTypeID(10));
+    $this->assertEquals($this->getLocationTypeID('Home'), $processor->getLocationTypeID(10));
+    $this->assertSame('2', $processor->getWebsiteTypeID(8));
+    $this->assertEquals($this->getRelationshipTypeID('Sibling of') . '_a_b', $processor->getRelationshipKey(9));
+    $this->assertSame('addressee', $processor->getFieldName(0));
+    $this->assertSame('street_address', $processor->getFieldName(3));
     $this->assertEquals($this->getCustomFieldName('text'), $processor->getFieldName(4));
-    $this->assertEquals('url', $processor->getFieldName(8));
+    $this->assertSame('url', $processor->getFieldName(8));
   }
 
   /**
@@ -234,14 +257,14 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
         ['mapper[0]' => ['first_name']],
       ],
       [
-        ['name' => 'phone', 'contact_type' => 'Individual', 'column_number' => 0, 'phone_type_id' => 1, 'location_type_id' => 2],
+        ['name' => 'phone', 'contact_type' => 'Individual', 'column_number' => 0, 'phone_type_id' => 1, 'location_type_id' => 'Work'],
         "swapOptions(document.forms.MapField, 'mapper[0]', 2, 4, 'hs_mapper_0_');\n",
-        ['mapper[0]' => ['phone', 2, 1]],
+        ['mapper[0]' => ['phone', 'Work', 1]],
       ],
       [
-        ['name' => 'im', 'contact_type' => 'Individual', 'column_number' => 0, 'im_provider_id' => 1, 'location_type_id' => 2],
+        ['name' => 'im', 'contact_type' => 'Individual', 'column_number' => 0, 'im_provider_id' => 1, 'location_type_id' => 'Work'],
         "swapOptions(document.forms.MapField, 'mapper[0]', 2, 4, 'hs_mapper_0_');\n",
-        ['mapper[0]' => ['im', 2, 1]],
+        ['mapper[0]' => ['im', 'Work', 1]],
       ],
       [
         ['name' => 'url', 'contact_type' => 'Individual', 'column_number' => 0, 'website_type_id' => 1],
@@ -250,14 +273,14 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
       ],
       [
         // Yes, the relationship mapping really does use url whereas non relationship uses website because... legacy
-        ['name' => 'url', 'contact_type' => 'Individual', 'column_number' => 0, 'website_type_id' => 1, 'relationship_type_id' => 1, 'relationship_direction' => 'a_b'],
+        ['name' => 'url', 'contact_type' => 'Individual', 'column_number' => 0, 'website_type_id' => 1, 'relationship_type_id' => 'Child of', 'relationship_direction' => 'a_b'],
         "swapOptions(document.forms.MapField, 'mapper[0]', 2, 4, 'hs_mapper_0_');\n",
-        ['mapper[0]' => ['1_a_b', 'url', 1]],
+        ['mapper[0]' => ['%d_a_b', 'url', 1]],
       ],
       [
-        ['name' => 'phone', 'contact_type' => 'Individual', 'column_number' => 0, 'phone_type_id' => 1, 'relationship_type_id' => 1, 'relationship_direction' => 'b_a'],
+        ['name' => 'phone', 'contact_type' => 'Individual', 'column_number' => 0, 'phone_type_id' => 1, 'relationship_type_id' => 'Child of', 'relationship_direction' => 'b_a'],
         '',
-        ['mapper[0]' => ['1_b_a', 'phone', 'Primary', 1]],
+        ['mapper[0]' => ['%d_b_a', 'phone', 'Primary', 1]],
       ],
       [
         ['name' => 'do_not_import', 'contact_type' => 'Individual', 'column_number' => 0],
@@ -359,7 +382,7 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
       1 => 'postal_greeting',
       2 => 'phone',
       3 => 'street_address',
-      4 => 'custom_1',
+      4 => $this->getCustomFieldName('text'),
       5 => 'street_address',
       6 => 'city',
       7 => 'state_province',
@@ -381,10 +404,10 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    */
   private function storeComplexMapping(bool $legacyMode = FALSE): array {
     $this->createCustomGroupWithFieldOfType(['title' => 'My Field']);
-    $mapping = $this->callAPISuccess('Mapping', 'create', [
+    $mapping = $this->createTestEntity('Mapping', [
       'name' => 'my test',
       'label' => 'Special custom',
-      'mapping_type_id' => 'Import Contact',
+      'mapping_type_id:name' => 'Import Contact',
     ]);
     foreach (
       [
@@ -399,7 +422,7 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
         [
           'name' => $legacyMode ? 'Phone' : 'phone',
           'column_number' => '2',
-          'location_type_id' => '1',
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'phone_type_id' => '1',
         ],
         [
@@ -413,47 +436,47 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
         [
           'name' => $legacyMode ? 'Street Address' : 'street_address',
           'column_number' => '5',
-          'location_type_id' => '1',
+          'location_type_id' => $this->getLocationTypeID('Home'),
         ],
         [
           'name' => $legacyMode ? 'City' : 'city',
           'column_number' => '6',
-          'location_type_id' => '1',
+          'location_type_id' => $this->getLocationTypeID('Home'),
         ],
         [
           'name' => $legacyMode ? 'State Province' : 'state_province',
           'column_number' => '7',
-          'relationship_type_id' => 4,
+          'relationship_type_id' => $this->getRelationshipTypeID('Sibling of'),
           'relationship_direction' => 'a_b',
-          'location_type_id' => '1',
+          'location_type_id' => $this->getLocationTypeID('Home'),
         ],
         [
           'name' => $legacyMode ? 'Url' : 'url',
           'column_number' => '8',
-          'relationship_type_id' => 4,
+          'relationship_type_id' => $this->getRelationshipTypeID('Sibling of'),
           'relationship_direction' => 'a_b',
           'website_type_id' => 2,
         ],
         [
           'name' => $legacyMode ? 'Phone' : 'phone',
           'column_number' => '9',
-          'relationship_type_id' => 4,
-          'location_type_id' => '1',
+          'relationship_type_id' => $this->getRelationshipTypeID('Sibling of'),
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'relationship_direction' => 'a_b',
           'phone_type_id' => 2,
         ],
         [
           'name' => $legacyMode ? 'Phone' : 'phone',
           'column_number' => '10',
-          'location_type_id' => '1',
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'phone_type_id' => '3',
         ],
       ] as $mappingField) {
-      $this->callAPISuccess('MappingField', 'create', array_merge([
+      $this->createTestEntity('MappingField', array_merge([
         'mapping_id' => $mapping['id'],
         'grouping' => 1,
         'contact_type' => 'Individual',
-      ], $mappingField));
+      ], $mappingField), 'column_' . $mappingField['column_number']);
     }
     return $mapping;
   }

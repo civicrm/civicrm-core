@@ -340,18 +340,6 @@ class CRM_Core_BAO_Tag extends CRM_Core_DAO_Tag {
   }
 
   /**
-   * Delete the tag.
-   *
-   * @param int $id
-   * @deprecated
-   * @return bool
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) static::deleteRecord(['id' => $id]);
-  }
-
-  /**
    * Takes an associative array and creates a tag object.
    *
    * The function extract all the params it needs to initialize the create a
@@ -454,12 +442,13 @@ class CRM_Core_BAO_Tag extends CRM_Core_DAO_Tag {
   }
 
   /**
-   * Get the tags that are not children of a tagset.
+   * @deprecated since 6.22 will be removed around 6.28
    *
    * @return array
    *   associated array of tag name and id
    */
   public static function getTagsNotInTagset() {
+    CRM_Core_Error::deprecatedFunctionWarning();
     $tags = $tagSets = [];
     // first get all the tag sets
     $query = "SELECT id FROM civicrm_tag WHERE is_tagset=1 AND parent_id IS NULL";

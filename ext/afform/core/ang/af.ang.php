@@ -8,7 +8,8 @@ return [
   ],
   // 'css' => ['ang/af.css'],
   'partials' => ['ang/af'],
-  'requires' => ['crmUtil'],
+  'requires' => ['crmUtil', 'crmUi', 'api4'],
+  'settingsFactory' => ['\Civi\Afform\DuplicateContactCheck', 'getSettings'],
   'basePages' => [],
   'exports' => [
     'af-entity' => 'E',
@@ -18,5 +19,10 @@ return [
     'af-repeat' => 'A',
     'af-repeat-item' => 'A',
     'af-field' => 'E',
+    'af-if' => 'A',
+    'af-search-param-sets' => 'E',
+    'af-tab' => 'E',
+    'af-tabset' => 'E',
+    'af-title' => 'A',
   ],
 ];

@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
 
   var TRANSLATED = ['msg_subject', 'msg_html', 'msg_text'];
 
@@ -84,10 +84,7 @@
   }
 
   function pickFirsts(prefetch) {
-    return _.reduce(prefetch, function(all, record, key){
-      all[key] = record[0] || undefined;
-      return all;
-    }, {});
+    return Object.fromEntries(Object.entries(prefetch).map(([key, record]) => [key, record[0] || undefined]));
   }
 
   function copyTranslations(src, dest) {
@@ -112,17 +109,36 @@
         // If you need to look up data when opening the page, list it out
         // under "resolve".
         resolve: {
-          prefetch: function(crmApi4, crmStatus, $location) {
+          prefetch: function(crmApi4, crmStatus, $location, $q) {
             var args = $location.search();
+            // "Copy" opens this same route with no id of its own, pointing at the record to
+            // clone - so the form loads that record's values but, with no id, Save creates a
+            // brand-new one rather than updating the original.
+            var sourceId = args.id || args.copyFrom;
+
+            // A brand-new user-driven template (no id yet) has no workflow_name/translations to look up,
+            // and crmApi4() with an empty request map errors server-side, so skip the API call entirely.
+            // The three content fields default to '' rather than undefined - Monaco's setValue()
+            // throws "Illegal argument" if ng-model ever resolves to undefined when it renders.
+            if (!sourceId) {
+              return $q.resolve({main: {msg_subject: '', msg_html: '', msg_text: ''}});
+            }
+
             var requests = {};
 
             requests.main = ['MessageTemplate', 'get', {
-              where: [['id', '=', args.id]],
+              where: [['id', '=', sourceId]],
+              chain: {
+                tags: ['EntityTag', 'get', {
+                  select: ['tag_id'],
+                  where: [['entity_table', '=', 'civicrm_msg_template'], ['entity_id', '=', '$id']]
+                }]
+              }
             }];
 
             requests.original = ['MessageTemplate', 'get', {
               join: [["MessageTemplate AS other", "INNER", null, ["workflow_name", "=", "other.workflow_name"]]],
-              where: [["other.id", "=", args.id], ["is_reserved", "=", true]],
+              where: [["other.id", "=", sourceId], ["is_reserved", "=", true]],
               limit: 25
             }];
 
@@ -140,7 +156,19 @@
               }];
             }
 
-            return crmStatus({start: ts('Loading...'), success: ''}, crmApi4(requests).then(respMergeTranslations).then(pickFirsts));
+            return crmStatus({start: ts('Loading...'), success: ''}, crmApi4(requests).then(respMergeTranslations).then(pickFirsts).then(function(result) {
+              if (args.copyFrom) {
+                // Dropping the id is what turns the next Save into a create rather than an
+                // update of the record being copied from.
+                delete result.main.id;
+                result.main.msg_title = ts('%1 (Copy)', {1: result.main.msg_title});
+              }
+              // A snapshot of the record as last loaded/saved, used as the "Show diff" baseline
+              // for User-Driven templates, which have no reserved-default "Original" to diff
+              // against - this lets them diff current unsaved edits vs. what's actually in the DB.
+              result.savedMain = angular.copy(result.main);
+              return result;
+            }));
           },
           tokenList: function (crmApi) {
             // FIXME: Use an API that provides tokens more attuned to the particular template.
@@ -156,7 +184,7 @@
     }
   );
 
-  angular.module('crmMsgadm').controller('MsgtpluiEdit', function($q, $scope, crmApi4, crmBlocker, crmStatus, crmUiAlert, crmUiHelp, $location, prefetch, tokenList, $rootScope, dialogService) {
+  angular.module('crmMsgadm').controller('MsgtpluiEdit', function($q, $scope, crmApi4, crmBlocker, crmStatus, crmUiAlert, crmUiHelp, $location, prefetch, tokenList, $rootScope, dialogService, crmMsgadmFlushRichText) {
     const block = $scope.block = crmBlocker();
     const ts = $scope.ts = CRM.ts('crmMsgadm');
     const hs = $scope.hs = crmUiHelp({file: 'CRM/MessageAdmin/Edit'}); // See: templates/CRM/MessageAdmin/Edit.hlp
@@ -166,6 +194,7 @@
     $ctrl.locales = CRM.crmMsgadm.allLanguages;
     $ctrl.records = prefetch;
     $ctrl.tokenList = tokenList;
+    $ctrl.tagIds = (($ctrl.records.main && $ctrl.records.main.tags) || []).map((tag) => tag.tag_id);
     if (args.lang) {
       $ctrl.lang = args.lang;
       $ctrl.tab = (args.status === 'draft' && $ctrl.records.txDraft && $ctrl.records.txDraft._exists) ? 'txDraft' : 'txActive';
@@ -183,16 +212,36 @@
     ];
 
     function doSave() {
+      // Flush any live rich-text editor before reading $ctrl.records.main - otherwise
+      // this can save stale content if the editor hasn't updated the model yet.
+      crmMsgadmFlushRichText();
       const requests = {};
       if ($ctrl.lang) {
         requests.txActive = reqReplaceTranslations($ctrl.records.main.id, $ctrl.lang, 'active', $ctrl.records.txActive);
         requests.txDraft = reqReplaceTranslations($ctrl.records.main.id, $ctrl.lang, 'draft', $ctrl.records.txDraft);
       }
       else {
-        requests.main = ['MessageTemplate', 'update', {
-          where: [['id', '=', $ctrl.records.main.id]],
-          values: $ctrl.records.main
-        }];
+        const isCreate = !$ctrl.records.main.id;
+        const saveMain = isCreate ? crmApi4('MessageTemplate', 'create', {values: $ctrl.records.main})
+          : crmApi4('MessageTemplate', 'update', {where: [['id', '=', $ctrl.records.main.id]], values: $ctrl.records.main});
+        // The tag-sync call needs the record's id, which doesn't exist yet in the create case,
+        // so this path is sequential rather than a single batched crmApi4(requests) call.
+        return saveMain.then(function(result) {
+          if (isCreate) {
+            $ctrl.records.main.id = result[0].id;
+          }
+          const tagIds = $ctrl.tagIds || [];
+          const where = [['entity_table', '=', 'civicrm_msg_template'], ['entity_id', '=', $ctrl.records.main.id]];
+          // EntityTag.replace rejects an empty `records`, so removing every tag is a delete.
+          const syncTags = tagIds.length ?
+            crmApi4('EntityTag', 'replace', {where: where, records: tagIds.map((id) => ({tag_id: id})), match: ['tag_id']}) :
+            crmApi4('EntityTag', 'delete', {where: where});
+          return syncTags.then(function(entityTagResult) {
+            // Re-baseline the "Show diff" snapshot to what was just saved.
+            $ctrl.records.savedMain = angular.copy($ctrl.records.main);
+            return entityTagResult;
+          });
+        });
       }
       return crmApi4(requests);
     }
@@ -212,7 +261,10 @@
       switch (name) {
         case 'txDraft': return $ctrl.hasDraft();
         case 'txActive': return !!$ctrl.lang;
-        case 'original': return !!$ctrl.records.original;
+        // Core counts a workflow template as modified when its subject or body differs from
+        // the reserved original, which is also the only case where showing that original helps.
+        case 'original': return !!$ctrl.records.original &&
+          TRANSLATED.some((fld) => $ctrl.records.main[fld] !== $ctrl.records.original[fld]);
         case 'main': return !$ctrl.lang; // !!$ctrl.records.main;
       }
     };
@@ -235,8 +287,11 @@
     $ctrl.save = function save() {
       return block(crmStatus({start: ts('Saving...'), success: ts('Saved')}, doSave()));
     };
-    $ctrl.cancel = function() {
-      window.location = '#/workflow';
+    $ctrl.cancel = () => {
+      // The listing is a tabset on an Afform, which reads its tab from the hash rather
+      // than the query string, and each tab holds one of the two kinds of template.
+      const tab = $ctrl.records.main.workflow_name ? 'workflow' : 'user';
+      window.location = CRM.url('civicrm/admin/messageTemplates', {reset: 1}) + '#?selectedChild=' + tab;
     };
     $ctrl.delete = function() {
       var requests = {};
@@ -261,7 +316,7 @@
           {id: 2, name: 'msg_text', label: ts('Text')}
         ],
         revisionName: $ctrl.tab,
-        revisions: _.reduce(revisionTypes, function (acc, revType) {
+        revisions: revisionTypes.reduce((acc, revType) => {
           if ($ctrl.hasRevType(revType.name)) {
             acc.push(angular.extend({id: acc.length, rec: $ctrl.records[revType.name]}, revType));
           }
@@ -274,18 +329,26 @@
         title: $ctrl.lang ? ts('Preview - %1', {1: $ctrl.locales[$ctrl.lang] || $ctrl.lang}) : ts('Preview')
       };
 
-      crmApi4({
+      // User-driven templates have no workflow_name, so there's no curated example data to
+      // require - fall back to the generic contact-only example (Civi\WorkflowMessage\GenericWorkflowMessage)
+      // shipped by core, which is enough to preview plain contact tokens.
+      const wf = $ctrl.records.main.workflow_name;
+      const previewRequests = {
         examples: ['ExampleData', 'get', {
-          // FIXME: workflow name
           language: $ctrl.lang,
-          where: [["tags", "CONTAINS", "preview"], ["name", "LIKE", "workflow/" + $ctrl.records.main.workflow_name + "/%"]],
+          where: wf ? [["tags", "CONTAINS", "preview"], ["name", "LIKE", "workflow/" + wf + "/%"]]
+            : [["name", "LIKE", "workflow/generic/%"]],
           select: ['name', 'title', 'data']
-        }],
-        adhoc: ['WorkflowMessage', 'getTemplateFields', {
-          workflow: $ctrl.records.main.workflow_name,
-          format: 'example'
         }]
-      }).then(function(resp) {
+      };
+      if (wf) {
+        previewRequests.adhoc = ['WorkflowMessage', 'getTemplateFields', {
+          workflow: wf,
+          format: 'example'
+        }];
+      }
+
+      crmApi4(previewRequests).then(function(resp) {
         if ((!resp.examples || resp.examples.length === 0) && resp.adhoc) {
           // In the future, if Preview dialog allows editing adhoc examples, then we can show the dialog. But for now, it won't work without explicit examples.
           crmUiAlert({
@@ -299,6 +362,8 @@
         var i = 0;
         angular.forEach(resp.examples, function(ex) {
           ex.id = i++;
+          // The generic fallback example has no curated title, just a name.
+          ex.title = ex.title || ex.name;
         });
         defaults.examples = resp.examples;
 
@@ -324,4 +389,4 @@
     });
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

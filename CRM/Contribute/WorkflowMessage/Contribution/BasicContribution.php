@@ -32,16 +32,16 @@ class CRM_Contribute_WorkflowMessage_Contribution_BasicContribution extends Work
       $page = $this->getSampleContributionPage();
       if ($page) {
         yield [
-          'name' => 'workflow/' . $workflow . '/' . 'price_set_' . $page['name'],
-          'title' => ts('Completed Contribution') . ' : ' . $page['frontend_title'],
+          'name' => 'workflow/' . $workflow . '/price_set_' . $page['name'],
+          'title' => ts('Completed Contribution: %1', [1 => $page['frontend_title']]),
           'tags' => ['preview'],
           'workflow' => $workflow,
           'is_show_line_items' => TRUE,
           'contribution_page' => $page,
         ];
         yield [
-          'name' => 'workflow/' . $workflow . '/' . 'refunded_price_set_' . $page['name'],
-          'title' => ts('Refunded Contribution') . ' : ' . $page['frontend_title'],
+          'name' => 'workflow/' . $workflow . '/refunded_price_set_' . $page['name'],
+          'title' => ts('Refunded Contribution: %1', [1 => $page['frontend_title']]),
           'tags' => ['preview'],
           'workflow' => $workflow,
           'is_show_line_items' => TRUE,
@@ -53,15 +53,15 @@ class CRM_Contribute_WorkflowMessage_Contribution_BasicContribution extends Work
         $priceSet = $this->getNonQuickConfigPriceSet();
         if ($priceSet) {
           yield [
-            'name' => 'workflow/' . $workflow . '/' . 'price_set_' . $priceSet['name'],
-            'title' => ts('Completed Contribution') . ' : ' . $priceSet['title'],
+            'name' => 'workflow/' . $workflow . '/price_set_' . $priceSet['name'],
+            'title' => ts('Completed Contribution: %1', [1 => $priceSet['title']]),
             'tags' => ['preview'],
             'workflow' => $workflow,
             'is_show_line_items' => TRUE,
           ];
           yield [
-            'name' => 'workflow/' . $workflow . '/' . 'refunded_price_set_' . $priceSet['name'],
-            'title' => ts('Refunded Contribution') . ' : ' . $priceSet['title'],
+            'name' => 'workflow/' . $workflow . '/refunded_price_set_' . $priceSet['name'],
+            'title' => ts('Refunded Contribution: %1', [1 => $priceSet['title']]),
             'tags' => ['preview'],
             'workflow' => $workflow,
             'is_show_line_items' => TRUE,
@@ -72,7 +72,7 @@ class CRM_Contribute_WorkflowMessage_Contribution_BasicContribution extends Work
       foreach ($currencies as $currency) {
         yield [
           'name' => 'workflow/' . $workflow . '/basic_' . $currency,
-          'title' => ts('Completed Contribution') . ' : ' . $currency,
+          'title' => ts('Completed Contribution: %1', [1 => $currency]),
           'tags' => $workflow === 'contribution_offline_receipt' ? ['phpunit', 'preview'] : ['preview'],
           'workflow' => $workflow,
           // If there are no non-quick-config we have no show line items example.
@@ -80,16 +80,16 @@ class CRM_Contribute_WorkflowMessage_Contribution_BasicContribution extends Work
         ];
       }
       yield [
-        'name' => 'workflow/' . $workflow . '/' . 'partially paid' . $currency,
-        'title' => ts('Partially Paid Contribution') . ' : ' . $currency,
+        'name' => 'workflow/' . $workflow . '/partially paid' . $currency,
+        'title' => ts('Partially Paid Contribution: %1', [1 => $currency]),
         'tags' => ['preview'],
         'workflow' => $workflow,
         'is_show_line_items' => $this->getNonQuickConfigPriceSet() ? TRUE : FALSE,
         'contribution_params' => ['contribution_status_id' => \CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Partially paid')],
       ];
       yield [
-        'name' => 'workflow/' . $workflow . '/' . 'pending' . $currency,
-        'title' => ts('Pending Contribution') . ' : ' . $currency,
+        'name' => 'workflow/' . $workflow . '/pending' . $currency,
+        'title' => ts('Pending Contribution: %1', [1 => $currency]),
         'tags' => ['preview'],
         'workflow' => $workflow,
         'is_show_line_items' => $this->getNonQuickConfigPriceSet() ? TRUE : FALSE,
@@ -204,7 +204,7 @@ class CRM_Contribute_WorkflowMessage_Contribution_BasicContribution extends Work
     if ($contribution['contribution_status_id:name'] === 'Partially paid') {
       $contribution['paid_amount'] = round($contribution['total_amount'] / 2, 2);
     }
-    elseif ($contribution['contribution_status_id:name'] === 'Pending' || $contribution['contribution_status_id:name'] === 'Refunded') {
+    elseif (in_array($contribution['contribution_status_id:name'], ['Pending', 'In Progress', 'Refunded'], TRUE)) {
       $contribution['paid_amount'] = 0;
     }
     else {
@@ -355,6 +355,7 @@ United States';
       'price_field_id' => $priceField['id'],
       'price_field_id.label' => $priceField['label'],
       'price_field_value_id' => $priceFieldValue['id'],
+      'entity_table' => 'civicrm_contribution',
       'qty' => $priceField['is_enter_qty'] ? 2 : 1,
       'unit_price' => $priceFieldValue['amount'],
       'line_total' => $priceField['is_enter_qty'] ? ($priceFieldValue['amount'] * 2) : $priceFieldValue['amount'],

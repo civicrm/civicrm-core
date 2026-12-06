@@ -11,53 +11,55 @@
 
 namespace Civi\Api4\Event\Subscriber;
 
-use Civi\Api4\Utils\CoreUtil;
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Core\Event\GenericHookEvent;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Event subscriber to filter search display tasks
- * @service
- * @internal
  */
-class SearchDisplayTasksSubscriber extends \Civi\Core\Service\AutoService implements EventSubscriberInterface {
-
-  /**
-   * Listen for hook_civicrm_searchKitTasks with a low priority so that most other hooks have gone first.
-   * Setting the priority to -200 because:
-   *  - The default for symfony-style hooks is W_MIDDLE = 0.
-   *  - The default for CMS-style hooks is DEFAULT_HOOK_PRIORITY = -100.
-   *
-   * Generally speaking, the configuration settings enforced by `filterTasksForDisplay` should be respected,
-   * but if an extension needs to override them it can do so by listening to this event with an even lower priority.
-   *
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_searchKitTasks' => [
-        ['filterTasksForDisplay', -200],
-      ],
-    ];
-  }
+class SearchDisplayTasksSubscriber {
 
   /**
    * @param \Civi\Core\Event\GenericHookEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_searchKitTasks', priority: -200)]
   public function filterTasksForDisplay(GenericHookEvent $event): void {
     $enabledActions = $event->display['settings']['actions'] ?? NULL;
-    $entityName = $event->search['api_entity'] ?? NULL;
-    // Hack to support relationships
-    $entityName = ($entityName === 'RelationshipCache') ? 'Relationship' : $entityName;
-    if (is_array($enabledActions)) {
-      if ($entityName) {
-        $event->tasks[$entityName] = array_intersect_key($event->tasks[$entityName] ?? [], array_flip($enabledActions));
-      }
-      if (CoreUtil::isContact($entityName)) {
-        $event->tasks['Contact'] = array_intersect_key($event->tasks['Contact'] ?? [], array_flip($enabledActions));
+    if (!is_array($enabledActions)) {
+      return;
+    }
+
+    // Collect unprefixed task names enabled in actions (strip optional `alias:` prefix)
+    $enabledUnprefixed = [];
+    foreach ($enabledActions as $actionName) {
+      $enabledUnprefixed[] = str_contains($actionName, ':') ? explode(':', $actionName, 2)[1] : $actionName;
+    }
+
+    // Collect task names referenced by in-row task links so they are preserved for link execution
+    $linkTasks = [];
+    foreach ($event->display['settings']['columns'] ?? [] as $column) {
+      $links = !empty($column['links']) ? $column['links'] : (!empty($column['link']) ? [$column['link']] : []);
+      foreach ($links as $link) {
+        if (!empty($link['task']) && empty($link['path'])) {
+          $linkTasks[$link['task']] = TRUE;
+        }
       }
     }
 
+    foreach ($event->tasks as &$entityTasks) {
+      foreach ($entityTasks as $taskName => &$task) {
+        $isEnabled = in_array($taskName, $enabledUnprefixed, TRUE);
+        if (!$isEnabled && empty($linkTasks[$taskName])) {
+          unset($entityTasks[$taskName]);
+        }
+        else {
+          $task['_filteredBySubscriber'] = TRUE;
+          if (!$isEnabled) {
+            $task['inMenu'] = FALSE;
+          }
+        }
+      }
+    }
   }
 
 }

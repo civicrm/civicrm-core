@@ -15,9 +15,6 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 
-use function xKerman\Restricted\unserialize;
-use xKerman\Restricted\UnserializeFailedException;
-
 require_once 'HTML/QuickForm/Rule/Email.php';
 
 /**
@@ -410,7 +407,7 @@ class CRM_Utils_String {
     $params = explode('&', $query);
     foreach ($params as $p) {
       if (strpos($p, '=')) {
-        list($k, $v) = explode('=', $p);
+        [$k, $v] = explode('=', $p);
         if ($k == $urlVar) {
           return $v;
         }
@@ -543,7 +540,7 @@ class CRM_Utils_String {
     $values = explode("\n", $string);
     $result = [];
     foreach ($values as $value) {
-      list($n, $v) = CRM_Utils_System::explode('=', $value, 2);
+      [$n, $v] = CRM_Utils_System::explode('=', $value, 2);
       if (!empty($v)) {
         $result[trim($n)] = trim($v);
       }
@@ -738,7 +735,7 @@ class CRM_Utils_String {
    *   returns the masked Email address
    */
   public static function maskEmail($email, $maskChar = '*', $percent = 50) {
-    list($user, $domain) = preg_split("/@/", $email);
+    [$user, $domain] = preg_split("/@/", $email);
     $len = strlen($user);
     $maskCount = floor($len * $percent / 100);
     $offset = floor(($len - $maskCount) / 2);
@@ -751,7 +748,7 @@ class CRM_Utils_String {
   }
 
   /**
-   * This function compares two strings.
+   * @deprecated in 6.19 will be removed around 6.25
    *
    * @param string $strOne
    *   String one.
@@ -764,6 +761,7 @@ class CRM_Utils_String {
    *   TRUE (string are identical); FALSE (strings are not identical)
    */
   public static function compareStr($strOne, $strTwo, $case) {
+    CRM_Core_Error::deprecatedFunctionWarning('strcasecmp');
     if ($case == TRUE) {
       // Convert to lowercase and trim white spaces
       if (strtolower(trim($strOne)) == strtolower(trim($strTwo))) {
@@ -907,20 +905,6 @@ class CRM_Utils_String {
   }
 
   /**
-   * @deprecated
-   *
-   * @param string $string
-   *   The long string.
-   * @param string $fragment
-   *   The fragment to look for.
-   * @return bool
-   */
-  public static function endsWith($string, $fragment) {
-    CRM_Core_Error::deprecatedFunctionWarning('str_ends_with');
-    return str_ends_with((string) $string, (string) $fragment);
-  }
-
-  /**
    * @param string|array $patterns
    * @param array $allStrings
    * @param bool $allowNew
@@ -951,9 +935,8 @@ class CRM_Utils_String {
   /**
    * Safely unserialize a string of scalar or array values (but not objects!)
    *
-   * Use `xkerman/restricted-unserialize` to unserialize strings using PHP's
-   * serialization format. `restricted-unserialize` works like PHP's built-in
-   * `unserialize` function except that it does not deserialize object instances,
+   * Uses PHP's built-in `unserialize()` with `allowed_classes => FALSE` and
+   * rejects any deserialized objects (including `__PHP_Incomplete_Class`),
    * making it immune to PHP Object Injection {@see https://www.owasp.org/index.php/PHP_Object_Injection}
    * vulnerabilities.
    *
@@ -966,15 +949,26 @@ class CRM_Utils_String {
    * @return mixed
    */
   public static function unserialize($string) {
-    if (!is_string($string)) {
+    if (!is_string($string) || $string === '') {
       return FALSE;
     }
-    try {
-      return unserialize($string);
-    }
-    catch (UnserializeFailedException $e) {
+    $result = @unserialize($string, ['allowed_classes' => FALSE]);
+    if (is_object($result)) {
       return FALSE;
     }
+    // Check that no objects were found (`is_object(__PHP_Incomplete_Class) === TRUE)`
+    if (is_array($result)) {
+      $hasObject = FALSE;
+      array_walk_recursive($result, static function ($value) use (&$hasObject) {
+        if (is_object($value)) {
+          $hasObject = TRUE;
+        }
+      });
+      if ($hasObject) {
+        return FALSE;
+      }
+    }
+    return $result;
   }
 
   /**
@@ -1017,13 +1011,9 @@ class CRM_Utils_String {
    * does not need to be cached are there are some minor security / data privacy benefits
    * to not caching them per file. We also save disk space, reduce I/O and disk clearing time.
    *
-   * Doing this is cleaning in Smarty3 which we are alas not using
+   * We use the string resource with {eval} per
    * https://www.smarty.net/docs/en/resources.string.tpl
-   *
-   * However, it highlights that smarty-eval is not evil-eval and still have the security applied.
-   *
-   * In order to replicate that in Smarty2 I'm using {eval} per
-   * https://www.smarty.net/docsv2/en/language.function.eval.tpl#id2820446
+   * https://www.smarty.net/docs/en/language.function.eval.tpl
    * From the above:
    * - Evaluated variables are treated the same as templates. They follow the same escapement and security features just as if they were templates.
    * - Evaluated variables are compiled on every invocation, the compiled versions are not saved! However if you have caching enabled, the output
@@ -1053,8 +1043,7 @@ class CRM_Utils_String {
     $cachingValue = $smarty->caching;
     set_error_handler([$smarty, 'handleSmartyError'], E_USER_ERROR);
     $smarty->caching = 0;
-    $useSecurityPolicy = ($smarty->getVersion() > 2) ? !$smarty->security_policy : !$smarty->security;
-    // For Smarty v2, policy is applied at lower level.
+    $useSecurityPolicy = !$smarty->security_policy;
     if ($useSecurityPolicy) {
       // $smarty->enableSecurity('CRM_Core_Smarty_Security');
       Civi::service('civi.smarty.userContent')->enable();
@@ -1063,26 +1052,11 @@ class CRM_Utils_String {
     try {
       // Do not escape the smartySingleUseString as that is our smarty template
       // and is likely to contain html.
-      // The file name generated by
-      // 'string:{eval var=$smartySingleUseString|smarty:nodefaults}'
-      // is invalid in Windows, causing failure.
-      // Adding this is preparatory to smarty 3. The original PR failed some
-      // tests so we check for the function.
-      if (!function_exists('smarty_function_eval') && (!defined('SMARTY_DIR') || !file_exists(SMARTY_DIR . '/plugins/function.eval.php'))) {
-        if (!empty($templateVars)) {
-          $templateString = (string) $smarty->fetchWith('eval:' . $templateString, $templateVars);
-        }
-        else {
-          $templateString = (string) $smarty->fetch('eval:' . $templateString);
-        }
+      if (!empty($templateVars)) {
+        $templateString = (string) $smarty->fetchWith('string:{eval var=$smartySingleUseString|smarty:nodefaults}', $templateVars);
       }
       else {
-        if (!empty($templateVars)) {
-          $templateString = (string) $smarty->fetchWith('string:{eval var=$smartySingleUseString|smarty:nodefaults}', $templateVars);
-        }
-        else {
-          $templateString = (string) $smarty->fetch('string:{eval var=$smartySingleUseString|smarty:nodefaults}');
-        }
+        $templateString = (string) $smarty->fetch('string:{eval var=$smartySingleUseString|smarty:nodefaults}');
       }
     }
     catch (Exception $e) {

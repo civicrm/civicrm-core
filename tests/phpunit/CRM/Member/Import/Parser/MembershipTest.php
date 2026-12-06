@@ -59,6 +59,13 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   protected $relationshipTypeID;
 
   /**
+   * CSV files written by the test, to be removed in tearDown.
+   *
+   * @var string[]
+   */
+  private array $csvFiles = [];
+
+  /**
    * API version in use.
    *
    * @var int
@@ -72,7 +79,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    */
   public function setUp(): void {
     parent::setUp();
-    $this->callAPISuccess('Extension', 'install', ['keys' => 'civiimport', 'version' => 3]);
+    \Civi\Api4\Extension::enable(FALSE)->addWhere('key', '=', 'civiimport')->execute();
     $this->relationshipTypeCreate([
       'contact_type_a' => 'Individual',
       'contact_type_b' => 'Organization',
@@ -89,7 +96,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
       'member_of_contact_id' => $organizationContactID,
       'period_type' => 'fixed',
       'duration_interval' => 1,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'relationship_type_id' => $this->ids['RelationshipType']['Test Employee of'],
       'visibility' => 'Public',
       'is_active' => 1,
@@ -120,7 +127,22 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     $this->membershipTypeDelete(['id' => $this->membershipTypeID]);
     $this->quickCleanUpFinancialEntities();
     $this->quickCleanup($tablesToTruncate, TRUE);
+    foreach ($this->csvFiles as $csvFile) {
+      unlink($csvFile);
+    }
     parent::tearDown();
+  }
+
+  /**
+   * Write a CSV file to the data directory, using ids only known at runtime.
+   *
+   * @param string $fileName
+   * @param string $content
+   */
+  private function writeCSV(string $fileName, string $content): void {
+    $path = __DIR__ . '/data/' . $fileName;
+    file_put_contents($path, $content);
+    $this->csvFiles[] = $path;
   }
 
   /**
@@ -159,7 +181,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
 
     $importObject = $this->createImportObject(['Contact.email_primary.email', 'Membership.membership_type_id', 'Membership.start_date', 'Membership.join_date']);
     foreach ($params as $values) {
-      $this->assertEquals(CRM_Import_Parser::VALID, $importObject->import($values), $values[0]);
+      $this->assertSame(CRM_Import_Parser::VALID, $importObject->import($values), $values[0]);
     }
     $result = $this->callAPISuccess('membership', 'get', ['sequential' => 1])['values'];
     $this->assertCount(2, $result);
@@ -219,7 +241,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ];
 
     $importResponse = $membershipImporter->import($importValues);
-    $this->assertEquals(CRM_Import_Parser::VALID, $importResponse);
+    $this->assertSame(CRM_Import_Parser::VALID, $importResponse);
   }
 
   public function testImportOverriddenMembershipWithValidOverrideEndDate(): void {
@@ -243,7 +265,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ];
 
     $importResponse = $membershipImporter->import($importValues);
-    $this->assertEquals(CRM_Import_Parser::VALID, $importResponse);
+    $this->assertSame(CRM_Import_Parser::VALID, $importResponse);
     $contacts = $this->callAPISuccess('Contact', 'get', ['email_primary.email' => 'anthony_anderson4@civicrm.org'])['values'];
     $this->assertCount(1, $contacts);
   }
@@ -270,7 +292,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
       $membershipImporter->validateValues($importValues);
     }
     catch (CRM_Core_Exception $e) {
-      $this->assertEquals('Invalid value for field(s) : Status Override End Date', $e->getMessage());
+      $this->assertSame('Invalid value for field(s) : Status Override End Date', $e->getMessage());
       return;
     }
     $this->fail('Exception expected');
@@ -307,9 +329,9 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ];
 
     $importResponse = $membershipImporter->import($importValues);
-    $this->assertEquals(CRM_Import_Parser::VALID, $importResponse);
+    $this->assertSame(CRM_Import_Parser::VALID, $importResponse);
     $createdStatusID = $this->callAPISuccessGetValue('Membership', ['return' => 'status_id']);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'New'), $createdStatusID);
+    $this->assertEquals($this->getMembershipStatusID('New'), $createdStatusID);
     $this->callAPISuccess('MembershipStatus', 'get', [
       'name' => 'New',
       'api.MembershipStatus.create' => [
@@ -399,10 +421,10 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ];
 
     $importResponse = $membershipImporter->import($importValues);
-    $this->assertEquals(CRM_Import_Parser::VALID, $importResponse);
+    $this->assertSame(CRM_Import_Parser::VALID, $importResponse);
     $membership = $this->callAPISuccessGetSingle('Membership', ['return' => [$this->getCustomFieldName('text', 4), $this->getCustomFieldName('select_string', 4)]]);
-    $this->assertEquals('blah', $membership[$this->getCustomFieldName('text')]);
-    $this->assertEquals('R', $membership[$this->getCustomFieldName('select_string')]);
+    $this->assertSame('blah', $membership[$this->getCustomFieldName('text')]);
+    $this->assertSame('R', $membership[$this->getCustomFieldName('select_string')]);
   }
 
   /**
@@ -414,7 +436,8 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    * @dataProvider requiredFields
    */
   public function testRequiredFields(array $dataProvider): void {
-    $this->individualCreate(['external_identifier' => 'abc', 'email' => 'jenny@example.com']);
+    $contactID = $this->individualCreate(['external_identifier' => 'abc', 'email' => 'jenny@example.com']);
+    $this->writeCSV('membership_with_multiple_identifiers.csv', "Membership Type, Membership ID, Contact ID, External Identifier, Email,Start date\nGeneral,1,$contactID,abc, jenny@example.com,2022-01-01\n");
     $mapper = [
       ['name' => 'Membership.membership_type_id'],
       ['name' => 'Membership.id'],
@@ -432,7 +455,7 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     $this->importCSV('membership_with_multiple_identifiers.csv', $mapper, ['onDuplicate' => CRM_Import_Parser::DUPLICATE_NOCHECK, 'saveMapping' => FALSE]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status'], $row['_status_message']);
+    $this->assertSame('IMPORTED', $row['_status'], $row['_status_message']);
   }
 
   public static function requiredFields(): array {
@@ -456,24 +479,25 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('ERROR', $row['_status']);
-    $this->assertEquals('Invalid value for field(s) : Membership Type', $row['_status_message']);
+    $this->assertSame('ERROR', $row['_status']);
+    $this->assertSame('Invalid value for field(s) : Membership Type', $row['_status_message']);
     $userJob = UserJob::get()
       ->addSelect('status_id:name', 'status_id:label')
       ->addWhere('id', '=', $this->userJobID)
       ->execute()->single();
-    $this->assertEquals('complete_with_errors', $userJob['status_id:name']);
-    $this->assertEquals('Complete with Errors', $userJob['status_id:label']);
+    $this->assertSame('complete_with_errors', $userJob['status_id:name']);
+    $this->assertSame('Complete with Errors', $userJob['status_id:label']);
   }
 
   /**
    * Test the full form-flow import.
    */
   public function testImportCSVWithID() :void {
-    $this->createTestEntity('Membership', [
+    $membershipID = $this->createTestEntity('Membership', [
       'membership_type_id:name' => 'General',
       'contact_id' => $this->individualCreate(),
-    ]);
+    ])['id'];
+    $this->writeCSV('memberships_with_id.csv', "ID,Source,Membership Type,Start Date,Ignore me\n$membershipID,Import,General,2019-03-23,Just some cruft\n");
     $this->importCSV('memberships_with_id.csv', [
       ['name' => 'Membership.id'],
       ['name' => 'Membership.source'],
@@ -483,21 +507,22 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $membership = Membership::get(FALSE)
       ->execute()->single();
-    $this->assertEquals('2019-03-23', $membership['start_date']);
+    $this->assertSame('2019-03-23', $membership['start_date']);
   }
 
   /**
    * Test the full form-flow import with ID and not all required fields.
    */
   public function testImportCSVWithIDMembershipTypeOptional() :void {
-    $this->createTestEntity('Membership', [
+    $membershipID = $this->createTestEntity('Membership', [
       'membership_type_id:name' => 'General',
       'contact_id' => $this->individualCreate(),
       'start_date' => '2019-03-23',
-    ]);
+    ])['id'];
+    $this->writeCSV('memberships_with_id.csv', "ID,Source,Membership Type,Start Date,Ignore me\n$membershipID,Import,General,2019-03-23,Just some cruft\n");
     $this->importCSV('memberships_with_id.csv', [
       ['name' => 'Membership.id'],
       ['name' => 'Membership.source'],
@@ -507,11 +532,11 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $membership = Membership::get(FALSE)
       ->execute()->single();
-    $this->assertEquals('2019-03-23', $membership['start_date']);
-    $this->assertEquals('Import', $membership['source']);
+    $this->assertSame('2019-03-23', $membership['start_date']);
+    $this->assertSame('Import', $membership['source']);
   }
 
   /**
@@ -530,9 +555,9 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ], ['fieldSeparator' => 'tab']);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $membership = $this->callAPISuccessGetSingle('Membership', []);
-    $this->assertEquals('2019-03-23', $membership['join_date']);
+    $this->assertSame('2019-03-23', $membership['join_date']);
   }
 
   /**
@@ -541,11 +566,12 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   public function testUpdateWithCustomDates(): void {
     $this->createCustomGroupWithFieldOfType(['extends' => 'Membership'], 'date');
     $contactID = $this->individualCreate(['external_identifier' => 'ext-1']);
-    $this->createTestEntity('Membership', [
+    $membershipID = $this->createTestEntity('Membership', [
       'contact_id' => $contactID,
       'membership_type_id:name' => 'General',
       'start_date' => '2020-10-01',
-    ]);
+    ])['id'];
+    $this->writeCSV('memberships_update_custom_date.csv', "Membership ID,Source,Membership Type,Start Date,Custom Date\n$membershipID,Import,General,23/03/2021,23/03/2019\n");
     $mapping = [
       ['name' => 'Membership.id'],
       ['name' => 'Membership.source'],
@@ -555,8 +581,8 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     ];
     $this->importCSV('memberships_update_custom_date.csv', $mapping, ['dateFormats' => 32]);
     $membership = $this->callAPISuccessGetSingle('Membership', ['return' => ['start_date', $this->getCustomFieldName('date', 4)]]);
-    $this->assertEquals('2021-03-23', $membership['start_date']);
-    $this->assertEquals('2019-03-23 00:00:00', $membership[$this->getCustomFieldName('date')]);
+    $this->assertSame('2021-03-23', $membership['start_date']);
+    $this->assertSame('2019-03-23 00:00:00', $membership[$this->getCustomFieldName('date')]);
   }
 
   /**
@@ -577,13 +603,11 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Member_Import_Form_DataSource
+   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
-  protected function getDataSourceForm(array $submittedValues): CRM_Member_Import_Form_DataSource {
-    /** @var \CRM_Member_Import_Form_DataSource $form */
-    $form = $this->getFormObject('CRM_Member_Import_Form_DataSource', $submittedValues);
-    return $form;
+  protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Member_Import_Form_DataSource', $submittedValues);
   }
 
   /**
@@ -593,14 +617,11 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Member_Import_Form_MapField
-   * @noinspection PhpUnnecessaryLocalVariableInspection
+   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
-  protected function getMapFieldForm(array $submittedValues): CRM_Member_Import_Form_MapField {
-    /** @var \CRM_Member_Import_Form_MapField $form */
-    $form = $this->getFormObject('CRM_Member_Import_Form_MapField', $submittedValues);
-    return $form;
+  protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Member_Import_Form_MapField', $submittedValues, ['id' => $this->userJobID]);
   }
 
   /**
@@ -608,13 +629,11 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Member_Import_Form_Preview
+   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
-  protected function getPreviewForm(array $submittedValues): CRM_Member_Import_Form_Preview {
-    /** @var CRM_Member_Import_Form_Preview $form */
-    $form = $this->getFormObject('CRM_Member_Import_Form_Preview', $submittedValues);
-    return $form;
+  protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Member_Import_Form_Preview', $submittedValues, ['id' => $this->userJobID]);
   }
 
 }

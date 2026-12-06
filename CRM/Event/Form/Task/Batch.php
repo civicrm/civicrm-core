@@ -207,7 +207,7 @@ class CRM_Event_Form_Task_Batch extends CRM_Event_Form_Task {
     $this->assign('fields', $this->_fields);
 
     // don't set the status message when form is submitted.
-    $buttonName = $this->controller->getButtonName('submit');
+    $buttonName = $this->controller->getButtonName();
 
     if ($suppressFields && $buttonName !== '_qf_Batch_next') {
       CRM_Core_Session::setStatus(ts("File type field(s) in the selected profile are not supported for Update multiple participants."), ts('Unsupported Field Type'), 'info');
@@ -256,113 +256,25 @@ class CRM_Event_Form_Task_Batch extends CRM_Event_Form_Task {
    * Process the form after the input has been submitted and validated.
    */
   public function postProcess() {
-    $params = $this->exportValues();
-    $this->submit($params);
+    $this->submit();
   }
 
   /**
+   * Cancel the pending online contribution of a participant who gets a negative status.
+   *
    * @param int $participantId
    * @param int $statusId
    *
    * @throws \CRM_Core_Exception
    */
   public static function updatePendingOnlineContribution($participantId, $statusId) {
-
-    $contributionId = CRM_Contribute_BAO_Contribution::checkOnlinePendingContribution($participantId,
-      'Event'
-    );
-    if (!$contributionId) {
+    if (!array_key_exists($statusId, CRM_Event_PseudoConstant::participantStatus(NULL, "class = 'Negative'"))) {
       return;
     }
-
-    //status rules.
-    //1. participant - positive => contribution - completed.
-    //2. participant - negative => contribution - cancelled.
-
-    $positiveStatuses = CRM_Event_PseudoConstant::participantStatus(NULL, "class = 'Positive'");
-    $negativeStatuses = CRM_Event_PseudoConstant::participantStatus(NULL, "class = 'Negative'");
-    $contributionStatuses = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'name');
-
-    if (array_key_exists($statusId, $positiveStatuses)) {
-      $params = [
-        'component_id' => $participantId,
-        'contribution_id' => $contributionId,
-        'IAmAHorribleNastyBeyondExcusableHackInTheCRMEventFORMTaskClassThatNeedsToBERemoved' => 1,
-      ];
-
-      //change related contribution status.
-      self::updateContributionStatus($params);
-    }
-    if (array_key_exists($statusId, $negativeStatuses)) {
+    $contributionId = CRM_Contribute_BAO_Contribution::checkOnlinePendingContribution($participantId);
+    if ($contributionId) {
       civicrm_api3('Contribution', 'create', ['id' => $contributionId, 'contribution_status_id' => 'Cancelled']);
-      return;
     }
-
-  }
-
-  /**
-   * Update contribution status.
-   *
-   * @param array $params
-   *
-   * @throws \CRM_Core_Exception
-   * @throws \Exception
-   *
-   * @deprecated
-   * This is only called from one place in the code &
-   * it is unclear whether it is a function on the way in or on the way out
-   *
-   */
-  public static function updateContributionStatus($params) {
-    $input = ['component' => 'event'];
-
-    // reset template values.
-    $template = CRM_Core_Smarty::singleton();
-    $template->clearTemplateVars();
-
-    $contribution = new CRM_Contribute_BAO_Contribution();
-    $contribution->id = $params['contribution_id'];
-    $contribution->fetch();
-
-    $contributionStatuses = CRM_Core_PseudoConstant::get('CRM_Contribute_DAO_Contribution', 'contribution_status_id', [
-      'labelColumn' => 'name',
-      'flip' => 1,
-    ]);
-    $input['IAmAHorribleNastyBeyondExcusableHackInTheCRMEventFORMTaskClassThatNeedsToBERemoved'] = $params['IAmAHorribleNastyBeyondExcusableHackInTheCRMEventFORMTaskClassThatNeedsToBERemoved'] ?? NULL;
-
-    // status is not pending
-    if ($contribution->contribution_status_id != $contributionStatuses['Pending']) {
-      return;
-    }
-
-    //set values for ipn code.
-    foreach (['fee_amount', 'check_number', 'payment_instrument_id'] as $field) {
-      $input[$field] = $params[$field] ?? NULL;
-      if (!$input[$field]) {
-        $input[$field] = $contribution->$field;
-      }
-    }
-    $input['trxn_id'] = $params['trxn_id'] ?? NULL;
-    if (!$input['trxn_id']) {
-      $input['trxn_id'] = $contribution->invoice_id;
-    }
-    $input['amount'] = $params['total_amount'] ?? NULL;
-    if (!$input['amount']) {
-      $input['amount'] = $contribution->total_amount;
-    }
-    $input['is_test'] = $contribution->is_test;
-    $input['net_amount'] = $contribution->net_amount;
-    if (!empty($input['fee_amount']) && !empty($input['amount'])) {
-      $input['net_amount'] = $input['amount'] - $input['fee_amount'];
-    }
-
-    //complete the contribution.
-    // @todo use the api - ie civicrm_api3('Contribution', 'completetransaction', $input);
-    // as this method is not preferred / supported.
-    CRM_Contribute_BAO_Contribution::completeOrder($input, NULL, $contribution->id ?? NULL);
-
-    // reset template values before processing next transactions
-    $template->clearTemplateVars();
   }
 
   /**
@@ -379,27 +291,21 @@ class CRM_Event_Form_Task_Batch extends CRM_Event_Form_Task {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
-  public function submit($params) {
+  public function submit() {
     $statusClasses = CRM_Event_PseudoConstant::participantStatusClass();
-    if (isset($params['field'])) {
-      foreach ($params['field'] as $participantID => $value) {
-
+    if ($this->getSubmittedValue('field')) {
+      foreach ($this->getSubmittedValue('field') as $participantID => $value) {
         //check for custom data
-        $value['custom'] = CRM_Core_BAO_CustomField::postProcess($value,
-          $participantID,
-          'Participant'
-        );
+        $value['custom'] = CRM_Core_BAO_CustomField::postProcess($value, $participantID, 'Participant');
         foreach (array_keys($value) as $fieldName) {
           // Unset the original custom field now that it has been formatting to the 'custom'
           // array as it may not be in the right format for the api as is (notably for
           // multiple checkbox values).
           // @todo extract submit functions on other Batch update classes &
           // extend CRM_Event_Form_Task_BatchTest::testSubmit with a data provider to test them.
-          if (substr($fieldName, 0, 7) === 'custom_') {
+          if (str_starts_with($fieldName, 'custom_')) {
             unset($value[$fieldName]);
           }
         }

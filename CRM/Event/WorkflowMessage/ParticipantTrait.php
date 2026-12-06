@@ -18,6 +18,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * @var int
    *
    * @scope tokenContext as participantId, tplParams as participantID
+   * @fkEntity Participant
    */
   public $participantID;
 
@@ -67,6 +68,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * @var int
    *
    * @scope tokenContext as eventId, tplParams as eventID
+   * @fkEntity Event
    */
   public $eventID;
 
@@ -104,6 +106,15 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    */
   protected $participantContacts;
 
+  /**
+   * Is the participant waitlisted?
+   *
+   * @var bool
+   *
+   * @scope tplParams
+   */
+  protected $isOnWaitlist;
+
   private function isCiviContributeEnabled(): bool {
     return array_key_exists('Contribution', \Civi::service('action_object_provider')->getEntities());
   }
@@ -134,7 +145,7 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    */
   public function setParticipantID(int $participantID) {
     $this->participantID = $participantID;
-    if (!$this->getContributionID() && $this->isCiviContributeEnabled()) {
+    if (!$this->getContributionID() && !isset($this->contribution) && $this->isCiviContributeEnabled()) {
       $lineItem = LineItem::get(FALSE)
         ->addWhere('entity_table', '=', 'civicrm_participant')
         ->addWhere('entity_id', '=', $participantID)
@@ -168,6 +179,13 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    */
   public function getIsPrimary(): bool {
     return !$this->getParticipant()['registered_by_id'];
+  }
+
+  public function getIsOnWaitlist(): bool {
+    if (!isset($this->isOnWaitlist)) {
+      $this->isOnWaitlist = $this->getParticipant()['status_id:name'] === 'On waitlist';
+    }
+    return $this->isOnWaitlist;
   }
 
   /**
@@ -249,7 +267,11 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
    * Get the participant fields we need to load.
    */
   protected function getFieldsToLoadForParticipant(): array {
-    return ['registered_by_id', 'contact_id'];
+    return array_merge($this->getAdditionalFieldsToLoadForParticipant(), ['registered_by_id', 'role_id', 'event_id', 'event_id.event_type_id', 'contact_id', 'status_id:name']);
+  }
+
+  protected function getAdditionalFieldsToLoadForParticipant(): array {
+    return [];
   }
 
   /**
@@ -303,14 +325,14 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
           if (!isset($participants[$participantID]['tax_rate_breakdown'])) {
             $participants[$participantID]['tax_rate_breakdown'] = [];
           }
-          if (!isset($participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']])) {
-            $participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']] = [
+          if (!isset($participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']])) {
+            $participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']] = [
               'amount' => 0,
               'rate' => $lineItem['tax_rate'],
               'percentage' => sprintf('%.2f', $lineItem['tax_rate']),
             ];
           }
-          $participants[$participantID]['tax_rate_breakdown'][$lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'];
+          $participants[$participantID]['tax_rate_breakdown'][(string) $lineItem['tax_rate']]['amount'] += $lineItem['tax_amount'];
         }
       }
       elseif ($this->getIsPrimary()) {

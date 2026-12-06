@@ -144,7 +144,7 @@ class CRM_Friend_Form extends CRM_Core_Form {
     $this->assign('message', $defaults['suggested_message'] ?? NULL);
     $this->assign('entityID', $this->_entityId);
 
-    list($fromName, $fromEmail) = CRM_Contact_BAO_Contact::getContactDetails($this->_contactID);
+    [$fromName, $fromEmail] = CRM_Contact_BAO_Contact::getContactDetails($this->_contactID);
 
     $defaults['from_name'] = $fromName;
     $defaults['from_email'] = $fromEmail;
@@ -223,15 +223,15 @@ class CRM_Friend_Form extends CRM_Core_Form {
         $valid = TRUE;
 
         if (!trim($val['first_name'])) {
-          $errors["friend[{$key}][first_name]"] = ts('Please enter your friend\'s first name.');
+          $errors["friend[{$key}][first_name]"] = ts("Please enter your friend's first name.");
         }
 
         if (!trim($val['last_name'])) {
-          $errors["friend[{$key}][last_name]"] = ts('Please enter your friend\'s last name.');
+          $errors["friend[{$key}][last_name]"] = ts("Please enter your friend's last name.");
         }
 
         if (!trim($val['email'])) {
-          $errors["friend[{$key}][email]"] = ts('Please enter your friend\'s email address.');
+          $errors["friend[{$key}][email]"] = ts("Please enter your friend's email address.");
         }
       }
     }
@@ -286,7 +286,6 @@ class CRM_Friend_Form extends CRM_Core_Form {
     }
     elseif ($this->_entityTable === 'civicrm_event') {
       // If this is tell a friend after registering for an event, give donor link to create their own fundraising page
-      require_once 'CRM/PCP/BAO/PCP.php';
       if ($linkText = CRM_PCP_BAO_PCP::getPcpBlockStatus($defaults['entity_id'], $defaults['entity_table'])) {
         $linkTextUrl = CRM_Utils_System::url('civicrm/contribute/campaign',
           "action=add&reset=1&pageId={$defaults['entity_id']}&component=event",

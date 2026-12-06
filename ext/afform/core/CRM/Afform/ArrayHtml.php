@@ -30,6 +30,9 @@ class CRM_Afform_ArrayHtml {
       'af-fieldset' => 'text',
       'data' => 'js',
       'actions' => 'js',
+      'af-if' => 'json',
+      'af-required' => 'json',
+      'af-disabled' => 'json',
     ],
     'af-entity' => [
       '#selfClose' => TRUE,
@@ -255,7 +258,9 @@ class CRM_Afform_ArrayHtml {
         if (!$this->deepCoding && !$this->isNodeEditable($arr)) {
           $arr['#markup'] = '';
           foreach ($node->childNodes as $child) {
-            $arr['#markup'] .= $this->replaceUnicodeChars($child->ownerDocument->saveXML($child));
+            // dev/core#6938 - <style>/<script> text is a CDATA node, saveXML() would wrap it again on every save
+            $markup = $child instanceof DOMCdataSection ? $child->nodeValue : $child->ownerDocument->saveXML($child);
+            $arr['#markup'] .= $this->replaceUnicodeChars($markup);
           }
         }
         else {
@@ -346,6 +351,10 @@ class CRM_Afform_ArrayHtml {
    */
   protected function encodeAttrValue($type, $mixedAttrValue) {
     switch ($type) {
+      case 'json':
+        // we only need to JSON encode non strings
+        return is_string($mixedAttrValue) ? $mixedAttrValue : json_encode($mixedAttrValue);
+
       case 'text':
         return $mixedAttrValue;
 

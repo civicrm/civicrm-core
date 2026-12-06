@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
   // Hooks allow code outside this component to modify behaviors.
@@ -188,7 +188,7 @@
           }
         });
 
-        field.label = _.uniq(setLabels).join(' / ');
+        field.label = [...new Set(setLabels)].join(' / ');
         return field;
       });
     };
@@ -228,7 +228,7 @@
       this.savedSearch.form_values.join = this.savedSearch.form_values.join || {};
       this.savedSearch.groups = this.savedSearch.groups || [];
       this.savedSearch.tag_id = this.savedSearch.tag_id || [];
-      this.originalSavedSearch = _.cloneDeep(this.savedSearch);
+      this.originalSavedSearch = structuredClone(this.savedSearch);
       this.groupExists = !!this.savedSearch.groups.length;
 
       this.savedSearch.displays.forEach(function(display) {
@@ -372,13 +372,13 @@
       // Convert to EntitySet: move current entity/params into the first set
       else {
         const entity = this.savedSearch.api_entity;
-        const params = JSON.parse(JSON.stringify(this.savedSearch.api_params));
+        const params = structuredClone(this.savedSearch.api_params);
         delete params.version;
         delete params.having;
         newEntity = 'EntitySet';
         newParams = {
           version: 4,
-          select: params.select.map((field) => _.last(field.split(' AS '))),
+          select: params.select.map((field) => field.split(' AS ').at(-1)),
           sets: [['UNION ALL', entity, 'get', params]],
         };
       }
@@ -406,7 +406,7 @@
       $scope.status = 'unsaved';
       /* jshint -W119 */
       if (JSON.stringify(newVal?.api_params?.select) !== JSON.stringify(oldVal?.api_params?.select)) {
-        onChangeSelect();
+        onChangeSelect(newVal?.api_params?.select, oldVal?.api_params?.select);
       }
       // When adding or removing an entity from an EntitySet
       if (ctrl.isEntitySet() && newVal?.api_params?.sets?.length !== oldVal?.api_params?.sets?.length) {
@@ -422,12 +422,12 @@
       ctrl.originalSavedSearch.displays.forEach(function(original) {
         const key = original.id ? ('id_' + original.id) : ('new_' + (newCount++));
         targets[key] = targets[key] || {};
-        targets[key].original = _.cloneDeep(original);
+        targets[key].original = structuredClone(original);
       });
       ctrl.savedSearch.displays.forEach(function(updated) {
         const key = updated.id ? ('id_' + updated.id) : ('new_' + (newCount++));
         targets[key] = targets[key] || {};
-        targets[key].updated = _.cloneDeep(updated);
+        targets[key].updated = structuredClone(updated);
       });
 
       fireHooks('findCriticalChanges', Object.values(targets), data);
@@ -444,7 +444,7 @@
         return;
       }
       $scope.status = 'saving';
-      const params = _.cloneDeep(ctrl.savedSearch),
+      const params = structuredClone(ctrl.savedSearch),
         apiCalls = {},
         chain = {};
 
@@ -500,7 +500,7 @@
           ctrl.savedSearch.groups[0].id = results.saved.groups[0].id;
         }
         ctrl.savedSearch.displays = results.saved.displays || [];
-        ctrl.originalSavedSearch = _.cloneDeep(ctrl.savedSearch);
+        ctrl.originalSavedSearch = structuredClone(ctrl.savedSearch);
         // Wait until after onChangeAnything to update status
         $timeout(function() {
           $scope.status = newStatus;
@@ -658,6 +658,13 @@
         errors.push(ts('%1 is a required field.', {1: label}));
         tab = 'group';
       }
+      // A smart group's members are the values of its first column, which e.g. a count is not
+      const firstColumns = [ctrl.savedSearch.api_params.select[0]].concat((ctrl.savedSearch.api_params.sets || []).map(set => set[3].select?.[0]));
+      const countedColumn = ctrl.groupExists && firstColumns.map(col => searchMeta.parseExpr(col, ctrl.savedSearch)?.fn)
+        .find(fn => fn?.category === 'aggregate' && !fn.preservesEntityReference);
+      if (countedColumn) {
+        errors.push(ts('The contact column of a smart group must hold contact IDs, not a %1. Group by the contact ID, or choose a function such as Min for this column.', {1: countedColumn.title}));
+      }
       ctrl.savedSearch.displays.forEach((display, index) => {
         if (!display.trashed && !display.label) {
           errorEl = '#crm-search-admin-display-label';
@@ -688,15 +695,74 @@
       ctrl.savedSearch.api_params[name].splice(idx, 1);
     };
 
+    // When a field alias changes, update references to it across search displays
+    const cascadeAliasChange = (oldAlias, newAlias) => {
+      const updateKey = key => key?.replace(new RegExp(`^${oldAlias}(:|$)`), `${newAlias}$1`);
+      const updateTokens = str => str?.replace(new RegExp(`\\[${oldAlias}([:\\]])`, 'g'), `[${newAlias}$1`);
+      const updateClause = clause => {
+        if (Array.isArray(clause)) {
+          clause[0] = updateKey(clause[0]);
+          if (Array.isArray(clause[1])) {
+            clause[1].forEach(updateClause);
+          }
+        }
+      };
+
+      if (ctrl.savedSearch.api_params.orderBy?.[oldAlias]) {
+        ctrl.savedSearch.api_params.orderBy[newAlias] = ctrl.savedSearch.api_params.orderBy[oldAlias];
+        delete ctrl.savedSearch.api_params.orderBy[oldAlias];
+      }
+      ctrl.savedSearch.api_params.having?.forEach(updateClause);
+
+      ctrl.savedSearch.displays?.forEach((display) => {
+        display.settings?.columns?.forEach((col) => {
+          col.key = updateKey(col.key);
+          col.rewrite = updateTokens(col.rewrite);
+          if (col.tally?.rewrite) {
+            col.tally.rewrite = updateTokens(col.tally.rewrite);
+          }
+        });
+        display.settings?.sort?.forEach((sort) => {
+          sort[0] = updateKey(sort[0]);
+        });
+        if (display.settings?.searchFields) {
+          display.settings.searchFields = display.settings.searchFields.map(updateKey);
+        }
+      });
+    };
+
     function onChangeSelect(newSelect, oldSelect) {
+      if (!newSelect || !oldSelect) {
+        return;
+      }
+      // Find columns that were renamed (not added, reordered, or removed)
+      const renamed = [];
+      if (newSelect.length === oldSelect.length) {
+        newSelect.forEach((newExpr, index) => {
+          const oldExpr = oldSelect[index];
+          if (oldExpr !== newExpr && !newSelect.includes(oldExpr) && !oldSelect.includes(newExpr)) {
+            const oldAlias = oldExpr.split(' AS ').at(-1).split(':')[0];
+            const newAlias = newExpr.split(' AS ').at(-1).split(':')[0];
+            if (oldAlias !== newAlias) {
+              renamed.push(oldAlias);
+              cascadeAliasChange(oldAlias, newAlias);
+            }
+          }
+        });
+      }
+
       // When removing a column from SELECT, also remove from ORDER BY & HAVING
-      (oldSelect || []).filter(col => !newSelect.includes(col)).forEach(col => {
-        col = col.split(' AS ').at(-1);
-        delete ctrl.savedSearch.api_params.orderBy[col];
-        if (ctrl.savedSearch.api_params.having && ctrl.savedSearch.api_params.having.length) {
-          ctrl.savedSearch.api_params.having = ctrl.savedSearch.api_params.having.filter(clause =>
-            !clauseUsesFields(clause, [col])
-          );
+      oldSelect.filter(col => !newSelect.includes(col)).forEach(col => {
+        col = col.split(' AS ').at(-1).split(':')[0];
+        if (!renamed.includes(col)) {
+          if (ctrl.savedSearch.api_params.orderBy) {
+            delete ctrl.savedSearch.api_params.orderBy[col];
+          }
+          if (ctrl.savedSearch.api_params.having?.length) {
+            ctrl.savedSearch.api_params.having = ctrl.savedSearch.api_params.having.filter(clause =>
+              !clauseUsesFields(clause, [col])
+            );
+          }
         }
       });
     }
@@ -719,12 +785,104 @@
       if (savedSearch.api_params.groupBy.indexOf(arg.path) > -1) {
         return false;
       }
+      // If this is an FK field and its target entity's id is in groupBy (e.g. `contact_id.id`), no
+      if (arg.field.fk_entity) {
+        const fkPk = searchMeta.getEntity(arg.field.fk_entity)?.primary_key?.[0];
+        if (fkPk && savedSearch.api_params.groupBy.includes(arg.path + '.' + fkPk)) {
+          return false;
+        }
+      }
+      // If this is an implicit join field and its parent FK field is in groupBy (e.g. `contact_id`), no
+      if (arg.prefix && savedSearch.api_params.groupBy.includes(arg.prefix.slice(0, -1))) {
+        return false;
+      }
       const primaryKeys = searchMeta.getEntity(arg.field.entity)?.primary_key;
       if (!primaryKeys || !primaryKeys.length) {
         return true;
       }
       // If the entity this column belongs to is being grouped by primary key, then also no
       return savedSearch.api_params.groupBy.indexOf(arg.prefix + primaryKeys[0]) < 0;
+    };
+
+    // Returns all non-aggregated entities in the savedSearch that support row-level actions
+    this.getActionableEntities = function(savedSearch) {
+      savedSearch = savedSearch || ctrl.savedSearch;
+      const entities = [];
+      // Ungrouped aggregate query (e.g. COUNT without groupBy) has no actionable rows
+      if (!(savedSearch.api_params?.groupBy?.length) && (savedSearch.api_params?.select || []).some((expr) => searchMeta.parseExpr(expr, savedSearch).fn?.category === 'aggregate')) {
+        return entities;
+      }
+      const seen = new Set();
+      const addEntity = (join, entityName, label) => {
+        if (seen.has(join) || !entityName) {
+          return;
+        }
+        const resolvedEntity = entityName === 'RelationshipCache' ? 'Relationship' : entityName;
+        const entityInfo = searchMeta.getEntity(resolvedEntity) || searchMeta.getEntity(entityName);
+        if (!entityInfo) {
+          return;
+        }
+        seen.add(join);
+        entities.push({
+          join: join,
+          entity: resolvedEntity,
+          label: label
+        });
+      };
+
+      // Main entity
+      const mainEntity = searchMeta.getEntity(savedSearch.api_entity);
+      const mainIdField = savedSearch.api_entity === 'RelationshipCache' ? 'relationship_id' : mainEntity?.primary_key?.[0];
+      if (mainEntity && mainIdField && !ctrl.mustAggregate(mainIdField, savedSearch)) {
+        addEntity('', savedSearch.api_entity, mainEntity.title_plural);
+      }
+
+      // Explicit joins (excluding EXCLUDE joins)
+      (savedSearch.api_params?.join || []).forEach(joinClause => {
+        if (joinClause[1] === 'EXCLUDE') {
+          return;
+        }
+        const join = searchMeta.getJoin(savedSearch, joinClause[0]);
+        const joinEntity = join && searchMeta.getEntity(join.entity);
+        const joinIdField = join?.entity === 'RelationshipCache' ? 'relationship_id' : joinEntity?.primary_key?.[0];
+        if (join && joinIdField && !ctrl.mustAggregate(join.alias + '.' + joinIdField, savedSearch)) {
+          addEntity(join.alias, join.entity, join.label);
+        }
+      });
+
+      // Implicit joins / FK fields in select and groupBy
+      const candidates = [
+        ...(savedSearch.api_params?.select || []),
+        ...(savedSearch.api_params?.groupBy || [])
+      ];
+      candidates.forEach(expr => {
+        if (typeof expr !== 'string' || expr.includes(' AS ') || expr.includes('(')) {
+          return;
+        }
+        const arg = searchMeta.parseExpr(expr, savedSearch).args[0];
+        if (!arg?.field || !['Field', 'Custom'].includes(arg.field.type)) {
+          return;
+        }
+        let idFieldName = null;
+        if (arg.field.fk_entity && !arg.suffix) {
+          idFieldName = arg.path;
+        } else if (arg.field.name !== arg.field.fieldName && !arg.field.custom_field_id) {
+          idFieldName = arg.path.slice(0, -1 - arg.field.name.length);
+        }
+        if (!idFieldName || seen.has(idFieldName)) {
+          return;
+        }
+        const idField = searchMeta.parseExpr(idFieldName, savedSearch).args[0]?.field;
+        if (idField?.fk_entity && !ctrl.mustAggregate(idFieldName, savedSearch)) {
+          const fkEntity = searchMeta.getEntity(idField.fk_entity);
+          if (fkEntity && idField.fk_entity !== 'Relationship') {
+            const label = (idField.join ? idField.join.label + ': ' : '') + (idField.input_attrs?.label || idField.label);
+            addEntity(idFieldName, idField.fk_entity, label);
+          }
+        }
+      });
+
+      return entities;
     };
 
     this.fieldsForSelect = function() {
@@ -871,7 +1029,7 @@
 
       // Links to main entity
       const mainEntity = searchMeta.getEntity(ctrl.savedSearch.api_entity);
-      const links = _.cloneDeep(mainEntity.links || []);
+      const links = structuredClone(mainEntity.links || []);
       links.forEach(link => {
         link.join = '';
         addTitle(link, mainEntity.title);
@@ -881,12 +1039,12 @@
         const join = searchMeta.getJoin(ctrl.savedSearch, joinClause[0]);
         const joinEntity = searchMeta.getEntity(join.entity);
         const bridgeEntity = typeof joinClause[2] === 'string' ? searchMeta.getEntity(joinClause[2]) : null;
-        _.cloneDeep(joinEntity.links || []).forEach(link => {
+        structuredClone(joinEntity.links || []).forEach(link => {
           link.join = join.alias;
           addTitle(link, join.label);
           links.push(link);
         });
-        _.cloneDeep(bridgeEntity?.links || []).forEach(link => {
+        structuredClone(bridgeEntity?.links || []).forEach(link => {
           link.join = join.alias;
           addTitle(link, join.label + (bridgeEntity.bridge_title ? ' ' + bridgeEntity.bridge_title : ''));
           links.push(link);
@@ -902,7 +1060,7 @@
             if (!ctrl.mustAggregate(idFieldName, ctrl.savedSearch)) {
               const joinEntity = searchMeta.getEntity(idField.fk_entity);
               const label = (idField.join ? idField.join.label + ': ' : '') + (idField.input_attrs && idField.input_attrs.label || idField.label);
-              _.cloneDeep(joinEntity?.links || []).forEach(link => {
+              structuredClone(joinEntity?.links || []).forEach(link => {
                 link.join = idFieldName;
                 addTitle(link, label);
                 links.push(link);
@@ -939,7 +1097,7 @@
     }
 
     // Creating an Afform opens a new tab, so when switching back after > 10 sec, re-check for Afforms
-    $(window).on('focus', _.debounce(function() {
+    $(window).on('focus', CRM.utils.debounce(function() {
       $scope.$apply(loadAfforms);
     }, 10000, {leading: true, trailing: false}));
 
@@ -955,4 +1113,4 @@
     controller: ctrl
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

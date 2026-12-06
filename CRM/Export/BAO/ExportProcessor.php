@@ -752,7 +752,7 @@ class CRM_Export_BAO_ExportProcessor {
    * @return string
    */
   public function getHeaderForRow($field) {
-    if (substr($field, -11) === 'campaign_id') {
+    if (str_ends_with($field, 'campaign_id')) {
       // @todo - set this correctly in the xml rather than here.
       // This will require a generalised handling cleanup
       return ts('Campaign ID');
@@ -837,7 +837,7 @@ class CRM_Export_BAO_ExportProcessor {
       // always add contact_a.id to the ORDER clause
       // so the order is deterministic
       //CRM-15301
-      if (!str_contains('contact_a.id', $order)) {
+      if (!str_contains($order, 'contact_a.id')) {
         $order .= ", contact_a.id";
       }
 
@@ -1109,7 +1109,7 @@ class CRM_Export_BAO_ExportProcessor {
     ) {
       //check for custom data
       if ($cfID = CRM_Core_BAO_CustomField::getKeyID($field)) {
-        $html_type = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', $cfID, 'html_type');
+        $html_type = CRM_Core_BAO_CustomField::getField($cfID)['html_type'] ?? NULL;
 
         //need to calculate the link to the file for file custom data
         if ($html_type === 'File' && $fieldValue) {
@@ -1340,7 +1340,7 @@ class CRM_Export_BAO_ExportProcessor {
     ];
 
     foreach ($fields as $key => $var) {
-      if ($key && (substr($key, 0, 6) != 'custom') && !in_array($key, $skippedFields)) {
+      if ($key && (!str_starts_with($key, 'custom')) && !in_array($key, $skippedFields)) {
         $returnProperties[$key] = 1;
       }
     }
@@ -1523,7 +1523,7 @@ class CRM_Export_BAO_ExportProcessor {
       }
     }
     else {
-      if (substr($fieldName, -3, 3) === '_id') {
+      if (str_ends_with($fieldName, '_id')) {
         return "`$fieldName` varchar(255)";
       }
       return "`$fieldName` text";
@@ -1998,8 +1998,8 @@ WHERE  id = %4
 ";
       $params = [
         1 => [CRM_Utils_String::ellipsify($values['addressee'], 255), 'String'],
-        2 => [$values['postalGreeting'], 'String'],
-        3 => [$values['emailGreeting'], 'String'],
+        2 => [CRM_Utils_String::ellipsify($values['postalGreeting'], 255), 'String'],
+        3 => [CRM_Utils_String::ellipsify($values['emailGreeting'], 255), 'String'],
         4 => [$masterID, 'Integer'],
       ];
       CRM_Core_DAO::executeQuery($sql, $params);
@@ -2302,6 +2302,9 @@ LIMIT $offset, $limit
         $row = [];
 
         foreach (array_keys($sqlColumns) as $column) {
+          if (!empty($this->outputSpecification[$column]['do_not_output_to_csv'])) {
+            continue;
+          }
           $row[$column] = $dao->$column;
         }
         $componentDetails[] = $row;

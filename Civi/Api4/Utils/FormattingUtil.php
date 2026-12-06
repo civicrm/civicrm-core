@@ -14,6 +14,7 @@ namespace Civi\Api4\Utils;
 
 use Civi\Api4\Query\Api4Query;
 use Civi\Api4\Query\SqlExpression;
+use Civi\Api4\Query\SqlFunction;
 
 require_once 'api/v3/utils.php';
 
@@ -36,6 +37,10 @@ class FormattingUtil {
    * @throws \CRM_Core_Exception
    */
   public static function formatWriteParams(&$params, $fields) {
+    // An empty 'id' param is not valid
+    if (array_key_exists('id', $params) && \CRM_Utils_System::isNull($params['id'])) {
+      unset($params['id']);
+    }
     foreach ($fields as $name => $field) {
       if (!empty($params[$name])) {
         $value =& $params[$name];
@@ -177,9 +182,17 @@ class FormattingUtil {
   public static function formatDateValue($format, $value, &$operator = NULL, $index = NULL) {
     // Non-relative dates (or if no search operator)
     if (!$operator || !array_key_exists($value ?? '', (array) \CRM_Core_OptionGroup::values('relative_date_filters'))) {
-      return date($format, strtotime($value ?? ''));
+      if (in_array($operator, ['LIKE', 'NOT LIKE', 'REGEXP', 'NOT REGEXP', 'REGEXP BINARY', 'NOT REGEXP BINARY'], TRUE)) {
+        throw new \CRM_Core_Exception("The $operator operator only accepts a relative date on date fields, not '$value'");
+      }
+      $timestamp = strtotime($value ?? '');
+      // strtotime() reads a whitespace-only string as "now"
+      if (($value ?? '') !== '' && (trim($value) === '' || $timestamp === FALSE || !self::isCalendarDate($value))) {
+        throw new \CRM_Core_Exception("Invalid date value: '$value'");
+      }
+      return date($format, $timestamp);
     }
-    if (isset($index) && !strstr($operator, 'BETWEEN')) {
+    if (isset($index) && !str_contains($operator, 'BETWEEN')) {
       throw new \CRM_Core_Exception("Relative dates cannot be in an array using the $operator operator.");
     }
     [$dateFrom, $dateTo] = \CRM_Utils_Date::getFromTo($value);
@@ -225,6 +238,18 @@ class FormattingUtil {
   }
 
   /**
+   * Check that an explicit day exists in its month, as strtotime() rolls e.g. 1980-04-31 over to 1980-05-01.
+   *
+   * @param string $value
+   * @return bool
+   */
+  private static function isCalendarDate(string $value): bool {
+    ['year' => $year, 'month' => $month, 'day' => $day] = date_parse($value);
+    // A date without a year is checked against a leap year.
+    return $day === FALSE || checkdate((int) $month, $day, $year ?: 2000);
+  }
+
+  /**
    * Unserialize raw field values and convert to correct type
    *
    * @param array $records
@@ -234,52 +259,90 @@ class FormattingUtil {
    * @param \Civi\Api4\Query\Api4Query|null $query
    * @throws \CRM_Core_Exception
    */
-  public static function formatOutputValues(&$records, $fields, $action = 'get', $selectAliases = [], ?Api4Query $query = NULL) {
-    $fieldExprs = [];
+  public static function formatOutputValues(&$records, $fields, $action = 'get', $selectAliases = [], ?Api4Query $query = NULL): void {
+    if (empty($records)) {
+      return;
+    }
+    $columnMeta = [];
+    $formatKeys = [];
+
+    // Optimization: check in advance to see if any pseudoconstants will need replacing.
+    $allKeys = $query ? $query->getSelect() : array_keys(reset($records));
+    $hasPseudoconstants = str_contains(implode('', $allKeys), ':');
+
+    // Lazy-load column metadata as-needed. Cached in $columnMeta so it won't need to be looked up again.
+    $getColumnMeta = function(string $key) use ($fields, $selectAliases, &$formatKeys): array|bool {
+      $fieldExpr = SqlExpression::convert($selectAliases[$key] ?? $key);
+      $fieldName = \CRM_Utils_Array::first($fieldExpr->getFields());
+      $baseName = $fieldName ? explode(':', $fieldName)[0] : '';
+      $field = $fields[$fieldName ?? ''] ?? $fields[$baseName] ?? $fields[$key] ?? NULL;
+
+      // No field or format callback = no formatting to be done
+      if (!$field && !method_exists($fieldExpr, 'formatOutputValue')) {
+        return FALSE;
+      }
+
+      if (!empty($field['output_formatters'])) {
+        $formatKeys[$key] = $key;
+      }
+
+      return [
+        'expr' => $fieldExpr,
+        'name' => $fieldName,
+        'field' => $field,
+        'suffix' => self::getSuffix($fieldName),
+        'dataType' => $field['data_type'] ?? ($fieldName == 'id' ? 'Integer' : NULL),
+        'isContactType' => ($field['entity'] ?? NULL) === 'Contact' && ($field['name'] ?? NULL) === 'contact_type',
+        // For lists, return NULL for items without :label etc, so the list stays aligned with other aggregated columns
+        'keepPositions' => empty($field['serialize']) && $fieldExpr instanceof SqlFunction && $fieldExpr::getCategory() === SqlFunction::CATEGORY_AGGREGATE,
+      ];
+    };
+
     foreach ($records as &$result) {
       $contactTypePaths = [];
-      // Save an array of unprocessed values which are useful when replacing pseudocontants
-      $rawValues = $result;
-      foreach ($rawValues as $key => $value) {
-        // Pseudoconstants haven't been replaced yet so strip suffixes from raw values
-        if (strpos($key, ':') > strrpos($key, ')')) {
-          [$fieldName] = explode(':', $key);
-          $rawValues[$fieldName] = $value;
-          unset($rawValues[$key]);
+      $rawValues = [];
+
+      if ($hasPseudoconstants) {
+        $rawValues = $result;
+        foreach ($rawValues as $key => $value) {
+          // Pseudoconstants haven't been replaced yet so strip suffixes from raw values
+          if (strpos($key, ':') > strrpos($key, ')')) {
+            [$fieldName] = explode(':', $key);
+            $rawValues[$fieldName] = $value;
+            unset($rawValues[$key]);
+          }
         }
       }
+
       foreach ($result as $key => $value) {
         // Skip values that have already been unset by `formatOutputValue` functions
         if (!array_key_exists($key, $result)) {
           continue;
         }
-        // Use ??= to only convert each column once
-        $fieldExprs[$key] ??= SqlExpression::convert($selectAliases[$key] ?? $key);
-        $fieldExpr = $fieldExprs[$key];
-        $fieldName = \CRM_Utils_Array::first($fieldExpr->getFields());
-        $baseName = $fieldName ? \CRM_Utils_Array::first(explode(':', $fieldName)) : NULL;
-        $field = $fields[$fieldName ?? ''] ?? $fields[$baseName ?? ''] ?? $fields[$key] ?? NULL;
-        $dataType = $field['data_type'] ?? ($fieldName == 'id' ? 'Integer' : NULL);
+        $columnMeta[$key] ??= $getColumnMeta($key);
+        // No field or format callback = no formatting to be done
+        if (!$columnMeta[$key]) {
+          continue;
+        }
+        $dataType = $columnMeta[$key]['dataType'];
+        $fieldExpr = $columnMeta[$key]['expr'];
+        $field = $columnMeta[$key]['field'];
+        $fieldName = $columnMeta[$key]['name'];
+
         // Allow Sql Functions to alter the value and/or $dataType
         if (method_exists($fieldExpr, 'formatOutputValue') && is_string($value)) {
           $fieldExpr->formatOutputValue($dataType, $result, $key, $query);
-          $value = $result[$key];
-        }
-        // Output postprocessing - @see FieldSpec::addOutputFormatter
-        if (!empty($field['output_formatters'])) {
-          self::applyFormatters($result, $fieldExpr, $field, $value);
-          $dataType = NULL;
+          $value = $result[$key] ?? NULL;
         }
         // Evaluate pseudoconstant suffixes
-        $suffix = self::getSuffix($fieldName);
         $fieldOptions = NULL;
-        if (isset($value) && $suffix) {
+        if (isset($value) && $columnMeta[$key]['suffix']) {
           $fieldOptions = self::getPseudoconstantList($field, $fieldName, $rawValues, $action);
           $dataType = NULL;
         }
         // Store contact_type value before replacing pseudoconstant (e.g. transforming it to contact_type:label)
         // Used by self::contactFieldsToRemove below
-        if ($value && isset($field['entity']) && $field['entity'] === 'Contact' && $field['name'] === 'contact_type') {
+        if ($value && $columnMeta[$key]['isContactType']) {
           $prefix = strrpos($fieldName, '.');
           $contactTypePaths[$prefix ? substr($fieldName, 0, $prefix + 1) : ''] = $value;
         }
@@ -288,10 +351,16 @@ class FormattingUtil {
             $value = \CRM_Core_DAO::unSerializeField($value, $field['serialize']);
           }
           if (isset($fieldOptions)) {
-            $value = self::replacePseudoconstant($fieldOptions, $value);
+            $value = self::replacePseudoconstant($fieldOptions, $value, keepPositions: $columnMeta[$key]['keepPositions']);
           }
         }
         $result[$key] = self::convertDataType($value, $dataType);
+      }
+      // Output postprocessing - @see FieldSpec::addOutputFormatter
+      foreach ($formatKeys as $key) {
+        if (array_key_exists($key, $result)) {
+          self::applyFormatters($result, $columnMeta[$key]['expr'], $columnMeta[$key]['field'], $result[$key]);
+        }
       }
       // Remove inapplicable contact fields
       foreach ($contactTypePaths as $prefix => $contactType) {
@@ -314,9 +383,9 @@ class FormattingUtil {
       $entityName = \CRM_Core_BAO_CustomGroup::getEntityForGroup($customGroupName);
       $fieldName = $customGroupName . '.' . $fieldName;
     }
-    // TODO: Teach Civi::entity to return contact-type pseudo-entities
-    elseif (CoreUtil::isContact($entityName)) {
-      $entityName = 'Contact';
+    // Options belong to the parent of a facade (e.g. Contact rather than Individual)
+    else {
+      $entityName = CoreUtil::resolveFacade($entityName);
     }
 
     $entity = \Civi::entity($entityName);
@@ -332,21 +401,28 @@ class FormattingUtil {
    * @param array $values
    *   Other values for this object
    * @param string $action
+   * @param bool $includeDisabled
+   *   FALSE leaves out disabled options and applies the limits a site sets on a list.
    * @return array
    * @throws \CRM_Core_Exception
    */
-  public static function getPseudoconstantList(array $field, string $fieldAlias, $values = [], $action = 'get') {
+  public static function getPseudoconstantList(array $field, string $fieldAlias, $values = [], $action = 'get', bool $includeDisabled = TRUE) {
     $valueType = self::getSuffix($fieldAlias);
     // For create actions, only unique identifiers can be used.
     // For get actions any valid suffix is ok.
-    if (!$valueType || ($action === 'create' && !isset(self::$pseudoConstantContexts[$valueType]))) {
+    if ($action === 'create' && (!$valueType || !isset(self::$pseudoConstantContexts[$valueType]))) {
+      $suffix = substr($fieldAlias, strrpos($fieldAlias, ':') + 1);
+      $validSuffixes = array_map(fn($suffix) => ":$suffix", array_keys(self::$pseudoConstantContexts));
+      throw new \CRM_Core_Exception(sprintf('Suffix ":%s" cannot be used to write %s; use %s', $suffix, $field['name'], implode(', ', $validSuffixes)));
+    }
+    if (!$valueType) {
       throw new \CRM_Core_Exception('Illegal expression');
     }
     $fieldPath = self::removeSuffix($fieldAlias);
 
     $entityValues = self::filterByPath($values, $fieldPath, $field['name']);
     try {
-      $options = self::getFieldOptions($field, $entityValues, TRUE);
+      $options = self::getFieldOptions($field, $entityValues, $includeDisabled);
     }
     catch (\CRM_Core_Exception $e) {
       // Entity not in Civi (api-only) will use fallback below
@@ -396,9 +472,12 @@ class FormattingUtil {
    * @param string|string[] $value
    * @param bool $reverse
    *   Is this a reverse lookup (for transforming input instead of output)
+   * @param bool $keepPositions
+   *   Return NULL for unmatched values instead of dropping them, so an aggregated
+   *   list stays index-aligned with other aggregates from the same rows.
    * @return array|mixed|null
    */
-  public static function replacePseudoconstant($options, $value, $reverse = FALSE) {
+  public static function replacePseudoconstant($options, $value, $reverse = FALSE, bool $keepPositions = FALSE) {
     $matches = [];
     foreach ((array) $value as $val) {
       if (!$reverse && isset($options[$val])) {
@@ -406,6 +485,9 @@ class FormattingUtil {
       }
       elseif ($reverse && array_search($val, $options) !== FALSE) {
         $matches[] = array_search($val, $options);
+      }
+      elseif ($keepPositions) {
+        $matches[] = NULL;
       }
     }
     return is_array($value) ? $matches : $matches[0] ?? NULL;
@@ -424,7 +506,7 @@ class FormattingUtil {
     $row = self::filterByPath($result, $fieldPath, $fieldDefn['name']);
 
     // For aggregated array data, apply the formatter to each item
-    if (is_array($value) && $fieldExpr->getType() === 'SqlFunction' && $fieldExpr::getCategory() === 'aggregate') {
+    if (is_array($value) && $fieldExpr instanceof SqlFunction && $fieldExpr::getCategory() === SqlFunction::CATEGORY_AGGREGATE) {
       foreach ($value as $index => &$val) {
         $subRow = $row;
         foreach ($row as $rowKey => $rowValue) {

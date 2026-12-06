@@ -111,13 +111,34 @@ class PriceFieldUtils {
     $fieldValues = (array) \Civi\Api4\PriceFieldValue::get(FALSE)
       ->addSelect('id', 'price_field_id', 'label', 'amount')
       ->addWhere('is_active', '=', TRUE)
+      // we are only interested in PriceFieldValues for field types that accept options
+      // or fields which are `is_enter_qty` -- where the Field Value determines the unit amount
+      // this excludes the misleading PriceFieldValue for default_contribution_amount
+      ->addClause('OR', ['price_field_id.is_enter_qty', '=', TRUE], ['price_field_id.html_type', '!=', 'Text'])
       ->execute();
 
     // Add amount to each PriceFieldValue option label
+    // Prices repeat heavily across price sets, and money() is slow, so format
+    // each distinct amount once.
+    $currency = \CRM_Core_Config::singleton()->defaultCurrency;
+    $formattedAmounts = [];
     foreach ($fieldValues as &$fieldValue) {
       if (!empty($priceFields[$fieldValue['price_field_id']]['is_display_amounts'])) {
-        $fieldValue['label'] = $fieldValue['label'] . ' - ' . \Civi::format()->money($fieldValue['amount'], \CRM_Core_Config::singleton()->defaultCurrency);
+        $amountKey = (string) $fieldValue['amount'];
+        $formattedAmounts[$amountKey] ??= \Civi::format()->money($fieldValue['amount'], $currency);
+        $fieldValue['label'] = $fieldValue['label'] . ' - ' . $formattedAmounts[$amountKey];
       }
+    }
+
+    // End the by-reference loop above, so the variable cannot alias the last
+    // element when it is reused.
+    unset($fieldValue);
+
+    // Group the values by field once. Filtering the whole list for every field
+    // is O(fields x values).
+    $fieldValuesByField = [];
+    foreach ($fieldValues as $optionValue) {
+      $fieldValuesByField[$optionValue['price_field_id']][] = $optionValue;
     }
 
     $extendsIdToEntityMap = self::getExtendsIdToEntityMap();
@@ -148,22 +169,23 @@ class PriceFieldUtils {
         'is_enter_qty' => $priceField['is_enter_qty'],
       ];
 
-      if ($fieldSpec['price_field_id'] === 1) {
-        // price_field_id = 1 is the "magic" Default Contribution Amount,
-        // the schema has options but we ignore them as user will
-        // enter amount rather than option ID
-      }
-      else {
-        $options = array_filter($fieldValues, fn($value) => ($value['price_field_id'] === $priceField['id']));
+      $options = $fieldValuesByField[$priceField['id']] ?? [];
 
-        if ($options) {
-          $fieldSpec['options'] = array_column($options, 'label', 'id');
-          // note: field value will be a PriceFieldValue id rather than an amount
-          $fieldSpec['data_type'] = 'Integer';
-          if ($fieldSpec['is_enter_qty']) {
-            $fieldSpec['amount'] = reset($options)['amount'];
-          }
+      if ($fieldSpec['is_enter_qty']) {
+        if (!$options) {
+          // No active PriceFieldValue to supply the unit amount (e.g. the
+          // value was deactivated independently of the field) - this field
+          // can't be rendered or submitted, so skip it.
+          continue;
         }
+        // for is_enter_qty fields we should have a single PriceFieldValue record
+        // representing the unit amount
+        $fieldSpec['amount'] = $options[0]['amount'];
+      }
+      elseif ($options) {
+        $fieldSpec['options'] = array_column($options, 'label', 'id');
+        // note: field value will be a PriceFieldValue id rather than an amount
+        $fieldSpec['data_type'] = 'Integer';
       }
 
       // add to sub array keyed by entity
@@ -210,14 +232,17 @@ class PriceFieldUtils {
       // 'membership_num_terms' => NULL,
     ];
 
+    $defaultContributionAmount = \CRM_Price_BAO_PriceSet::getDefaultPriceSet('contribution');
+    $defaultContributionAmount = reset($defaultContributionAmount);
+
     // special handling for Default Contribution Amount
     // this has one field value but the user will enter an amount
     // rather than option id
-    if ($field['price_field_id'] === 1) {
+    if ((int) $field['price_field_id'] === (int) $defaultContributionAmount['priceFieldID']) {
       $lineItem['qty'] = 1;
       $lineItem['unit_price'] = $fieldValue;
       // generic line item
-      $lineItem['price_field_value_id'] = 1;
+      $lineItem['price_field_value_id'] = (int) $defaultContributionAmount['priceFieldValueID'];
     }
     elseif ($field['is_enter_qty'] ?? FALSE) {
       $lineItem['qty'] = $fieldValue;
@@ -235,7 +260,7 @@ class PriceFieldUtils {
       $lineItem['qty'] = 1;
       $lineItem['unit_price'] = $fieldValue;
       // generic line item
-      $lineItem['price_field_value_id'] = 1;
+      $lineItem['price_field_value_id'] = (int) $defaultContributionAmount['priceFieldValueID'];
     }
 
     return $lineItem;

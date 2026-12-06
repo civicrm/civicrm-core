@@ -74,7 +74,30 @@ function civicrm_api3_contribution_create($params) {
   }
   _civicrm_api3_contribution_create_legacy_support_45($params);
 
-  return _civicrm_api3_basic_create(_civicrm_api3_get_BAO(__FUNCTION__), $params, 'Contribution');
+  $result = _civicrm_api3_basic_create(_civicrm_api3_get_BAO(__FUNCTION__), $params, 'Contribution');
+
+  // card_type_id & pan_truncation describe the payment instrument rather than the contribution
+  // itself, so they aren't part of the fields the BAO writes - apply them to the latest payment
+  // trxn here instead. This only matters on update - on create getTrxnParams() already carries
+  // these through onto the financial trxn it creates. CRM-20158.
+  if (!empty($params['id']) && (isset($params['card_type_id']) || isset($params['pan_truncation']))) {
+    CRM_Core_BAO_FinancialTrxn::updateCreditCardDetails($result['id'], $params['pan_truncation'] ?? NULL, $params['card_type_id'] ?? NULL);
+  }
+
+  // Support a data-correction update to an already-refunded contribution's refund
+  // trxn_id - ie. the person goes back in & fixes a transaction id that was entered
+  // incorrectly, as opposed to recording a new transaction. CRM-17751.
+  if (isset($params['refund_trxn_id'])) {
+    $refundIDs = CRM_Core_BAO_FinancialTrxn::getRefundTransactionIDs($result['id']);
+    if (!empty($refundIDs['financialTrxnId']) && $refundIDs['trxn_id'] != $params['refund_trxn_id']) {
+      civicrm_api3('FinancialTrxn', 'create', [
+        'id' => $refundIDs['financialTrxnId'],
+        'trxn_id' => $params['refund_trxn_id'],
+      ]);
+    }
+  }
+
+  return $result;
 }
 
 /**
@@ -207,10 +230,8 @@ function civicrm_api3_contribution_delete($params) {
   if (!empty($params['check_permissions']) && !\Civi\Api4\Utils\CoreUtil::checkAccessDelegated('Contribution', 'delete', ['id' => $contributionID], CRM_Core_Session::getLoggedInContactID() ?: 0)) {
     throw new CRM_Core_Exception('You do not have permission to delete this contribution');
   }
-  if (CRM_Contribute_BAO_Contribution::deleteContribution($contributionID)) {
-    return civicrm_api3_create_success([$contributionID => 1]);
-  }
-  throw new CRM_Core_Exception('Could not delete contribution');
+  CRM_Contribute_BAO_Contribution::deleteRecord(['id' => $contributionID]);
+  return civicrm_api3_create_success([$contributionID => 1]);
 }
 
 /**
@@ -458,8 +479,7 @@ function _civicrm_api3_contribution_sendconfirmation_spec(&$params) {
  * This will update related entities (participant, membership, pledge etc)
  * and take any complete actions from the contribution page (e.g. send receipt).
  *
- * @todo - most of this should live in the BAO layer but as we want it to be an addition
- * to 4.3 which is already stable we should add it to the api layer & re-factor into the BAO layer later
+ * @deprecated Use Payment.create, which completes the contribution once it is paid.
  *
  * @param array $params
  *   Input parameters.
@@ -567,10 +587,7 @@ function _civicrm_api3_contribution_completetransaction_spec(&$params) {
       'optionGroupName' => 'accept_creditcard',
     ],
   ];
-  // At some point we will deprecate this api in favour of calling payment create which will in turn call this
-  // api if appropriate to transition related entities and send receipts - ie. financial responsibility should
-  // not exist in completetransaction. For now we just need to allow payment.create to force a bypass on the
-  // things it does itself.
+  // Lets a caller that has already recorded the payment skip the financial side.
   $params['is_post_payment_create'] = [
     'title' => 'Is this being called from payment create?',
     'type' => CRM_Utils_Type::T_BOOLEAN,
@@ -715,5 +732,8 @@ function _civicrm_api3_contribution_repeattransaction_spec(&$params) {
  *   Array of deprecated actions
  */
 function _civicrm_api3_contribution_deprecation() {
-  return ['transact' => 'Contribute.transact is ureliable & unsupported - see https://docs.civicrm.org/dev/en/latest/financial/OrderAPI/  for how to move on'];
+  return [
+    'transact' => 'Contribute.transact is ureliable & unsupported - see https://docs.civicrm.org/dev/en/latest/financial/OrderAPI/  for how to move on',
+    'completetransaction' => 'Contribution.completetransaction is deprecated. Record the payment with Payment.create, which completes the contribution once it is paid - see https://docs.civicrm.org/dev/en/latest/financial/OrderAPI/',
+  ];
 }

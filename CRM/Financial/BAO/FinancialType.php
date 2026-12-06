@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\API\Exception\UnauthorizedException;
@@ -17,87 +18,14 @@ use Civi\Api4\EntityFinancialAccount;
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType implements \Civi\Core\HookInterface {
-
-  /**
-   * @deprecated
-   * @param array $params
-   * @param array $defaults
-   * @return self|null
-   */
-  public static function retrieve($params, &$defaults) {
-    CRM_Core_Error::deprecatedFunctionWarning('API');
-    return self::commonRetrieve(self::class, $params, $defaults);
-  }
-
-  /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return CRM_Core_DAO::setFieldValue('CRM_Financial_DAO_FinancialType', $id, 'is_active', $is_active);
-  }
-
-  /**
-   * Create a financial type.
-   *
-   * @param array $params
-   *
-   * @return \CRM_Financial_DAO_FinancialType
-   * @deprecated
-   */
-  public static function create(array $params) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return self::writeRecord($params);
-  }
-
-  /**
-   * Add the financial types.
-   *
-   * Note that $ids isn't passed anywhere except tests, which pass an empty array.
-   *
-   * @param array $params
-   *   Values from the database object.
-   * @param array $ids
-   *   Array that we wish to deprecate and remove.
-   *
-   * @return object
-   * @deprecated
-   */
-  public static function add(array $params, $ids = []) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return self::writeRecord($params);
-  }
-
-  /**
-   * Delete financial Types.
-   *
-   * @param int $financialTypeId
-   * @deprecated
-   * @return array|bool
-   */
-  public static function del($financialTypeId) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    try {
-      static::deleteRecord(['id' => $financialTypeId]);
-      return TRUE;
-    }
-    catch (CRM_Core_Exception $e) {
-      return [
-        'is_error' => 1,
-        'error_message' => $e->getMessage(),
-      ];
-    }
-  }
+class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType {
 
   /**
    * Callback for hook_civicrm_pre().
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete') {
       $financialType = new CRM_Financial_DAO_FinancialType();
@@ -124,6 +52,7 @@ class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType im
    * Callback for hook_civicrm_post().
    * @param \Civi\Core\Event\PostEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     if ($event->action === 'create') {
       $titles = CRM_Financial_BAO_EntityFinancialAccount::createDefaultFinancialAccounts($event->object);
@@ -209,7 +138,8 @@ class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType im
   }
 
   /**
-   * Wrapper aroung getAvailableFinancialTypes to get all FinancialTypes Excluding Disabled ones.
+   * @deprecated since 6.22 will be removed around 6.28
+   *
    * @param int|string $action
    *   the type of action, can be add, view, edit, delete
    * @param bool $resetCache
@@ -218,6 +148,7 @@ class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType im
    * @return array
    */
   public static function getAllEnabledAvailableFinancialTypes($action = CRM_Core_Action::VIEW, $resetCache = FALSE) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     $thisIsAUselessVariableButSolvesPHPError = NULL;
     $financialTypes = self::getAvailableFinancialTypes($thisIsAUselessVariableButSolvesPHPError, $action, $resetCache);
     return $financialTypes;
@@ -378,8 +309,12 @@ class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType im
    * @internal transitional function.
    */
   public static function isFinancialTypeAclExtensionInstalled(): bool {
-    $financialAclExtension = civicrm_api3('extension', 'get', ['key' => 'financialacls', 'sequential' => 1])['values'];
-    return !empty($financialAclExtension) && $financialAclExtension[0]['status'] === 'installed';
+    $financialAclExtension = \Civi\Api4\Extension::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('key', '=', 'financialacls')
+      ->addWhere('status', '=', CRM_Extension_Manager::STATUS_INSTALLED)
+      ->execute();
+    return (bool) $financialAclExtension->count();
   }
 
 }

@@ -27,7 +27,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   use CRMTraits_PCP_PCPTestTrait;
   use FormTrait;
 
-  protected int $financialTypeID = 1;
+  protected int $financialTypeID;
   protected $_params;
 
   /**
@@ -56,8 +56,9 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    */
   public function setUp(): void {
     parent::setUp();
+    $this->financialTypeID = $this->getFinancialTypeID('Donation');
     $this->createLoggedInUser();
-    $this->callAPISuccess('Extension', 'install', ['keys' => 'civiimport']);
+    \Civi\Api4\Extension::enable(FALSE)->addWhere('key', '=', 'civiimport')->execute();
     $this->individualCreate([], 0);
     $this->_params = [
       'contact_id' => $this->ids['Contact'][0],
@@ -112,7 +113,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
     $this->submitContributionForm([
       'total_amount' => 2,
-      'financial_type_id' => 4,
+      'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 2,
@@ -145,15 +146,15 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->setCurrencySeparators($thousandSeparator);
     $this->submitContributionForm([
       'total_amount' => $this->formatMoneyInput(1234),
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
     ]);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->ids['Contact'][0]]);
     $this->assertEmpty($contribution['amount_level']);
-    $this->assertEquals(1234, $contribution['total_amount']);
-    $this->assertEquals(1234, $contribution['net_amount']);
+    $this->assertSame('1234.00', $contribution['total_amount']);
+    $this->assertSame('1234.00', $contribution['net_amount']);
   }
 
   /**
@@ -162,7 +163,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testSubmitCreditCard(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'contribution_status_id' => 1,
@@ -177,13 +178,14 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * Test the submit function on the contribution page.
    */
   public function testSubmitCreditCardDummyProcessor(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $form = $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'contribution_status_id' => 1,
-      'credit_card_number' => 4444333322221111,
-      'cvv2' => 123,
+      'credit_card_number' => '4444333322221111',
+      'cvv2' => '123',
       'credit_card_exp_date' => [
         'M' => 9,
         'Y' => date('Y', strtotime('+ 1 year')),
@@ -192,11 +194,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'billing_first_name' => 'Junko',
       'billing_middle_name' => '',
       'billing_last_name' => 'Adams',
-      'billing_street_address-5' => '790L Lincoln St S',
-      'billing_city-5' => 'Mary Knoll',
-      'billing_state_province_id-5' => 1031,
-      'billing_postal_code-5' => 10545,
-      'billing_country_id-5' => 1228,
+      "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+      "billing_city-$billingLocationTypeID" => 'Mary Knoll',
+      "billing_state_province_id-$billingLocationTypeID" => 1031,
+      "billing_postal_code-$billingLocationTypeID" => 10545,
+      "billing_country_id-$billingLocationTypeID" => 1228,
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'installments' => '',
@@ -210,7 +212,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'currency' => 'USD',
       'source' => 'bob sled race',
     ], NULL, 'Live');
-    $this->assertEquals(1, $form->getMailCount());
+    $this->assertSame(1, $form->getMailCount());
 
     $contribution = $this->callAPISuccess('Contribution', 'get', [
       'contact_id' => $this->ids['Contact'][0],
@@ -221,7 +223,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       ]),
     ]);
 
-    $this->assertEquals(1, $contribution['count'], 'Contribution count should be one.');
+    $this->assertSame(1, $contribution['count'], 'Contribution count should be one.');
     $this->assertNotEmpty($contribution['values'][$contribution['id']]['receipt_date'], 'Receipt date should not be blank.');
 
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $this->ids['Contact'][0]]);
@@ -232,13 +234,14 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * Test the submit function on the contribution page
    */
   public function testSubmitCreditCardWithEmailReceipt(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $form = $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'contribution_status_id' => 1,
-      'credit_card_number' => 4444333322221111,
-      'cvv2' => 123,
+      'credit_card_number' => '4444333322221111',
+      'cvv2' => '123',
       'credit_card_exp_date' => [
         'M' => 9,
         'Y' => date('Y', strtotime('+ 1 year')),
@@ -247,11 +250,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'billing_first_name' => 'Junko',
       'billing_middle_name' => '',
       'billing_last_name' => 'Adams',
-      'billing_street_address-5' => '790L Lincoln St S',
-      'billing_city-5' => 'Mary Knoll',
-      'billing_state_province_id-5' => 1031,
-      'billing_postal_code-5' => 10545,
-      'billing_country_id-5' => 1228,
+      "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+      "billing_city-$billingLocationTypeID" => 'Mary Knoll',
+      "billing_state_province_id-$billingLocationTypeID" => 1031,
+      "billing_postal_code-$billingLocationTypeID" => 10545,
+      "billing_country_id-$billingLocationTypeID" => 1228,
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'installments' => '',
@@ -276,24 +279,25 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ], 1);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $this->ids['Contact'][0]]);
     $this->assertArrayNotHasKey('source', $contact);
-    $this->assertEquals(1, $form->getMailCount());
+    $this->assertSame(1, $form->getMailCount());
   }
 
   /**
    * Test the submit function on the contribution page.
    */
   public function testSubmitCreditCardNoReceipt(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $mut = new CiviMailUtils($this, TRUE);
     $mut->clearMessages();
     $error = FALSE;
     try {
       $this->submitContributionForm([
         'total_amount' => 60,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'contact_id' => $this->ids['Contact'][0],
         'contribution_status_id' => 1,
-        'credit_card_number' => 4444333322221111,
-        'cvv2' => 123,
+        'credit_card_number' => '4444333322221111',
+        'cvv2' => '123',
         'credit_card_exp_date' => [
           'M' => 9,
           'Y' => date('Y', strtotime('+ 1 year')),
@@ -302,11 +306,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
         'billing_first_name' => 'Junko',
         'billing_middle_name' => '',
         'billing_last_name' => 'Adams',
-        'billing_street_address-5' => '790L Lincoln St S',
-        'billing_city-5' => 'Mary Knoll',
-        'billing_state_province_id-5' => 1031,
-        'billing_postal_code-5' => 10545,
-        'billing_country_id-5' => 1228,
+        "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+        "billing_city-$billingLocationTypeID" => 'Mary Knoll',
+        "billing_state_province_id-$billingLocationTypeID" => 1031,
+        "billing_postal_code-$billingLocationTypeID" => 10545,
+        "billing_country_id-$billingLocationTypeID" => 1228,
         'frequency_interval' => 1,
         'frequency_unit' => 'month',
         'installments' => '',
@@ -343,15 +347,16 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * Test the submit function on the contribution page.
    */
   public function testSubmitCreditCardFee(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $this->paymentProcessor->setDoDirectPaymentResult(['payment_status_id' => 1, 'is_error' => 0, 'trxn_id' => 'tx', 'fee_amount' => .08]);
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'contribution_status_id' => 1,
-      'credit_card_number' => 4444333322221111,
-      'cvv2' => 123,
+      'credit_card_number' => '4444333322221111',
+      'cvv2' => '123',
       'credit_card_exp_date' => [
         'M' => 9,
         'Y' => date('Y', strtotime('+ 1 year')),
@@ -360,11 +365,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'billing_first_name' => 'Junko',
       'billing_middle_name' => '',
       'billing_last_name' => 'Adams',
-      'billing_street_address-5' => '790L Lincoln St S',
-      'billing_city-5' => 'Mary Knoll',
-      'billing_state_province_id-5' => 1031,
-      'billing_postal_code-5' => 10545,
-      'billing_country_id-5' => 1228,
+      "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+      "billing_city-$billingLocationTypeID" => 'Mary Knoll',
+      "billing_state_province_id-$billingLocationTypeID" => 1031,
+      "billing_postal_code-$billingLocationTypeID" => 10545,
+      "billing_country_id-$billingLocationTypeID" => 1228,
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'installments' => '',
@@ -382,10 +387,10 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->ids['Contact'][0],
       'contribution_status_id' => 'Completed',
     ]);
-    $this->assertEquals('50.00', $contribution['total_amount']);
-    $this->assertEquals(.08, $contribution['fee_amount']);
-    $this->assertEquals(49.92, $contribution['net_amount']);
-    $this->assertEquals('tx', $contribution['trxn_id']);
+    $this->assertSame('50.00', $contribution['total_amount']);
+    $this->assertSame('0.08', $contribution['fee_amount']);
+    $this->assertSame('49.92', $contribution['net_amount']);
+    $this->assertSame('tx', $contribution['trxn_id']);
     $this->assertEmpty($contribution['amount_level']);
   }
 
@@ -393,14 +398,15 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * Test a fully deductible contribution submitted by credit card (CRM-16669).
    */
   public function testSubmitCreditCardFullyDeductible(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $this->getTestForm('CRM_Contribute_Form_Contribution', [
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'contribution_status_id' => 1,
-      'credit_card_number' => 4444333322221111,
-      'cvv2' => 123,
+      'credit_card_number' => '4444333322221111',
+      'cvv2' => '123',
       'credit_card_exp_date' => [
         'M' => 9,
         'Y' => date('Y', strtotime('+ 1 year')),
@@ -409,11 +415,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'billing_first_name' => 'Junko',
       'billing_middle_name' => '',
       'billing_last_name' => 'Adams',
-      'billing_street_address-5' => '790L Lincoln St S',
-      'billing_city-5' => 'Mary Knoll',
-      'billing_state_province_id-5' => 1031,
-      'billing_postal_code-5' => 10545,
-      'billing_country_id-5' => 1228,
+      "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+      "billing_city-$billingLocationTypeID" => 'Mary Knoll',
+      "billing_state_province_id-$billingLocationTypeID" => 1031,
+      "billing_postal_code-$billingLocationTypeID" => 10545,
+      "billing_country_id-$billingLocationTypeID" => 1228,
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
       'installments' => '',
@@ -431,8 +437,8 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->ids['Contact'][0],
       'contribution_status_id' => 'Completed',
     ]);
-    $this->assertEquals('50.00', $contribution['total_amount']);
-    $this->assertEquals(0, $contribution['non_deductible_amount']);
+    $this->assertSame('50.00', $contribution['total_amount']);
+    $this->assertSame('0.00', $contribution['non_deductible_amount']);
   }
 
   /**
@@ -451,7 +457,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->paymentProcessor->setDoDirectPaymentResult(['is_error' => 1]);
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'payment_processor_id' => $this->paymentProcessorID,
@@ -464,15 +470,15 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'contribution_status_id' => 'Failed',
     ], 1);
     $lineItem = $this->callAPISuccessGetSingle('line_item', []);
-    $this->assertEquals('50.00', $lineItem['unit_price'] * $lineItem['qty']);
-    $this->assertEquals('50.00', $lineItem['line_total']);
-    $this->assertEquals(1, $lineItem['financial_type_id']);
+    $this->assertSame(50.0, $lineItem['unit_price'] * $lineItem['qty']);
+    $this->assertSame('50.00', $lineItem['line_total']);
+    $this->assertEquals($this->getFinancialTypeID('Donation'), $lineItem['financial_type_id']);
     $financialItem = $this->callAPISuccessGetSingle('financial_item', [
       'civicrm_line_item' => $lineItem['id'],
       'entity_id' => $lineItem['id'],
     ]);
-    $this->assertEquals('50.00', $financialItem['amount']);
-    $this->assertEquals(3, $financialItem['status_id']);
+    $this->assertSame('50.00', $financialItem['amount']);
+    $this->assertSame('3', $financialItem['status_id']);
     $this->assertPrematureExit();
   }
 
@@ -482,14 +488,14 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testSubmitCreditCardWithBillingAddress(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->individualCreate(),
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'payment_processor_id' => $this->paymentProcessorID,
       'credit_card_exp_date' => ['M' => 5, 'Y' => date('Y', strtotime('+ 1 year'))],
       'credit_card_number' => '411111111111111',
       'credit_card_type' => 'Visa',
-      'billing_city-5' => 'Vancouver',
+      'billing_city-' . $this->getLocationTypeID('Billing') => 'Vancouver',
     ], NULL, 'live');
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['return' => 'address_id']);
     $this->assertNotEmpty($contribution['address_id']);
@@ -505,10 +511,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * receive date for recurring contribution.
    */
   public function testSubmitCreditCardWithRecur(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $receiveDate = date('Y-m-d H:i:s', strtotime('+1 month'));
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_recur' => 1,
       'frequency_interval' => 2,
       'frequency_unit' => 'month',
@@ -520,7 +527,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'credit_card_exp_date' => ['M' => 5, 'Y' => date('Y', strtotime('+ 1 year'))],
       'credit_card_number' => '411111111111111',
       'credit_card_type' => 'Visa',
-      'billing_city-5' => 'Vancouver',
+      "billing_city-$billingLocationTypeID" => 'Vancouver',
     ], NULL, 'live');
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['return' => 'receive_date']);
     $this->assertEquals($contribution['receive_date'], $receiveDate);
@@ -532,7 +539,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testSubmitCreditCardWithNoBillingAddress(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->individualCreate(),
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'payment_processor_id' => $this->paymentProcessorID,
@@ -544,7 +551,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->assertEmpty($contribution['address_id']);
     $this->callAPISuccessGetCount('Address', [
       'city' => 'Vancouver',
-      'location_type_id' => 5,
+      'location_type_id' => $this->getLocationTypeID('Billing'),
     ], 0);
   }
 
@@ -555,7 +562,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $contactID = $this->individualCreate();
     $form = $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $contactID,
       'is_email_receipt' => TRUE,
       'from_email_address' => 'test@test.com',
@@ -577,7 +584,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->submitContributionForm([
       'contribution_status_id' => 1,
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'is_email_receipt' => TRUE,
       'from_email_address' => $email['id'],
@@ -608,7 +615,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'title' => 'Price Set abc',
       'is_active' => TRUE,
       'financial_type_id:name' => 'Donation',
-      'extends' => 2,
+      'extends:name' => ['CiviContribute'],
       'name' => 'price_set_abc',
     ])['id'];
 
@@ -693,7 +700,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'start_date' => date('Ymd'),
       'amount' => 100.00,
       'pledge_status_id' => '2',
-      'pledge_financial_type_id' => '1',
+      'pledge_financial_type_id' => $this->getFinancialTypeID('Donation'),
       'pledge_original_installment_amount' => 20,
       'frequency_interval' => 5,
       'frequency_unit' => 'year',
@@ -708,15 +715,15 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ]);
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
     ], NULL, NULL, $pledgePaymentID);
     $pledgePayment = $this->callAPISuccess('pledge_payment', 'getsingle', ['id' => $pledgePaymentID]);
     $this->assertNotEmpty($pledgePayment['contribution_id']);
-    $this->assertEquals(50, $pledgePayment['actual_amount']);
-    $this->assertEquals(1, $pledgePayment['status_id']);
+    $this->assertSame('50.00', $pledgePayment['actual_amount']);
+    $this->assertSame('1', $pledgePayment['status_id']);
   }
 
   /**
@@ -725,7 +732,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testPremiumUpdate(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -736,7 +743,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'hidden_Premium' => 1,
     ]);
     $contributionProduct = $this->callAPISuccess('ContributionProduct', 'getsingle', []);
-    $this->assertEquals('clumsy smurf', $contributionProduct['product_option']);
+    $this->assertSame('clumsy smurf', $contributionProduct['product_option']);
     $this->assertMailSentContainingStrings([
       'Premium Information',
       'Smurf',
@@ -751,7 +758,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testPremiumUpdateWithSKUkey(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -762,7 +769,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'hidden_Premium' => 1,
     ]);
     $contributionProduct = $this->callAPISuccess('contribution_product', 'getsingle', []);
-    $this->assertEquals('skusmurf', $contributionProduct['product_option']);
+    $this->assertSame('skusmurf', $contributionProduct['product_option']);
     $this->assertMailSentContainingStrings([
       'Premium Information',
       'Smurf',
@@ -777,7 +784,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testPremiumUpdateCreditCard(): void {
     $form = $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -792,7 +799,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'hidden_Premium' => 1,
     ], NULL, 'live');
     $contributionProduct = $this->callAPISuccess('contribution_product', 'getsingle', []);
-    $this->assertEquals('clumsy smurf', $contributionProduct['product_option']);
+    $this->assertSame('clumsy smurf', $contributionProduct['product_option']);
     $this->assertStringContainsString('Premium Information', $form->getFirstMailBody());
     $this->assertStringContainsString('Smurf', $form->getFirstMailBody());
     $this->assertStringContainsString('clumsy smurf', $form->getFirstMailBody());
@@ -808,9 +815,9 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $params = $this->pcpParams();
     $pcpID = $this->createPCPBlock($params);
     $this->submitContributionForm([
-      'financial_type_id' => 3,
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
       'contact_id' => $this->ids['Contact'][0],
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
       'total_amount' => 5,
       'pcp_made_through_id' => $pcpID,
@@ -819,7 +826,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'pcp_personal_note' => 'I wuz here',
     ]);
     $softCredit = $this->callAPISuccessGetSingle('ContributionSoft', []);
-    $this->assertEquals('Dobby', $softCredit['pcp_roll_nickname']);
+    $this->assertSame('Dobby', $softCredit['pcp_roll_nickname']);
     $this->assertMailSentContainingStrings(['You have received a donation at your personal page']);
   }
 
@@ -829,7 +836,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testSubmitWithNote(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->individualCreate([], 'with_note'),
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -837,7 +844,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ]);
     $this->callAPISuccessGetCount('Contribution', ['contact_id' => $this->ids['Contact']['with_note']], 1);
     $note = $this->callAPISuccessGetSingle('note', ['entity_table' => 'civicrm_contribution']);
-    $this->assertEquals('Super cool and interesting stuff', $note['note']);
+    $this->assertSame('Super cool and interesting stuff', $note['note']);
   }
 
   /**
@@ -848,7 +855,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testSubmitWithNoteCreditCard(): void {
     $this->submitContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -856,7 +863,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ] + $this->getCreditCardParams());
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->ids['Contact'][0]]);
     $note = $this->callAPISuccessGetSingle('note', ['entity_table' => 'civicrm_contribution']);
-    $this->assertEquals('Super cool and interesting stuff', $note['note']);
+    $this->assertSame('Super cool and interesting stuff', $note['note']);
     $this->assertEquals($contribution['id'], $this->getDeprecatedProperty('_contributionID'));
   }
 
@@ -870,7 +877,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testEnterNegativeContribution(): void {
     $this->submitContributionForm([
       'total_amount' => -5,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -880,7 +887,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccessGetSingle('Contribution', [
       'contact_id' => $this->ids['Contact'][0],
     ]);
-    $this->assertEquals(-5, $contribution['total_amount']);
+    $this->assertSame('-5.00', $contribution['total_amount']);
   }
 
   /**
@@ -897,7 +904,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->setCurrencySeparators($thousandSeparator);
     $this->submitContributionForm([
       'total_amount' => $this->formatMoneyInput(6100.10),
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $contactID,
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -906,21 +913,21 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->submitContributionForm([
       'total_amount' => $this->formatMoneyInput(5200.20),
       'net_amount' => $this->formatMoneyInput(5200.20),
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $contactID,
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
     ], $contribution['id']);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $contactID]);
-    $this->assertEquals(5200.20, $contribution['total_amount'], 2);
+    $this->assertSame('5200.20', $contribution['total_amount'], 2);
 
     $financialTransactions = $this->callAPISuccess('FinancialTrxn', 'get', ['sequential' => TRUE])['values'];
     $this->assertCount(2, $financialTransactions);
-    $this->assertEquals(6100.10, $financialTransactions[0]['total_amount']);
-    $this->assertEquals(-899.90, $financialTransactions[1]['total_amount']);
-    $this->assertEquals(-899.90, $financialTransactions[1]['net_amount']);
+    $this->assertSame('6100.10', $financialTransactions[0]['total_amount']);
+    $this->assertSame('-899.90', $financialTransactions[1]['total_amount']);
+    $this->assertSame('-899.90', $financialTransactions[1]['net_amount']);
     $lineItem = $this->callAPISuccessGetSingle('LineItem', []);
-    $this->assertEquals(5200.20, $lineItem['line_total']);
+    $this->assertSame('5200.20', $lineItem['line_total']);
   }
 
   /**
@@ -934,7 +941,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->setCurrencySeparators($thousandSeparator);
     $this->submitContributionForm([
       'total_amount' => 1200.55,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'check_number' => '123AX',
@@ -944,7 +951,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->submitContributionForm([
       'total_amount' => 1200.55,
       'net_amount' => 1200.55,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'card_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Financial_DAO_FinancialTrxn', 'card_type_id', 'Visa'),
@@ -953,23 +960,23 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'id' => $contribution['id'],
     ], $contribution['id']);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->ids['Contact'][0]]);
-    $this->assertEquals(1200.55, $contribution['total_amount']);
+    $this->assertSame('1200.55', $contribution['total_amount']);
 
     $financialTransactions = $this->callAPISuccess('FinancialTrxn', 'get', ['sequential' => TRUE]);
-    $this->assertEquals(3, $financialTransactions['count']);
+    $this->assertSame(3, $financialTransactions['count']);
 
     [$oldTrxn, $reversedTrxn, $latestTrxn] = $financialTransactions['values'];
 
-    $this->assertEquals(1200.55, $oldTrxn['total_amount']);
-    $this->assertEquals('123AX', $oldTrxn['check_number']);
+    $this->assertSame('1200.55', $oldTrxn['total_amount']);
+    $this->assertSame('123AX', $oldTrxn['check_number']);
     $this->assertEquals($this->getPaymentInstrumentID('Check'), $oldTrxn['payment_instrument_id']);
 
-    $this->assertEquals(-1200.55, $reversedTrxn['total_amount']);
-    $this->assertEquals('123AX', $reversedTrxn['check_number']);
+    $this->assertSame('-1200.55', $reversedTrxn['total_amount']);
+    $this->assertSame('123AX', $reversedTrxn['check_number']);
     $this->assertEquals($this->getPaymentInstrumentID('Check'), $reversedTrxn['payment_instrument_id']);
 
-    $this->assertEquals(1200.55, $latestTrxn['total_amount']);
-    $this->assertEquals('1011', $latestTrxn['pan_truncation']);
+    $this->assertSame('1200.55', $latestTrxn['total_amount']);
+    $this->assertSame('1011', $latestTrxn['pan_truncation']);
     $this->assertEquals($this->getPaymentInstrumentID('Credit Card'), $latestTrxn['payment_instrument_id']);
     $this->callAPISuccessGetSingle('LineItem', []);
   }
@@ -993,14 +1000,15 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * Test the submit function that completes the partially paid payment using Credit Card
    */
   public function testPartialPaymentWithCreditCard(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     // create a partially paid contribution by using back-office form
     $form = $this->getContributionForm([
       'total_amount' => 50,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $this->ids['Contact'][0],
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'check_number' => '7890',
-      'billing_city-5' => 'Vancouver',
+      "billing_city-$billingLocationTypeID" => 'Vancouver',
       'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'),
     ]);
     $form->postProcess();
@@ -1008,27 +1016,27 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $contribution = $this->callAPISuccessGetSingle('Contribution', []);
     $this->callAPISuccess('Payment', 'create', ['contribution_id' => $contribution['id'], 'total_amount' => 10, 'payment_instrument_id' => 'Cash']);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['id' => $contribution['id']]);
-    $this->assertEquals('Partially paid', $contribution['contribution_status']);
+    $this->assertSame('Partially paid', $contribution['contribution_status']);
     $form = $this->getTestForm('CRM_Contribute_Form_AdditionalPayment', [
       'total_amount' => 40,
       'currency' => 'USD',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'payment_processor_id' => $this->paymentProcessorID,
       'credit_card_exp_date' => ['M' => 5, 'Y' => date('Y', strtotime('+ 1 year'))],
       'credit_card_number' => '411111111111111',
-      'cvv2' => 234,
+      'cvv2' => '234',
       'credit_card_type' => 'Visa',
-      'billing_city-5' => 'Vancouver',
-      'billing_state_province_id-5' => 1059,
-      'billing_postal_code-5' => 1321312,
-      'billing_country_id-5' => 1228,
+      "billing_city-$billingLocationTypeID" => 'Vancouver',
+      "billing_state_province_id-$billingLocationTypeID" => 1059,
+      "billing_postal_code-$billingLocationTypeID" => 1321312,
+      "billing_country_id-$billingLocationTypeID" => 1228,
       'trxn_date' => '2017-04-11 13:05:11',
     ], ['id' => $contribution['id'], 'mode' => 'live'])->processForm();
     $this->assertEquals($contribution['id'], $form->getContributionID());
     $contribution = $this->callAPISuccessGetSingle('Contribution', []);
     $this->assertNotEmpty($contribution);
-    $this->assertEquals('Completed', $contribution['contribution_status']);
+    $this->assertSame('Completed', $contribution['contribution_status']);
   }
 
   /**
@@ -1069,20 +1077,20 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
         'return' => ['tax_amount', 'total_amount'],
       ]
     );
-    $this->assertEquals(1100, $contribution['total_amount']);
-    $this->assertEquals(100, $contribution['tax_amount']);
+    $this->assertSame('1100.00', $contribution['total_amount']);
+    $this->assertSame('100.00', $contribution['tax_amount']);
     $this->callAPISuccessGetCount('FinancialTrxn', [], 1);
     $this->callAPISuccessGetCount('FinancialItem', [], 2);
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['contribution_id' => $contribution['id']]);
-    $this->assertEquals(1000, $lineItem['line_total']);
-    $this->assertEquals(100, $lineItem['tax_amount']);
+    $this->assertSame('1000.00', $lineItem['line_total']);
+    $this->assertSame('100.00', $lineItem['tax_amount']);
 
     // CRM-20423: Upon simple submit of 'Edit Contribution' form ensure that total amount is same,
     // given it is being changed to a financial type with the same tax calculation.
-    $this->addTaxAccountToFinancialType(3);
+    $this->addTaxAccountToFinancialType($this->getFinancialTypeID('Campaign Contribution'));
     $this->submitContributionForm([
       'id' => $contribution['id'],
-      'financial_type_id' => 3,
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -1100,7 +1108,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ]);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $this->ids['Contact'][0]]);
     // Check if total amount is unchanged
-    $this->assertEquals(1100, $contribution['total_amount']);
+    $this->assertSame('1100.00', $contribution['total_amount']);
   }
 
   /**
@@ -1111,7 +1119,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->addTaxAccountToFinancialType($this->financialTypeID);
     $this->submitContributionForm([
       'total_amount' => 100,
-      'financial_type_id' => 3,
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
@@ -1122,16 +1130,16 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
         'return' => ['tax_amount', 'total_amount'],
       ]
     );
-    $this->assertEquals(100, $contribution['total_amount']);
-    $this->assertEquals(0, (float) $contribution['tax_amount']);
+    $this->assertSame('100.00', $contribution['total_amount']);
+    $this->assertSame(0.0, (float) $contribution['tax_amount']);
     $this->callAPISuccessGetCount('FinancialTrxn', [], 1);
     $this->callAPISuccessGetCount('FinancialItem', [], 1);
     $lineItem = $this->callAPISuccessGetSingle('LineItem', [
       'contribution_id' => $contribution['id'],
       'return' => ['line_total', 'tax_amount'],
     ]);
-    $this->assertEquals(100, $lineItem['line_total']);
-    $this->assertEquals(0.00, $lineItem['tax_amount']);
+    $this->assertSame('100.00', $lineItem['line_total']);
+    $this->assertSame('0.00', $lineItem['tax_amount']);
   }
 
   /**
@@ -1148,9 +1156,9 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->enableTaxAndInvoicing();
     $this->addTaxAccountToFinancialType($this->financialTypeID);
     $contribution = $this->doInitialSubmit();
-    $this->assertEquals(11000, $contribution['total_amount']);
-    $this->assertEquals(1000, $contribution['tax_amount']);
-    $this->assertEquals(11000, $contribution['net_amount']);
+    $this->assertSame('11000.00', $contribution['total_amount']);
+    $this->assertSame('1000.00', $contribution['tax_amount']);
+    $this->assertSame('11000.00', $contribution['net_amount']);
 
     // Testing here if when we edit something trivial like adding a check_number tax, net, total amount stay the same:
     $this->submitContributionForm([
@@ -1159,20 +1167,20 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'financial_type_id' => $contribution['financial_type_id'],
       'receive_date' => $contribution['receive_date'],
       'payment_instrument_id' => $contribution['payment_instrument_id'],
-      'check_number' => 12345,
+      'check_number' => '12345',
       'contribution_status_id' => 1,
       'is_email_receipt' => 1,
       'from_email_address' => 'demo@example.com',
     ], $contribution['id']);
     $contribution = $this->callAPISuccessGetSingle('Contribution',
       [
-        'contribution_id' => 1,
+        'id' => $contribution['id'],
         'return' => ['tax_amount', 'total_amount', 'net_amount', 'financial_type_id', 'receive_date', 'payment_instrument_id'],
       ]
     );
-    $this->assertEquals(11000, $contribution['total_amount']);
-    $this->assertEquals(1000, $contribution['tax_amount']);
-    $this->assertEquals(11000, $contribution['net_amount']);
+    $this->assertSame('11000.00', $contribution['total_amount']);
+    $this->assertSame('1000.00', $contribution['tax_amount']);
+    $this->assertSame('11000.00', $contribution['net_amount']);
 
     $this->assertMailSentContainingStrings([
       'Total Tax Amount',
@@ -1190,11 +1198,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->callAPISuccessGetCount('FinancialTrxn', [], 3);
     $items = $this->callAPISuccess('FinancialItem', 'get', ['sequential' => 1])['values'];
     $this->assertCount(2, $items);
-    $this->assertEquals('Contribution Amount', $items[0]['description']);
-    $this->assertEquals('Sales Tax', $items[1]['description']);
+    $this->assertSame('Contribution Amount', $items[0]['description']);
+    $this->assertSame('Sales Tax', $items[1]['description']);
 
-    $this->assertEquals(10000, $items[0]['amount']);
-    $this->assertEquals(1000, $items[1]['amount']);
+    $this->assertSame('10000.00', $items[0]['amount']);
+    $this->assertSame('1000.00', $items[1]['amount']);
   }
 
   /**
@@ -1220,20 +1228,20 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'receive_date' => $contribution['receive_date'],
       'payment_instrument_id' => $contribution['payment_instrument_id'],
       'price_set_id' => 0,
-      'check_number' => 12345,
+      'check_number' => '12345',
       'contribution_status_id' => 1,
       'is_email_receipt' => 1,
       'from_email_address' => 'demo@example.com',
     ], $contribution['id']);
     $contribution = $this->callAPISuccessGetSingle('Contribution',
       [
-        'contribution_id' => 1,
+        'id' => $contribution['id'],
         'return' => ['tax_amount', 'total_amount', 'net_amount', 'financial_type_id', 'receive_date', 'payment_instrument_id'],
       ]
     );
-    $this->assertEquals(22000, $contribution['total_amount']);
-    $this->assertEquals(2000, $contribution['tax_amount']);
-    $this->assertEquals(22000, $contribution['net_amount']);
+    $this->assertSame('22000.00', $contribution['total_amount']);
+    $this->assertSame('2000.00', $contribution['tax_amount']);
+    $this->assertSame('22000.00', $contribution['net_amount']);
 
     $this->assertMailSentContainingStrings([
       'Total Tax Amount',
@@ -1250,16 +1258,16 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
     $this->callAPISuccessGetCount('FinancialTrxn', [], 4);
     $items = $this->callAPISuccess('FinancialItem', 'get', ['sequential' => 1]);
-    $this->assertEquals(4, $items['count']);
-    $this->assertEquals('Contribution Amount', $items['values'][0]['description']);
-    $this->assertEquals('Sales Tax', $items['values'][1]['description']);
-    $this->assertEquals('Contribution Amount', $items['values'][0]['description']);
-    $this->assertEquals('Sales Tax', $items['values'][1]['description']);
+    $this->assertSame(4, $items['count']);
+    $this->assertSame('Contribution Amount', $items['values'][0]['description']);
+    $this->assertSame('Sales Tax', $items['values'][1]['description']);
+    $this->assertSame('Contribution Amount', $items['values'][0]['description']);
+    $this->assertSame('Sales Tax', $items['values'][1]['description']);
 
-    $this->assertEquals(10000, $items['values'][0]['amount']);
-    $this->assertEquals(1000, $items['values'][1]['amount']);
-    $this->assertEquals(10000, $items['values'][2]['amount']);
-    $this->assertEquals(1000, $items['values'][3]['amount']);
+    $this->assertSame('10000.00', $items['values'][0]['amount']);
+    $this->assertSame('1000.00', $items['values'][1]['amount']);
+    $this->assertSame('10000.00', $items['values'][2]['amount']);
+    $this->assertSame('1000.00', $items['values'][3]['amount']);
   }
 
   /**
@@ -1274,11 +1282,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
     ]);
-    $contribution = $this->callAPISuccessGetSingle('Contribution',
-      [
-        'contribution_id' => 1,
-      ],
-    );
+    $contribution = $this->callAPISuccessGetSingle('Contribution', []);
     $financialTypeID = CRM_Core_DAO::getFieldValue('CRM_Financial_DAO_FinancialType', 'Campaign Contribution', 'id', 'name');
     $this->submitContributionForm([
       'id' => $contribution['id'],
@@ -1287,14 +1291,14 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'receive_date' => $contribution['receive_date'],
       'payment_instrument_id' => $contribution['payment_instrument_id'],
       'price_set_id' => 0,
-      'check_number' => 12345,
+      'check_number' => '12345',
       'contribution_status_id' => 1,
       'is_email_receipt' => 1,
       'from_email_address' => 'demo@example.com',
     ], $contribution['id']);
     $contribution = $this->callAPISuccessGetSingle('Contribution',
       [
-        'contribution_id' => 1,
+        'id' => $contribution['id'],
         'return' => ['tax_amount', 'total_amount', 'net_amount', 'financial_type_id', 'receive_date', 'payment_instrument_id'],
       ]
     );
@@ -1321,7 +1325,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ]);
     $contribution = $this->callAPISuccessGetSingle('Contribution',
       [
-        'contribution_id' => 1,
         'return' => [
           'tax_amount',
           'total_amount',
@@ -1332,9 +1335,9 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
         ],
       ]
     );
-    $this->assertEquals(11000, $contribution['total_amount']);
-    $this->assertEquals(1000, $contribution['tax_amount']);
-    $this->assertEquals(11000, $contribution['net_amount']);
+    $this->assertSame('11000.00', $contribution['total_amount']);
+    $this->assertSame('1000.00', $contribution['tax_amount']);
+    $this->assertSame('11000.00', $contribution['net_amount']);
     return $contribution;
   }
 
@@ -1344,12 +1347,12 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testCardTypeAndPanTruncation(): void {
     $form = $this->getContributionForm([
       'total_amount' => 100,
-      'financial_type_id' => 3,
+      'financial_type_id' => $this->getFinancialTypeID('Campaign Contribution'),
       'contact_id' => $this->ids['Contact'][0],
       'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
       'contribution_status_id' => 1,
       'credit_card_type' => 'Visa',
-      'pan_truncation' => 4567,
+      'pan_truncation' => '4567',
       'price_set_id' => 0,
     ]);
     $form->postProcess();
@@ -1367,8 +1370,8 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
         'return' => ['card_type_id.label', 'pan_truncation'],
       ]
     );
-    $this->assertEquals('Visa', $financialTrxn['card_type_id.label']);
-    $this->assertEquals(4567, $financialTrxn['pan_truncation']);
+    $this->assertSame('Visa', $financialTrxn['card_type_id.label']);
+    $this->assertSame('4567', $financialTrxn['pan_truncation']);
   }
 
   /**
@@ -1378,7 +1381,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     // Create contribution page with only pay later enabled.
     $params = [
       'title' => 'Test Contribution Page',
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'NZD',
       'goal_amount' => 100,
       'is_pay_later' => 1,
@@ -1398,7 +1401,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $form = $this->getFormObject('CRM_Contribute_Form_Contribution_Main', ['payment_processor_id' => 0]);
 
     $form->preProcess();
-    $this->assertEquals('pay_later', $form->_paymentProcessor['name']);
+    $this->assertSame('pay_later', $form->_paymentProcessor['name']);
 
     //Disable all the payment processor for the contribution page.
     $params['is_pay_later'] = 0;
@@ -1409,15 +1412,16 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * function to test card_type and pan truncation.
    */
   public function testCardTypeAndPanTruncationLiveMode(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
     $visaID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_FinancialTrxn', 'card_type_id', 'Visa');
     $this->submitContributionForm(
       [
         'total_amount' => 50,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'contact_id' => $this->ids['Contact'][0],
-        'credit_card_number' => 4444333322221111,
+        'credit_card_number' => '4444333322221111',
         'payment_instrument_id' => $this->getPaymentInstrumentID('Credit Card'),
-        'cvv2' => 123,
+        'cvv2' => '123',
         'credit_card_exp_date' => [
           'M' => 9,
           'Y' => date('Y', strtotime('+5 years')),
@@ -1426,11 +1430,11 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
         'billing_first_name' => 'Junko',
         'billing_middle_name' => '',
         'billing_last_name' => 'Adams',
-        'billing_street_address-5' => '790L Lincoln St S',
-        'billing_city-5' => 'Maryknoll',
-        'billing_state_province_id-5' => 1031,
-        'billing_postal_code-5' => 10545,
-        'billing_country_id-5' => 1228,
+        "billing_street_address-$billingLocationTypeID" => '790L Lincoln St S',
+        "billing_city-$billingLocationTypeID" => 'Maryknoll',
+        "billing_state_province_id-$billingLocationTypeID" => 1031,
+        "billing_postal_code-$billingLocationTypeID" => 10545,
+        "billing_country_id-$billingLocationTypeID" => 1228,
         'frequency_interval' => 1,
         'frequency_unit' => 'month',
         'installments' => '',
@@ -1454,7 +1458,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       ]
     );
     $this->assertEquals($visaID, $financialTrxn['card_type_id']);
-    $this->assertEquals(1111, $financialTrxn['pan_truncation']);
+    $this->assertSame('1111', $financialTrxn['pan_truncation']);
   }
 
   /**
@@ -1774,7 +1778,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   public function testContributionFormRule(): void {
     $fields = [
       'contact_id' => $this->ids['Contact'][0],
-      'financial_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Donation'),
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'USD',
       'total_amount' => '10',
       'price_set_id' => '',
@@ -1785,7 +1789,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'receive_date' => date('Y-m-d H:i:s'),
       'from_email_address' => key(CRM_Core_BAO_Email::getFromEmail()),
       'receipt_date' => '',
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'trxn_id' => '',
       'check_number' => '',
       'soft_credit_contact_id' => [
@@ -1839,7 +1843,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
     $fields = [
       'contact_id' => $this->ids['Contact'][0],
-      'financial_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Donation'),
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'currency' => 'USD',
       'total_amount' => '10',
       'price_set_id' => '',
@@ -1850,7 +1854,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'receive_date' => date('Y-m-d H:i:s'),
       'from_email_address' => key(CRM_Core_BAO_Email::getFromEmail()),
       'receipt_date' => '',
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'trxn_id' => '1234',
       'check_number' => '',
       'soft_credit_contact_id' => [
@@ -1896,6 +1900,25 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that the price fields are assigned when a price set is selected.
+   *
+   * When a price set is selected in the contribution form the price set
+   * snippet is loaded with the priceSetId url parameter. The template
+   * (CRM/Price/Form/PriceSet.tpl) relies on priceSet.fields to render the
+   * price fields.
+   */
+  public function testBuildFormWithPriceSetAssignsPriceFields(): void {
+    $this->createPriceSet('contribution', NULL, [], 'test_price_set');
+    $priceSetID = $this->ids['PriceSet']['test_price_set'];
+    $this->getTestForm('CRM_Contribute_Form_Contribution', [], ['priceSetId' => $priceSetID])
+      ->processForm(FormWrapper::BUILT);
+    $priceSet = $this->getTemplateVariable('priceSet');
+    $this->assertEquals($priceSetID, $priceSet['id']);
+    $this->assertArrayHasKey($this->ids['PriceField'][0], $priceSet['fields']);
+    $this->assertCount(2, $priceSet['fields'][$this->ids['PriceField'][0]]['options']);
+  }
+
+  /**
    * Get the contribution form object.
    *
    * @param array $formValues
@@ -1908,20 +1931,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $form->preProcess();
     $form->buildForm();
     return $form;
-  }
-
-  /**
-   * Get the payment instrument ID.
-   *
-   * Function just exists to avoid line-wrapping hell with the
-   * longer function it calls.
-   *
-   * @param string $name
-   *
-   * @return int
-   */
-  protected function getPaymentInstrumentID(string $name): int {
-    return CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', $name);
   }
 
   /**

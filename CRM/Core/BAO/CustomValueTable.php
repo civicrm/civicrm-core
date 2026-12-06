@@ -36,7 +36,6 @@ class CRM_Core_BAO_CustomValueTable {
     }
 
     $paramFieldsExtendContactForEntities = [];
-    $VS = CRM_Core_DAO::VALUE_SEPARATOR;
 
     foreach ($customParams as $tableName => $tables) {
       foreach ($tables as $fields) {
@@ -54,6 +53,11 @@ class CRM_Core_BAO_CustomValueTable {
           $where = " WHERE  id = %{$count}";
           $params[$count] = [$firstField['id'], 'Integer'];
           $count++;
+          if ($entityID) {
+            $where .= " AND entity_id = %{$count}";
+            $params[$count] = [$entityID, 'Integer'];
+            $count++;
+          }
           $hookOP = 'edit';
         }
         else {
@@ -70,107 +74,10 @@ class CRM_Core_BAO_CustomValueTable {
         );
 
         foreach ($fields as $field) {
-          // fix the value before we store it
-          $serialize = $field['serialize'] ?? NULL;
-          $value = $serialize ? CRM_Core_DAO::serializeField($field['value'], $serialize) : $field['value'];
-          $type = $field['type'];
-
-          switch ($type) {
-            case 'StateProvince':
-            case 'Country':
-              $type = $serialize ? 'String' : 'Integer';
-              if (!$value) {
-                // CRM-3415
-                // using type of timestamp allows us to sneak in a null into db
-                // gross but effective hack
-                $value = NULL;
-                $type = 'Timestamp';
-              }
-              break;
-
-            case 'File':
-              if (!empty($field['id'])) {
-                self::deleteFile($field);
-              }
-              if (!$field['file_id']) {
-                $value = 'null';
-                break;
-              }
-              $value = $field['file_id'];
-              $type = 'Integer';
-              break;
-
-            case 'Date':
-              $value = CRM_Utils_Date::isoToMysql($value);
-              break;
-
-            case 'Int':
-              if (is_numeric($value)) {
-                $type = 'Integer';
-              }
-              else {
-                $type = 'Timestamp';
-              }
-              break;
-
-            case 'ContactReference':
-              if ($serialize) {
-                $type = 'String';
-                // Validate the string contains only integers and value-separators
-                $validChars = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, $VS];
-                if (str_replace($validChars, '', $value)) {
-                  throw new CRM_Core_Exception('Contact ID must be of type Integer');
-                }
-                // Prevent saving an empty "array" which results in a fatal error on render.
-                if ($value === '' || $value === $VS . $VS) {
-                  $value = NULL;
-                }
-              }
-              else {
-                $type = 'Integer';
-              }
-              // An empty value should be stored as NULL
-              if (!$value) {
-                $type = 'Timestamp';
-                $value = NULL;
-              }
-              break;
-
-            case 'EntityReference':
-              $type = self::getDataTypeForField($field['custom_field_id'], $type);
-              // An empty value should be stored as NULL
-              if (!$value) {
-                $type = 'Timestamp';
-                $value = NULL;
-              }
-              break;
-
-            case 'RichTextEditor':
-            case 'Currency':
-              $type = 'String';
-              break;
-
-            case 'Boolean':
-              if ($field['html_type'] === 'Toggle') {
-                $value = (int) $value;
-              }
-              else {
-                // fix for CRM-3290
-                $value = CRM_Utils_String::strtoboolstr($value);
-              }
-              if ($value === FALSE) {
-                $type = 'Timestamp';
-              }
-              break;
-
-            default:
-              // An empty value should be stored as NULL
-              if (!isset($value) || $value === '') {
-                $type = 'Timestamp';
-                $value = NULL;
-              }
-              break;
+          if ($field['type'] === 'File' && !empty($field['id'])) {
+            self::deleteFile($field);
           }
+          [$value, $type] = self::getStorageValue($field);
           if ($value === 'null') {
             // when unsetting a value to null, we don't need to validate the type
             // https://projectllr.atlassian.net/browse/VGQBMP-20
@@ -289,6 +196,124 @@ class CRM_Core_BAO_CustomValueTable {
   }
 
   /**
+   * Convert one formatted custom field value into the value and bind type it is stored with.
+   *
+   * @param array $field
+   *   One field of the formatted custom params.
+   *
+   * @return array
+   *   [value, type]
+   * @throws \CRM_Core_Exception
+   */
+  public static function getStorageValue(array $field): array {
+    $VS = CRM_Core_DAO::VALUE_SEPARATOR;
+    // fix the value before we store it
+    $serialize = $field['serialize'] ?? NULL;
+    $value = $serialize ? CRM_Core_DAO::serializeField($field['value'], $serialize) : $field['value'];
+    $type = $field['type'];
+
+    // Trim string inputs
+    if (in_array($field['html_type'] ?? NULL, ['Text', 'Email', 'Link'], TRUE) && is_string($value)) {
+      $value = mb_trim($value);
+    }
+
+    switch ($type) {
+      case 'StateProvince':
+      case 'Country':
+        $type = $serialize ? 'String' : 'Integer';
+        if (!$value) {
+          // CRM-3415
+          // using type of timestamp allows us to sneak in a null into db
+          // gross but effective hack
+          $value = NULL;
+          $type = 'Timestamp';
+        }
+        break;
+
+      case 'File':
+        if (!$field['file_id']) {
+          $value = 'null';
+          break;
+        }
+        $value = $field['file_id'];
+        $type = 'Integer';
+        break;
+
+      case 'Date':
+        $value = CRM_Utils_Date::isoToMysql($value);
+        break;
+
+      case 'Int':
+        if (is_numeric($value)) {
+          $type = 'Integer';
+        }
+        else {
+          $type = 'Timestamp';
+        }
+        break;
+
+      case 'ContactReference':
+        if ($serialize) {
+          $type = 'String';
+          // Validate the string contains only integers and value-separators
+          $validChars = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, $VS];
+          if (str_replace($validChars, '', $value)) {
+            throw new CRM_Core_Exception('Contact ID must be of type Integer');
+          }
+          // Prevent saving an empty "array" which results in a fatal error on render.
+          if ($value === '' || $value === $VS . $VS) {
+            $value = NULL;
+          }
+        }
+        else {
+          $type = 'Integer';
+        }
+        // An empty value should be stored as NULL
+        if (!$value) {
+          $type = 'Timestamp';
+          $value = NULL;
+        }
+        break;
+
+      case 'EntityReference':
+        $type = self::getDataTypeForField($field['custom_field_id'], $type);
+        // An empty value should be stored as NULL
+        if (!$value) {
+          $type = 'Timestamp';
+          $value = NULL;
+        }
+        break;
+
+      case 'RichTextEditor':
+      case 'Currency':
+        $type = 'String';
+        break;
+
+      case 'Boolean':
+        if ($field['html_type'] === 'Toggle') {
+          $value = (int) $value;
+        }
+        else {
+          // fix for CRM-3290
+          $value = CRM_Utils_String::strtoboolstr($value);
+        }
+        if ($value === FALSE) {
+          $type = 'Timestamp';
+        }
+        break;
+
+      default:
+        // An empty value should be stored as NULL
+        if (!isset($value) || $value === '') {
+          $type = 'Timestamp';
+          $value = NULL;
+        }
+        break;
+    }
+    return [$value, $type];
+  }
+
+  /**
    * Given a field return the mysql data type associated with it.
    *
    * @param string $type
@@ -382,7 +407,7 @@ class CRM_Core_BAO_CustomValueTable {
           'column_name' => $customValue['column_name'],
           // is_multiple refers to the custom group, serialize refers to the field.
           'is_multiple' => (int) ($customValue['is_multiple'] ?? CRM_Core_BAO_CustomGroup::getGroup(['id' => $customValue['custom_group_id']])['is_multiple']),
-          'serialize' => $customValue['serialize'] ?? (int) CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', $customValue['custom_field_id'], 'serialize'),
+          'serialize' => $customValue['serialize'] ?? (int) CRM_Core_BAO_CustomField::getField((int) $customValue['custom_field_id'])['serialize'],
           'file_id' => $customValue['file_id'],
         ];
 
@@ -455,7 +480,6 @@ class CRM_Core_BAO_CustomValueTable {
    *                                   is set the entityType is ignored
    *
    * @param bool $formatMultiRecordField
-   * @param array $DTparams - CRM-17810 dataTable params for the multiValued custom fields.
    *
    * @return array
    *   Array of custom values for the entity with key=>value
@@ -463,7 +487,7 @@ class CRM_Core_BAO_CustomValueTable {
    *                                   Empty array if no custom values found.
    * @throws CRM_Core_Exception
    */
-  public static function getEntityValues($entityID, $entityType = NULL, $fieldIDs = NULL, $formatMultiRecordField = FALSE, $DTparams = NULL) {
+  public static function getEntityValues($entityID, $entityType = NULL, $fieldIDs = NULL, $formatMultiRecordField = FALSE) {
     if (!$entityID) {
       // adding this here since an empty contact id could have serious repurcussions
       // like looping forever
@@ -477,14 +501,6 @@ class CRM_Core_BAO_CustomValueTable {
     // If no entity or field ids given, assume "Contact"
     elseif (empty($fieldIDs)) {
       $cond['extends'] = 'Contact';
-    }
-
-    $limit = $orderBy = '';
-    if (!empty($DTparams['rowCount']) && $DTparams['rowCount'] > 0) {
-      $limit = " LIMIT " . CRM_Utils_Type::escape($DTparams['offset'], 'Integer') . ", " . CRM_Utils_Type::escape($DTparams['rowCount'], 'Integer');
-    }
-    if (!empty($DTparams['sort'])) {
-      $orderBy = ' ORDER BY ' . CRM_Utils_Type::escape($DTparams['sort'], 'MysqlOrderBy');
     }
 
     // First find all the fields that extend this type of entity.
@@ -507,22 +523,10 @@ class CRM_Core_BAO_CustomValueTable {
       }
     }
 
-    $result = $sortedResult = [];
+    $result = [];
     foreach ($select as $tableName => $clauses) {
-      if (!empty($DTparams['sort'])) {
-        $query = CRM_Core_DAO::executeQuery("SELECT id FROM {$tableName} WHERE entity_id = {$entityID}");
-        $count = 1;
-        while ($query->fetch()) {
-          $sortedResult["{$query->id}"] = $count;
-          $count++;
-        }
-      }
-
-      $query = "SELECT SQL_CALC_FOUND_ROWS id, " . implode(', ', $clauses) . " FROM $tableName WHERE entity_id = $entityID {$orderBy} {$limit}";
+      $query = "SELECT id, " . implode(', ', $clauses) . " FROM $tableName WHERE entity_id = $entityID";
       $dao = CRM_Core_DAO::executeQuery($query);
-      if (!empty($DTparams)) {
-        $result['count'] = CRM_Core_DAO::singleValueQuery('SELECT FOUND_ROWS()');
-      }
       while ($dao->fetch()) {
         foreach ($fields[$tableName] as $fieldID) {
           $fieldName = "custom_{$fieldID}";
@@ -539,9 +543,6 @@ class CRM_Core_BAO_CustomValueTable {
           }
         }
       }
-    }
-    if (!empty($sortedResult)) {
-      $result['sortedResult'] = $sortedResult;
     }
     return $result;
   }
@@ -614,14 +615,11 @@ class CRM_Core_BAO_CustomValueTable {
               break;
 
             case 'Timestamp':
-              $fieldValue['value'] = NULL;
-              break;
-
             case 'StateProvince':
             case 'Country':
             case 'Money':
             case 'Float':
-              $fieldValue['value'] = (int) 0;
+              $fieldValue['value'] = NULL;
               break;
           }
         }
@@ -717,7 +715,7 @@ class CRM_Core_BAO_CustomValueTable {
     $fieldIDs = [];
     foreach ($params as $n => $v) {
       $key = $idx = NULL;
-      if (substr($n, 0, 7) == 'custom_') {
+      if (str_starts_with($n, 'custom_')) {
         $idx = substr($n, 7);
         if (CRM_Utils_Type::escape($idx, 'Integer', FALSE) === NULL) {
           return CRM_Core_Error::createAPIError(ts('field ID needs to be of type Integer for index %1',
@@ -743,7 +741,7 @@ class CRM_Core_BAO_CustomValueTable {
           }
         }
         else {
-          return CRM_Core_Error::createAPIError(ts('Invalid entity type') . ': "' . $type . '"');
+          return CRM_Core_Error::createAPIError(ts('Invalid entity type: "%1"', [1 => $type]));
         }
       }
     }

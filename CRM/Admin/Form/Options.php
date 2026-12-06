@@ -35,7 +35,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
   /**
    * The option group name in display format (capitalized, without underscores...etc)
    *
-   * @var array
+   * @var string
    */
   protected $_gLabel;
 
@@ -68,7 +68,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
       $this->_gName = $this->urlPath[3];
     }
     if (!$this->_gName && !empty($_GET['gid'])) {
-      $this->_gName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', (int) $_GET['gid'], 'name');
+      $this->_gName = CRM_Core_BAO_OptionGroup::getNameById((int) $_GET['gid']);
     }
     if ($this->_gName) {
       $this->set('gName', $this->_gName);
@@ -76,11 +76,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
     else {
       $this->_gName = $this->get('gName');
     }
-    $this->_gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-      $this->_gName,
-      'id',
-      'name'
-    );
+    $this->_gid = $this->_gName ? CRM_Core_BAO_OptionGroup::getIdByName($this->_gName) : NULL;
     $this->_gLabel = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $this->_gid, 'title');
     $url = "civicrm/admin/options/{$this->_gName}";
     $params = "reset=1";
@@ -339,6 +335,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
       'case_status',
       'encounter_medium',
       'case_type',
+      'contribution_status',
       'payment_instrument',
       'communication_style',
       'soft_credit_type',
@@ -476,7 +473,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
    * @return string|null
    */
   public static function getOptionGroupDataType($optionGroupName) {
-    $optionGroupId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $optionGroupName, 'id', 'name');
+    $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName($optionGroupName);
 
     $dataType = CRM_Core_BAO_OptionGroup::getDataType($optionGroupId);
     return $dataType;
@@ -490,17 +487,20 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
       $fieldValues = ['option_group_id' => $this->_gid];
       CRM_Utils_Weight::delWeight('CRM_Core_DAO_OptionValue', $this->_id, $fieldValues);
 
-      if (CRM_Core_BAO_OptionValue::deleteRecord(['id' => $this->_id])) {
-        if ($this->_gName == 'phone_type') {
-          CRM_Core_BAO_Phone::setOptionToNull($this->_defaultValues['value'] ?? NULL);
-        }
-
-        CRM_Core_Session::setStatus(ts('Selected %1 type has been deleted.', [1 => $this->_gLabel]), ts('Record Deleted'), 'success');
+      try {
+        CRM_Core_BAO_OptionValue::deleteRecord(['id' => $this->_id]);
       }
-      else {
+      catch (CRM_Core_Exception $e) {
         CRM_Core_Session::setStatus(ts('Selected %1 type has not been deleted.', [1 => $this->_gLabel]), ts('Sorry'), 'error');
         CRM_Utils_Weight::correctDuplicateWeights('CRM_Core_DAO_OptionValue', $fieldValues);
+        return;
       }
+
+      if ($this->_gName == 'phone_type') {
+        CRM_Core_BAO_Phone::setOptionToNull($this->_defaultValues['value'] ?? NULL);
+      }
+
+      CRM_Core_Session::setStatus(ts('Selected %1 type has been deleted.', [1 => $this->_gLabel]), ts('Record Deleted'), 'success');
     }
     else {
       $params = $this->getSubmittedValues();
@@ -527,7 +527,7 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
       );
       $optionValue = CRM_Core_OptionValue::addOptionValue($params, $this->_gName, $this->_action, $this->_id);
 
-      CRM_Core_Session::setStatus(ts('The %1 \'%2\' has been saved.', [
+      CRM_Core_Session::setStatus(ts("The %1 '%2' has been saved.", [
         1 => $this->_gLabel,
         2 => $optionValue->label,
       ]), ts('Saved'), 'success');

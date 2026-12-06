@@ -1,4 +1,4 @@
-(function (angular, $, _) {
+(function (angular, $) {
   "use strict";
 
   angular.module('crmChartKit').component('crmSearchDisplayChartKit', {
@@ -8,8 +8,7 @@
       display: '<',
       apiParams: '<',
       settings: '<',
-      filters: '<',
-      totalCount: '=?'
+      filters: '<'
     },
     require: {
       afFieldset: '?^^afFieldset'
@@ -17,4 +16,4 @@
     templateUrl: '~/crmChartKit/chartKitCanvas.html',
     controller: () => {}
   });
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

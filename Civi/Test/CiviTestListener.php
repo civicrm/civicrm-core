@@ -39,6 +39,12 @@ else {
     private $tx;
 
     /**
+     * @var int[]|null
+     * @see \Civi\Test\CustomDataCleanup::snapshot()
+     */
+    private $customDataSnapshot;
+
+    /**
      * @var \CRM_Core_TemporaryErrorScope|null
      */
     public $errorScope;
@@ -64,6 +70,7 @@ else {
       }
 
       if ($test instanceof TransactionalInterface) {
+        $this->customDataSnapshot = CustomDataCleanup::snapshot();
         $this->tx = new \CRM_Core_Transaction(TRUE);
         $this->tx->rollback();
       }
@@ -91,6 +98,8 @@ else {
       if ($test instanceof TransactionalInterface) {
         $this->tx->rollback()->commit();
         $this->tx = NULL;
+        CustomDataCleanup::cleanup($this->customDataSnapshot);
+        $this->customDataSnapshot = NULL;
       }
       if ($test instanceof HookInterface) {
         \CRM_Utils_Hook::singleton()->reset();
@@ -123,7 +132,8 @@ else {
       $test->setUpHeadless();
 
       \Civi::rebuild(['system' => TRUE])->execute();
-      \Civi::reset();
+      // Like Civi::reset(), minus the container boot that Config::singleton() repeats.
+      \Civi::$statics = [];
       \CRM_Core_Session::singleton()->set('userID', NULL);
       // ugh, performance
       $config = \CRM_Core_Config::singleton(TRUE, TRUE);
@@ -171,8 +181,8 @@ else {
       }
 
       $blurb = "Tip: Run the headless tests and end-to-end tests separately, e.g.\n"
-      . "  $ phpunit5 --group headless\n"
-      . "  $ phpunit5 --group e2e  \n";
+      . "  $ phpunit9 --group headless\n"
+      . "  $ phpunit9 --group e2e  \n";
 
       if (!empty($byInterface['HeadlessInterface']) && CIVICRM_UF !== 'UnitTests') {
         $testNames = implode(', ', array_keys($byInterface['HeadlessInterface']));
@@ -220,7 +230,7 @@ else {
 
         case 'phpcode':
           // If the last output is /*PHPCODE*/, then we managed to complete execution.
-          if (substr(trim($result), 0, 12) !== "/*BEGINPHP*/" || substr(trim($result), -10) !== "/*ENDPHP*/") {
+          if (!str_starts_with(trim($result), "/*BEGINPHP*/") || !str_ends_with(trim($result), "/*ENDPHP*/")) {
             throw new \RuntimeException("Command failed ($cmd):\n$result");
           }
           return $result;

@@ -11,6 +11,7 @@
 
 use Civi\Api4\Activity;
 use Civi\Api4\ActivityContact;
+use Civi\Api4\Membership;
 use Civi\Api4\MembershipType;
 
 /**
@@ -62,7 +63,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       'duration_interval' => '3',
       'is_active' => 1,
       'domain_id' => 1,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ];
 
     $this->fixtures['rolling_membership'] = [
@@ -100,8 +101,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       ],
       // Attendee.
       'role_id' => '1',
-      // No-show.
-      'status_id' => '8',
+      'status_id' => $this->getParticipantStatusID('Awaiting approval'),
     ];
 
     $this->fixtures['phone_call'] = [
@@ -259,7 +259,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       'absolute_date' => CRM_Utils_Date::processDate('20120614100000'),
       'body_html' => '<p>sched_event_name_1day_on_abs_date</p>',
       'body_text' => 'sched_event_name_1day_on_abs_date',
-      'entity_status' => '1',
+      'entity_status' => (string) $this->getParticipantStatusID('Registered'),
       'entity_value' => '2',
       'group_id' => NULL,
       'is_active' => '1',
@@ -450,6 +450,34 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       'start_action_offset' => '',
       'start_action_unit' => '',
       'subject' => 'subject sched_membership_absolute_date',
+    ];
+    $this->fixtures['sched_membership_absolute_date_repeat_until_end_date'] = [
+      'title' => 'sched_membership_absolute_date_repeat_until_end_date',
+      'absolute_date' => CRM_Utils_Date::processDate('20120601000000'),
+      'body_html' => '<p>body sched_membership_absolute_date_repeat_until_end_date</p>',
+      'body_text' => 'body sched_membership_absolute_date_repeat_until_end_date',
+      'end_action' => 'before',
+      'end_date' => 'membership_end_date',
+      'end_frequency_interval' => '0',
+      'end_frequency_unit' => 'hour',
+      'entity_status' => '',
+      'entity_value' => '',
+      'group_id' => '',
+      'is_active' => 1,
+      'is_repeat' => '1',
+      'mapping_id' => 4,
+      'msg_template_id' => '',
+      'recipient' => '',
+      'recipient_listing' => '',
+      'recipient_manual' => '',
+      'record_activity' => 1,
+      'repetition_frequency_interval' => '4',
+      'repetition_frequency_unit' => 'day',
+      'start_action_condition' => '',
+      'start_action_date' => '',
+      'start_action_offset' => '',
+      'start_action_unit' => '',
+      'subject' => 'subject sched_membership_absolute_date_repeat_until_end_date',
     ];
     $this->fixtures['sched_on_membership_autorenew_before_end_date'] = [
       'title' => 'sched_on_membership_autorenew_before_end_date',
@@ -866,7 +894,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       $membershipTypeParams = [
         'title' => 'General',
         'period_type' => 'rolling',
-        'member_of_contact_id' => 1,
+        'member_of_contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
         'financial_type_id:name' => 'Member Dues',
         'duration_unit' => 'month',
       ];
@@ -1035,7 +1063,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
     CRM_Utils_Time::setTime('2012-06-14 15:00:00');
     $mailUtil = new CiviMailUtils($this, TRUE);
-    $this->callAPISuccess('job', 'send_reminder');
+    $this->callApiV3Success('Job', 'send_reminder');
     $mailUtil->assertRecipients([['test-member@example.com']]);
     foreach ($mailUtil->getAllMessages('ezc') as $message) {
       /** @var ezcMail $message */
@@ -1258,7 +1286,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testEventNameWithAbsoluteDateAndNothingElse(): void {
-    $participant = $this->createTestObject('CRM_Event_DAO_Participant', array_merge($this->fixtures['participant'], ['status_id' => 1]));
+    $participant = $this->createTestObject('CRM_Event_DAO_Participant', array_merge($this->fixtures['participant'], ['status_id' => $this->getParticipantStatusID('Registered')]));
     $this->callAPISuccess('Email', 'create', [
       'contact_id' => $participant->contact_id,
       'email' => 'test-event@example.com',
@@ -1300,7 +1328,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   public function testMembershipDateMatch(): void {
     $contactID = $this->individualCreate(array_merge($this->fixtures['contact'], ['email' => 'test-member@example.com']));
     $membershipTypeID = $this->getMembershipTypeID();
-    $membership = (array) $this->callAPISuccess('Membership', 'create', array_merge($this->fixtures['rolling_membership'], ['status_id' => 1, 'contact_id' => $contactID, 'sequential' => 1, 'membership_type_id' => $membershipTypeID]))['values'][0];
+    $membership = $this->createTestEntity('Membership', array_merge($this->fixtures['rolling_membership'], ['status_id:name' => 'New', 'contact_id' => $contactID, 'membership_type_id' => $membershipTypeID]));
     $this->createScheduleFromFixtures('sched_membership_join_2week', ['entity_value' => $membershipTypeID]);
 
     // start_date=2012-03-15 ; schedule is 2 weeks after join_date
@@ -1365,7 +1393,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       [
         'name' => 'new_smart_group',
         'title' => 'New Smart Group',
-        'parents' => [$groupID => 1],
+        'parents' => [$groupID],
       ]
     );
 
@@ -1537,7 +1565,10 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     ]);
 
     // Extend membership - reminder should NOT go out.
-    $this->callAPISuccess('membership', 'create', ['id' => $membership['id'], 'end_date' => '2014-01-01']);
+    Membership::update(FALSE)
+      ->addWhere('id', '=', $membership['id'])
+      ->addValue('end_date', '2014-01-01')
+      ->execute();
     $this->assertCronRuns([
       [
         // After the 2-week mark, send an email.
@@ -1659,11 +1690,11 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   public function testMultipleMembershipEndDateMatch(): void {
     $contactID = $this->callAPISuccess('Contact', 'create', array_merge($this->fixtures['contact'], ['email' => 'test-member@example.com']))['id'];
     $contactID2 = $this->callAPISuccess('Contact', 'create', $this->fixtures['contact_2'])['id'];
-    $membershipOne = $this->createMembershipFromFixture('rolling_membership', 2, [], ['contact_id' => $contactID]);
+    $membershipOne = $this->createMembershipFromFixture('rolling_membership', 'Current', [], ['contact_id' => $contactID]);
     $membershipTypeId = $membershipOne['membership_type_id'];
-    $membershipTwo = $this->createMembershipFromFixture('rolling_membership', 2, [], ['contact_id' => $contactID2, 'membership_type_id' => $membershipTypeId]);
+    $membershipTwo = $this->createMembershipFromFixture('rolling_membership', 'Current', [], ['contact_id' => $contactID2, 'membership_type_id' => $membershipTypeId]);
     // We are using dates that 'should' be expired but the test expects them not to be
-    CRM_Core_DAO::executeQuery('UPDATE civicrm_membership SET status_id = 2 WHERE 1');
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_membership SET status_id = %1 WHERE 1', [1 => [$this->getMembershipStatusID('Current'), 'Integer']]);
     $this->createScheduleFromFixtures('sched_membership_end_2week', ['entity_value' => $membershipTypeId]);
 
     // end_date=2012-06-15 ; schedule is 2 weeks before end_date
@@ -1752,10 +1783,10 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       'currency' => 'USD',
       'frequency_unit' => 'month',
     ]);
-    $this->callAPISuccess('Membership', 'create', [
-      'id' => $membership2['id'],
-      'contribution_recur_id' => $contributionRecur['id'],
-    ]);
+    Membership::update(FALSE)
+      ->addWhere('id', '=', $membership2['id'])
+      ->addValue('contribution_recur_id', $contributionRecur['id'])
+      ->execute();
 
     // Auto-renew membership with active recurring payment.
     $membership3 = $this->createMembershipFromFixture('rolling_membership', 'Grace', [], ['membership_type_id' => $membershipTypeID]);
@@ -1775,10 +1806,10 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
       'currency' => 'USD',
       'frequency_unit' => 'month',
     ]);
-    $this->callAPISuccess('Membership', 'create', [
-      'id' => $membership3['id'],
-      'contribution_recur_id' => $contributionRecur2['id'],
-    ]);
+    Membership::update(FALSE)
+      ->addWhere('id', '=', $membership3['id'])
+      ->addValue('contribution_recur_id', $contributionRecur2['id'])
+      ->execute();
 
     // Create Reminder to send to auto-renew memberships only.
     $this->createScheduleFromFixtures('sched_membership_end_2month', [
@@ -1878,6 +1909,32 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
         'recipients' => [['test-birth_day@example.com']],
       ],
     ]);
+  }
+
+  /**
+   * A recipient whose reminder throws is logged as failed and does not block the others.
+   */
+  public function testReminderErrorDoesNotBlockOtherRecipients(): void {
+    $this->callAPISuccess('Contact', 'create', $this->fixtures['contact_birthdate']);
+    $this->callAPISuccess('Contact', 'create', ['email' => 'test-birth_day2@example.com'] + $this->fixtures['contact_birthdate']);
+    $this->createScheduleFromFixtures('sched_contact_birth_day_yesterday');
+    $this->hookClass->setHook('civicrm_alterMailParams', function ($params) {
+      if (($params['toEmail'] ?? NULL) === 'test-birth_day@example.com') {
+        throw new TypeError('Ruh-roh');
+      }
+    });
+    $this->assertCronRuns([
+      [
+        'time' => '2005-07-08 20:00:00',
+        'recipients' => [['test-birth_day2@example.com']],
+      ],
+      [
+        // The failed reminder is not retried.
+        'time' => '2005-07-09 20:00:00',
+        'recipients' => [],
+      ],
+    ]);
+    $this->assertDBQuery(1, "SELECT COUNT(*) FROM civicrm_action_log WHERE is_error = 1 AND action_date_time IS NOT NULL AND message = 'Ruh-roh'");
   }
 
   /**
@@ -2044,7 +2101,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
     //check if reference date is set to membership's join date
     //as per the action_start_date chosen for current schedule reminder
-    $this->assertEquals('2012-03-15 00:00:00',
+    $this->assertSame('2012-03-15 00:00:00',
       CRM_Core_DAO::getFieldValue('CRM_Core_DAO_ActionLog', $membership['contact_id'], 'reference_date', 'contact_id')
     );
 
@@ -2308,7 +2365,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     // Create event+participant with start_date = 20120315, end_date = 20120615.
     $params = $this->fixtures['participant'];
     $params['event_id'] = $this->callAPISuccess('Event', 'create', array_merge($this->fixtures['participant']['event_id'], ['event_type_id' => 1]))['id'];
-    $params['status_id'] = 2;
+    $params['status_id'] = $this->getParticipantStatusID('Attended');
     $params['contact_id'] = $this->individualCreate(array_merge($this->fixtures['contact'], ['email' => 'test-event@example.com']));
     $this->callAPISuccess('Participant', 'create', $params);
 
@@ -2395,7 +2452,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     // Create event+participant with start_date = 20120315, end_date = 20120615.
     $params = $this->fixtures['participant'];
     $params['event_id'] = $this->callAPISuccess('Event', 'create', array_merge($this->fixtures['participant']['event_id'], ['event_type_id' => 1]))['id'];
-    $params['status_id'] = 2;
+    $params['status_id'] = $this->getParticipantStatusID('Attended');
     $params['role_id'] = $testValue['role_id'];
     $params['contact_id'] = $this->individualCreate(array_merge($this->fixtures['contact'], ['email' => 'test-event@example.com']));
     $this->callAPISuccess('Participant', 'create', $params);
@@ -2443,7 +2500,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
    */
   public function testEventTypeEndDateRepeat(): void {
     // Create event+participant with start_date = 20120315, end_date = 20120615.
-    $participant = $this->createTestObject('CRM_Event_DAO_Participant', array_merge($this->fixtures['participant'], ['status_id' => 2]));
+    $participant = $this->createTestObject('CRM_Event_DAO_Participant', array_merge($this->fixtures['participant'], ['status_id' => $this->getParticipantStatusID('Attended')]));
     $this->callAPISuccess('Email', 'create', [
       'contact_id' => $participant->contact_id,
       'email' => 'test-event@example.com',
@@ -2489,6 +2546,77 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   }
 
   /**
+   * Code running while a reminder is sent sees that recipient's locale.
+   *
+   * The locale comes from a `tokenContext_locale` column, as a mailing query listener may add.
+   */
+  public function testReminderLocaleIsPerRecipient(): void {
+    $frID = $this->callAPISuccess('Contact', 'create', $this->fixtures['contact_birthdate'])['id'];
+    $this->callAPISuccess('Contact', 'create', ['email' => 'test-birth_day2@example.com'] + $this->fixtures['contact_birthdate']);
+    $this->createScheduleFromFixtures('sched_contact_birth_day_yesterday');
+    $addLocale = function ($e) use ($frID) {
+      $e->query->select("IF(reminder.contact_id = $frID, 'fr_FR', 'de_DE') AS tokenContext_locale");
+    };
+    // Rendering a token message resets the locale here, as no translation files are installed,
+    // so record it at the from-address lookup, which runs before rendering.
+    $seen = NULL;
+    $locales = [];
+    $recordLocale = function ($e) use (&$seen) {
+      if ($e->getApiRequest()['entity'] === 'SiteEmailAddress') {
+        $seen = \Civi\Core\Locale::detect()->nominal;
+      }
+    };
+    \Civi::dispatcher()->addListener('civi.actionSchedule.prepareMailingQuery', $addLocale);
+    \Civi::dispatcher()->addListener('civi.api.prepare', $recordLocale);
+    $this->hookClass->setHook('civicrm_alterMailParams', function ($params) use (&$seen, &$locales) {
+      $locales[$params['toEmail']] = $seen;
+    });
+    try {
+      $this->assertCronRuns([
+        [
+          'time' => '2005-07-08 20:00:00',
+          'recipients' => [['test-birth_day@example.com'], ['test-birth_day2@example.com']],
+        ],
+      ]);
+    }
+    finally {
+      \Civi::dispatcher()->removeListener('civi.actionSchedule.prepareMailingQuery', $addLocale);
+      \Civi::dispatcher()->removeListener('civi.api.prepare', $recordLocale);
+    }
+    ksort($locales);
+    $this->assertEquals([
+      'test-birth_day2@example.com' => 'de_DE',
+      'test-birth_day@example.com' => 'fr_FR',
+    ], $locales);
+  }
+
+  /**
+   * A simulated time passed to the reminder job does not outlast the job, also when it fails.
+   */
+  public function testProcessQueueResetsSimulatedTime(): void {
+    $this->callApiV3Success('Job', 'send_reminder', ['now' => '2005-07-08 20:00:00']);
+    $this->assertFalse(CRM_Utils_Time::isOverridden());
+
+    unset(\Civi::$statics['CRM_Core_BAO_ActionSchedule']['mappings']);
+    $fail = function () {
+      throw new TypeError('Ruh-roh');
+    };
+    \Civi::dispatcher()->addListener('civi.actionSchedule.getMappings', $fail);
+    try {
+      CRM_Core_BAO_ActionSchedule::processQueue('2005-07-08 20:00:00');
+      $this->fail('Expected TypeError');
+    }
+    catch (TypeError $e) {
+      $this->assertSame('Ruh-roh', $e->getMessage());
+    }
+    finally {
+      \Civi::dispatcher()->removeListener('civi.actionSchedule.getMappings', $fail);
+      unset(\Civi::$statics['CRM_Core_BAO_ActionSchedule']['mappings']);
+    }
+    $this->assertFalse(CRM_Utils_Time::isOverridden());
+  }
+
+  /**
    * Run a series of cron jobs and make an assertion about email deliveries.
    *
    * @param array $cronRuns
@@ -2502,7 +2630,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   public function assertCronRuns(array $cronRuns): void {
     foreach ($cronRuns as $cronRun) {
       CRM_Utils_Time::setTime($cronRun['time']);
-      $this->callAPISuccess('job', 'send_reminder', []);
+      $this->callApiV3Success('Job', 'send_reminder', []);
       $this->mut->assertRecipients($cronRun['recipients']);
       if (array_key_exists('subjects', $cronRun)) {
         $this->mut->assertSubjects($cronRun['subjects']);
@@ -2563,7 +2691,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
         'contact_id' => $contact->id,
         'is_primary' => 1,
         'email' => "test-member-$interval_unit@example.com",
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
       ];
       $this->createTestObject('CRM_Core_DAO_Email', $emailParams);
       $membershipParams = [
@@ -2573,7 +2701,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
         'start_date' => '20120315',
         'end_date' => '20130315',
         'is_override' => 0,
-        'status_id' => 2,
+        'status_id' => $this->getMembershipStatusID('Current'),
       ];
       $membershipParams['status-id'] = 1;
       $membership = $this->createTestObject('CRM_Member_DAO_Membership', $membershipParams);
@@ -2623,9 +2751,9 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   public function testInheritedMembershipPermissions(): void {
     // Set up common parameters for memberships.
     $membershipParams = $this->fixtures['rolling_membership'];
-    $membershipParams['status_id'] = 1;
+    $membershipParams['status_id'] = $this->getMembershipStatusID('New');
 
-    $membershipParams['membership_type_id']['relationship_type_id'] = 1;
+    $membershipParams['membership_type_id']['relationship_type_id'] = $this->getRelationshipTypeID('Child of');
     $membershipParams['membership_type_id']['relationship_direction'] = 'b_a';
     $membershipType1 = $this->createTestObject('CRM_Member_DAO_MembershipType', $membershipParams['membership_type_id']);
 
@@ -2650,7 +2778,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     $emailParams = [
       'contact_id' => $mainMembership->contact_id,
       'email' => 'test-member@example.com',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'is_primary' => 1,
     ];
     $this->createTestObject('CRM_Core_DAO_Email', $emailParams);
@@ -2671,7 +2799,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     // Each child gets a relationship, one with permission to edit the parent.  This
     // will trigger inherited memberships for the first membership type
     $relParams = [
-      'relationship_type_id' => 1,
+      'relationship_type_id' => $this->getRelationshipTypeID('Child of'),
       'contact_id_a' => $nonPermChild->id,
       'contact_id_b' => $mainMembership->contact_id,
       'is_active' => 1,
@@ -2747,7 +2875,7 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   public function testMembershipScheduleWithAbsoluteDate(): void {
     $membership = $this->createMembershipFromFixture('rolling_membership', 'New', [
       'email' => 'test-member@example.com',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ]);
 
     $this->callAPISuccess('contact', 'create', array_merge($this->fixtures['contact'], ['contact_id' => $membership['contact_id']]));
@@ -2777,6 +2905,49 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   }
 
   /**
+   * A membership reminder with an absolute trigger date that repeats until
+   * before the membership end date must build valid SQL.
+   *
+   * The repeat end date is measured from the "Until" date field because there
+   * is no start_action_date to use when the trigger is an absolute date.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testMembershipScheduleWithAbsoluteDateRepeatUntilEndDate(): void {
+    // Membership end_date is 2012-06-15.
+    $membership = $this->createMembershipFromFixture('rolling_membership', 'Current', [
+      'email' => 'test-member@example.com',
+      'location_type_id' => $this->getLocationTypeID('Home'),
+    ]);
+    $this->callAPISuccess('contact', 'create', array_merge($this->fixtures['contact'], ['contact_id' => $membership['contact_id']]));
+    $this->createScheduleFromFixtures('sched_membership_absolute_date_repeat_until_end_date', ['entity_value' => $membership['membership_type_id']]);
+
+    $this->assertCronRuns([
+      [
+        // On the absolute date, send the first message.
+        'time' => '2012-06-01 00:00:00',
+        'recipients' => [['test-member@example.com']],
+      ],
+      [
+        // Before the repetition interval has passed, send nothing.
+        'time' => '2012-06-03 00:00:00',
+        'recipients' => [],
+      ],
+      [
+        // Four days after the first message, repeat.
+        'time' => '2012-06-05 01:00:00',
+        'recipients' => [['test-member@example.com']],
+      ],
+      [
+        // After the membership end date, stop repeating.
+        'time' => '2012-06-20 01:00:00',
+        'recipients' => [],
+      ],
+    ]);
+  }
+
+  /**
    * @param string $fixture
    *   Key from $this->fixtures
    * @param string $status
@@ -2792,24 +2963,23 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     $membershipTypeID = $membershipOverrides['membership_type_id'] ?? $this->fixtures[$fixture]['membership_type_id'];
     if (is_array($membershipTypeID)) {
       $membershipTypeID = MembershipType::create()->setValues(array_merge([
-        'member_of_contact_id' => 1,
+        'member_of_contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
         'financial_type_id:name' => 'Member Dues',
         'name' => 'fixture-created-type',
       ], $this->fixtures[$fixture]['membership_type_id']))->execute()->first()['id'];
     }
     $params = array_merge($this->fixtures[$fixture], [
-      'sequential' => 1,
-      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', $status),
+      'status_id' => $this->getMembershipStatusID($status),
       'membership_type_id' => $membershipTypeID,
     ], $membershipOverrides);
     if (empty($params['contact_id'])) {
       $params['contact_id'] = $this->individualCreate(['email' => '']);
     }
-    $membership = (array) $this->callAPISuccess('Membership', 'create', $params)['values'][0];
+    $membership = (array) $this->createTestEntity('Membership', $params);
     if ($emailParams) {
       Civi\Api4\Email::create(FALSE)->setValues(array_merge([
         'contact_id' => $membership['contact_id'],
-        'location_type_id' => 1,
+        'location_type_id:name' => 'Home',
       ], $emailParams))->execute();
     }
     return $membership;
@@ -2843,6 +3013,41 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
     $source['record_type_id'] = 2;
     $activityContact = $this->createTestObject('CRM_Activity_DAO_ActivityContact', $source);
     $activityContact->save();
+  }
+
+  /**
+   * Only contact ids from the manual recipient list reach the recipient query.
+   *
+   * @dataProvider getManualRecipientFilters
+   */
+  public function testManualRecipientFilter(array $recipients, string $expectedFilter): void {
+    $schedule = $this->createTestEntity('ActionSchedule', [
+      'title' => 'Manual recipients',
+      'mapping_id:name' => 'activity_type',
+      'entity_value' => [1],
+      'entity_status' => [1],
+      'start_action_date' => 'activity_date_time',
+      'start_action_offset' => 1,
+      'start_action_unit' => 'day',
+      'start_action_condition' => 'before',
+      'recipient' => 'manual',
+      'recipient_manual' => $recipients,
+    ]);
+    $actionSchedule = new CRM_Core_DAO_ActionSchedule();
+    $actionSchedule->id = $schedule['id'];
+    $actionSchedule->find(TRUE);
+    $builder = new \Civi\ActionSchedule\RecipientBuilder('20300101000000', $actionSchedule, CRM_Core_BAO_ActionSchedule::getMapping('activity_type'));
+    $contactFilter = \Civi\Test\Invasive::call([$builder, 'prepareContactFilter'], ['e.id']);
+
+    $this->assertStringContainsString($expectedFilter, $contactFilter->toSQL());
+  }
+
+  public static function getManualRecipientFilters(): array {
+    return [
+      'contact ids' => [[3, 5], '(e.id IN (3,5))'],
+      'sql in the list' => [[3, '0) OR (1=1'], '(e.id IN (3))'],
+      'no contact id at all' => [['0) OR (1=1'], '(e.id IN (0))'],
+    ];
   }
 
 }

@@ -55,10 +55,8 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $this->assertNull(CRM_Core_BAO_CustomField::getLongNameFromShortName("abc_$customFieldID"));
     $this->assertNull(CRM_Core_BAO_CustomField::getLongNameFromShortName('custom_1234567890'));
 
-    $this->assertEquals('testFld', CRM_Core_BAO_CustomField::getField($customFieldID)['name']);
+    $this->assertSame('testFld', CRM_Core_BAO_CustomField::getField($customFieldID)['name']);
     $this->assertEquals($customFieldID, CRM_Core_BAO_CustomField::getFieldByName('new_custom_group.testFld')['id']);
-
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -89,6 +87,29 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $this->assertFalse($customFieldModified->option_group_id ?? FALSE);
   }
 
+  public function testHasOptionGroup(): void {
+    $cases = [
+      ['Select', 'String', TRUE],
+      ['Radio', 'Int', TRUE],
+      ['CheckBox', 'String', TRUE],
+      ['Autocomplete-Select', 'String', TRUE],
+      ['Select', NULL, TRUE],
+      ['Radio', 'Money', TRUE],
+      ['Text', 'String', FALSE],
+      ['Text', NULL, FALSE],
+      ['Radio', 'Boolean', FALSE],
+      ['Select', 'Country', FALSE],
+      ['Select', 'StateProvince', FALSE],
+      ['Autocomplete-Select', 'ContactReference', FALSE],
+      ['Select Date', 'Date', FALSE],
+      ['File', 'File', FALSE],
+      ['Toggle', 'Boolean', FALSE],
+    ];
+    foreach ($cases as [$htmlType, $dataType, $expected]) {
+      $this->assertSame($expected, CRM_Core_BAO_CustomField::hasOptionGroup($htmlType, $dataType), "Testing hasOptionGroup({$htmlType}, " . ($dataType ?? 'NULL') . ")");
+    }
+  }
+
   /**
    * Test custom field create accepts passed column name.
    */
@@ -108,8 +129,6 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $dbColumnName = $this->assertDBNotNull('CRM_Core_DAO_CustomField', $customFieldID, 'column_name', 'id', 'Database check for edited CustomField.');
     $this->assertEquals($fields['column_name'], $dbColumnName,
       "Column name set as specified");
-
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -131,8 +150,6 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $dbFieldName = $this->assertDBNotNull('CRM_Core_DAO_CustomField', $customFieldID, 'name', 'id', 'Database check for edited CustomField.');
     $this->assertEquals($fields['name'], $dbFieldName,
       "Column name set as specified");
-
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -162,8 +179,6 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $this->assertDBNotNull('CRM_Core_DAO_CustomField', $customGroup['id'], 'id', 'custom_group_id',
       'Database check for created CustomField.'
     );
-
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -264,8 +279,6 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
         $this->assertSame($expected, CRM_Core_BAO_CustomField::displayValue($input, $createdField['id']));
       }
     }
-
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -287,11 +300,10 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $contact2 = $this->individualCreate(['custom_' . $createdField['id'] => $contact1]);
     $contact1Details = $this->callAPISuccess('Contact', 'getsingle', ['id' => $contact1]);
     $this->assertEquals($contact1Details['display_name'], CRM_Core_BAO_CustomField::displayValue($contact2, $createdField['id']));
-    $this->assertEquals("Bob", CRM_Core_BAO_CustomField::displayValue("Bob", $createdField['id']));
+    $this->assertSame("Bob", CRM_Core_BAO_CustomField::displayValue("Bob", $createdField['id']));
 
     $this->contactDelete($contact2);
     $this->contactDelete($contact1);
-    $this->customGroupDelete($customGroup['id']);
   }
 
   public function testDeleteCustomField(): void {
@@ -311,7 +323,6 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $this->assertDBNull('CRM_Core_DAO_CustomField', $customGroup['id'], 'id',
       'custom_group_id', 'Database check for deleted Custom Field.'
     );
-    $this->customGroupDelete($customGroup['id']);
   }
 
   /**
@@ -442,9 +453,6 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
         4 => [$countriesByName['Cambodia'], 'Integer'],
       ]
     );
-
-    $this->customGroupDelete($groups['A']['id']);
-    $this->customGroupDelete($groupB['id']);
   }
 
   /**
@@ -470,6 +478,30 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $this->assertNotEquals($fieldID, $otherFieldID);
   }
 
+  public function testGetTableColumnGroup(): void {
+    $group1 = $this->createCustomField('cg1');
+    $field1ID = $this->customFieldID;
+
+    $group2 = $this->createCustomField('cg2');
+    $field2ID = $this->customFieldID;
+
+    [$tableName, $columnName, $groupID] = CRM_Core_BAO_CustomField::getTableColumnGroup($field1ID);
+    $this->assertEquals($group1['table_name'], $tableName);
+    $this->assertEquals($group1['id'], $groupID);
+    $this->assertSame("testfld_{$field1ID}", $columnName);
+
+    $this->customGroupDelete($group1['id']);
+
+    [$tableName, $columnName, $groupID] = CRM_Core_BAO_CustomField::getTableColumnGroup($field2ID);
+    $this->assertEquals($group2['table_name'], $tableName);
+    $this->assertEquals($group2['id'], $groupID);
+    $this->assertSame("testfld_{$field2ID}", $columnName);
+
+    // Field1 has been deleted.
+    $this->expectException(CRM_Core_Exception::class);
+    CRM_Core_BAO_CustomField::getTableColumnGroup($field1ID);
+  }
+
   /**
    * Create a custom field
    *
@@ -490,7 +522,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     ];
     $field = CRM_Core_BAO_CustomField::create($fields);
     $this->customFieldID = $field->id;
-    return $customGroup;
+    return $customGroup['values'][$customGroup['id']];
   }
 
   /**
@@ -669,7 +701,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
         'extends_entity_column_id' => NULL,
         'is_view' => '0',
         'is_multiple' => '0',
-        'option_group_id' => $this->getOptionGroupID('select_string'),
+        'option_group_id' => $this->getCustomFieldOptionGroupID('select_string'),
         'date_format' => NULL,
         'time_format' => NULL,
         'is_required' => 0,
@@ -934,7 +966,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
         'id' => $this->getCustomFieldID('checkbox'),
         'groupTitle' => 'Custom Group',
         'default_value' => NULL,
-        'option_group_id' => $this->getOptionGroupID('checkbox'),
+        'option_group_id' => $this->getCustomFieldOptionGroupID('checkbox'),
         'custom_group_id' => $customGroupID,
         'extends' => 'Contact',
         'extends_entity_column_value' => NULL,
@@ -972,7 +1004,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
         'id' => $this->getCustomFieldID('radio'),
         'groupTitle' => 'Custom Group',
         'default_value' => '4',
-        'option_group_id' => $this->getOptionGroupID('radio'),
+        'option_group_id' => $this->getCustomFieldOptionGroupID('radio'),
         'custom_group_id' => $customGroupID,
         'extends' => 'Contact',
         'extends_entity_column_value' => NULL,
@@ -1010,7 +1042,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
         'id' => $this->getCustomFieldID('float'),
         'groupTitle' => 'Custom Group',
         'default_value' => NULL,
-        'option_group_id' => $this->getOptionGroupID('float'),
+        'option_group_id' => $this->getCustomFieldOptionGroupID('float'),
         'custom_group_id' => $customGroupID,
         'extends' => 'Contact',
         'extends_entity_column_value' => NULL,
@@ -1081,7 +1113,13 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     $dao = CRM_Core_DAO::executeQuery(('SHOW CREATE TABLE ' . $customGroup['values'][$customGroup['id']]['table_name']));
     $dao->fetch();
     $collation = \CRM_Core_BAO_SchemaHandler::getInUseCollation();
-    $this->assertStringContainsString("`$testLink` varchar(2047) COLLATE $collation DEFAULT NULL", $dao->Create_Table);
+    $this->assertStringContainsString("`$testLink` varchar(2047) ", $dao->Create_Table);
+    // MariaDB leaves a column's collation out of SHOW CREATE TABLE when it matches the table's.
+    $columnCollation = CRM_Core_DAO::singleValueQuery(
+      'SELECT COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %1 AND COLUMN_NAME = %2',
+      [1 => [$customGroup['values'][$customGroup['id']]['table_name'], 'String'], 2 => [$testLink, 'String']]
+    );
+    $this->assertEquals($collation, $columnCollation);
     $this->assertStringContainsString('KEY `index_my_text` (`my_text`)', $dao->Create_Table);
     $this->assertStringContainsString("KEY `index_$testLink` (`$testLink`(512))", $dao->Create_Table);
     $characterSet = stripos($collation, 'utf8mb4') !== FALSE ? 'utf8mb4' : 'utf8';
@@ -1127,7 +1165,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
     ])['id'];
     $contactId = $this->individualCreate(['custom_' . $fieldId => 'Test']);
 
-    $this->assertEquals('Test', $this->callAPISuccessGetValue('Contact',
+    $this->assertSame('Test', $this->callAPISuccessGetValue('Contact',
       ['id' => $contactId, 'return' => "custom_{$fieldId}"]
     ));
 
@@ -1141,7 +1179,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
 
     // CRM_Core_BAO_UFGroup::getValues() invokes CRM_Core_BAO_CustomField::displayValue() function.
     CRM_Core_BAO_UFGroup::getValues($contactId, $fields, $values);
-    $this->assertEquals('New value', $values['Alter CF Field']);
+    $this->assertSame('New value', $values['Alter CF Field']);
   }
 
   /**
@@ -1175,7 +1213,7 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
       'id' => $contactId,
       'return' => 'custom_' . $fieldId,
     ]);
-    $this->assertEquals('Y', $value);
+    $this->assertSame('Y', $value);
   }
 
   /**
@@ -1240,7 +1278,41 @@ class CRM_Core_BAO_CustomFieldTest extends CiviUnitTestCase {
 
     $form = new CRM_Core_Form();
     $element = CRM_Core_BAO_CustomField::addQuickFormElement($form, 'custom_' . $field['id'], $field['id']);
-    $this->assertEquals('Find sites', $element->getAttribute('placeholder'));
+    $this->assertSame('Find sites', $element->getAttribute('placeholder'));
+  }
+
+  /**
+   * A long-text field is a plain text box in a search form, whether it is
+   * edited as a TextArea or with the rich-text editor, so an empty editor
+   * cannot submit markup as a search value.
+   *
+   * @dataProvider longTextHtmlTypes
+   */
+  public function testLongTextFieldIsPlainTextInSearchForm(string $htmlType): void {
+    $customGroupId = $this->customGroupCreate(['extends' => 'Event'])['id'];
+    $field = CustomField::create(FALSE)
+      ->addValue('custom_group_id', $customGroupId)
+      ->addValue('label', 'Sponsors')
+      ->addValue('data_type', 'Memo')
+      ->addValue('html_type', $htmlType)
+      ->execute()->single();
+
+    $searchForm = new CRM_Core_Form();
+    $element = CRM_Core_BAO_CustomField::addQuickFormElement($searchForm, 'custom_' . $field['id'], $field['id'], FALSE, TRUE);
+    $this->assertSame('text', $element->getType());
+    $this->assertStringNotContainsString('crm-form-wysiwyg', (string) $element->getAttribute('class'));
+
+    $editForm = new CRM_Core_Form();
+    $element = CRM_Core_BAO_CustomField::addQuickFormElement($editForm, 'custom_' . $field['id'], $field['id']);
+    $this->assertSame('textarea', $element->getType());
+    $this->assertSame($htmlType === 'RichTextEditor', str_contains((string) $element->getAttribute('class'), 'crm-form-wysiwyg'));
+  }
+
+  public static function longTextHtmlTypes(): array {
+    return [
+      'TextArea' => ['TextArea'],
+      'RichTextEditor' => ['RichTextEditor'],
+    ];
   }
 
 }

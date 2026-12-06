@@ -41,9 +41,7 @@
     <path>civicrm/admin/component/edit</path>
     <title>Headers, Footers, and Automated Messages</title>
     <page_callback>CRM_Mailing_Form_Component</page_callback>
-    <desc>Configure the header and footer used for mailings. Customize the content of automated Subscribe, Unsubscribe, Resubscribe and Opt-out messages.</desc>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
-    <adminGroup>CiviMail</adminGroup>
     <weight>411</weight>
   </item>
   <item>
@@ -172,12 +170,13 @@
     <path>civicrm/ajax/template</path>
     <page_callback>CRM_Mailing_Page_AJAX::template</page_callback>
     <access_arguments>access CiviCRM</access_arguments>
+    <is_ajax>true</is_ajax>
   </item>
   <item>
     <path>civicrm/mailing/view</path>
     <title>View Mailing</title>
     <page_callback>CRM_Mailing_Page_View</page_callback>
-    <access_arguments>view public CiviMail content;access CiviMail;approve mailings</access_arguments>
+    <access_arguments>view public CiviMail content;approve mailings</access_arguments>
     <is_public>true</is_public>
     <weight>800</weight>
   </item>
@@ -195,12 +194,14 @@
   <item>
     <path>civicrm/ajax/contactmailing</path>
     <page_callback>CRM_Mailing_Page_AJAX::getContactMailings</page_callback>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviMail</access_arguments>
+    <is_ajax>true</is_ajax>
   </item>
   <item>
     <path>civicrm/ajax/setupMailAccount</path>
     <page_callback>CRM_Mailing_Page_AJAX::setup</page_callback>
     <access_arguments>access CiviCRM,access CiviMail</access_arguments>
+    <is_ajax>false</is_ajax>
   </item>
   <item>
     <path>civicrm/mailing/url</path>

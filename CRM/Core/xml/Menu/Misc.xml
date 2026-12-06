@@ -13,11 +13,6 @@
      <page_callback>CRM_Export_BAO_Export::invoke</page_callback>
   </item>
   <item>
-     <path>civicrm/export/contact</path>
-     <title>Export Contacts</title>
-     <weight>0</weight>
-  </item>
-  <item>
     <path>civicrm/export/standalone</path>
     <title>Export</title>
     <page_callback>CRM_Export_Controller_Standalone</page_callback>
@@ -86,6 +81,7 @@
     <path>civicrm/ajax/attachment</path>
     <page_callback>CRM_Core_Page_AJAX_Attachment::attachFile</page_callback>
     <access_arguments>access CiviCRM;access AJAX API</access_arguments>
+    <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/api</path>
@@ -100,29 +96,22 @@
      <title>CiviCRM API v3</title>
   </item>
   <item>
-     <path>civicrm/ajax/apidoc</path>
-     <page_callback>CRM_Admin_Page_APIExplorer::getDoc</page_callback>
-     <access_arguments>access CiviCRM</access_arguments>
-  </item>
-  <item>
      <path>civicrm/ajax/rest</path>
      <page_callback>CRM_Utils_REST::ajax</page_callback>
      <access_arguments>access CiviCRM;access AJAX API</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/api/json</path>
      <page_callback>CRM_Utils_REST::ajaxJson</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
-  </item>
-  <item>
-     <path>civicrm/inline</path>
-     <page_callback>CRM_Utils_REST::loadTemplate</page_callback>
-     <access_arguments>access CiviCRM</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/ajax/chart</path>
      <page_callback>CRM_Contribute_Form_ContributionCharts</page_callback>
-     <access_arguments>access CiviCRM</access_arguments>
+     <access_arguments>access CiviContribute</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
     <path>civicrm/asset/builder</path>
@@ -133,7 +122,8 @@
   <item>
      <path>civicrm/contribute/ajax/tableview</path>
      <page_callback>CRM_Contribute_Page_DashBoard</page_callback>
-     <access_arguments>access CiviCRM</access_arguments>
+     <access_arguments>access CiviContribute</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/payment/ipn</path>
@@ -144,17 +134,50 @@
   <item>
       <path>civicrm/ajax/batch</path>
      <page_callback>CRM_Batch_Page_AJAX::batchSave</page_callback>
-     <access_arguments>access CiviContribute</access_arguments>
+     <access_arguments>edit own manual batches</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/ajax/batchlist</path>
      <page_callback>CRM_Batch_Page_AJAX::getBatchList</page_callback>
+     <access_arguments>view own manual batches</access_arguments>
+     <is_ajax>true</is_ajax>
+  </item>
+  <item>
+     <path>civicrm/ajax/quickconfig</path>
+     <page_callback>CRM_Core_Page_AJAX::setIsQuickConfig</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
+     <is_ajax>true</is_ajax>
+  </item>
+  <item>
+     <path>civicrm/ajax/batch/bulkassignremove</path>
+     <page_callback>CRM_Financial_Page_AJAX::bulkAssignRemove</page_callback>
+     <access_arguments>access CiviContribute</access_arguments>
+    <is_ajax>true</is_ajax>
+  </item>
+  <item>
+     <path>civicrm/ajax/batch/transactions</path>
+     <page_callback>CRM_Financial_Page_AJAX::getFinancialTransactionsList</page_callback>
+     <access_arguments>access CiviContribute</access_arguments>
+     <is_ajax>true</is_ajax>
+  </item>
+  <item>
+     <path>civicrm/ajax/batch/summary</path>
+     <page_callback>CRM_Financial_Page_AJAX::getBatchSummary</page_callback>
+     <access_arguments>access CiviContribute</access_arguments>
+     <is_ajax>true</is_ajax>
+  </item>
+  <item>
+     <path>civicrm/ajax/batch/assign</path>
+     <page_callback>CRM_Financial_Page_AJAX::assignRemove</page_callback>
+     <access_arguments>access CiviContribute</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
       <path>civicrm/ajax/inline</path>
      <page_callback>CRM_Core_Page_AJAX::run</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
     <path>civicrm/dev/qunit</path>
@@ -177,12 +200,6 @@
     <access_arguments>*always allow*</access_arguments>
   </item>
   <item>
-    <path>civicrm/profile-editor/schema</path>
-    <page_callback>CRM_UF_Page_ProfileEditor::getSchemaJSON</page_callback>
-    <title>ProfileEditor</title>
-    <access_arguments>access CiviCRM</access_arguments>
-  </item>
-  <item>
     <path>civicrm/a</path>
     <page_callback>\Civi\Angular\Page\Main</page_callback>
     <access_arguments>access CiviCRM</access_arguments>
@@ -191,11 +208,13 @@
     <path>civicrm/ajax/angular-modules</path>
     <page_callback>\Civi\Angular\Page\Modules</page_callback>
     <access_arguments>*always allow*</access_arguments>
+    <is_ajax>false</is_ajax>
   </item>
   <item>
      <path>civicrm/ajax/recurringentity/update-mode</path>
      <page_callback>CRM_Core_Page_AJAX_RecurringEntity::updateMode</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
+     <is_ajax>true</is_ajax>
   </item>
   <item>
      <path>civicrm/recurringentity/preview</path>

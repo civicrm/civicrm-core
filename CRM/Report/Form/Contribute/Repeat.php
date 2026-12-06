@@ -566,7 +566,7 @@ LEFT JOIN $this->tempTableRepeat2 {$this->_aliases['civicrm_contribution']}2
     }
     else {
       foreach ($fields['fields'] as $fld_id => $value) {
-        if (!($fld_id == 'total_amount1') && !($fld_id == 'total_amount2') && !(substr($fld_id, 0, 7) === "custom_")) {
+        if (!($fld_id == 'total_amount1') && !($fld_id == 'total_amount2') && !(str_starts_with($fld_id, "custom_"))) {
           $found = FALSE;
           $invlidGroups = [];
           foreach ($fields['group_bys'] as $grp_id => $val) {
@@ -845,6 +845,7 @@ GROUP BY    currency
       }
       $count++;
     }
+    $this->setRowsFound($sql, $count);
 
     // FIXME: calculate % using query
     foreach ($rows as $uid => $row) {
@@ -880,14 +881,14 @@ GROUP BY    currency
     ];
 
     // hack to fix title
-    list($from1, $to1) = $this->getFromTo(CRM_Utils_Array::value("receive_date1_relative", $this->_params),
+    [$from1, $to1] = $this->getFromTo(CRM_Utils_Array::value("receive_date1_relative", $this->_params),
       $this->_params["receive_date1_from"] ?? NULL,
       $this->_params["receive_date1_to"] ?? NULL
     );
     $from1 = CRM_Utils_Date::customFormat($from1, NULL, ['d']);
     $to1 = CRM_Utils_Date::customFormat($to1, NULL, ['d']);
 
-    list($from2, $to2) = $this->getFromTo(CRM_Utils_Array::value("receive_date2_relative", $this->_params),
+    [$from2, $to2] = $this->getFromTo(CRM_Utils_Array::value("receive_date2_relative", $this->_params),
       $this->_params["receive_date2_from"] ?? NULL,
       $this->_params["receive_date2_to"] ?? NULL
     );

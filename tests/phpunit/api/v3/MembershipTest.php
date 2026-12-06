@@ -25,6 +25,7 @@ use Civi\Api4\RelationshipType;
  * @group headless
  */
 class api_v3_MembershipTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   use CRMTraits_Financial_OrderTrait;
 
@@ -126,7 +127,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'total_amount' => 100,
       'contact_id' => $this->_params['contact_id'],
     ]);
-    $this->callAPISuccess('MembershipPayment', 'create', [
+    $this->callApiV3Success('MembershipPayment', 'create', [
       'sequential' => 1,
       'contribution_id' => $ContributionCreate['values'][0]['id'],
       'membership_id' => $membershipID,
@@ -153,9 +154,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $contactId2 = $this->individualCreate();
     $contactId3 = $this->individualCreate();
     $order = $this->callAPISuccess('Order', 'create', [
-      'financial_type_id' => '1',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $contactId1,
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'is_pay_later' => 1,
       'receive_date' => date('Ymd'),
       'line_items' => [
@@ -210,9 +211,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     /** @var CRM_Contribute_Form_Contribution $form */
     $form = $this->getFormObject('CRM_Contribute_Form_Contribution', [
       'total_amount' => 150,
-      'financial_type_id' => '1',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'contact_id' => $contactId1,
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'contribution_status_id' => 1,
     ]);
     $form->buildForm();
@@ -220,15 +221,15 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $memberships = $this->callAPISuccess('Membership', 'get', ['sort' => 'contact_id', 'sequential' => 1])['values'];
 
     $this->assertEquals($contactId1, $memberships[0]['contact_id']);
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $memberships[0]['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $memberships[0]['status_id']));
 
     // check for Membership 2
     $this->assertEquals($contactId2, $memberships[1]['contact_id']);
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $memberships[1]['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $memberships[1]['status_id']));
 
     // check for Membership 3
     $this->assertEquals($contactId3, $memberships[2]['contact_id']);
-    $this->assertEquals('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $memberships[2]['status_id']));
+    $this->assertSame('New', CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $memberships[2]['status_id']));
   }
 
   /**
@@ -246,13 +247,13 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'id' => ['IN' => [$this->_membershipID, $this->_membershipID3]],
     ];
     $membership = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(2, $membership['count']);
+    $this->assertSame(2, $membership['count']);
     $this->assertEquals([$this->_membershipID, $this->_membershipID3], array_keys($membership['values']));
     $params = [
       'id' => ['NOT IN' => [$this->_membershipID, $this->_membershipID3]],
     ];
     $membership = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(1, $membership['count']);
+    $this->assertSame(1, $membership['count']);
     $this->assertEquals([$this->_membershipID2], array_keys($membership['values']));
   }
 
@@ -270,13 +271,13 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'contact_id' => ['IN' => [$this->_contactID, $contact3]],
     ];
     $membership = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(2, $membership['count']);
+    $this->assertSame(2, $membership['count']);
     $this->assertEquals([$this->_membershipID, $this->_membershipID3], array_keys($membership['values']));
     $params = [
       'contact_id' => ['NOT IN' => [$this->_contactID, $contact3]],
     ];
     $membership = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(1, $membership['count']);
+    $this->assertSame(1, $membership['count']);
     $this->assertEquals([$this->_membershipID2], array_keys($membership['values']));
   }
 
@@ -324,7 +325,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
 
     $getParams = ['membership_type_id' => $params['membership_type_id'], 'return' => 'custom_' . $ids['custom_field_id']];
     $check = $this->callAPISuccess('Membership', 'get', $getParams);
-    $this->assertEquals('custom string', $check['values'][$result['id']]['custom_' . $ids['custom_field_id']]);
+    $this->assertSame('custom string', $check['values'][$result['id']]['custom_' . $ids['custom_field_id']]);
   }
 
   /**
@@ -339,15 +340,15 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
 
     $result = $this->callAPISuccessGetSingle('Membership', $params);
-    $this->assertEquals('2009-01-21', $result['join_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
     $this->assertEquals($result['contact_id'], $this->_contactID);
     $this->assertEquals($result['membership_type_id'], $this->getMembershipTypeID('General'));
     $this->assertEquals($result['status_id'], $this->ids['MembershipStatus']['test member status']);
 
-    $this->assertEquals('2009-01-21', $result['start_date']);
-    $this->assertEquals('2009-12-21', $result['end_date']);
-    $this->assertEquals('Payment', $result['source']);
-    $this->assertEquals(1, $result['is_override']);
+    $this->assertSame('2009-01-21', $result['start_date']);
+    $this->assertSame('2009-12-21', $result['end_date']);
+    $this->assertSame('Payment', $result['source']);
+    $this->assertSame('1', $result['is_override']);
   }
 
   /**
@@ -422,7 +423,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'period_type' => 'rolling',
       'member_of_contact_id' => $membershipOrgId,
       'domain_id' => 1,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'relationship_type_id' => $relationshipTypeId,
       'relationship_direction' => 'b_a',
       'max_related' => 2,
@@ -453,7 +454,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
 
     $result = $this->callAPISuccess('membership', 'get', $params);
 
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $result = $result['values'][$result['id']];
     $this->assertEquals($OrganizationMembershipID, $result['owner_membership_id']);
 
@@ -467,7 +468,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('membership', 'get', $params);
     // If it fails here CRM-14758 is not fixed
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $result = $result['values'][$result['id']];
     $this->assertEquals($OrganizationMembershipID, $result['owner_membership_id']);
 
@@ -480,7 +481,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'membership_type_id' => $membershipTypeId,
     ];
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
 
     // Increase max_related for the employer's membership
     $params = [
@@ -496,7 +497,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'membership_type_id' => $membershipTypeId,
     ];
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $result = $result['values'][$result['id']];
     $this->assertEquals($OrganizationMembershipID, $result['owner_membership_id']);
 
@@ -514,7 +515,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'membership_type_id' => $membershipTypeId,
     ];
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
 
     //Create pay_later membership for organization.
     $employerId[2] = $this->organizationCreate([], 1);
@@ -523,7 +524,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'membership_type_id' => $membershipTypeId,
       'source' => 'Test pay later suite',
       'is_pay_later' => 1,
-      'status_id' => 5,
+      'status_id' => $this->getMembershipStatusID('Pending'),
       'version' => 4,
     ];
     $organizationMembershipID = $this->callAPISuccess('Membership', 'create', $params)['id'];
@@ -547,27 +548,27 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     // Deactivate relationship using create and assert membership is not inherited
     $this->callAPISuccess('relationship', 'create', ['id' => $relationship1['id'], 'is_active' => 0]);
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
 
     // Re-enable relationship using create and assert membership is inherited
     $this->callAPISuccess('relationship', 'create', ['id' => $relationship1['id'], 'is_active' => 1]);
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
 
     // Deactivate relationship using setvalue and assert membership is not inherited
     $this->callAPISuccess('relationship', 'setvalue', ['id' => $relationship1['id'], 'field' => 'is_active', 'value' => 0]);
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
 
     // Re-enable relationship using setvalue and assert membership is inherited
     $this->callAPISuccess('relationship', 'setvalue', ['id' => $relationship1['id'], 'field' => 'is_active', 'value' => 1]);
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
 
     // Delete relationship and assert membership is not inherited
     $this->callAPISuccess('relationship', 'delete', ['id' => $relationship1['id']]);
     $result = $this->callAPISuccess('membership', 'get', $params);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
 
     // Check Membership is granted via inheritance when:
     // there is an inactive existing membership of the
@@ -578,8 +579,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $activeMembershipParams = [
       'contact_id' => $employerId[3],
       'membership_type_id' => $membershipTypeId,
-      // Current
-      'status_id' => 2,
+      'status_id' => $this->getMembershipStatusID('Current'),
       'source' => 'Test suite',
       'start_date' => date('Y-m-d'),
       'end_date' => '+1 year',
@@ -587,8 +587,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $inactiveMembershipParams = [
       'contact_id' => $memberContactId[4],
       'membership_type_id' => $membershipTypeId,
-      // Cancelled
-      'status_id' => 6,
+      'status_id' => $this->getMembershipStatusID('Cancelled'),
       'source' => 'Test suite',
       'start_date' => date('Y-m-d'),
       'end_date' => '+1 year',
@@ -596,8 +595,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $getActiveMembershipParams = [
       'contact_id' => $memberContactId[4],
       'membership_type_id' => $membershipTypeId,
-      // Current
-      'status_id' => 2,
+      'status_id' => $this->getMembershipStatusID('Current'),
     ];
 
     // Create inactive membership on the employee.
@@ -605,7 +603,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
 
     // Check no current membership
     $result = $this->callAPISuccess('membership', 'get', $getActiveMembershipParams);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
 
     // Add new employer relationship to contact
     $this->callAPISuccess('Contact', 'create', ['id' => $memberContactId[4], 'employer_id' => $employerId[3]]);
@@ -613,7 +611,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     // Add inherited membership
     $this->contactMembershipCreate($activeMembershipParams);
     $result = $this->callAPISuccess('membership', 'get', $getActiveMembershipParams);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
 
     // Tear down - reverse of creation to be safe
     $this->contactDelete($memberContactId[4]);
@@ -759,7 +757,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'start_date' => '2006-01-21',
       'end_date' => '2006-12-21',
       'source' => 'Payment',
-      'status_id' => '2',
+      'status_id' => $this->getMembershipStatusID('Current'),
     ];
 
     $this->callAPIFailure('membership', 'create', $params);
@@ -822,7 +820,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'id' => $result['id'],
       'contact_id' => $this->_contactID,
     ]);
-    $this->assertEquals("custom string", $check['values'][$result['id']]['custom_' . $ids['custom_field_id']], ' in line ' . __LINE__);
+    $this->assertSame("custom string", $check['values'][$result['id']]['custom_' . $ids['custom_field_id']], ' in line ' . __LINE__);
   }
 
   /**
@@ -841,7 +839,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $check = $this->callAPISuccess('Membership', 'get', [
       'custom_' . $ids['custom_field_id'] => 'CRM-16036',
     ]);
-    $this->assertEquals(0, $check['count']);
+    $this->assertSame(0, $check['count']);
   }
 
   /**
@@ -870,7 +868,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     //Update Status and check activities created.
     $updateStatus = [
       'id' => $result['id'],
-      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Cancelled'),
+      'status_id' => $this->getMembershipStatusID('Cancelled'),
       'version' => 4,
     ];
     $this->callAPISuccess('Membership', 'create', $updateStatus);
@@ -884,8 +882,8 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       ],
       'checkPermissions' => FALSE,
     ])->indexBy('activity_id')->getArrayCopy();
-    $this->assertEquals(2, count($activities));
-    $activityNames = array_flip(CRM_Utils_Array::collect('activity_id.activity_type_id:label', $activities));
+    $this->assertSame(2, count($activities));
+    $activityNames = array_flip(array_column($activities, 'activity_id.activity_type_id:label'));
     $this->assertArrayHasKey('Membership Signup', $activityNames);
     $this->assertArrayHasKey('Change Membership Status', $activityNames);
 
@@ -1007,13 +1005,10 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'contact_id' => $this->_contactID,
     ]);
 
-    $this->assertEquals("new custom", $check['values'][$result['id']]['custom_' . $ids['custom_field_id']], ' in line ' . __LINE__);
+    $this->assertSame("new custom", $check['values'][$result['id']]['custom_' . $ids['custom_field_id']], ' in line ' . __LINE__);
     $this->callAPISuccess('Membership', 'Delete', [
       'id' => $check['id'],
     ]);
-
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
   }
 
   /**
@@ -1152,8 +1147,8 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
     $this->assertEquals(date('Y-m-d'), $result['join_date']);
-    $this->assertEquals('2009-01-21', $result['start_date']);
-    $this->assertEquals('2009-12-21', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['start_date']);
+    $this->assertSame('2009-12-21', $result['end_date']);
   }
 
   /**
@@ -1165,9 +1160,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->_params['membership_type_id'] = $this->_membershipTypeID2;
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2008-03-01', $result['start_date']);
-    $this->assertEquals('2009-12-21', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2008-03-01', $result['start_date']);
+    $this->assertSame('2009-12-21', $result['end_date']);
   }
 
   /**
@@ -1180,9 +1175,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->_params['membership_type_id'] = $this->_membershipTypeID2;
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2008-03-01', $result['start_date']);
-    $this->assertEquals('2010-02-28', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2008-03-01', $result['start_date']);
+    $this->assertSame('2010-02-28', $result['end_date']);
   }
 
   /**
@@ -1194,9 +1189,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->_params['membership_type_id'] = $this->_membershipTypeID2;
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2008-03-01', $result['start_date']);
-    $this->assertEquals('2014-02-28', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2008-03-01', $result['start_date']);
+    $this->assertSame('2014-02-28', $result['end_date']);
   }
 
   /**
@@ -1287,9 +1282,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2015-01-01', $result['start_date']);
-    $this->assertEquals('2019-12-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2015-01-01', $result['start_date']);
+    $this->assertSame('2019-12-31', $result['end_date']);
   }
 
   /**
@@ -1317,9 +1312,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2015-01-28', $result['start_date']);
-    $this->assertEquals('2019-12-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2015-01-28', $result['start_date']);
+    $this->assertSame('2019-12-31', $result['end_date']);
   }
 
   /**
@@ -1348,9 +1343,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2015-01-01', $result['start_date']);
-    $this->assertEquals('2015-12-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2015-01-01', $result['start_date']);
+    $this->assertSame('2015-12-31', $result['end_date']);
   }
 
   /**
@@ -1378,9 +1373,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2015-01-28', $result['start_date']);
-    $this->assertEquals('2015-12-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2015-01-28', $result['start_date']);
+    $this->assertSame('2015-12-31', $result['end_date']);
   }
 
   /**
@@ -1408,9 +1403,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2015-01-28', $result['start_date']);
-    $this->assertEquals('2016-10-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2015-01-28', $result['start_date']);
+    $this->assertSame('2016-10-31', $result['end_date']);
   }
 
   /**
@@ -1439,9 +1434,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2014-11-01', $result['start_date']);
-    $this->assertEquals('2016-10-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2014-11-01', $result['start_date']);
+    $this->assertSame('2016-10-31', $result['end_date']);
   }
 
   /**
@@ -1469,9 +1464,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2015-01-28', $result['start_date']);
-    $this->assertEquals('2020-10-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2015-01-28', $result['start_date']);
+    $this->assertSame('2020-10-31', $result['end_date']);
   }
 
   /**
@@ -1501,9 +1496,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Membership', 'create', array_merge($this->_params, $dates));
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2015-01-28', $result['join_date']);
-    $this->assertEquals('2014-11-01', $result['start_date']);
-    $this->assertEquals('2020-10-31', $result['end_date']);
+    $this->assertSame('2015-01-28', $result['join_date']);
+    $this->assertSame('2014-11-01', $result['start_date']);
+    $this->assertSame('2020-10-31', $result['end_date']);
   }
 
   /**
@@ -1513,9 +1508,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     unset($this->_params['start_date'], $this->_params['is_override']);
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2009-01-21', $result['start_date']);
-    $this->assertEquals('2009-12-21', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2009-01-21', $result['start_date']);
+    $this->assertSame('2009-12-21', $result['end_date']);
   }
 
   /**
@@ -1527,9 +1522,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->_params['membership_type_id'] = $this->_membershipTypeID2;
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2008-03-01', $result['start_date']);
-    $this->assertEquals('2010-02-28', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2008-03-01', $result['start_date']);
+    $this->assertSame('2010-02-28', $result['end_date']);
   }
 
   /**
@@ -1541,9 +1536,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->_params['membership_type_id'] = $this->_membershipTypeID;
     $result = $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2009-01-21', $result['start_date']);
-    $this->assertEquals('2010-01-20', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2009-01-21', $result['start_date']);
+    $this->assertSame('2010-01-20', $result['end_date']);
   }
 
   /**
@@ -1555,9 +1550,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->_params['id'] = $result['id'];
     $this->callAPISuccess('Membership', 'create', $this->_params);
     $result = $this->callAPISuccess('Membership', 'getsingle', ['id' => $result['id']]);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2009-01-21', $result['start_date']);
-    $this->assertEquals('2009-12-21', $result['end_date']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2009-01-21', $result['start_date']);
+    $this->assertSame('2009-12-21', $result['end_date']);
 
   }
 
@@ -1588,9 +1583,9 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
    */
   public function testGetOptionsMembershipTypeID(): void {
     $options = $this->callAPISuccess('Membership', 'getoptions', ['field' => 'membership_type_id']);
-    $this->assertEquals('Another one', array_pop($options['values']));
-    $this->assertEquals('General', array_pop($options['values']));
-    $this->assertEquals(NULL, array_pop($options['values']));
+    $this->assertSame('Another one', array_pop($options['values']));
+    $this->assertSame('General', array_pop($options['values']));
+    $this->assertNull(array_pop($options['values']));
   }
 
   /**
@@ -1602,10 +1597,10 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->assertEquals($result['contact_id'], $this->_contactID);
     $this->assertEquals($this->getMembershipTypeID('General'), $result['membership_type_id']);
     $this->assertEquals($result['status_id'], $this->ids['MembershipStatus']['test']);
-    $this->assertEquals('2009-01-21', $result['join_date']);
-    $this->assertEquals('2009-01-21', $result['start_date']);
-    $this->assertEquals('2009-12-21', $result['end_date']);
-    $this->assertEquals('Payment', $result['source']);
+    $this->assertSame('2009-01-21', $result['join_date']);
+    $this->assertSame('2009-01-21', $result['start_date']);
+    $this->assertSame('2009-12-21', $result['end_date']);
+    $this->assertSame('Payment', $result['source']);
   }
 
   public function hook_custom($op, $groupID, $entityID, &$params) {

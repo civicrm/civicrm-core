@@ -11,6 +11,7 @@
  */
 namespace Civi\Api4\Generic;
 
+use Civi\API\Request;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\Api4\Utils\FormattingUtil;
 use Civi\Api4\Utils\ReflectionUtils;
@@ -161,7 +162,7 @@ abstract class AbstractAction implements \ArrayAccess {
     else {
       $this->_actionName = $actionName;
     }
-    $this->_id = \Civi\API\Request::getNextId();
+    $this->_id = Request::getNextId();
   }
 
   /**
@@ -238,7 +239,7 @@ abstract class AbstractAction implements \ArrayAccess {
           return $this->$param;
 
         case 'set':
-          $this->$param = ReflectionUtils::castTypeSoftly($arguments[0], $this->getParamInfo()[$param] ?? []);
+          $this->$param = ReflectionUtils::castTypeSoftly($arguments[0], $this->getParamRules()[$param] ?? []);
           return $this;
       }
     }
@@ -302,7 +303,7 @@ abstract class AbstractAction implements \ArrayAccess {
       ];
       // For actions like "getFields" and "getActions" they are not getting the entity itself.
       // So generic docs will make more sense like this:
-      if (substr($vars['action'], 0, 3) === 'get' && substr($vars['action'], -1) === 's') {
+      if (str_starts_with($vars['action'], 'get') && str_ends_with($vars['action'], 's')) {
         $vars['entity'] = lcfirst(substr($vars['action'], 3, -1));
       }
       foreach ($this->reflect()->getProperties(\ReflectionProperty::IS_PROTECTED) as $property) {
@@ -326,6 +327,32 @@ abstract class AbstractAction implements \ArrayAccess {
       }
     }
     return $param ? $this->_paramInfo[$param] : $this->_paramInfo;
+  }
+
+  /**
+   * The type, required, deprecated and dynamicFieldControl flags of each param, as getParamInfo() reports them.
+   *
+   * Parsed once per class, without the descriptions, defaults and options getParamInfo() builds.
+   *
+   * @return array<string, array{type?: string[], required?: bool, deprecated?: bool, dynamicFieldControl?: bool}>
+   */
+  public function getParamRules(): array {
+    static $rules = [];
+    $class = static::class;
+    if (!isset($rules[$class])) {
+      $rules[$class] = [];
+      foreach ($this->reflect()->getProperties(\ReflectionProperty::IS_PROTECTED) as $property) {
+        $name = $property->getName();
+        if ($name != 'version' && $name[0] != '_') {
+          $docs = ReflectionUtils::getCodeDocs($property, 'Property');
+          if (!empty($docs['type']) && is_array($docs['type'])) {
+            $docs['type'] = array_diff($docs['type'], ['null']);
+          }
+          $rules[$class][$name] = array_intersect_key($docs, ['type' => 1, 'required' => 1, 'deprecated' => 1, 'dynamicFieldControl' => 1]);
+        }
+      }
+    }
+    return $rules[$class];
   }
 
   public function getUiParams(): array {
@@ -474,7 +501,7 @@ abstract class AbstractAction implements \ArrayAccess {
     $actionName = $actionName ?? $this->getActionName();
 
     $dynamicValues = [];
-    foreach ($this->getParamInfo() as $paramName => $info) {
+    foreach ($this->getParamRules() as $paramName => $info) {
       if (!empty($info['dynamicFieldControl']) && isset($this->$paramName)) {
         $dynamicValues[$paramName] = $this->$paramName;
       }
@@ -485,7 +512,7 @@ abstract class AbstractAction implements \ArrayAccess {
 
     if (empty(\Civi::$statics['Api4EntityFields'][$cacheKey])) {
       $allowedTypes = ['Field', 'Filter', 'Extra'];
-      $getFields = \Civi\API\Request::create($entityName, 'getFields', [
+      $getFields = Request::create($entityName, 'getFields', [
         'version' => 4,
         'checkPermissions' => FALSE,
         'action' => $actionName,
@@ -523,7 +550,7 @@ abstract class AbstractAction implements \ArrayAccess {
   protected function reloadResults(array $savedRecords, mixed $select = TRUE): array {
     $idField = CoreUtil::getIdFieldName($this->getEntityName());
     /** @var AbstractGetAction $get */
-    $get = \Civi\API\Request::create($this->getEntityName(), 'get', ['version' => 4]);
+    $get = Request::create($this->getEntityName(), 'get', ['version' => 4]);
     $get
       ->setCheckPermissions($this->getCheckPermissions())
       ->addWhere($idField, 'IN', array_column($savedRecords, $idField));
@@ -538,9 +565,10 @@ abstract class AbstractAction implements \ArrayAccess {
    *
    * @param $values
    * @return array
+   *   Names of the required fields missing from $values.
    * @throws \CRM_Core_Exception
    */
-  protected function checkRequiredFields($values) {
+  public function checkRequiredFields($values) {
     $unmatched = [];
     foreach ($this->entityFields() as $fieldName => $fieldInfo) {
       if (!isset($values[$fieldName]) || $values[$fieldName] === '') {
@@ -592,6 +620,28 @@ abstract class AbstractAction implements \ArrayAccess {
     foreach ($optionFields as $info) {
       $options = FormattingUtil::getPseudoconstantList($info['field'], $info['expr'], $record, 'create');
       $record[$info['name']] = FormattingUtil::replacePseudoconstant($options, $info['val'], TRUE);
+      // An unrecognized value would otherwise be silently saved as NULL (or dropped from a multi-value field)
+      $unmatched = array_filter((array) $info['val'], fn($val) => $val !== NULL && $val !== '' && array_search($val, (array) $options) === FALSE);
+      if ($unmatched) {
+        throw new \CRM_Core_Exception(sprintf('Invalid value for %s: "%s"', $info['expr'], implode('", "', $unmatched)), 'invalid_pseudoconstant', ['field' => $info['name'], 'values' => array_values($unmatched)]);
+      }
+      // A value matching several options would otherwise be saved as whichever of them comes first.
+      // The enabled options are narrowed by site defaults, e.g. states to those of the default country.
+      $ambiguous = array_filter((array) $info['val'], fn($val) => $val !== NULL && $val !== '' && count(array_keys((array) $options, $val)) > 1);
+      if ($ambiguous) {
+        $enabled = FormattingUtil::getPseudoconstantList($info['field'], $info['expr'], $record, 'create', FALSE);
+        foreach ($ambiguous as $index => $val) {
+          $matches = array_keys($enabled, $val);
+          if (count($matches) === 1) {
+            $options = array_diff($options, [$val]) + [$matches[0] => $val];
+            unset($ambiguous[$index]);
+          }
+        }
+        if ($ambiguous) {
+          throw new \CRM_Core_Exception(sprintf('Ambiguous value for %s: "%s"', $info['expr'], implode('", "', $ambiguous)), 'ambiguous_pseudoconstant', ['field' => $info['name'], 'values' => array_values($ambiguous)]);
+        }
+        $record[$info['name']] = FormattingUtil::replacePseudoconstant($options, $info['val'], TRUE);
+      }
     }
     // The DAO works better with ints than booleans. See https://github.com/civicrm/civicrm-core/pull/23970
     if (CoreUtil::getInfoItem($this->getEntityName(), 'table_name')) {
@@ -659,6 +709,10 @@ abstract class AbstractAction implements \ArrayAccess {
       $result = array_values(array_intersect($result, $uiLanguages));
     }
     return $result;
+  }
+
+  public function __clone() {
+    $this->_id = Request::getNextId();
   }
 
 }

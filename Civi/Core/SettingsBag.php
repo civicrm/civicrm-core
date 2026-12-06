@@ -48,7 +48,17 @@ class SettingsBag {
    * @var array
    *   Array(string $settingName => mixed $value).
    */
+
   protected $mandatory;
+
+  /**
+   * Constants are like mandatory settings except they cannot
+   * be changed post boot
+   *
+   * @var array
+   *   Array(string $settingName => mixed $value).
+   */
+  protected array $constants = [];
 
   /**
    * The result of combining default values, mandatory
@@ -104,6 +114,25 @@ class SettingsBag {
   }
 
   /**
+   * Fix values for constant settings so they cannot
+   * be tinkered with during runtime
+   *
+   * @param string[] $constantKeys
+   * @return SettingsBag
+   */
+  public function freezeConstants($constantKeys) {
+    if ($this->constants) {
+      throw new \CRM_Core_Exception('Constants cannot be reloaded post boot');
+    }
+    $values = $this->all();
+    foreach ($constantKeys as $key) {
+      $this->constants[$key] = $values[$key] ?? NULL;
+    }
+    $this->combined = NULL;
+    return $this;
+  }
+
+  /**
    * Load all explicit settings that apply to this domain or contact.
    *
    * @return SettingsBag
@@ -151,7 +180,7 @@ class SettingsBag {
   public function all() {
     if ($this->combined === NULL) {
       $this->combined = $this->combine(
-        [$this->defaults, $this->values, $this->mandatory]
+        [$this->defaults, $this->values, $this->mandatory, $this->constants]
       );
       // computeVirtual() depends on completion of preceding pass.
       $this->combined = $this->combine(
@@ -206,6 +235,10 @@ class SettingsBag {
     return $this->mandatory[$key] ?? NULL;
   }
 
+  public function isFixed(string $key) {
+    return \array_key_exists($key, $this->constants) || \array_key_exists($key, $this->mandatory);
+  }
+
   /**
    * Alias of hasExplicit retained for backwards compatibility
    *
@@ -258,10 +291,35 @@ class SettingsBag {
    * @return SettingsBag
    */
   public function set($key, $value) {
-    if ($this->updateVirtual($key, $value)) {
-      return $this;
+    if (\array_key_exists($key, $this->constants)) {
+      $spec = SettingsMetadata::getMetadata(['name' => $key])[$key] ?? [];
+      $where = (!empty($spec['is_env_loadable']) && !empty($spec['global_name']))
+        ? "in civicrm.settings.php or with the environment variable {$spec['global_name']}"
+        : 'in civicrm.settings.php';
+      throw new \CRM_Core_Exception("{$key} is a system constant. It can only be set {$where}.");
     }
     $this->setDb($key, $value);
+    return $this;
+  }
+
+  /**
+   * Update a constant setting. This is only allowed during
+   * UnitTests - in normal operation constants are fixed at boot
+   * for security purposes
+   *
+   * @param string $key
+   *   The simple name of the setting.
+   * @param mixed $value
+   *   The new, explicit value of the setting.
+   * @return SettingsBag
+   */
+  public function updateConstant($key, $value) {
+    if (CIVICRM_UF !== 'UnitTests') {
+      throw new \CRM_Core_Exception('Constants should not be altered after system boot!');
+    }
+    $this->constants = array_merge($this->constants, [$key => $value]);
+    // ensure final values are recomputed
+    $this->combined = NULL;
     return $this;
   }
 
@@ -284,10 +342,6 @@ class SettingsBag {
   public function importValues(array $newValues): void {
     $currentValues = $this->exportValues();
 
-    foreach ($this->getVirtualKeys() as $key) {
-      unset($newValues[$key], $currentValues[$key]);
-    }
-
     $revertKeys = array_diff(array_keys($currentValues), array_keys($newValues));
     foreach ($revertKeys as $key) {
       $this->revert($key);
@@ -298,39 +352,13 @@ class SettingsBag {
     }
   }
 
-  private function getVirtualKeys(): array {
-    return ['contribution_invoice_settings'];
-  }
-
   /**
-   * Update a virtualized/deprecated setting.
-   *
-   * Temporary handling for phasing out contribution_invoice_settings.
-   *
-   * Until we have transitioned we need to handle setting & retrieving
-   * contribution_invoice_settings.
-   *
-   * Once removed from core we will add deprecation notices & then remove this.
-   *
-   * https://lab.civicrm.org/dev/core/issues/1558
-   *
-   * @param string $key
-   * @param array $value
-   * @return bool
-   *   TRUE if $key is a virtualized setting. FALSE if it is a normal setting.
+   * Deprecated and does nothing
+   * Will be removed sometime after June 2027
+   * @deprecated
    */
-  public function updateVirtual($key, $value) {
-    if ($key === 'contribution_invoice_settings') {
-      \CRM_Core_Error::deprecatedWarning('Invoicing settings should be directly accessed - eg Civi::setting()->set("invoicing")');
-      foreach (SettingsBag::getContributionInvoiceSettingKeys() as $possibleKeyName => $settingName) {
-        $keyValue = $value[$possibleKeyName] ?? '';
-        if ($possibleKeyName === 'invoicing' && is_array($keyValue)) {
-          $keyValue = $keyValue['invoicing'];
-        }
-        $this->set($settingName, $keyValue);
-      }
-      return TRUE;
-    }
+  public function updateVirtual() {
+    \CRM_Core_Error::deprecatedWarning('Invoicing settings should be directly accessed - eg Civi::setting()->set("invoicing")');
     return FALSE;
   }
 
@@ -340,20 +368,7 @@ class SettingsBag {
    * @return array
    */
   public function computeVirtual() {
-    $contributionSettings = [];
-    foreach (SettingsBag::getContributionInvoiceSettingKeys() as $keyName => $settingName) {
-      switch ($keyName) {
-        case 'invoicing':
-          $contributionSettings[$keyName] = $this->get($settingName) ? [$keyName => 1] : 0;
-          break;
-
-        default:
-          $contributionSettings[$keyName] = $this->get($settingName);
-          break;
-      }
-    }
     return array_merge(
-        ['contribution_invoice_settings' => $contributionSettings],
         $this->interpolateDsnSettings('civicrm'),
         // TODO: provide equivalent component settings for CIVICRM_UF_DSN
         // $this->interpolateDsnSettings('civicrm_uf')
@@ -411,26 +426,13 @@ class SettingsBag {
    *   The new value of the setting.
    */
   protected function setDb($name, $value) {
-    $fields = [];
-    $fieldsToSet = \CRM_Core_BAO_Setting::validateSettingsInput([$name => $value], $fields);
-    //We haven't traditionally validated inputs to setItem, so this breaks things.
-    //foreach ($fieldsToSet as $settingField => &$settingValue) {
-    //  self::validateSetting($settingValue, $fields['values'][$settingField]);
-    //}
+    // NOTE: for better or worse, we haven't traditionally validated whether the setting actually exists here
+    $metadata = SettingsMetadata::getMetadata(['name' => $name], $this->domainId)[$name] ?? [];
 
-    $metadata = $fields['values'][$name];
-
-    // this should probably be higher in the Setting api layer as well
-    if ($metadata['is_constant'] ?? FALSE) {
-      $error = "{$metadata['title']} is a system constant. It can only be set in civicrm.settings.php";
-
-      if ($metadata['is_env_loadable'] ?? FALSE) {
-        $fqn = $metadata['global_name'] ?? '(ENV VAR NAME MISSING)';
-        $error .= " or using the environment variable {$fqn}";
-      }
-      $error .= ".";
-      throw new \CRM_Core_Exception($error);
+    if (!$metadata) {
+      \Civi::log()->debug("undefined setting {$name} - please add metadata or encourage the extension author to do so :)");
     }
+    $value = SettingsMetadata::castValue($metadata, $value);
 
     $dao = new \CRM_Core_DAO_Setting();
     $dao->name = $name;
@@ -447,6 +449,8 @@ class SettingsBag {
     }
     $dao->find(TRUE);
     $oldValue = \CRM_Utils_String::unserialize($dao->value);
+    // A missing or NULL value means the default is in effect.
+    $oldEffective = $dao->value === NULL ? $this->getDefault($name) : $oldValue;
 
     // Call 'on_change' listeners. It would be nice to only fire when there's
     // a genuine change in the data. However, PHP developers have mixed
@@ -506,13 +510,14 @@ class SettingsBag {
     }
 
     // Call 'post_change' listeners after the value has been saved.
-    // Unlike 'on_change', this will only fire if the oldValue and newValue are not equivalent (using == comparison)
-    if ($value != $oldValue && !empty($metadata['post_change'])) {
+    // Unlike 'on_change', this only fires if the stored or the effective value changes (using == comparison).
+    $newEffective = $value ?? $this->getDefault($name);
+    if (($value != $oldValue || $newEffective != $oldEffective) && !empty($metadata['post_change'])) {
       foreach ($metadata['post_change'] as $callback) {
         call_user_func(
           \Civi\Core\Resolver::singleton()->get($callback),
-          $oldValue,
-          $value,
+          $oldEffective,
+          $newEffective,
           $metadata,
           $this->domainId
         );
@@ -521,10 +526,12 @@ class SettingsBag {
   }
 
   /**
+   * @deprecated Will be removed sometime after June 2027
    * @return array
    */
   public static function getContributionInvoiceSettingKeys(): array {
-    $convertedKeys = [
+    \CRM_Core_Error::deprecatedWarning('Invoicing settings should be directly accessed - eg Civi::setting()->set("invoicing")');
+    return [
       'credit_notes_prefix' => 'credit_notes_prefix',
       'invoice_prefix' => 'invoice_prefix',
       'due_date' => 'invoice_due_date',
@@ -535,7 +542,6 @@ class SettingsBag {
       'tax_display_settings' => 'tax_display_settings',
       'invoicing' => 'invoicing',
     ];
-    return $convertedKeys;
   }
 
   /**
@@ -617,13 +623,16 @@ class SettingsBag {
 
     foreach (['host', 'name', 'user', 'password', 'port'] as $componentKey) {
       $value = $this->get($prefix . '_db_' . $componentKey);
-      if (!$value) {
+      if ($value === NULL || $value === '') {
         // if missing a required key to compose the dsn, give up trying to interpolate
         // (we have defaults for all keys but password, so this is likely to be unset password
         // (but could be one of the other components has been explicitly nulled))
+        // Compared strictly: '0' is a usable password, not a missing one.
         return [];
       }
-      $componentValues[$componentKey] = urlencode($value);
+      // This DSN is read back with DB::parseDSN(), which decodes using
+      // rawurldecode() - so a '+' here would mean a literal '+', not a space.
+      $componentValues[$componentKey] = rawurlencode($value);
     }
 
     $dsn = "mysql://{$componentValues['user']}:{$componentValues['password']}@{$componentValues['host']}:{$componentValues['port']}/{$componentValues['name']}?new_link=true";
@@ -634,6 +643,38 @@ class SettingsBag {
     $computed[$prefix . '_db_dsn'] = $dsn;
 
     return $computed;
+  }
+
+  /**
+   * Sometimes settings correspond to paths - which then resolving
+   * to get the final usable value
+   *
+   * @param string $key the name of the setting e.g. extensionsDir
+   * @return ?string final path value with any variables resolved, or NULL if not set
+   */
+  public function getPath(string $key): ?string {
+    $rawValue = $this->get($key);
+    return \Civi::paths()->getPath($rawValue);
+  }
+
+  /**
+   * Sometimes settings correspond to URLs - which then need resolving
+   * to get the final usable value
+   *
+   * @param string $key the name of the setting e.g. extensionsURL
+   * @param string $preferFormat
+   *   The preferred format ('absolute', 'relative').
+   *   The result data may not meet the preference -- if the setting
+   *   refers to an external domain, then the result will be
+   *   absolute (regardless of preference).
+   * @param bool|null $ssl
+   *   NULL to autodetect. TRUE to force to SSL.
+   *
+   * @return ?string final value with any variables resolved
+   */
+  public function getUrl(string $key, string $preferFormat = 'relative', ?bool $ssl = NULL): ?string {
+    $rawValue = $this->get($key);
+    return \Civi::paths()->getUrl($rawValue, $preferFormat, $ssl);
   }
 
 }

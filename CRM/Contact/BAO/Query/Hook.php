@@ -30,12 +30,12 @@ class CRM_Contact_BAO_Query_Hook {
   /**
    * Singleton function used to manage this object.
    *
-   * @return object
+   * @return self
    */
   public static function singleton() {
     static $singleton = NULL;
     if (!$singleton) {
-      $singleton = new CRM_Contact_BAO_Query_Hook();
+      $singleton = new self();
     }
     return $singleton;
   }
@@ -85,6 +85,9 @@ class CRM_Contact_BAO_Query_Hook {
   /**
    * @param $apiEntities
    * @param $fieldOptions
+   *
+   * @deprecated will be replaced by core extension search_kit
+   *   Only used by the legacy Search Builder - see CRM_Contact_Form_Search_Builder.
    */
   public function alterSearchBuilderOptions(&$apiEntities, &$fieldOptions) {
     foreach (self::getSearchQueryObjects() as $obj) {

@@ -15,7 +15,6 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 
-use Civi\Api4\OptionGroup;
 use Civi\Api4\OptionValue;
 
 /**
@@ -261,9 +260,7 @@ class CRM_Admin_Form_Setting_Localization extends CRM_Admin_Form_Generic {
         'is_default' => $currency['name'] === $default,
       ];
     }
-    $optionGroupID = OptionGroup::get(FALSE)->addSelect('id')
-      ->addWhere('name', '=', 'currencies_enabled')
-      ->execute()->first()['id'];
+    $optionGroupID = CRM_Core_BAO_OptionGroup::getIdByName('currencies_enabled');
     // @TODO: This causes a problem in multilingual
     // (https://github.com/civicrm/civicrm-core/pull/17228), but is needed in
     // order to be able to remove currencies once added.
@@ -378,12 +375,16 @@ class CRM_Admin_Form_Setting_Localization extends CRM_Admin_Form_Generic {
    * @return array
    */
   public static function getDefaultLanguageOptions() {
-    $availableOptions = [
+    $languages = \Civi\Api4\OptionValue::get(FALSE)
+      ->addWhere('option_group_id.name', '=', 'languages')
+      ->execute()
+      ->indexBy('name')
+      ->column('label');
+
+    return array_merge([
       '*default*' => ts('Use default site language'),
       'current_site_language' => ts('Use language in use at the time'),
-    ];
-    $availableLanguages = array_merge($availableOptions, CRM_Admin_Form_Setting_Localization::getDefaultLocaleOptions());
-    return $availableLanguages;
+    ], $languages);
   }
 
   /**

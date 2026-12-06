@@ -74,9 +74,9 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
   public function testBounceProcessing(): void {
     $this->setUpMailing();
 
-    copy(__DIR__ . '/data/bounces/bounce_no_verp.txt', __DIR__ . '/data/mail/bounce_no_verp.txt');
+    $this->addBounceToMailDirectory('bounce_no_verp.txt');
     $this->assertFileExists(__DIR__ . '/data/mail/bounce_no_verp.txt');
-    $this->callAPISuccess('job', 'fetch_bounces', []);
+    $this->callApiV3Success('Job', 'fetch_bounces', []);
     $this->assertFileDoesNotExist(__DIR__ . '/data/mail/bounce_no_verp.txt');
     $this->checkMailingBounces(1);
   }
@@ -88,12 +88,12 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $this->setUpMailing();
     $mail = 'test_invalid_character.eml';
 
-    copy(__DIR__ . '/data/bounces/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_bounces', ['is_create_activities' => TRUE]);
+    $this->addBounceToMailDirectory($mail);
+    $this->callApiV3Success('Job', 'fetch_bounces', ['is_create_activities' => TRUE]);
     $this->assertFileDoesNotExist(__DIR__ . '/data/mail/' . $mail);
     $this->checkMailingBounces(1);
     $activity = $this->callAPISuccessGetSingle('Activity', ['activity_type_id' => 'Bounce']);
-    $this->assertEquals('Bounce type not identified, email will not be put on hold', $activity['details']);
+    $this->assertSame('Bounce type not identified, email will not be put on hold', $activity['details']);
   }
 
   /**
@@ -103,8 +103,8 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $this->setUpMailing();
     $mail = 'test_utf8mb4_character.txt';
 
-    copy(__DIR__ . '/data/bounces/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_bounces', []);
+    $this->addBounceToMailDirectory($mail);
+    $this->callApiV3Success('Job', 'fetch_bounces', []);
     $this->assertFileDoesNotExist(__DIR__ . '/data/mail/' . $mail);
     $this->checkMailingBounces(1);
   }
@@ -118,8 +118,8 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $this->setUpMailing();
     $mail = 'test_sample_message.eml';
 
-    copy(__DIR__ . '/data/bounces/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_bounces', ['is_create_activities' => TRUE]);
+    $this->addBounceToMailDirectory($mail);
+    $this->callApiV3Success('Job', 'fetch_bounces', ['is_create_activities' => TRUE]);
     $this->assertFileDoesNotExist(__DIR__ . '/data/mail/' . $mail);
     $this->checkMailingBounces(1);
     $this->callAPISuccessGetSingle('Activity', ['source_contact_id' => $this->contactID, 'activity_type_id' => 'Bounce']);
@@ -134,8 +134,8 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $this->setUpMailing();
     $mail = 'test_nested_message.eml';
 
-    copy(__DIR__ . '/data/bounces/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_bounces', []);
+    $this->addBounceToMailDirectory($mail);
+    $this->callApiV3Success('Job', 'fetch_bounces', []);
     $this->assertFileDoesNotExist(__DIR__ . '/data/mail/' . $mail);
     $this->checkMailingBounces(1);
   }
@@ -162,9 +162,23 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
       'api.email.delete' => 1,
     ]);
 
-    copy(__DIR__ . '/data/bounces/bounce_no_verp.txt', __DIR__ . '/data/mail/bounce_no_verp.txt');
+    $this->addBounceToMailDirectory('bounce_no_verp.txt');
     $this->assertFileExists(__DIR__ . '/data/mail/bounce_no_verp.txt');
-    $this->callAPISuccess('job', 'fetch_bounces', []);
+    $this->callApiV3Success('Job', 'fetch_bounces', []);
+    $this->assertFileDoesNotExist(__DIR__ . '/data/mail/bounce_no_verp.txt');
+    $this->checkMailingBounces(1);
+  }
+
+  /**
+   * A failing emailProcessor hook does not leave the bounce in the mailbox.
+   */
+  public function testBounceProcessingHookError(): void {
+    $this->setUpMailing();
+    $this->hookClass->setHook('civicrm_emailProcessor', function () {
+      throw new TypeError('Ruh-roh');
+    });
+    $this->addBounceToMailDirectory('bounce_no_verp.txt');
+    $this->callApiV3Success('Job', 'fetch_bounces', []);
     $this->assertFileDoesNotExist(__DIR__ . '/data/mail/bounce_no_verp.txt');
     $this->checkMailingBounces(1);
   }
@@ -188,6 +202,21 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
   }
 
   /**
+   * Copy a bounce from data/bounces into the mail directory.
+   *
+   * The bounces are addressed to b.2.1.aaaaaaaaaaaaaaaz, so point them at the
+   * job and event queue set up by setUpMailing().
+   *
+   * @param string $fileName
+   */
+  private function addBounceToMailDirectory(string $fileName): void {
+    $jobID = $this->eventQueue['values'][$this->eventQueue['id']]['job_id'];
+    $bounce = file_get_contents(__DIR__ . '/data/bounces/' . $fileName);
+    $bounce = str_replace('b.2.1.', 'b.' . $jobID . '.' . $this->eventQueue['id'] . '.', $bounce);
+    file_put_contents(__DIR__ . '/data/mail/' . $fileName, $bounce);
+  }
+
+  /**
    * Set up a mailing.
    */
   public function setUpMailing(): void {
@@ -199,7 +228,7 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
       ],
     ])['id'];
     $this->createMailing(['scheduled_date' => 'now', 'groups' => ['include' => [$groupID]]]);
-    $this->callAPISuccess('job', 'process_mailing', []);
+    $this->callApiV3Success('Job', 'process_mailing', []);
     $this->eventQueue = $this->callAPISuccess('MailingEventQueue', 'get', ['api.MailingEventQueue.create' => ['hash' => 'aaaaaaaaaaaaaaaz']]);
   }
 
@@ -228,7 +257,7 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $mail = 'test_cases_email.eml';
 
     copy(__DIR__ . '/data/inbound/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $result = $this->callAPISuccess('Activity', 'get', [
       'sequential' => 1,
       'subject' => ['LIKE' => '%[case #214bf6d]%'],
@@ -244,7 +273,7 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $mail = 'test_non_cases_email.eml';
 
     copy(__DIR__ . '/data/inbound/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $result = $this->callAPISuccess('Activity', 'get', [
       'sequential' => 1,
       'subject' => ['LIKE' => '%Love letter%'],
@@ -278,7 +307,7 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $mail = 'test_non_cases_email.eml';
 
     copy(__DIR__ . '/data/inbound/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $result = $this->callAPISuccess('Contact', 'get', [
       'sequential' => 1,
       'email' => 'from@test.test',
@@ -325,19 +354,19 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $mail = 'test_non_default_email.eml';
 
     copy(__DIR__ . '/data/inbound/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $activity = $this->callAPISuccessGetSingle('Activity', [
       'subject' => ['LIKE' => '%An email with two recipients%'],
       'return' => ['assignee_contact_id', 'target_contact_id', 'activity_type_id', 'status_id', 'source_contact_name', 'campaign_id'],
     ]);
 
-    $this->assertEquals(3, $activity['activity_type_id']);
+    $this->assertSame('3', $activity['activity_type_id']);
     $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Activity_DAO_Activity', 'activity_status_id', 'Scheduled'), $activity['status_id']);
-    $this->assertEquals('to@test.test', $activity['source_contact_name']);
+    $this->assertSame('to@test.test', $activity['source_contact_name']);
     $assigneeID = $activity['assignee_contact_id'][0];
-    $this->assertEquals('cc@test.test', $activity['assignee_contact_name'][$assigneeID]);
+    $this->assertSame('cc@test.test', $activity['assignee_contact_name'][$assigneeID]);
     $targetID = $activity['target_contact_id'][0];
-    $this->assertEquals('from@test.test', $activity['target_contact_name'][$targetID]);
+    $this->assertSame('from@test.test', $activity['target_contact_name'][$targetID]);
     $this->assertEquals($params['campaign_id'], $activity['campaign_id']);
   }
 
@@ -349,7 +378,7 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
     $mail = 'test_non_default_email.eml';
 
     copy(__DIR__ . '/data/inbound/' . $mail, __DIR__ . '/data/mail/' . $mail);
-    $this->callAPISuccess('job', 'fetch_activities', []);
+    $this->callApiV3Success('Job', 'fetch_activities', []);
     $this->callAPISuccessGetCount('Contact', [
       'email' => 'bcc@test.test',
     ], 0);

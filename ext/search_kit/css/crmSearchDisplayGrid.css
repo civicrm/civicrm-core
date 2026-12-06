@@ -1,9 +1,8 @@
 /* SearchKit grid layout styling */
 .crm-search-display-grid-container {
   display: grid;
-  grid-gap: 1em;
-  align-items: center;
-  justify-items: center;
+  gap: 1em;
+  place-items: center center;
 }
 
 .crm-search-display-grid-layout-2 {
@@ -20,4 +19,12 @@
 
 .crm-search-display-grid-layout-5 {
   grid-template-columns: repeat(5, 1fr);
+}
+
+/* Group header spans the full width of the grid, not just one cell -
+   grid-column only affects direct children of the grid container, so it
+   goes on the item wrapper, not the heading element nested inside it. */
+.crm-search-display-grid-container .crm-search-display-grid-header-item {
+  grid-column: 1 / -1;
+  justify-self: stretch;
 }

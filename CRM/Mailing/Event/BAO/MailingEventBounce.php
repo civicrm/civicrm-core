@@ -39,13 +39,13 @@ class CRM_Mailing_Event_BAO_MailingEventBounce extends CRM_Mailing_Event_DAO_Mai
     $params['time_stamp'] = date('YmdHis');
 
     // if we dont have a valid bounce type, we should set it
-    // to bounce_type_id 11 which is Syntax error. this allows such email
+    // to the Syntax error bounce type. this allows such email
     // addresses to be bounce a few more time before being put on hold
     // CRM-4814
     // we changed this behavior since this bounce type might be due to some issue
     // with the connection or smtp server etc
     if (empty($params['bounce_type_id'])) {
-      $params['bounce_type_id'] = 11;
+      $params['bounce_type_id'] = CRM_Core_DAO::getFieldValue('CRM_Mailing_DAO_BounceType', 'Syntax', 'id', 'name');
       if (empty($params['bounce_reason'])) {
         $params['bounce_reason'] = ts('Unknown bounce type: Could not parse bounce email');
       }
@@ -69,19 +69,6 @@ class CRM_Mailing_Event_BAO_MailingEventBounce extends CRM_Mailing_Event_DAO_Mai
     $transaction->commit();
 
     return TRUE;
-  }
-
-  /**
-   * Create function was renamed `recordBounce` because it's not a standard CRUD create function
-   *
-   * @param array $params
-   * @deprecated
-   *
-   * @return bool|null
-   */
-  public static function create(&$params) {
-    CRM_Core_Error::deprecatedFunctionWarning('recordBounce');
-    return self::recordBounce($params);
   }
 
   /**
@@ -147,8 +134,8 @@ class CRM_Mailing_Event_BAO_MailingEventBounce extends CRM_Mailing_Event_DAO_Mai
    *   Offset.
    * @param int $rowCount
    *   Number of rows.
-   * @param array $sort
-   *   Sort array.
+   * @param string|CRM_Utils_Sort|null $sort
+   *   Sort order string or object.
    *
    * @return array
    *   Result set
@@ -269,11 +256,11 @@ class CRM_Mailing_Event_BAO_MailingEventBounce extends CRM_Mailing_Event_DAO_Mai
 
     while ($dao->fetch()) {
       if ($dao->threshold && $dao->bounces >= $dao->threshold) {
-        $email = new CRM_Core_BAO_Email();
-        $email->id = $email_id;
-        $email->on_hold = TRUE;
-        $email->hold_date = date('YmdHis');
-        $email->save();
+        \Civi\Api4\Email::update(FALSE)
+          ->addWhere('id', '=', $email_id)
+          ->addValue('on_hold', TRUE)
+          ->addValue('hold_date', 'now')
+          ->execute();
         break;
       }
     }

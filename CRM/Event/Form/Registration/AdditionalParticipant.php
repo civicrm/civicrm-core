@@ -50,23 +50,6 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
   public $_contactId;
 
   /**
-   * Used within CRM_Event_Form_EventFees
-   *
-   * @var int
-   * @internal
-   */
-  public $_discountId;
-
-  /**
-   * Alias of $this->_additionalParticipantId,
-   * Used within CRM_Event_Form_EventFees
-   *
-   * @var int
-   * @internal
-   */
-  public $_pId;
-
-  /**
    * Get the active UFGroups (profiles) on this form
    * Many forms load one or more UFGroups (profiles).
    * This provides a standard function to retrieve the IDs of those profiles from the form
@@ -95,7 +78,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
   public function preProcess() {
     parent::preProcess();
     $this->addExpectedSmartyVariable('additionalCustomPost');
-    $participantNo = substr($this->_name, 12);
+    $participantNo = $this->getParticipantIndex();
 
     //lets process in-queue participants.
     if ($this->_participantId && $this->_additionalParticipantIds) {
@@ -128,16 +111,6 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
    */
   public function setDefaultValues() {
     $defaults = $unsetSubmittedOptions = [];
-    $discountId = NULL;
-    //fix for CRM-3088, default value for discount set.
-    if (!empty($this->_values['discount'])) {
-      $discountId = CRM_Core_BAO_Discount::findSet($this->_eventId, 'civicrm_event');
-      if ($discountId && !empty($this->_values['event']['default_discount_fee_id'])) {
-        $discountKey = CRM_Core_DAO::getFieldValue("CRM_Core_DAO_OptionValue", $this->_values['event']['default_discount_fee_id'], 'weight', 'id'
-        );
-        $defaults['amount'] = key(array_slice($this->_values['discount'][$discountId], $discountKey - 1, $discountKey, TRUE));
-      }
-    }
     if ($this->_priceSetId) {
       foreach ($this->getPriceFieldMetaData() as $key => $val) {
         if (empty($val['options'])) {
@@ -163,13 +136,10 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
 
     //CRM-4320, setdefault additional participant values.
     if ($this->_allowConfirmation && $this->_additionalParticipantId) {
-      //hack to get set default from eventFees.php
-      $this->_discountId = $discountId;
-      $this->_pId = $this->_additionalParticipantId;
       $this->_contactId = CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Participant', $this->_additionalParticipantId, 'contact_id');
 
       CRM_Event_BAO_Participant::formatFieldsAndSetProfileDefaults($this->_contactId, $this);
-      $participantDefaults = CRM_Event_Form_EventFees::setDefaultValues($this);
+      $participantDefaults = $this->setFeeDefaults();
       $participantDefaults = array_merge($this->_defaults, $participantDefaults);
       // use primary email address if billing email address is empty
       if (empty($this->_defaults["email-{$this->_bltID}"]) &&
@@ -187,7 +157,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
 
     //load default campaign from page.
     if (array_key_exists('participant_campaign_id', $this->_fields)) {
-      $defaults['participant_campaign_id'] = $this->_values['event']['campaign_id'] ?? NULL;
+      $defaults['participant_campaign_id'] = $this->getCampaignID($this->getParticipantIndex());
     }
 
     //CRM-17865 set custom field defaults
@@ -212,11 +182,8 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
    * @return void
    */
   public function buildQuickForm() {
-
-    $button = substr($this->controller->getButtonName(), -4);
-
-    if ($this->_values['event']['is_monetary']) {
-      $this->buildAmount(TRUE, NULL, $this->_priceSetId);
+    if ($this->isPaidEvent()) {
+      $this->buildAmount();
     }
     $this->assign('priceSet', $this->_priceSet);
 
@@ -228,7 +195,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
     }
 
     //add buttons
-    if ($this->isLastParticipant(TRUE) && empty($this->_values['event']['is_monetary'])) {
+    if ($this->isLastParticipant(TRUE) && !$this->isPaidEvent()) {
       $this->submitOnce = TRUE;
     }
 
@@ -271,10 +238,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
       }
 
       //lets allow to become a part of runtime waiting list, if primary selected pay later.
-      $realPayLater = FALSE;
-      if (!empty($this->_values['event']['is_monetary']) && !empty($this->_values['event']['is_pay_later'])) {
-        $realPayLater = $this->_params[0]['is_pay_later'] ?? NULL;
-      }
+      $realPayLater = $this->isPayLater();
 
       //truly spaces are less than required.
       if (is_numeric($spaces) && $spaces <= ($processedCnt + $currentPageMaxCount)) {
@@ -337,11 +301,10 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
         (!$this->_allowWaitlist && ($processedCnt + $pricesetFieldsCount) > $this->_availableRegistrations)
       ) {
 
-        $waitingMsg = ts('It looks like you are registering more participants then there are spaces available. All participants will be added to the waiting list. You will be notified if spaces become available.');
+        $waitingMsg = ts('It looks like you are registering more participants than there are spaces available. All participants will be added to the waiting list. You will be notified if spaces become available.');
         $confirmedMsg = ts('It looks like there are enough spaces in this event for your group (you will not be wait listed).');
         if ($this->_requireApproval) {
-          $waitingMsg = ts('It looks like you are now registering a group of %1 participants. The event has %2 available spaces (you will not be wait listed). Registration for this event requires approval. You will receive an email once your registration has been reviewed.');
-          $confirmedMsg = ts('It looks there are enough spaces in this event for your group (you will not be wait listed). Registration for this event requires approval. You will receive an email once your registration has been reviewed.');
+          $confirmedMsg = ts('It looks like there are enough spaces in this event for your group (you will not be wait listed). Registration for this event requires approval. You will receive an email once your registration has been reviewed.');
         }
 
         $this->assign('waitingMsg', $waitingMsg);
@@ -391,7 +354,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
         'isDefault' => TRUE,
       ];
       if ($this->isLastParticipant(TRUE)) {
-        if ($this->_values['event']['is_confirm_enabled'] || $this->_values['event']['is_monetary']) {
+        if ($this->_values['event']['is_confirm_enabled'] || $this->isPaidEvent()) {
           $buttonParams['name'] = ts('Review');
           $buttonParams['icon'] = 'fa-chevron-right';
         }
@@ -428,16 +391,13 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
   public static function formRule($fields, $files, $self) {
     $errors = [];
     //get the button name.
-    $button = substr($self->controller->getButtonName(), -4);
+    $button = substr($self->controller->getButtonName($self->_name), -4);
 
-    $realPayLater = FALSE;
-    if (!empty($self->_values['event']['is_monetary']) && !empty($self->_values['event']['is_pay_later'])) {
-      $realPayLater = $self->_params[0]['is_pay_later'] ?? NULL;
-    }
+    $realPayLater = $self->isPayLater();
 
     if ($button !== 'skip') {
       //Check that either an email or firstname+lastname is included in the form(CRM-9587)
-      CRM_Event_Form_Registration_Register::checkProfileComplete($fields, $errors, $self->_eventId);
+      $errors = CRM_Event_Form_Registration_Register::checkProfileComplete($fields);
 
       //Additional Participant can also register for an event only once
       if (!$self->_values['event']['allow_same_participant_emails']) {
@@ -451,7 +411,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
       $params = $self->get('params');
 
       //take the participant instance.
-      $addParticipantNum = substr($self->_name, 12);
+      $addParticipantNum = $self->getParticipantIndex();
 
       if (is_array($params)) {
         foreach ($params as $key => $value) {
@@ -462,13 +422,13 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
               $additionalParticipantEmails = [];
               if (is_array($value)) {
                 foreach ($value as $key => $val) {
-                  if (substr($key, 0, 6) == 'email-' && $val) {
+                  if (str_starts_with($key, 'email-') && $val) {
                     $existingEmails[] = $val;
                   }
                 }
               }
               foreach ($fields as $key => $val) {
-                if (substr($key, 0, 6) == 'email-' && $val) {
+                if (str_starts_with($key, 'email-') && $val) {
                   $additionalParticipantEmails[] = $val;
                   $mailKey = $key;
                 }
@@ -546,15 +506,11 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
     }
 
     if ($button != 'skip' &&
-      $self->_values['event']['is_monetary'] &&
+      $self->isPaidEvent() &&
       !isset($errors['_qf_default']) &&
       !$self->validatePaymentValues($self, $fields)
     ) {
       $errors['_qf_default'] = ts("Your payment information looks incomplete. Please go back to the main registration page, to complete payment information.");
-      $self->set('forcePayement', TRUE);
-    }
-    elseif ($button == 'skip') {
-      $self->set('forcePayement', TRUE);
     }
 
     return $errors;
@@ -578,8 +534,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
 
     $validatePayement = FALSE;
     if (!empty($fields['priceSetId'])) {
-      $lineItem = [];
-      CRM_Price_BAO_PriceSet::processAmount($self->_values['fee'], $fields, $lineItem);
+      $fields['amount'] = $self->getOrderForValidatingInput($fields)->getTotalAmount();
       if ($fields['amount'] > 0) {
         $validatePayement = TRUE;
         // return false;
@@ -620,6 +575,10 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
     return TRUE;
   }
 
+  protected function getParticipantIndex(): int {
+    return (int) substr($this->_name, 12);
+  }
+
   /**
    * Process the form submission.
    *
@@ -628,30 +587,22 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
    */
   public function postProcess() {
     //get the button name.
-    $button = substr($this->controller->getButtonName(), -4);
+    $button = substr($this->controller->getButtonName($this->_name), -4);
 
     //take the participant instance.
-    $addParticipantNum = substr($this->_name, 12);
+    $addParticipantNum = $this->getParticipantIndex();
 
     //user submitted params.
     $params = $this->controller->exportValues($this->_name);
 
     if (!$this->_allowConfirmation) {
       // check if the participant is already registered
-      $params['contact_id'] = CRM_Event_Form_Registration_Register::getRegistrationContactID($params, $this, TRUE);
+      $params['contact_id'] = $this->getRegistrationContactID($params, TRUE);
     }
 
     if (!empty($params['image_URL'])) {
       CRM_Contact_BAO_Contact::processImageParams($params);
     }
-    //carry campaign to partcipants.
-    if (array_key_exists('participant_campaign_id', $params)) {
-      $params['campaign_id'] = $params['participant_campaign_id'];
-    }
-    else {
-      $params['campaign_id'] = $this->_values['event']['campaign_id'] ?? NULL;
-    }
-
     // if waiting is enabled
     if (!$this->_allowConfirmation &&
       is_numeric($this->_availableRegistrations)
@@ -699,46 +650,23 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
       }
     }
     else {
+      $params['currencyID'] = $this->getCurrency();
 
-      $config = CRM_Core_Config::singleton();
-      $params['currencyID'] = $config->defaultCurrency;
+      if ($this->isPaidEvent()) {
 
-      if ($this->_values['event']['is_monetary']) {
+        $lineItem = [];
+        CRM_Price_BAO_PriceSet::processAmount($this->_values['fee'], $params, $lineItem);
 
-        //added for discount
-        $discountId = CRM_Core_BAO_Discount::findSet($this->_eventId, 'civicrm_event');
-        $params['amount_level'] = $this->getAmountLevel($params, $discountId);
-        if (!empty($this->_values['discount'][$discountId])) {
-          $params['discount_id'] = $discountId;
-          $params['amount'] = $this->_values['discount'][$discountId][$params['amount']]['value'];
-        }
-        elseif (empty($params['priceSetId'])) {
-          CRM_Core_Error::deprecatedWarning('unreachable code, prices set always passed as hidden field for monetary events');
-          $params['amount'] = $this->_values['fee'][$params['amount']]['value'];
-        }
-        else {
-          $lineItem = [];
-          CRM_Price_BAO_PriceSet::processAmount($this->_values['fee'], $params, $lineItem);
-
-          //build line item array..
-          //if requireApproval/waitlist is enabled we hide fees for primary participant
-          // (and not for additional participant which might be is a bug)
-          //lineItem are not correctly build for primary participant
-          //this results in redundancy since now lineItems for additional participant will be build against primary participantNum
-          //therefore lineItems must always be build against current participant No
-          $this->_lineItem[$addParticipantNum] = $lineItem;
-        }
+        //build line item array..
+        //if requireApproval/waitlist is enabled we hide fees for primary participant
+        // (and not for additional participant which might be is a bug)
+        //lineItem are not correctly build for primary participant
+        //this results in redundancy since now lineItems for additional participant will be build against primary participantNum
+        //therefore lineItems must always be build against current participant No
+        $this->_lineItem[$addParticipantNum] = $lineItem;
       }
 
-      if (array_key_exists('participant_role', $params)) {
-        $params['participant_role_id'] = $params['participant_role'];
-      }
-
-      if (empty($params['participant_role_id']) && $this->_values['event']['default_role_id']) {
-        $params['participant_role_id'] = $this->_values['event']['default_role_id'];
-      }
-
-      if (!empty($this->_params[0]['is_pay_later'])) {
+      if ($this->isPayLater()) {
         $params['is_pay_later'] = 1;
       }
 
@@ -770,7 +698,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
     if (
     // CRM-11182 - Optional confirmation screen
       !$this->_values['event']['is_confirm_enabled']
-      && !$this->_values['event']['is_monetary']
+      && !$this->isPaidEvent()
       && !empty($this->_params[0]['additional_participants'])
       && $this->isLastParticipant()
     ) {

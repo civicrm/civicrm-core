@@ -137,7 +137,7 @@ class CRM_Mailing_BAO_Query {
       if (empty($query->_params[$id][0])) {
         continue;
       }
-      if (substr($query->_params[$id][0], 0, 8) == 'mailing_') {
+      if (str_starts_with($query->_params[$id][0], 'mailing_')) {
         if ($query->_mode == CRM_Contact_BAO_Query::MODE_CONTACTS) {
           $query->_useDistinct = TRUE;
         }
@@ -239,14 +239,17 @@ class CRM_Mailing_BAO_Query {
 
     switch ($name) {
       case 'mailing_id':
-        $selectedMailings = array_flip($value);
-        $value = "(" . implode(',', $value) . ")";
+        $mailingIDs = CRM_Core_BAO_Query::cleanIDs($value);
+        if (!$mailingIDs) {
+          return;
+        }
         $op = 'IN';
-        $query->_where[$grouping][] = "civicrm_mailing.id $op $value";
+        $query->_where[$grouping][] = 'civicrm_mailing.id ' . $op . ' (' . implode(',', $mailingIDs) . ')';
 
         $mailings = CRM_Mailing_BAO_Mailing::getMailingsList();
-        foreach ($selectedMailings as $id => $dnc) {
-          $selectedMailings[$id] = $mailings[$id];
+        $selectedMailings = [];
+        foreach ($mailingIDs as $id) {
+          $selectedMailings[] = $mailings[$id] ?? $id;
         }
         $selectedMailings = implode(' or ', $selectedMailings);
 
@@ -308,10 +311,7 @@ class CRM_Mailing_BAO_Query {
           'civicrm_mailing_event_bounce',
           'bounce_type_id',
           ts('Bounce type(s)'),
-          CRM_Core_PseudoConstant::get('CRM_Mailing_Event_DAO_MailingEventBounce', 'bounce_type_id', [
-            'keyColumn' => 'id',
-            'labelColumn' => 'name',
-          ])
+          array_column(\Civi::entity('MailingEventBounce')->getOptions('bounce_type_id'), 'name', 'id')
         );
         return;
 
@@ -339,7 +339,7 @@ class CRM_Mailing_BAO_Query {
         $query->_where[$grouping][] = "civicrm_mailing_event_unsubscribe.org_unsubscribe = 1";
         self::mailingEventQueryBuilder($query, $values,
           'civicrm_mailing_event_unsubscribe', 'mailing_unsubscribe',
-          ts('Mailing: '), $valueTitle
+          ts('Mailing:'), $valueTitle
         );
         return;
 
@@ -349,7 +349,7 @@ class CRM_Mailing_BAO_Query {
         $query->_where[$grouping][] = "civicrm_mailing_event_unsubscribe.org_unsubscribe = 0";
         self::mailingEventQueryBuilder($query, $values,
           'civicrm_mailing_event_unsubscribe', 'mailing_unsubscribe',
-          ts('Mailing: '), $valueTitle
+          ts('Mailing:'), $valueTitle
         );
         return;
 
@@ -359,7 +359,7 @@ class CRM_Mailing_BAO_Query {
             $query->_tables['civicrm_mailing_event_queue'] = $query->_whereTables['civicrm_mailing_event_queue'] = 1;
           }
           $query->_tables['civicrm_mailing_job'] = $query->_whereTables['civicrm_mailing_job'] = 1;
-          $query->_where[$grouping][] = " civicrm_mailing_job.status = '{$value}' ";
+          $query->_where[$grouping][] = " civicrm_mailing_job.status = '" . CRM_Utils_Type::escape($value, 'String') . "' ";
           $query->_qill[$grouping][] = "Mailing Job Status IS \"$value\"";
         }
         return;
@@ -404,10 +404,7 @@ class CRM_Mailing_BAO_Query {
     ];
     $form->addElement('select', 'mailing_job_status', ts('Mailing Job Status'), $mailingJobStatuses, FALSE);
 
-    $mailingBounceTypes = CRM_Core_PseudoConstant::get(
-      'CRM_Mailing_Event_DAO_MailingEventBounce', 'bounce_type_id',
-      ['keyColumn' => 'id', 'labelColumn' => 'name']
-    );
+    $mailingBounceTypes = array_column(\Civi::entity('MailingEventBounce')->getOptions('bounce_type_id'), 'name', 'id');
     $form->add('select', 'mailing_bounce_types', ts('Bounce Types'), $mailingBounceTypes, FALSE,
       ['id' => 'mailing_bounce_types', 'multiple' => 'multiple', 'class' => 'crm-select2']
     );
@@ -454,7 +451,7 @@ class CRM_Mailing_BAO_Query {
    *
    * @param $valueTitles
    */
-  public static function mailingEventQueryBuilder(&$query, &$values, $tableName, $fieldName, $fieldTitle, &$valueTitles) {
+  public static function mailingEventQueryBuilder(&$query, $values, $tableName, $fieldName, $fieldTitle, $valueTitles) {
     [$name, $op, $value, $grouping, $wildcard] = $values;
 
     if (empty($value) || $value == 'A') {
@@ -470,8 +467,16 @@ class CRM_Mailing_BAO_Query {
     }
 
     if (is_array($value)) {
-      $query->_where[$grouping][] = "$tableName.$fieldName $op (" . implode(',', $value) . ")";
-      $query->_qill[$grouping][] = "$fieldTitle $op " . implode(', ', array_intersect_key($valueTitles, array_flip($value)));
+      $intValues = CRM_Core_BAO_Query::cleanIDs($value);
+      $op = in_array(strtoupper(trim($op)), ['NOT IN', '!='], TRUE) ? 'NOT IN' : 'IN';
+      $query->_where[$grouping][] = "$tableName.$fieldName $op (" . implode(',', $intValues) . ")";
+      $titles = [];
+      foreach ($intValues as $v) {
+        if (isset($valueTitles[$v])) {
+          $titles[] = $valueTitles[$v];
+        }
+      }
+      $query->_qill[$grouping][] = "$fieldTitle $op " . implode(', ', $titles);
     }
     else {
       $query->_qill[$grouping][] = $fieldTitle . ' - ' . $valueTitles[$value];

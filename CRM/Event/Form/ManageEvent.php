@@ -339,7 +339,7 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
         }
       }
       $this->postProcessHook();
-      if ($this->controller->getButtonName('submit') === "_qf_{$className}_upload_done") {
+      if ($this->controller->getButtonName() === "_qf_{$className}_upload_done") {
         if ($this->_isTemplate) {
           CRM_Core_Session::singleton()
             ->pushUserContext(CRM_Utils_System::url('civicrm/admin/eventTemplate', 'reset=1'));
@@ -368,14 +368,6 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
       self::$_template->assign('isForm', FALSE);
       return 'CRM/Event/Form/ManageEvent/Tab.tpl';
     }
-  }
-
-  /**
-   * Pre-load libraries required by Online Registration Profile fields
-   */
-  public static function addProfileEditScripts() {
-    CRM_UF_Page_ProfileEditor::registerProfileScripts();
-    CRM_UF_Page_ProfileEditor::registerSchemas(['IndividualModel', 'ParticipantModel']);
   }
 
   /**
@@ -409,7 +401,6 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
           'active' => $this->getCurrentTab($tabs),
         ],
       ]);
-    CRM_Event_Form_ManageEvent::addProfileEditScripts();
     return $tabs;
   }
 
@@ -456,9 +447,8 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
     if ($eventID) {
       // disable tabs based on their configuration status
       $sql = "
-SELECT     e.loc_block_id as is_location, e.is_online_registration, e.is_monetary, taf.is_active, pcp.is_active as is_pcp, sch.id as is_reminder, re.id as is_repeating_event
+SELECT     e.loc_block_id as is_location, e.is_online_registration, e.is_monetary, pcp.is_active as is_pcp, sch.id as is_reminder, re.id as is_repeating_event
 FROM       civicrm_event e
-LEFT JOIN  civicrm_tell_friend taf ON ( taf.entity_table = 'civicrm_event' AND taf.entity_id = e.id )
 LEFT JOIN  civicrm_pcp_block pcp   ON ( pcp.entity_table = 'civicrm_event' AND pcp.entity_id = e.id )
 LEFT JOIN  civicrm_action_schedule sch ON ( sch.mapping_id = %2 AND sch.entity_value = %1 )
 LEFT JOIN  civicrm_recurring_entity re ON ( e.id = re.entity_id AND re.entity_table = 'civicrm_event' )

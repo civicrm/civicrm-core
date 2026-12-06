@@ -186,7 +186,7 @@ div#crm-contact-thumbnail {
   height: 25px;
 }
 
-.crm-container .crm-summary-row:after {
+.crm-container .crm-summary-row::after {
   clear: both;
   content: ".";
   display: block;
@@ -196,7 +196,7 @@ div#crm-contact-thumbnail {
 
 #crm-container div.crm-summary-row {
   background-color: #f4f4ed;
-  border-top: 1px solid #ffffff;
+  border-top: 1px solid #fff;
   margin-bottom: 1px;
   min-height: 17px;
 }
@@ -216,7 +216,7 @@ div#crm-contact-thumbnail {
 }
 
 .crm-container #customFields div.contact_panel td {
-  border-bottom: 1px solid #ffffff;
+  border-bottom: 1px solid #fff;
   padding: 4px;
   vertical-align: top;
 }
@@ -330,7 +330,6 @@ div#crm-contact-thumbnail {
 #crm-container .contact_basic_information-section.narrowform table.form-layout-compressed td label {
   display: block;
   box-sizing: border-box;
-  -moz-box-sizing: border-box;
   width: 25%;
   float: left;
   padding-right: 1%;
@@ -338,7 +337,6 @@ div#crm-contact-thumbnail {
 
 #crm-container .contact_basic_information-section.narrowform table.form-layout-compressed td input {
   box-sizing: border-box;
-  -moz-box-sizing: border-box;
   width: 75%;
 }
 
@@ -346,7 +344,6 @@ div#crm-contact-thumbnail {
 #crm-container #mainTabContainer.narrowpage #contact-summary div.contactCardLeft,
 #crm-container #mainTabContainer.narrowpage #contact-summary div.contactCardRight {
   box-sizing: border-box;
-  -moz-box-sizing: border-box;
   float: none;
   width: 100%;
 }

@@ -14,6 +14,7 @@
  * @group headless
  */
 class api_v3_PriceFieldTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
   protected $_params;
   protected $id = 0;
   protected $priceSetID = 0;
@@ -32,8 +33,8 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
       'is_active' => 1,
       'help_pre' => 'Where does your goat sleep',
       'help_post' => 'thank you for your time',
-      'extends' => 2,
-      'financial_type_id' => 1,
+      'extends' => 'CiviContribute',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_quick_config' => 1,
       'is_reserved' => 1,
     ];
@@ -79,7 +80,7 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
   public function testCreatePriceField(int $version) {
     $this->_apiversion = $version;
     $result = $this->callAPISuccess($this->_entity, 'create', $this->_params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$result['id']]['id']);
     $this->getAndCheck($this->_params, $result['id'], $this->_entity);
   }
@@ -102,7 +103,7 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
       'name' => 'contribution_amount',
     ];
     $getResult = $this->callAPISuccess($this->_entity, 'get', $getParams);
-    $this->assertEquals(1, $getResult['count']);
+    $this->assertSame(1, $getResult['count']);
     $this->callAPISuccess('price_field', 'delete', ['id' => $createResult['id']]);
   }
 
@@ -138,7 +139,7 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
   public function testGetFieldsPriceField(int $version) {
     $this->_apiversion = $version;
     $result = $this->callAPISuccess($this->_entity, 'getfields', ['action' => 'create']);
-    $this->assertEquals('number of options per line for checkbox and radio', $result['values']['options_per_line']['description']);
+    $this->assertSame('number of options per line for checkbox and radio', $result['values']['options_per_line']['description']);
   }
 
   /**
@@ -189,7 +190,7 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
       'name' => 'rye grass',
       'label' => 'juicy and healthy',
       'amount' => 1,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ]);
     $this->callAPISuccess($this->_entity, 'create', ['id' => $field['id'], 'label' => 'Rose Variety']);
     $priceFieldValue = $this->callAPISuccess('price_field_value', 'get', ['price_field_id' => $field['id']]);

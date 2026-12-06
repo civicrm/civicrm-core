@@ -53,12 +53,6 @@ class Angular {
       ],
     ]);
 
-    $emailAdd = civicrm_api3('Email', 'get', [
-      'sequential' => 1,
-      'return' => 'email',
-      'contact_id' => $contactID,
-    ]);
-
     $mesTemplate = civicrm_api3('MessageTemplate', 'get', $params + [
       'is_active' => 1,
       'return' => ['id', 'msg_title'],
@@ -74,7 +68,11 @@ class Angular {
     ]);
     $enabledLanguages = \CRM_Core_I18n::languages(TRUE);
     $isMultiLingual = (count($enabledLanguages) > 1);
-    $requiredTokens = \Civi\Core\Resolver::singleton()->call('call://civi_flexmailer_required_tokens/getRequiredTokens', []);
+    // Avoid hard fail if there is a caching issue leaving the flexmailer service unavailable.
+    // https://lab.civicrm.org/dev/core/-/work_items/6853
+    $requiredTokens = \Civi::container()->has('civi_flexmailer_required_tokens')
+      ? \Civi\Core\Resolver::singleton()->call('call://civi_flexmailer_required_tokens/getRequiredTokens', [])
+      : [];
     $default_email = \Civi\Api4\Email::get(TRUE)
       ->addWhere('contact_id', '=', 'user_contact_id')
       ->addWhere('is_primary', '=', TRUE)
@@ -88,7 +86,6 @@ class Angular {
       'groupNames' => [],
       'headerfooterList' => $headerfooterList['values'],
       'mesTemplate' => $mesTemplate['values'],
-      'emailAdd' => $emailAdd['values'],
       'mailTokens' => $mailTokens['values'],
       'contactid' => $contactID,
       'requiredTokens' => $requiredTokens,

@@ -1,12 +1,12 @@
-(function (angular, $, _) {
+(function (angular, $) {
 
   function OptionGroup(values) {
     this.get = function get(value) {
-      var r = _.where(values, {value: '' + value});
+      var r = Object.values(values).filter((v) => v.value === '' + value);
       return r.length > 0 ? r[0] : null;
     };
     this.getByName = function get(name) {
-      var r = _.where(values, {name: '' + name});
+      var r = Object.values(values).filter((v) => v.name === '' + name);
       return r.length > 0 ? r[0] : null;
     };
     this.getAll = function getAll() {
@@ -55,7 +55,7 @@
         //its value is overwritten with the save response from the server and may differ from the local value,
         //which would result in an unnecessary auto-save
         var mailings = angular.copy(this.mailings);
-        _.each(mailings, function(mailing) {
+        Object.values(mailings).forEach((mailing) => {
           mailing.modified_date = undefined;
         });
         return [
@@ -85,8 +85,8 @@
           var mailingDefaults = {
             // Most defaults provided by Mailing.create API, but we
             // want to force-enable tracking.
-            open_tracking: "1",
-            url_tracking: "1",
+            open_tracking: true,
+            url_tracking: true,
             mailing_type:"experiment"
           };
           crmMailingAB.mailings.a = crmMailingMgr.create(mailingDefaults);
@@ -114,6 +114,11 @@
                 throw "Failed to load AB Test";
               }
               crmMailingAB.ab = abResult.values[abResult.id];
+              // A is the master copy, so a Draft can't be edited without A.
+              if (!['Testing', 'Final'].includes(crmMailingAB.ab.status) && !crmMailingAB.ab.mailing_id_a) {
+                CRM.alert(ts('Mailing A of this A/B test has been deleted, so the test can no longer be edited.'), ts('A/B Test'), 'error');
+                throw new Error('Mailing A of this A/B test has been deleted');
+              }
               return crmMailingAB._loadMailings();
             });
         }
@@ -184,7 +189,7 @@
       _loadMailings: function _loadMailings() {
         var crmMailingAB = this;
         var todos = {};
-        _.each(['a', 'b', 'c'], function (mkey) {
+        ['a', 'b', 'c'].forEach((mkey) => {
           if (crmMailingAB.ab['mailing_id_' + mkey]) {
             todos[mkey] = crmMailingMgr.get(crmMailingAB.ab['mailing_id_' + mkey])
               .then(function (mailing) {
@@ -199,7 +204,7 @@
               });
           }
           else {
-            crmMailingAB.mailings[mkey] = crmMailingMgr.create();
+            crmMailingAB.mailings[mkey] = crmMailingMgr.create({mailing_type: mkey === 'c' ? 'winner' : 'experiment'});
             crmMailingAB.attachments[mkey] = new CrmAttachments(function () {
               return {entity_table: 'civicrm_mailing', entity_id: crmMailingAB.ab['mailing_id_' + mkey]};
             });
@@ -215,7 +220,7 @@
         var crmMailingAB = this;
         var todos = {};
         var p = $q.when(true);
-        _.each(['a', 'b', 'c'], function (mkey) {
+        ['a', 'b', 'c'].forEach((mkey) => {
           if (!crmMailingAB.mailings[mkey]) {
             return;
           }
@@ -240,4 +245,4 @@
     return CrmMailingAB;
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

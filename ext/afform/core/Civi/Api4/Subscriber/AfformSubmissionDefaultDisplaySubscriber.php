@@ -11,33 +11,20 @@
 
 namespace Civi\Api4\Subscriber;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\AfformSubmissionData;
 use Civi\Core\Event\GenericHookEvent;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use CRM_Afform_ExtensionUtil as E;
 
 /**
  * Provides default display for AfAdmin_Submission_List search display
- *
- * @service
- * @internal
  */
-class AfformSubmissionDefaultDisplaySubscriber extends \Civi\Core\Service\AutoService implements EventSubscriberInterface {
-
-  /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.search.defaultDisplay' => [
-        'getDefault',
-      ],
-    ];
-  }
+class AfformSubmissionDefaultDisplaySubscriber {
 
   /**
    * @param \Civi\Core\Event\GenericHookEvent $e
    */
+  #[CiviEventListener(event: 'civi.search.defaultDisplay')]
   public static function getDefault(GenericHookEvent $e) {
     $savedSearchName = $e->savedSearch['name'] ?? NULL;
 
@@ -109,10 +96,12 @@ class AfformSubmissionDefaultDisplaySubscriber extends \Civi\Core\Service\AutoSe
         'sortable' => TRUE,
       ];
       if ($field['fk_entity']) {
+        // strrchr()'s $before_needle param requires PHP 8.3
+        $lastDot = strrpos($field['name'], '.');
         $column['link'] = [
           'entity' => $field['fk_entity'],
           'action' => 'view',
-          'join' => strrchr($field['name'], '.', TRUE),
+          'join' => $lastDot === FALSE ? FALSE : substr($field['name'], 0, $lastDot),
           'target' => '_blank',
         ];
       }

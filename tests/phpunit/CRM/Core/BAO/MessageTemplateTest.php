@@ -20,6 +20,9 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
    * Post test cleanup.
    */
   public function tearDown(): void {
+    if (!empty($this->ids['MessageTemplate'])) {
+      MessageTemplate::delete(FALSE)->addWhere('id', 'IN', $this->ids['MessageTemplate'])->execute();
+    }
     $this->quickCleanup(['civicrm_address', 'civicrm_phone', 'civicrm_im', 'civicrm_website', 'civicrm_openid', 'civicrm_email', 'civicrm_translation'], TRUE);
     $this->quickCleanUpFinancialEntities();
     parent::tearDown();
@@ -50,8 +53,8 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
         'msg_html' => '<p>Hello testRenderTemplate {contact.display_name}!</p>',
       ],
     ]);
-    $this->assertEquals('Hello testRenderTemplate Abba Baa!', $rendered['subject']);
-    $this->assertEquals('Hello testRenderTemplate Abba Baa!', $rendered['text']);
+    $this->assertSame('Hello testRenderTemplate Abba Baa!', $rendered['subject']);
+    $this->assertSame('Hello testRenderTemplate Abba Baa!', $rendered['text']);
     $this->assertStringContainsString('<p>Hello testRenderTemplate Abba Baa!</p>', $rendered['html']);
   }
 
@@ -75,6 +78,16 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
       'messageTemplateID' => $templateID,
     ]);
     $this->assertStringContainsString('<p>Rendered by ID</p>', $rendered['html']);
+  }
+
+  public function testGetTokenEntityOptionsSkipsDisabledComponents(): void {
+    CRM_Core_BAO_ConfigSetting::disableComponent('CiviCase');
+    $this->assertArrayNotHasKey('Case', CRM_Core_BAO_MessageTemplate::getTokenEntityOptions());
+    $this->assertArrayHasKey('Contact', CRM_Core_BAO_MessageTemplate::getTokenEntityOptions());
+
+    CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+    $this->assertArrayHasKey('Case', CRM_Core_BAO_MessageTemplate::getTokenEntityOptions());
+    CRM_Core_BAO_ConfigSetting::disableComponent('CiviCase');
   }
 
   /**
@@ -145,6 +158,51 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
    */
   public static function getLocaleTemplates(array $allTemplates, array $locales): array {
     return CRM_Utils_Array::subset($allTemplates, $locales);
+  }
+
+  /**
+   * Create a default, active message template for a given workflow.
+   *
+   * @param string $workflowName
+   * @param string $subject
+   * @param string $html
+   *
+   * @return int
+   * @throws \CRM_Core_Exception
+   */
+  private function createMessageTemplateForTest(string $workflowName, string $subject, string $html): int {
+    $id = MessageTemplate::create(FALSE)->setValues([
+      'msg_subject' => $subject,
+      'msg_html' => $html,
+      'workflow_name' => $workflowName,
+      'is_active' => TRUE,
+      'is_default' => TRUE,
+    ])->execute()->first()['id'];
+    $this->ids['MessageTemplate'][] = $id;
+    return $id;
+  }
+
+  /**
+   * Save translation records for a message template.
+   *
+   * @param int $entityID
+   * @param array $records
+   * @param string|null $language
+   *   Default language to apply to any record that doesn't specify its own.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  private function saveTranslationsForTest(int $entityID, array $records, ?string $language = NULL): void {
+    $defaults = [
+      'entity_table' => 'civicrm_msg_template',
+      'entity_id' => $entityID,
+      'status_id:name' => 'active',
+    ];
+    if ($language !== NULL) {
+      $defaults['language'] = $language;
+    }
+    Translation::save()->setRecords($records)->setDefaults($defaults)->execute();
   }
 
   /**
@@ -263,11 +321,7 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
         $records[] = ['entity_field' => 'msg_html', 'string' => 'html - Mexican', 'language' => 'es_MX'];
       }
 
-      Translation::save()->setRecords($records)->setDefaults([
-        'entity_table' => 'civicrm_msg_template',
-        'entity_id' => $messageTemplate['id'],
-        'status_id:name' => 'active',
-      ])->execute();
+      $this->saveTranslationsForTest($messageTemplate['id'], $records);
     }
     $translatedTemplate = MessageTemplate::get()
       ->addWhere('is_default', '=', 1)
@@ -276,8 +330,9 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
       ->setLanguage('es_MX')
       ->setTranslationMode('fuzzy')
       ->execute()->first();
-    $this->assertEquals('subject - Mexican', $translatedTemplate['msg_subject']);
-    $this->assertEquals('html - Mexican', $translatedTemplate['msg_html']);
+    $this->assertSame('subject - Mexican', $translatedTemplate['msg_subject']);
+    $this->assertSame('html - Mexican', $translatedTemplate['msg_html']);
+    $this->assertSame('es_MX', $translatedTemplate['actual_language']);
 
     // This should fall back to Spanish...
     $translatedTemplate = MessageTemplate::get()
@@ -287,8 +342,8 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
       ->setLanguage('es_MX')
       ->setTranslationMode('fuzzy')
       ->execute()->first();
-    $this->assertEquals('subject - Spanish', $translatedTemplate['msg_subject']);
-    $this->assertEquals('html -Spanish', $translatedTemplate['msg_html']);
+    $this->assertSame('subject - Spanish', $translatedTemplate['msg_subject']);
+    $this->assertSame('html -Spanish', $translatedTemplate['msg_html']);
 
     // This should fall back to en_US translation...
     $translatedTemplate = MessageTemplate::get()
@@ -298,8 +353,304 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
       ->setLanguage('es_MX')
       ->setTranslationMode('fuzzy')
       ->execute()->first();
-    $this->assertEquals('subject - site default translation', $translatedTemplate['msg_subject']);
-    $this->assertEquals('html - site default translation', $translatedTemplate['msg_html']);
+    $this->assertSame('subject - site default translation', $translatedTemplate['msg_subject']);
+    $this->assertSame('html - site default translation', $translatedTemplate['msg_html']);
+  }
+
+  /**
+   * Test that a template without any translation of its own in the desired
+   * language falls back to its own site-default translation.
+   *
+   * We make sure of this even when some unrelated template happens to have
+   * a translation in that language because getTranslatedFieldsForRequest() looks
+   * up translations for the entity_table in general (not limited to the entity_id
+   * being rendered).
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationFallback(): void {
+    $targetTemplateID = $this->createMessageTemplateForTest('test_fallback_target', 'untranslated subject', 'untranslated');
+    $this->saveTranslationsForTest($targetTemplateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'site default subject'],
+      ['entity_field' => 'msg_html', 'string' => 'site default html'],
+    ], 'en_US');
+
+    $otherTemplateID = $this->createMessageTemplateForTest('test_fallback_other', 'other subject', 'other');
+    $this->saveTranslationsForTest($otherTemplateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'unrelated subject'],
+      ['entity_field' => 'msg_html', 'string' => 'unrelated html'],
+    ], 'es_MX');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $targetTemplateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('es_MX')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('site default subject', $translated['msg_subject']);
+    $this->assertSame('site default html', $translated['msg_html']);
+    $this->assertSame('en_US', $translated['actual_language']);
+  }
+
+  /**
+   * Test that actual_language reflects the fields that were actually used,
+   * not just whichever field happened to be translated in the site-default
+   * language.
+   *
+   * A template may have some fields translated in the requested language and
+   * others only in the site-default language. In that case the requested-
+   * language content the user actually sees should determine actual_language.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationActualLanguagePartial(): void {
+    $templateID = $this->createMessageTemplateForTest('test_partial_translation', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'site default subject'],
+    ], 'en_US');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_html', 'string' => 'es_MX html'],
+    ], 'es_MX');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('es_MX')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('site default subject', $translated['msg_subject']);
+    $this->assertSame('es_MX html', $translated['msg_html']);
+    $this->assertSame('es_MX', $translated['actual_language']);
+  }
+
+  /**
+   * Test that a sibling language is preferred over the site-default language when
+   * the negotiated language falls back to the site default (any Norwegian in this case).
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationSiblingPreferredOverSiteDefaultNorwegian(): void {
+    $templateID = $this->createMessageTemplateForTest('test_norwegian_fallback', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'site default subject'],
+      ['entity_field' => 'msg_html', 'string' => 'site default html'],
+    ], 'en_US');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'nynorsk subject'],
+      ['entity_field' => 'msg_html', 'string' => 'nynorsk html'],
+    ], 'nn_NO');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('nb_NO')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('nynorsk subject', $translated['msg_subject']);
+    $this->assertSame('nynorsk html', $translated['msg_html']);
+    $this->assertSame('nn_NO', $translated['actual_language']);
+  }
+
+  /**
+   * Test that a sibling language is preferred over the site-default language
+   * when negotiation falls back to the site default (as above but with Spanish)
+   *
+   * Here the user asks for Argentine Spanish (es_AR), which isn't itself
+   * translated and isn't one of the handful of Spanish variants CiviCRM's
+   * locale negotiation specifically recognises (hardcoded array in
+   * getLocalePrecedence()) so negotiation falls back to the site default
+   * language. But a translation does exist in Uruguayan Spanish (es_UY) and
+   * it should be selected over the unrelated site-default language.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationSiblingPreferredOverSiteDefaultNonCurated(): void {
+    $templateID = $this->createMessageTemplateForTest('test_es_ar_fallback', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'site default subject'],
+      ['entity_field' => 'msg_html', 'string' => 'site default html'],
+    ], 'en_US');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'uruguayan subject'],
+      ['entity_field' => 'msg_html', 'string' => 'uruguayan html'],
+    ], 'es_UY');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('es_AR')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('uruguayan subject', $translated['msg_subject']);
+    $this->assertSame('uruguayan html', $translated['msg_html']);
+    $this->assertSame('es_UY', $translated['actual_language']);
+  }
+
+  /**
+   * Test that a sibling language is used even when there is no site-default
+   * translation at all to fall back to.
+   *
+   * Locale::renegotiate() returns NULL here, because nn_NO isn't itself in
+   * nb_NO's fallback precedence and there's no site-default translation for
+   * renegotiate() to land on either - but we still want any Norwegian.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationSiblingUsedWithoutSiteDefaultNorwegian(): void {
+    $templateID = $this->createMessageTemplateForTest('test_norwegian_no_default', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'nynorsk subject'],
+      ['entity_field' => 'msg_html', 'string' => 'nynorsk html'],
+    ], 'nn_NO');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('nb_NO')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('nynorsk subject', $translated['msg_subject']);
+    $this->assertSame('nynorsk html', $translated['msg_html']);
+    $this->assertSame('nn_NO', $translated['actual_language']);
+  }
+
+  /**
+   * Test that when the requested language is the site default it outranks a
+   * sibling variant that shares the same two-letter language prefix, in two ways:
+   *
+   * - msg_subject is translated by both languages, so the requested language
+   *   must win.
+   * - msg_html is translated only by the sibling language, so it's used as-is,
+   *   but actual_language should still be the requested language.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationSiteDefaultGenuineMatchNotClobberedBySibling(): void {
+    $cleanup = \CRM_Utils_AutoClean::swapSettings(['lcMessages' => 'en_GB']);
+
+    $templateID = $this->createMessageTemplateForTest('test_exact_site_default_match', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'US subject'],
+      ['entity_field' => 'msg_html', 'string' => 'US html'],
+    ], 'en_US');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'GB subject'],
+    ], 'en_GB');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('en_GB')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('GB subject', $translated['msg_subject']);
+    $this->assertSame('US html', $translated['msg_html']);
+    $this->assertSame('en_GB', $translated['actual_language']);
+
+    $cleanup->cleanup();
+  }
+
+  /**
+   * Test that a template with no translation at all - not in the negotiated
+   * language, not in any sibling variant, not even in the site-default
+   * language - is returned exactly as stored, untranslated, with no
+   * actual_language set.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationNoneAvailable(): void {
+    $templateID = $this->createMessageTemplateForTest('test_no_translation_at_all', 'raw subject', 'raw content');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('es_MX')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('raw subject', $translated['msg_subject']);
+    $this->assertSame('raw content', $translated['msg_html']);
+    $this->assertArrayNotHasKey('actual_language', $translated);
+  }
+
+  /**
+   * Test that actual_language is NULL when a translation exists for the
+   * entity but not for any of the fields actually selected in this request.
+   *
+   * Only msg_text is translated (into es_MX) here, but the request selects
+   * msg_subject/msg_html, which have no translation and are returned as
+   * raw/untranslated. actual_language must reflect that nothing shown was
+   * translated.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationActualLanguageNotSetFromUnselectedField(): void {
+    $templateID = $this->createMessageTemplateForTest('test_unselected_field_translated', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_text', 'string' => 'es_MX text'],
+    ], 'es_MX');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('es_MX')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('raw subject', $translated['msg_subject']);
+    $this->assertSame('raw html', $translated['msg_html']);
+    $this->assertArrayHasKey('actual_language', $translated);
+    $this->assertNull($translated['actual_language']);
+  }
+
+  /**
+   * Test that among languages that are neither the site default nor the
+   * negotiated match, we pick the sibling with higher precendence, i.e.
+   * the more common / globally-used language.
+   *
+   * So here we want en_GB over en_AU when requesting en_CA, but en_GB's
+   * translation is saved first and en_AU's second, so that without
+   * ordering languages by precedence, we'd get en_AU.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  public function testGetTemplateTranslationOtherLanguagesOrderedByPrecedence(): void {
+    $templateID = $this->createMessageTemplateForTest('test_other_languages_precedence', 'raw subject', 'raw html');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_html', 'string' => 'en_CA html'],
+    ], 'en_CA');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'en_GB subject'],
+    ], 'en_GB');
+    $this->saveTranslationsForTest($templateID, [
+      ['entity_field' => 'msg_subject', 'string' => 'en_AU subject'],
+    ], 'en_AU');
+
+    $translated = MessageTemplate::get()
+      ->addWhere('id', '=', $templateID)
+      ->addSelect('msg_subject', 'msg_html')
+      ->setLanguage('en_CA')
+      ->setTranslationMode('fuzzy')
+      ->execute()->first();
+
+    $this->assertSame('en_GB subject', $translated['msg_subject']);
+    $this->assertSame('en_CA html', $translated['msg_html']);
+    $this->assertSame('en_CA', $translated['actual_language']);
   }
 
   /**
@@ -326,9 +677,9 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
         ],
       ]
     );
-    $this->assertEquals(FALSE, $sent);
-    $this->assertEquals('Hello testSendTemplate_RenderMode_OpenTemplate Abba Baa!', $subject);
-    $this->assertEquals('Hello testSendTemplate_RenderMode_OpenTemplate Abba Baa!', $messageText);
+    $this->assertFalse($sent);
+    $this->assertSame('Hello testSendTemplate_RenderMode_OpenTemplate Abba Baa!', $subject);
+    $this->assertSame('Hello testSendTemplate_RenderMode_OpenTemplate Abba Baa!', $messageText);
     $this->assertStringContainsString('<p>Hello testSendTemplate_RenderMode_OpenTemplate Abba Baa!</p>', $messageHtml);
   }
 
@@ -362,9 +713,9 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
           'attachments' => NULL,
         ]
       );
-      $this->assertEquals(FALSE, $sent);
-      $this->assertEquals('Hello testSendTemplate_RenderMode_Default Abba Baa!', $subject);
-      $this->assertEquals('Hello testSendTemplate_RenderMode_Default Abba Baa!', $messageText);
+      $this->assertFalse($sent);
+      $this->assertSame('Hello testSendTemplate_RenderMode_Default Abba Baa!', $subject);
+      $this->assertSame('Hello testSendTemplate_RenderMode_Default Abba Baa!', $messageText);
       $this->assertStringContainsString('<p>Hello testSendTemplate_RenderMode_Default Abba Baa!</p>', $messageHtml);
     });
   }
@@ -416,7 +767,7 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
     );
 
     // Verify content
-    $this->assertEquals('Test Subject', $subject);
+    $this->assertSame('Test Subject', $subject);
 
     // In successful case, errorMessage should be NULL
     if ($sent === TRUE) {
@@ -510,9 +861,9 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
           'attachments' => NULL,
         ]
       );
-      $this->assertEquals(FALSE, $sent);
-      $this->assertEquals('Hello Abba Baa about Something Something!', $subject);
-      $this->assertEquals('Hello Abba Baa about Something Something!', $messageText);
+      $this->assertFalse($sent);
+      $this->assertSame('Hello Abba Baa about Something Something!', $subject);
+      $this->assertSame('Hello Abba Baa about Something Something!', $messageText);
       $this->assertStringContainsString('<p>Hello Abba Baa about Something Something!</p>', $messageHtml);
     });
   }
@@ -677,8 +1028,8 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
       'id' => CRM_Core_Config::domainID(),
       'description' => $values['description'],
     ]);
-    $this->callAPISuccess('Address', 'create', array_merge($values['address'], ['contact_id' => 1]));
-    $this->callAPISuccess('Email', 'create', array_merge(['email' => $values['email']], ['contact_id' => 1, 'is_primary' => 1]));
+    $this->callAPISuccess('Address', 'create', array_merge($values['address'], ['contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id]));
+    $this->callAPISuccess('Email', 'create', array_merge(['email' => $values['email']], ['contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id, 'is_primary' => 1]));
     $tokenString = '{domain.' . implode('} ~ {domain.', array_keys($values)) . '}';
 
     $messageContent = CRM_Core_BAO_MessageTemplate::renderTemplate([
@@ -691,12 +1042,12 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
       ],
     ]);
 
-    $this->assertEquals('Default Domain Name ~  ~ <div class="location vcard"><span class="adr"><span class="street-address">Buckingham palace</span><br /><span class="extended-address">Up the road</span><br /><span class="locality">London</span>, <span class="postal-code">90210</span><br /></span></div> ~ crown@example.com ~ 1 ~ rather nice', $messageContent['html']);
-    $this->assertEquals('Default Domain Name ~  ~ Buckingham palace
+    $this->assertSame('Default Domain Name ~  ~ <div class="location vcard"><span class="adr"><span class="street-address">Buckingham palace</span><br /><span class="extended-address">Up the road</span><br /><span class="locality">London</span>, <span class="postal-code">90210</span><br /></span></div> ~ crown@example.com ~ 1 ~ rather nice', $messageContent['html']);
+    $this->assertSame('Default Domain Name ~  ~ Buckingham palace
 Up the road
 London, 90210
  ~ crown@example.com ~ 1 ~ rather nice', $messageContent['text']);
-    $this->assertEquals('Default Domain Name ~  ~ Buckingham palace Up the road London, 90210  ~ crown@example.com ~ 1 ~ rather nice', $messageContent['subject']);
+    $this->assertSame('Default Domain Name ~  ~ Buckingham palace Up the road London, 90210  ~ crown@example.com ~ 1 ~ rather nice', $messageContent['subject']);
   }
 
   /**
@@ -715,9 +1066,9 @@ London, 90210
       ],
       'tplParams' => ['tokenString' => 'Something really witty'],
     ]);
-    $this->assertEquals('Something really witty', $messageContent['text']);
-    $this->assertEquals('Something really witty', $messageContent['html']);
-    $this->assertEquals('Something really witty', $messageContent['subject']);
+    $this->assertSame('Something really witty', $messageContent['text']);
+    $this->assertSame('Something really witty', $messageContent['html']);
+    $this->assertSame('Something really witty', $messageContent['subject']);
   }
 
   /**
@@ -738,9 +1089,9 @@ London, 90210
       'tplParams' => ['tokenString' => 'Something really witty'],
     ]);
 
-    $this->assertEquals('{$tokenString}', $messageContent['text']);
-    $this->assertEquals('{$tokenString}', $messageContent['html']);
-    $this->assertEquals('{$tokenString}', $messageContent['subject']);
+    $this->assertSame('{$tokenString}', $messageContent['text']);
+    $this->assertSame('{$tokenString}', $messageContent['html']);
+    $this->assertSame('{$tokenString}', $messageContent['subject']);
   }
 
   /**
@@ -834,18 +1185,10 @@ emo
     $this->setupContactFromTokeData($tokenData);
 
     $context = ['contactId' => $tokenData['contact_id']];
-    $render = static function (string $templateText) use ($context, $tokenData) {
-      try {
-        return CRM_Core_TokenSmarty::render(['text' => $templateText], $context)['text'];
-      }
-      catch (\Throwable $t) {
-        return 'EXCEPTION:' . $t->getMessage();
-      }
-    };
 
     // Build $tokenLines, a list of expressions like 'contact.display_name:{contact.display_name}'
     $tokenLines = [];
-    $tokenNames = array_keys($this->getAdvertisedTokens());
+    $tokenNames = array_keys(array_merge($this->getAdvertisedTokens(), $tokenData));
     foreach ($tokenNames as $tokenName) {
       $tokenLines[] = trim($tokenName, '{}') . ':' . $tokenName;
     }
@@ -856,17 +1199,21 @@ emo
     sort($tokenLines);
 
     // Evaluate all these token lines
-    $oneByOne = array_map($render, $tokenLines);
-    $allAtOnce = $render(implode("\n", $tokenLines));
+    $oneByOne = [];
+    foreach ($tokenLines as $tokenLine) {
+      $oneByOne[] = CRM_Core_TokenSmarty::render(['text' => $tokenLine], $context)['text'];
+    }
+    $allAtOnce = CRM_Core_TokenSmarty::render(['text' => implode("\n", $tokenLines)], $context)['text'];
     $this->assertEquals($allAtOnce, implode("\n", $oneByOne));
 
     $emptyLines = preg_grep('/:$/', $oneByOne);
     $this->assertEquals([
+      'contact.Custom_Group.My_file:',
+      'contact.Custom_Group.Number_select:label:',
       'contact.address_primary.county_id:label:',
       'contact.contact_is_deleted:',
       'contact.county:',
-      'contact.custom_15:',
-      'contact.custom_6:',
+      'contact.' . $this->getCustomFieldName('file') . ':',
       'contact.deceased_date:',
       'contact.do_not_phone:',
     ], array_values($emptyLines), 'Most tokens should have data.');
@@ -904,6 +1251,76 @@ emo
   }
 
   /**
+   * Empty contact tokens render empty from the prefetched contact, without fetching it again.
+   */
+  public function testEmptyContactTokensFetchContactOnce(): void {
+    $contactID = Contact::create(FALSE)
+      ->setValues(['contact_type' => 'Individual', 'first_name' => 'Ana'])
+      ->execute()->first()['id'];
+    [$text, $contactGets] = $this->renderContactTokens(
+      '{contact.first_name}|{contact.birth_date}|{contact.middle_name}|{contact.prefix_id:label}|{contact.individual_suffix}|{contact.phone}|{contact.city}',
+      ['contactId' => $contactID]
+    );
+    $this->assertEquals('Ana||||||', $text);
+    $this->assertEquals(1, $contactGets);
+  }
+
+  /**
+   * A caller-supplied contact row with empty keys renders from its other keys, without a fetch.
+   *
+   * An empty preferred key falls through to its populated alias, an empty label is computed
+   * from its base field, and an empty date leaves the row's other tokens in place.
+   */
+  public function testSuppliedContactRowWithEmptyKeys(): void {
+    $contactID = $this->individualCreate();
+    [$text, $contactGets] = $this->renderContactTokens('{contact.email_greeting}|{contact.prefix_id:label}|{contact.birth_date}|{contact.first_name}', [
+      'contactId' => $contactID,
+      'contact' => [
+        'id' => $contactID,
+        'email_greeting_display' => NULL,
+        'email_greeting' => 'Dear Supplied',
+        'prefix_id:label' => NULL,
+        'prefix_id' => CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', 'prefix_id', 'Dr.'),
+        'birth_date' => NULL,
+        'first_name' => 'Supplied',
+      ],
+    ]);
+    $this->assertEquals('Dear Supplied|Dr.||Supplied', $text);
+    $this->assertEquals(0, $contactGets);
+  }
+
+  /**
+   * Render one plain-text message for one row, counting the Contact.get calls it makes.
+   *
+   * @param string $text
+   * @param array $context
+   *
+   * @return array
+   *   The rendered text and the number of Contact.get calls.
+   */
+  private function renderContactTokens(string $text, array $context): array {
+    $contactGets = 0;
+    $listener = function ($event) use (&$contactGets): void {
+      $request = $event->getApiRequest();
+      if ($request instanceof \Civi\Api4\Generic\AbstractAction
+        && $request->getEntityName() === 'Contact' && $request->getActionName() === 'get') {
+        $contactGets++;
+      }
+    };
+    \Civi::dispatcher()->addListener('civi.api.prepare', $listener);
+    try {
+      $tokenProcessor = new TokenProcessor(\Civi::dispatcher(), ['schema' => ['contactId'], 'smarty' => FALSE]);
+      $tokenProcessor->addMessage('text', $text, 'text/plain');
+      $tokenProcessor->addRow($context);
+      $tokenProcessor->evaluate();
+      return [$tokenProcessor->getRow(0)->render('text'), $contactGets];
+    }
+    finally {
+      \Civi::dispatcher()->removeListener('civi.api.prepare', $listener);
+    }
+  }
+
+  /**
    * Implement token values hook.
    *
    * @param array $details
@@ -925,6 +1342,22 @@ emo
         'msg_text' => '{contact.blah}',
       ],
     ])['text'];
+  }
+
+  /**
+   * An empty label token on a related entity renders empty.
+   *
+   * The contact has no IM and no address, so both label tokens have no value.
+   */
+  public function testEmptyRelatedPseudoTokens(): void {
+    $contactID = $this->individualCreate();
+    $messageContent = CRM_Core_BAO_MessageTemplate::renderTemplate([
+      'contactId' => $contactID,
+      'messageTemplate' => [
+        'msg_text' => '{contact.first_name}|{contact.im_primary.provider_id:label}|{contact.address_primary.country_id.region_id:name}',
+      ],
+    ])['text'];
+    $this->assertEquals('Anthony||', $messageContent);
   }
 
   /**
@@ -985,11 +1418,11 @@ emo
   protected function getDomainTokenData(): array {
     return [
       'name' => 'Default Domain Name',
-      'phone' => 123,
+      'phone' => '123',
       'address' => [
         'street_address' => 'Buckingham palace',
         'supplemental_address_1' => 'Up the road',
-        'postal_code' => 90210,
+        'postal_code' => '90210',
         'geocode_1' => 789,
         'geocode_2' => 890,
         'city' => 'London',
@@ -1074,26 +1507,26 @@ emo
       '{contact.im_primary.name}' => 'IM Screen Name',
       '{contact.address_primary.country_id.region_id:name}' => 'World Region',
       '{contact.website_first.url}' => 'Website',
-      '{contact.custom_9}' => 'Contact reference field :: Custom Group',
-      '{contact.custom_7}' => 'Country :: Custom Group',
-      '{contact.custom_8}' => 'Country-multi :: Custom Group',
-      '{contact.custom_4}' => 'Enter integer here :: Custom Group',
-      '{contact.custom_1}' => 'Enter text here :: Custom Group',
-      '{contact.custom_6}' => 'My file :: Custom Group',
-      '{contact.custom_2}' => 'Pick Color :: Custom Group',
-      '{contact.custom_13}' => 'Pick Shade :: Custom Group',
-      '{contact.custom_10}' => 'State :: Custom Group',
-      '{contact.custom_11}' => 'State-multi :: Custom Group',
-      '{contact.custom_5}' => 'test_link :: Custom Group',
-      '{contact.custom_12}' => 'Yes No :: Custom Group',
-      '{contact.custom_3}' => 'Test Date :: Custom Group',
+      '{contact.Custom_Group.Contact_reference_field.display_name}' => 'Contact reference field :: Custom Group',
+      '{contact.Custom_Group.Country:label}' => 'Custom Group: Country',
+      '{contact.Custom_Group.Country_multi:label}' => 'Custom Group: Country-multi',
+      '{contact.Custom_Group.Enter_integer_here}' => 'Enter integer here :: Custom Group',
+      '{contact.Custom_Group.Enter_text_here}' => 'Enter text here :: Custom Group',
+      '{contact.Custom_Group.My_file}' => 'My file :: Custom Group',
+      '{contact.Custom_Group.Pick_Color:label}' => 'Custom Group: Pick Color',
+      '{contact.Custom_Group.Pick_Shade:label}' => 'Custom Group: Pick Shade',
+      '{contact.Custom_Group.State:label}' => 'Custom Group: State',
+      '{contact.Custom_Group.State_multi:label}' => 'Custom Group: State-multi',
+      '{contact.Custom_Group.test_link}' => 'test_link :: Custom Group',
+      '{contact.Custom_Group.Yes_No:label}' => 'Yes No :: Custom Group',
+      '{contact.Custom_Group.test_date}' => 'Test Date :: Custom Group',
+      '{contact.Custom_Group.Integer_radio:label}' => 'Custom Group: Integer radio',
+      '{contact.Custom_Group.Number_select:label}' => 'Custom Group: Number select',
       '{contact.checksum}' => 'Checksum (with cs=)',
       '{contact.checksum_value}' => 'Checksum value',
       '{contact.id}' => 'Contact ID',
       '{important_stuff.favourite_emoticon}' => 'Best coolest emoticon',
       '{site.message_header}' => 'Message Header',
-      '{contact.custom_14}' => 'Integer radio :: Custom Group',
-      '{contact.custom_15}' => 'Number select :: Custom Group',
     ];
   }
 
@@ -1243,7 +1676,7 @@ emo
     $tokenProcessor->addRow(['contactId' => $tokenData['contact_id']]);
     $tokenProcessor->evaluate();
     $messageHtml = $tokenProcessor->getRow(0)->render('html');
-    $this->assertEquals('primary_email:anthony_anderson@civicrm.org
+    $this->assertSame('primary_email:anthony_anderson@civicrm.org
 primary_address:Street Address
 primary_im:IM Screen Name
 primary_website:https://civicrm.org
@@ -1358,19 +1791,19 @@ im:IM Screen Name
 openid:OpenID
 world_region:America South, Central, North and Caribbean
 url:https://civicrm.org
-custom_1:Bobsled
-custom_2:Red
-custom_3:01/20/2021 12:00AM
-custom_4:999
-custom_5:<a href="https://civicrm.org" target="_blank">https://civicrm.org</a>
-custom_6:
-custom_7:New Zealand
-custom_8:France, Canada
-custom_9:Mr. Spider Man II
-custom_10:Queensland
-custom_11:Victoria, New South Wales
-custom_12:Yes
-custom_13:Purple
+' . $this->getCustomFieldName() . ':Bobsled
+' . $this->getCustomFieldName('select_string') . ':Red
+' . $this->getCustomFieldName('select_date') . ':01/20/2021 12:00AM
+' . $this->getCustomFieldName('int') . ':999
+' . $this->getCustomFieldName('link') . ':<a href="https://civicrm.org" target="_blank">https://civicrm.org</a>
+' . $this->getCustomFieldName('file') . ':
+' . $this->getCustomFieldName('country') . ':New Zealand
+' . $this->getCustomFieldName('multi_country') . ':France, Canada
+' . $this->getCustomFieldName('contact_reference') . ':Mr. Spider Man II
+' . $this->getCustomFieldName('state') . ':Queensland
+' . $this->getCustomFieldName('multi_state') . ':Victoria, New South Wales
+' . $this->getCustomFieldName('boolean') . ':Yes
+' . $this->getCustomFieldName('checkbox') . ':Purple
 checksum:cs=' . $checksum . '
 contact_id:' . $tokenData['contact_id'] . '
 ';
@@ -1456,26 +1889,26 @@ im_primary.provider_id:label |Yahoo
 im_primary.name |IM Screen Name
 address_primary.country_id.region_id:name |America South, Central, North and Caribbean
 website_first.url |https://civicrm.org
-custom_9 |Mr. Spider Man II
-custom_7 |New Zealand
-custom_8 |France, Canada
-custom_4 |999
-custom_1 |Bobsled
-custom_6 |
-custom_2 |Red
-custom_13 |Purple
-custom_10 |Queensland
-custom_11 |Victoria, New South Wales
-custom_5 |<a href="https://civicrm.org" target="_blank">https://civicrm.org</a>
-custom_12 |Yes
-custom_3 |01/20/2021 12:00AM
+Custom_Group.Contact_reference_field.display_name |Mr. Spider Man II
+Custom_Group.Country:label |New Zealand
+Custom_Group.Country_multi:label |France, Canada
+Custom_Group.Enter_integer_here |999
+Custom_Group.Enter_text_here |Bobsled
+Custom_Group.My_file |
+Custom_Group.Pick_Color:label |Red
+Custom_Group.Pick_Shade:label |Purple
+Custom_Group.State:label |Queensland
+Custom_Group.State_multi:label |Victoria, New South Wales
+Custom_Group.test_link |https://civicrm.org
+Custom_Group.Yes_No:label |Yes
+Custom_Group.test_date |January 20th, 2021
+Custom_Group.Integer_radio:label |100
+Custom_Group.Number_select:label |
 checksum |cs=' . $checksum . '
 checksum_value |' . $checksum . '
 id |' . $tokenData['contact_id'] . '
 t_stuff.favourite_emoticon |
 sage_header |<div><!-- This content comes from the site message header token--></div>
-custom_14 |100
-custom_15 |
 ';
   }
 

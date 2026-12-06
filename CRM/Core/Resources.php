@@ -445,6 +445,7 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
       'dateInputFormat' => $settings->get('dateInputFormat'),
       'timeInputFormat' => $settings->get('timeInputFormat'),
       'moneyFormat' => CRM_Utils_Money::format(1234.56),
+      'weekBegins' => $settings->get('weekBegins'),
     ];
   }
 
@@ -565,34 +566,40 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
    * @return array
    */
   protected static function getEntityRefMetadata() {
-    $data = [
-      'filters' => [],
-      'links' => [],
-    ];
+    $filtersByEntity = [];
+    $linksByEntity = [];
 
     foreach (CRM_Core_DAO_AllCoreTables::daoToClass() as $entity => $daoName) {
       // Skip DAOs of disabled components
-      if (!$daoName::isComponentEnabled()) {
+      if (!class_exists($daoName) || !$daoName::isComponentEnabled()) {
         continue;
       }
       $baoName = str_replace('_DAO_', '_BAO_', $daoName);
       if (class_exists($baoName)) {
         $filters = $baoName::getEntityRefFilters();
         if ($filters) {
-          $data['filters'][$entity] = $filters;
+          $filtersByEntity[$entity] = $filters;
         }
         if (is_callable([$baoName, 'getEntityRefCreateLinks'])) {
-          $createLinks = $baoName::getEntityRefCreateLinks();
-          if ($createLinks) {
-            $data['links'][$entity] = $createLinks;
+          $links = $baoName::getEntityRefCreateLinks();
+          if ($links) {
+            $linksByEntity[$entity] = $links;
           }
         }
       }
     }
 
-    CRM_Utils_Hook::entityRefFilters($data['filters'], $data['links']);
+    CRM_Utils_Hook::entityRefFilters($filtersByEntity, $linksByEntity);
 
-    return $data;
+    # ensure arrays have sequential keys to avoid them turning into objects
+    # when JSON-ifying
+    $filtersByEntity = array_map(fn ($filters) => array_values($filters), $filtersByEntity);
+    $linksByEntity = array_map(fn ($links) => array_values($links), $linksByEntity);
+
+    return [
+      'filters' => $filtersByEntity,
+      'links' => $linksByEntity,
+    ];
   }
 
   /**
@@ -633,7 +640,7 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
    * @return bool
    */
   public static function isFullyFormedUrl($url) {
-    return (substr($url, 0, 4) === 'http') || (substr($url, 0, 1) === '/');
+    return (str_starts_with($url, 'http')) || (str_starts_with($url, '/'));
   }
 
   /**

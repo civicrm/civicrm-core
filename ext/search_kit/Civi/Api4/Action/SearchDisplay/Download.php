@@ -10,10 +10,18 @@ namespace Civi\Api4\Action\SearchDisplay;
  *
  * @method $this setFormat(string $format)
  * @method string getFormat()
+ * @method $this setRowKeys(array $rowKeys)
+ * @method array|null getRowKeys()
  * @package Civi\Api4\Action\SearchDisplay
  */
 class Download extends AbstractRunAction {
   use ResultDataTrait;
+
+  /**
+   * Optional list of row keys to filter the downloaded rows
+   * @var array
+   */
+  protected $rowKeys;
 
   /**
    * @param \Civi\Api4\Result\SearchDisplayRunResult $result
@@ -38,9 +46,10 @@ class Download extends AbstractRunAction {
       $apiParams['limit'] = $settings['limit'];
     }
     $apiParams['orderBy'] = $this->getOrderByFromSort();
-    $this->augmentSelectClause($apiParams);
+    $this->augmentSelectClause();
 
     $this->applyFilters();
+    $this->applyRowKeysFilter();
 
     $apiResult = civicrm_api4($entityName, 'get', $apiParams);
 
@@ -53,11 +62,39 @@ class Download extends AbstractRunAction {
     else {
       $this->processData($this->display['label'], $this->display['settings']['columns'], $rows, $fileName);
     }
-    $bypass_headers = ['array', 'csv'];
+    $bypass_headers = ['array'];
     if (!in_array($this->format, $bypass_headers)) {
       $this->sendHeaders($fileName);
     }
     \CRM_Utils_System::civiExit();
+  }
+
+  /**
+   * Filter query to specific selected row keys if provided.
+   */
+  private function applyRowKeysFilter(): void {
+    if (empty($this->rowKeys)) {
+      return;
+    }
+    $keyFields = array_values($this->getRowKeyFields());
+    if (count($keyFields) === 1) {
+      $this->_apiParams['where'][] = [$keyFields[0], 'IN', $this->rowKeys];
+    }
+    elseif (count($keyFields) > 1) {
+      $orClauses = [];
+      foreach ($this->rowKeys as $rowKey) {
+        $keyParts = explode(',', (string) $rowKey);
+        $andClauses = [];
+        foreach ($keyFields as $idx => $field) {
+          $val = $keyParts[$idx] ?? '';
+          $andClauses[] = $val === '' ? [$field, 'IS NULL'] : [$field, '=', $val];
+        }
+        $orClauses[] = ['AND', $andClauses];
+      }
+      if ($orClauses) {
+        $this->_apiParams['where'][] = ['OR', $orClauses];
+      }
+    }
   }
 
   /**
@@ -99,6 +136,9 @@ class Download extends AbstractRunAction {
    * @param string $fileName
    */
   protected function sendHeaders(string $fileName) {
+    if (headers_sent()) {
+      return;
+    }
     header('Content-Type: ' . $this->formats[$this->format]['mime']);
     header('Content-Transfer-Encoding: binary');
     header('Content-Description: File Transfer');

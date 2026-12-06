@@ -16,6 +16,8 @@ namespace Civi\Angular;
  */
 class ManagerTest extends \CiviUnitTestCase {
 
+  use \CRM_Core_I18n_CatalogTestTrait;
+
   /**
    * @var Manager
    */
@@ -35,6 +37,11 @@ class ManagerTest extends \CiviUnitTestCase {
     $this->createLoggedInUser();
     $this->res = \CRM_Core_Resources::singleton();
     $this->angular = new Manager($this->res);
+  }
+
+  protected function tearDown(): void {
+    $this->resetCatalog();
+    parent::tearDown();
   }
 
   /**
@@ -127,9 +134,22 @@ class ManagerTest extends \CiviUnitTestCase {
    */
   public function testGetStrings(): void {
     $strings = $this->angular->getStrings('crmMailing');
-    $this->assertTrue(in_array('Save Draft', $strings));
-    $this->assertFalse(in_array('wild world', $strings));
+    $this->assertArrayHasKey('Save Draft', $strings);
+    $this->assertArrayNotHasKey('wild world', $strings);
     // If crmMailing changes, feel free to use a different example.
+  }
+
+  /**
+   * A plural in a partial reaches the client in both forms.
+   */
+  public function testGetTranslatedStrings_Plural(): void {
+    $this->useCatalog([
+      "1 Available Dashlet\0%count Available Dashlets" => "1 verfügbares Dashlet\0%count verfügbare Dashlets",
+    ]);
+    $strings = $this->angular->getTranslatedStrings('crmDashboard');
+    $this->assertSame('1 verfügbares Dashlet', $strings['1 Available Dashlet'] ?? NULL);
+    $this->assertSame('%count verfügbare Dashlets', $strings['%count Available Dashlets'] ?? NULL);
+    // If crmDashboard changes, feel free to use a different example.
   }
 
   /**
@@ -139,7 +159,7 @@ class ManagerTest extends \CiviUnitTestCase {
     \CRM_Utils_Hook::singleton()->setHook('civicrm_alterAngular', [$this, 'hook_civicrm_alterAngular']);
 
     $strings = $this->angular->getStrings('crmMailing');
-    $this->assertTrue(in_array('wild world', $strings));
+    $this->assertArrayHasKey('wild world', $strings);
     // If crmMailing changes, feel free to use a different example.
   }
 
@@ -169,8 +189,9 @@ class ManagerTest extends \CiviUnitTestCase {
    * Get the full, recursive list of dependencies for a set of Angular modules.
    */
   public function testResolveDeps(): void {
-    // If crmMailing changes, feel free to use a different example.
+    // If crmStatusPage changes, feel free to use a different example.
     $expected = [
+      'api4',
       'crmResource',
       'crmStatusPage',
       'crmUi',
@@ -186,6 +207,53 @@ class ManagerTest extends \CiviUnitTestCase {
     sort($expected);
     sort($actual);
     $this->assertEquals($expected, $actual);
+  }
+
+  /**
+   * Test deprecation warnings when resolving deprecated Angular modules.
+   */
+  public function testDeprecatedModules(): void {
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_angularModules', function (&$angularModules) {
+      $angularModules['deprecatedMsg'] = [
+        'ext' => 'civicrm',
+        'deprecated' => 'Use newModule instead.',
+      ];
+      $angularModules['deprecatedBool'] = [
+        'ext' => 'civicrm',
+        'deprecated' => TRUE,
+      ];
+      $angularModules['usesCrmD3'] = [
+        'ext' => 'civicrm',
+        'requires' => ['crmD3'],
+      ];
+      $angularModules['notDeprecated'] = [
+        'ext' => 'civicrm',
+        'deprecated' => FALSE,
+      ];
+    });
+    $this->angular->clear();
+
+    // Scanning modules should not trigger deprecation warnings for unused modules.
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $this->angular->getModules();
+      $this->angular->resolveDependencies(['notDeprecated']);
+    });
+    $this->assertSame([], $deprecations);
+
+    // Requiring crmD3 should trigger its deprecation warning.
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $this->angular->resolveDependencies(['usesCrmD3']);
+    });
+    $this->assertCount(1, $deprecations);
+    $this->assertStringContainsString('The crmD3 Angular module is deprecated', $deprecations[0]);
+
+    // Custom string and boolean deprecation declarations should both emit warnings.
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () {
+      $this->angular->resolveDependencies(['deprecatedMsg', 'deprecatedBool']);
+    });
+    $this->assertCount(2, $deprecations);
+    $this->assertStringContainsString('Use newModule instead.', $deprecations[0]);
+    $this->assertStringContainsString("Angular module 'deprecatedBool' is deprecated.", $deprecations[1]);
   }
 
   /**

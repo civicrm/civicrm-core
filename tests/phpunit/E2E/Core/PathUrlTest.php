@@ -2,7 +2,6 @@
 
 namespace E2E\Core;
 
-use Civi\Core\Url;
 use Civi\Test\HttpTestTrait;
 
 /**
@@ -147,8 +146,43 @@ class PathUrlTest extends \CiviEndToEndTestCase {
     else {
       $this->assertEquals($front, $back, "On Drupal/Backdrop/Standalone, frontend and backend URLs should look the same.");
     }
-    $this->assertEquals($back, $current, "Within E2E tests, current routing style is backend.");
-    // For purposes of this test, it doesn't matter if "current" is frontend or backend - as long as it's consistent.
+    if (CIVICRM_UF === 'WordPress') {
+      $this->assertEquals($current, $front, "On WordPress, current scheme (unusually) defaults to frontend.");
+    }
+    else {
+      $this->assertEquals($current, $back, "On most systems, current scheme defaults to backend.");
+    }
+  }
+
+  /**
+   * On WordPress, a route that is not public but is shown on a front-end page
+   * (eg a checksum link to update billing details) should get front-end URLs.
+   */
+  public function testUrl_CurrentForNonPublicRouteOnWordPressFrontEnd(): void {
+    if (CIVICRM_UF !== 'WordPress') {
+      $this->markTestSkipped('This test only applies to WP sites.');
+    }
+    $config = \CRM_Core_Config::singleton();
+    $urlVar = $config->userFrameworkURLVar;
+    $originalPath = $_GET[$urlVar] ?? NULL;
+    $originalFrontend = $config->userFrameworkFrontend;
+    try {
+      $_GET[$urlVar] = 'civicrm/contribute/updatebilling';
+      $config->userFrameworkFrontend = TRUE;
+      $this->assertEquals(
+        (string) \Civi::url('frontend://civicrm/contribute/updatebilling'),
+        (string) \Civi::url('current://civicrm/contribute/updatebilling')
+      );
+    }
+    finally {
+      if ($originalPath === NULL) {
+        unset($_GET[$urlVar]);
+      }
+      else {
+        $_GET[$urlVar] = $originalPath;
+      }
+      $config->userFrameworkFrontend = $originalFrontend;
+    }
   }
 
   public function testUrl_DefaultUI(): void {
@@ -201,12 +235,12 @@ class PathUrlTest extends \CiviEndToEndTestCase {
 
     $parts = parse_url($url);
     parse_str($parts['query'], $queryParts);
-    $this->assertEquals('CiviCRM', $queryParts['page']);
-    $this->assertEquals('civicrm/contribute', $queryParts['q']);
-    $this->assertEquals('1', $queryParts['reset']);
+    $this->assertSame('CiviCRM', $queryParts['page']);
+    $this->assertSame('civicrm/contribute', $queryParts['q']);
+    $this->assertSame('1', $queryParts['reset']);
 
     // As an E2E test for wp-demo, this assertion is specifically valid for wp-demo.
-    $this->assertEquals('/wp-admin/admin.php', $parts['path']);
+    $this->assertSame('/wp-admin/admin.php', $parts['path']);
   }
 
 }

@@ -9,7 +9,6 @@
   white-space: nowrap;
   touch-action: manipulation;
   cursor: var(--crm-link-hover-cursor);
-  background-image: none;
   border: var(--crm-btn-border);
   padding: var(--crm-btn-padding-block) var(--crm-btn-padding-inline);
   font-size: var(--crm-font-size);
@@ -17,6 +16,7 @@
   user-select: none;
   margin: var(--crm-btn-margin);
   background: var(--crm-primary-color);
+  background-image: none;
   color: var(--crm-primary-text-color);
   text-transform: var(--crm-btn-txt-transform);
   height: var(--crm-btn-height);
@@ -76,7 +76,6 @@
 #bootstrap-theme fieldset[disabled] .btn,
 .crm-container button.disabled {
   cursor: not-allowed;
-  filter: alpha(opacity=65);
   opacity: .65;
   pointer-events: none;
   box-shadow: none;
@@ -91,18 +90,6 @@
   background: var(--crm-secondary-color);
   color: var(--crm-secondary-text-color);
 }
-.crm-container a.button.delete-button,
-.crm-container a.button.delete-button:link,
-.crm-container a.button.delete,
-.crm-container a.button.delete:link {
-  background: var(--crm-btn-cancel-bg-color);
-  color: var(--crm-btn-cancel-text-color);
-}
-.crm-container a.button.delete-button:hover,
-.crm-container a.button.delete-button:focus,
-.crm-container a.button.delete:hover {
-  background: color-mix(in srgb, var(--crm-btn-cancel-bg-color) 87.5%, #000 12.5%);
-}
 .crm-container .crm-button-type-cancel:hover,
 .crm-container .crm-button-type-cancel:focus,
 .crm-container button.ui-button:has(.fa-times):hover,
@@ -113,7 +100,7 @@
   color: var(--crm-secondary-hover-text-color);
 }
 
-/* BS3 colour options */
+/* With BS3 colour options */
 
 #bootstrap-theme .btn-secondary {
   background: var(--crm-secondary-color);
@@ -151,12 +138,13 @@
   background: color-mix(in srgb, var(--crm-btn-success-bg-color) 87.5%, #000 12.5%);
   color: var(--crm-btn-success-text-color);
 }
-#bootstrap-theme .btn-danger {
+#bootstrap-theme .btn-danger,
+.crm-container a.button:is(.delete-button,.delete-button:link,.delete,.delete:link) {
   background: var(--crm-btn-danger-bg-color);
   color: var(--crm-btn-danger-text-color);
 }
-#bootstrap-theme .btn.btn-danger:hover,
-#bootstrap-theme .btn.btn-danger:focus {
+#bootstrap-theme .btn.btn-danger:is(:hover,:focus),
+.crm-container a.button:is(.delete-button,.delete-button:link,.delete,.delete:link):is(:hover,:focus) {
   background: color-mix(in srgb, var(--crm-btn-danger-bg-color) 87.5%, #000 12.5%);
   color: var(--crm-btn-danger-text-color);
 }
@@ -208,7 +196,6 @@
 /* Hover buttons (plain text, button shows on hover) */
 .crm-container a.crm-hover-button {
   border-radius: var(--crm-btn-radius);
-  color: var(--crm-link-color);
   cursor: var(--crm-link-hover-cursor);
   padding: var(--crm-btn-padding-block) var(--crm-btn-padding-inline);
   background-color: var(--crm-primary-color);
@@ -345,12 +332,12 @@
 #bootstrap-theme .btn-toolbar {
   margin-left: -5px;
 }
-#bootstrap-theme .btn-toolbar:before,
-#bootstrap-theme .btn-toolbar:after {
+#bootstrap-theme .btn-toolbar::before,
+#bootstrap-theme .btn-toolbar::after {
   display: table;
   content: " ";
 }
-#bootstrap-theme .btn-toolbar:after {
+#bootstrap-theme .btn-toolbar::after {
   clear: both;
 }
 #bootstrap-theme .btn-toolbar .btn,
@@ -363,13 +350,13 @@
 #bootstrap-theme .btn-toolbar > .input-group {
   margin-left: 5px;
 }
-#bootstrap-theme .btn-group > .btn:not(:first-child):not(:last-child):not(.dropdown-toggle) {
+#bootstrap-theme .btn-group > .btn:not(:first-child, :last-child, .dropdown-toggle) {
   border-radius: 0;
 }
 #bootstrap-theme .btn-group > .btn:first-child {
   margin-left: 0;
 }
-#bootstrap-theme .btn-group > .btn:first-child:not(:last-child):not(.dropdown-toggle) {
+#bootstrap-theme .btn-group > .btn:first-child:not(:last-child, .dropdown-toggle) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
@@ -381,7 +368,7 @@
 #bootstrap-theme .btn-group > .btn-group {
   float: left;
 }
-#bootstrap-theme .btn-group > .btn-group:not(:first-child):not(:last-child) > .btn {
+#bootstrap-theme .btn-group > .btn-group:not(:first-child, :last-child) > .btn {
   border-radius: 0;
 }
 #bootstrap-theme .btn-group > .btn-group:first-child:not(:last-child) > .btn:last-child,
@@ -430,12 +417,12 @@
   width: 100%;
   max-width: 100%;
 }
-#bootstrap-theme .btn-group-vertical > .btn-group:before,
-#bootstrap-theme .btn-group-vertical > .btn-group:after {
+#bootstrap-theme .btn-group-vertical > .btn-group::before,
+#bootstrap-theme .btn-group-vertical > .btn-group::after {
   display: table;
   content: " ";
 }
-#bootstrap-theme .btn-group-vertical > .btn-group:after {
+#bootstrap-theme .btn-group-vertical > .btn-group::after {
   clear: both;
 }
 #bootstrap-theme .btn-group-vertical > .btn-group > .btn {
@@ -448,22 +435,16 @@
   margin-top: -1px;
   margin-left: 0;
 }
-#bootstrap-theme .btn-group-vertical > .btn:not(:first-child):not(:last-child) {
+#bootstrap-theme .btn-group-vertical > .btn:not(:first-child, :last-child) {
   border-radius: 0;
 }
 #bootstrap-theme .btn-group-vertical > .btn:first-child:not(:last-child) {
-  border-top-left-radius: var(--crm-btn-radius);
-  border-top-right-radius: var(--crm-btn-radius);
-  border-bottom-right-radius: 0;
-  border-bottom-left-radius: 0;
+  border-radius: var(--crm-btn-radius) var(--crm-btn-radius) 0 0;
 }
 #bootstrap-theme .btn-group-vertical > .btn:last-child:not(:first-child) {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: var(--crm-btn-radius);
-  border-bottom-left-radius: var(--crm-btn-radius);
+  border-radius: 0 0 var(--crm-btn-radius) var(--crm-btn-radius);
 }
-#bootstrap-theme .btn-group-vertical > .btn-group:not(:first-child):not(:last-child) > .btn {
+#bootstrap-theme .btn-group-vertical > .btn-group:not(:first-child, :last-child) > .btn {
   border-radius: 0;
 }
 #bootstrap-theme .btn-group-vertical > .btn-group:first-child:not(:last-child) > .btn:last-child,

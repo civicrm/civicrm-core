@@ -46,7 +46,7 @@ class CRM_Contact_Form_Search_Criteria {
         $form->add('select', 'group', ts('Groups'), $groupHierarchy, FALSE,
          ['id' => 'group', 'multiple' => 'multiple', 'class' => 'crm-select2']
         );
-        $groupOptions = CRM_Core_BAO_OptionValue::getOptionValuesAssocArrayFromName('group_type');
+        $groupOptions = CRM_Contact_BAO_Group::buildOptions('group_type');
         $form->add('select', 'group_type', ts('Group Types'), $groupOptions, FALSE,
           ['id' => 'group_type', 'multiple' => 'multiple', 'class' => 'crm-select2']
         );

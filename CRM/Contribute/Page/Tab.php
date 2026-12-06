@@ -191,6 +191,8 @@ class CRM_Contribute_Page_Tab extends CRM_Core_Page {
    *
    * @return array|array[]
    * @throws \CRM_Core_Exception
+   *
+   * @deprecated will be replaced by core extension user_dashboard
    */
   public static function dashboardRecurLinks(int $recurID, int $contactID): array {
     $links = [];
@@ -241,13 +243,7 @@ class CRM_Contribute_Page_Tab extends CRM_Core_Page {
     if (!empty($softCreditList)) {
       $softCreditTotals = [];
 
-      list($softCreditTotals['count'],
-        $softCreditTotals['cancel']['count'],
-        $softCreditTotals['amount'],
-        $softCreditTotals['avg'],
-        // to get cancel amount
-        $softCreditTotals['cancel']['amount']
-        ) = CRM_Contribute_BAO_ContributionSoft::getSoftContributionTotals($this->_contactId, $isTest);
+      [$softCreditTotals['count'], $softCreditTotals['cancel']['count'], $softCreditTotals['amount'], $softCreditTotals['avg'], $softCreditTotals['cancel']['amount']] = CRM_Contribute_BAO_ContributionSoft::getSoftContributionTotals($this->_contactId, $isTest);
 
       $this->assign('softCredit', TRUE);
       $this->assign('softCreditRows', $softCreditList);

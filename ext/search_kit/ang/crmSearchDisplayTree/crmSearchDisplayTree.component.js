@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
   angular.module('crmSearchDisplayTree').component('crmSearchDisplayTree', {
@@ -18,7 +18,7 @@
     controller: function($scope, $element, searchDisplayBaseTrait, searchDisplayTasksTrait, searchDisplayEditableTrait) {
       const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
       // Mix in required traits
-      const ctrl = angular.extend(this, _.cloneDeep(searchDisplayBaseTrait), _.cloneDeep(searchDisplayTasksTrait), _.cloneDeep(searchDisplayEditableTrait));
+      const ctrl = angular.extend(this, CRM.utils.cloneDeep(searchDisplayBaseTrait), CRM.utils.cloneDeep(searchDisplayTasksTrait), CRM.utils.cloneDeep(searchDisplayEditableTrait));
 
       this.tree = [];
 
@@ -40,10 +40,11 @@
         if (!parentField) {
           return results;
         }
-        // Index by item.key
+        // Index by primary entity id (first part of composite row key if applicable)
         const indexedResults = results.reduce((acc, item) => {
           item.children = [];
-          acc[item.key] = item;
+          const primaryKey = (typeof item.key === 'string' && item.key.includes(',')) ? item.key.split(',')[0] : item.key;
+          acc[primaryKey] = item;
           return acc;
         }, {});
         // Place children into their parents
@@ -62,4 +63,4 @@
     }
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

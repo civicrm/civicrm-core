@@ -17,6 +17,7 @@
 
 use Civi\Api4\Contact;
 use Civi\Api4\ContributionPage;
+use Civi\Api4\Contribution;
 use Civi\Api4\Email;
 
 /**
@@ -24,31 +25,6 @@ use Civi\Api4\Email;
  * contacts.
  */
 class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
-  /**
-   * Are we operating in "single mode", i.e. updating the task of only
-   * one specific contribution?
-   *
-   * @var bool
-   */
-  public $_single = FALSE;
-
-  /**
-   * Gives all the statues for conribution.
-   * @var int
-   */
-  public $_contributionStatusId;
-
-  /**
-   * Gives the HTML template of PDF Invoice.
-   * @var string
-   */
-  public $_messageInvoice;
-
-  /**
-   * This variable is used to assign parameters for HTML template of PDF Invoice.
-   * @var string
-   */
-  public $_invoiceTemplate;
 
   /**
    * Selected output.
@@ -73,38 +49,46 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
 
   /**
    * Build all the data structures needed to build the form.
+   *
+   * @throws \CRM_Core_Exception
    */
-  public function preProcess() {
-    $id = CRM_Utils_Request::retrieve('id', 'Positive', $this, FALSE);
-    if ($id) {
-      $this->_contributionIds = [$id];
-      $this->_componentClause = " civicrm_contribution.id IN ( $id ) ";
-      $this->_single = TRUE;
-      $this->assign('totalSelectedContributions', 1);
+  public function preProcess(): void {
+    $ids = $this->getIDs();
+    if (count($ids) === 1) {
+      // set the redirection after actions
+      $contactId = CRM_Utils_Request::retrieve('cid', 'Positive', $this, FALSE);
+      $id = $this->getContributionID();
+      $url = CRM_Utils_System::url('civicrm/contact/view/contribution',
+        "action=view&reset=1&id={$id}&cid={$contactId}&context=contribution&selectedChild=contribute"
+      );
+      CRM_Core_Session::singleton()->pushUserContext($url);
     }
     else {
-      parent::preProcess();
+      // Do these lines do anything? Previously shared.
+      $values = $this->getSearchFormValues();
+      $this->_task = $values['task'] ?? NULL;
+      $this->set('contributionIds', $this->getIDs());
+      $this->setNextUrl('contribute');
+    }
+    $this->assign('totalSelectedContributions', count($ids));
+
+    $count = Contribution::get(FALSE)
+      ->setLimit(1)
+      ->addSelect('id')
+      ->addWhere('contribution_status_id:name', 'NOT IN', ['Completed', 'Pending', 'In Progress', 'Refunded', 'Partially paid'])
+      ->addWhere('id', 'IN', $this->getIDs())
+      ->execute()->count();
+    if ($count != 0) {
+      CRM_Core_Error::statusBounce(ts('Please select only contributions with Completed, Pending, In Progress, Refunded, or Partially Paid status.'));
     }
 
-    // check that all the contribution ids have status Completed, Pending, Refunded, or Partially Paid.
-    $this->_contributionStatusId = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'name');
-    $status = ['Completed', 'Pending', 'Refunded', 'Partially paid'];
-    $statusId = [];
-    foreach ($this->_contributionStatusId as $key => $value) {
-      if (in_array($value, $status)) {
-        $statusId[] = $key;
-      }
-    }
-    $Id = implode(",", $statusId);
-    $query = "SELECT count(*) FROM civicrm_contribution WHERE contribution_status_id NOT IN ($Id) AND {$this->_componentClause}";
-    $count = CRM_Core_DAO::singleValueQuery($query);
-    if ($count != 0) {
-      CRM_Core_Error::statusBounce(ts('Please select only contributions with Completed, Pending, Refunded, or Partially Paid status.'));
+    if (!self::validateContributionIds($ids, ($this->cid ?? ($this->getContactID() ?? NULL)))) {
+      CRM_Core_Error::statusBounce(ts('Cannot generate invoices for these contributions. Select only your own contributions'));
     }
 
     // we have all the contribution ids, so now we get the contact ids
     parent::setContactIDs();
-    $this->assign('single', $this->_single);
+    $this->assign('single', $this->isSingle());
 
     $qfKey = CRM_Utils_Request::retrieve('qfKey', 'String', $this);
     $urlParams = 'force=1';
@@ -144,8 +128,6 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
    * @throws \CRM_Core_Exception
    */
   private function preProcessFromAddress() {
-    $this->_emails = [];
-
     // @TODO remove these line and to it somewhere more appropriate. Currently some classes (e.g Case
     // are having to re-write contactIds afterwards due to this inappropriate variable setting
     // If we don't have any contact IDs, use the logged in contact ID
@@ -156,12 +138,11 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
     if (empty($fromEmailValues)) {
       CRM_Core_Error::statusBounce(ts('Your user record does not have a valid email address and no from addresses have been configured.'));
     }
-
-    $this->_emails = $fromEmailValues;
-    $defaults = [];
     $this->_fromEmails = $fromEmailValues;
-    if (is_numeric(key($this->_fromEmails))) {
-      $emailID = (int) key($this->_fromEmails);
+
+    $defaults = [];
+    if (is_numeric(key($fromEmailValues))) {
+      $emailID = (int) key($fromEmailValues);
       $defaults = CRM_Core_BAO_Email::getEmailSignatureDefaults($emailID);
     }
     if (!Civi::settings()->get('allow_mail_from_logged_in_contact')) {
@@ -242,7 +223,11 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
    */
   public function postProcess() {
     $params = $this->controller->exportValues($this->_name);
-    self::printPDF($this->_contributionIds, $params, $this->_contactIds);
+    $contactID = $this->cid ?? $this->getContactID();
+    if (!self::validateContributionIds($this->getIDs(), $contactID)) {
+      CRM_Core_Error::statusBounce(ts('Cannot generate invoices for these contributions. Select only your own contributions'));
+    }
+    self::printPDF($this->getIDs(), $params, $this->_contactIds);
   }
 
   /**
@@ -519,10 +504,13 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
         return $html;
       }
       else {
-        CRM_Utils_PDF_Utils::html2pdf($messageInvoice, $pdfFileName, FALSE, $pdfFormat);
-        // functions call for adding activity with attachment
+        // Save the activity's copy before streaming the download. Rendering a PDF
+        // can fetch the site's own CSS and images over HTTP; after the response
+        // is complete, a reverse proxy may send that fetch down this request's
+        // keep-alive connection, to the worker that is waiting for it.
         $fileName = self::putFile($html, $pdfFileName, $pdfFormat);
         self::addActivities($subject, $contactIds, $fileName, $params);
+        CRM_Utils_PDF_Utils::html2pdf($messageInvoice, $pdfFileName, FALSE, $pdfFormat);
 
         CRM_Utils_System::civiExit();
       }
@@ -681,11 +669,37 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
    * Callback to perform action on Print Invoice button.
    */
   public static function getPrintPDF() {
-    $contributionId = CRM_Utils_Request::retrieve('id', 'Positive', CRM_Core_DAO::$_nullObject, FALSE);
+    $contributionId = CRM_Utils_Request::retrieve('id', 'Positive', NULL, FALSE);
     $contributionIDs = [$contributionId];
-    $contactId = CRM_Utils_Request::retrieve('cid', 'Positive', CRM_Core_DAO::$_nullObject, FALSE);
+    $contactId = CRM_Utils_Request::retrieve('cid', 'Positive', NULL, FALSE);
     $params = ['output' => 'pdf_invoice'];
+    if (!self::validateContributionIds($contributionIDs, $contactId)) {
+      CRM_Core_Error::statusBounce(ts('Cannot generate invoices for these contributions. Select only your own contributions'));
+    }
     CRM_Contribute_Form_Task_Invoice::printPDF($contributionIDs, $params, $contactId);
+  }
+
+  private static function validateContributionIds(array $ids, ?int $contactID): bool {
+    // Validate all contributions
+    if (!CRM_Core_Permission::check('access CiviContribute')) {
+      // The route's access check (checkDownloadInvoice) compares the logged-in
+      // contact with $_GET['cid'], but the contact id here is read from
+      // $_REQUEST, where POST wins. Only the logged-in contact's own invoices.
+      if (empty($contactID) || $contactID !== (int) CRM_Core_Session::getLoggedInContactID()) {
+        return FALSE;
+      }
+      $contributions = \Civi\Api4\Contribution::get(FALSE)
+        ->addWhere('id', 'IN', $ids)
+        ->addWhere('contact_id', '!=', $contactID)
+        ->execute()
+        ->count();
+      // Contributions are for contacts that is not the cid / logged in contact.
+      if ($contributions > 0) {
+        return FALSE;
+      }
+      return TRUE;
+    }
+    return TRUE;
   }
 
 }

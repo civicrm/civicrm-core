@@ -26,7 +26,7 @@ class CRM_Utils_SQLTest extends CiviUnitTestCase {
       '#ids' => [6, 7, 8],
       '@item' => "it's text",
     ]);
-    $this->assertEquals('FROBNICATE some_table WITH MAX(the(field)) OVER 123 USING ("abc def", "45") OR (6, 7, 8) OR "it\\\'s text"', $sql);
+    $this->assertSame('FROBNICATE some_table WITH MAX(the(field)) OVER 123 USING ("abc def", "45") OR (6, 7, 8) OR "it\\\'s text"', $sql);
   }
 
   public function testInterpolateBad(): void {
@@ -116,6 +116,21 @@ class CRM_Utils_SQLTest extends CiviUnitTestCase {
       ->setAutodrop(TRUE)
       ->createWithColumns('id int');
     $this->assertFalse($tempTable->isMemory());
+  }
+
+  /**
+   * Test getSqlModes and setSqlModes.
+   */
+  public function testGetAndSetSqlModes(): void {
+    $originalModes = CRM_Utils_SQL::getSqlModes();
+    try {
+      CRM_Utils_SQL::setSqlModes(['STRICT_TRANS_TABLES', 'ERROR_FOR_DIVISION_BY_ZERO']);
+      $newModes = CRM_Utils_SQL::getSqlModes();
+      $this->assertEquals(['STRICT_TRANS_TABLES', 'ERROR_FOR_DIVISION_BY_ZERO'], $newModes);
+    }
+    finally {
+      CRM_Utils_SQL::setSqlModes($originalModes);
+    }
   }
 
 }

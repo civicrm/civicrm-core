@@ -59,12 +59,12 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
         [
           'name' => 'int',
           'data_type' => 'Int',
-          'html_type' => 'Number',
+          'html_type' => 'Text',
         ],
         [
           'name' => 'float',
           'data_type' => 'Float',
-          'html_type' => 'Number',
+          'html_type' => 'Text',
         ],
         [
           'name' => 'currency_field',
@@ -74,7 +74,7 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
         [
           'name' => 'money',
           'data_type' => 'Money',
-          'html_type' => 'Number',
+          'html_type' => 'Text',
           'control_field' => __FUNCTION__ . '.currency_field',
         ],
         [
@@ -207,6 +207,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $this->assertSame(4, $field['input_attrs']['rows']);
     $this->assertSame(55, $field['input_attrs']['cols']);
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
+    // Memo columns are `text`, so there is no length to advertise
+    $this->assertArrayNotHasKey('maxlength', $field['input_attrs']);
     $this->assertFalse($field['options']);
     $this->assertNull($field['operators']);
     $this->assertNull($field['serialize']);
@@ -215,7 +217,7 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $field = $fields["$customGroupName.str"];
     $this->assertSame('Text', $field['input_type']);
     $this->assertSame('String', $field['data_type']);
-    $this->assertEquals('Hello', $field['default_value']);
+    $this->assertSame('Hello', $field['default_value']);
     $this->assertSame(123, $field['input_attrs']['maxlength']);
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
     $this->assertArrayNotHasKey('rows', $field['input_attrs']);
@@ -232,6 +234,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
     $this->assertArrayNotHasKey('rows', $field['input_attrs']);
     $this->assertArrayNotHasKey('cols', $field['input_attrs']);
+    // Serialized values are stored in a `text` column, so there is no length to advertise
+    $this->assertArrayNotHasKey('maxlength', $field['input_attrs']);
     $this->assertTrue($field['options']);
     $this->assertNull($field['operators']);
     $this->assertSame(1, $field['serialize']);
@@ -241,8 +245,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $field = $fields["$customGroupName.autocomplete"];
     $this->assertSame('EntityRef', $field['input_type']);
     $this->assertSame('String', $field['data_type']);
-    $this->assertEquals('OptionValue', $field['fk_entity']);
-    $this->assertEquals('value', $field['fk_column']);
+    $this->assertSame('OptionValue', $field['fk_entity']);
+    $this->assertSame('value', $field['fk_column']);
     $this->assertNull($field['default_value']);
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
     $this->assertArrayNotHasKey('rows', $field['input_attrs']);
@@ -294,8 +298,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $field = $fields["$customGroupName.file"];
     $this->assertSame('File', $field['input_type']);
     $this->assertSame('Integer', $field['data_type']);
-    $this->assertEquals('File', $field['fk_entity']);
-    $this->assertEquals('id', $field['fk_column']);
+    $this->assertSame('File', $field['fk_entity']);
+    $this->assertSame('id', $field['fk_column']);
     $this->assertNull($field['default_value']);
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
     $this->assertArrayNotHasKey('rows', $field['input_attrs']);
@@ -308,8 +312,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $field = $fields["$customGroupName.entityref"];
     $this->assertSame('EntityRef', $field['input_type']);
     $this->assertSame('Integer', $field['data_type']);
-    $this->assertEquals('Activity', $field['fk_entity']);
-    $this->assertEquals('id', $field['fk_column']);
+    $this->assertSame('Activity', $field['fk_entity']);
+    $this->assertSame('id', $field['fk_column']);
     $this->assertNull($field['default_value']);
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
     $this->assertArrayNotHasKey('rows', $field['input_attrs']);
@@ -322,8 +326,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $field = $fields["$customGroupName.contactref"];
     $this->assertSame('EntityRef', $field['input_type']);
     $this->assertSame('Integer', $field['data_type']);
-    $this->assertEquals('Contact', $field['fk_entity']);
-    $this->assertEquals('id', $field['fk_column']);
+    $this->assertSame('Contact', $field['fk_entity']);
+    $this->assertSame('id', $field['fk_column']);
     $this->assertNull($field['default_value']);
     $this->assertArrayNotHasKey('step', $field['input_attrs']);
     $this->assertArrayNotHasKey('rows', $field['input_attrs']);
@@ -337,8 +341,8 @@ class CustomFieldGetFieldsTest extends Api4TestBase {
     $field = $fields["$customGroupName.currency_field"];
     $this->assertSame('Select', $field['input_type']);
     $this->assertSame('String', $field['data_type']);
-    $this->assertEquals('Currency', $field['fk_entity']);
-    $this->assertEquals('name', $field['fk_column']);
+    $this->assertSame('Currency', $field['fk_entity']);
+    $this->assertSame('name', $field['fk_column']);
     $this->assertTrue($field['options']);
     $this->assertNull($field['operators']);
     $this->assertNull($field['serialize']);

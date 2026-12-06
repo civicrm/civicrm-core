@@ -24,6 +24,11 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
       ->apply();
   }
 
+  public function tearDown(): void {
+    \Civi::settings()->revert('fieldSeparator');
+    parent::tearDown();
+  }
+
   /**
    * Test downloading array format.
    */
@@ -89,15 +94,15 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
     $download = (array) civicrm_api4('SearchDisplay', 'download', $params);
     $header = array_shift($download);
 
-    $this->assertEquals('Duration Subject', $header[0]);
-    $this->assertEquals('Details', $header[1]);
+    $this->assertSame('Duration Subject', $header[0]);
+    $this->assertSame('Details', $header[1]);
 
     foreach ($download as $rowNum => $data) {
       $this->assertEquals($sampleData[$rowNum]['duration'] . ' ' . $subject, $data[0]);
     }
     // Markup should be formatted as plain text
-    $this->assertEquals('Markup', $download[0][1]);
-    $this->assertEquals('Plain & simple', $download[1][1]);
+    $this->assertSame('Markup', $download[0][1]);
+    $this->assertSame('Plain & simple', $download[1][1]);
   }
 
   /**
@@ -180,6 +185,7 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
     $cid = Contact::create(FALSE)
       ->setValues([
         'first_name' => 'Test',
+        'last_name' => '= Is not an excel formula',
         'birth_date' => '2020-05-23',
         'do_not_email' => FALSE,
         'do_not_mail' => TRUE,
@@ -213,6 +219,11 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
               'link' => [
                 'path' => 'civicrm/contact/view?reset=1&cid=[id]',
               ],
+            ],
+            [
+              'type' => 'field',
+              'key' => 'last_name',
+              'label' => 'Last Name',
             ],
             [
               'type' => 'field',
@@ -254,7 +265,7 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
       $sheet = $spreadsheet->getSheet(0);
 
       static::assertSame(2, $sheet->getHighestRow());
-      static::assertSame('E', $sheet->getHighestColumn());
+      static::assertSame('F', $sheet->getHighestColumn());
 
       static::assertSame('Contact ID', $sheet->getCell('A1')->getValue());
       static::assertSame($cid, $sheet->getCell('A2')->getValue());
@@ -267,18 +278,22 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
       static::assertTrue($sheet->getCell('B2')->hasHyperlink());
       static::assertSame((string) \Civi::url('civicrm/contact/view?reset=1&cid=' . $cid, 'a'), $sheet->getCell('B2')->getHyperlink()->getUrl());
 
-      static::assertSame('Birth Date', $sheet->getCell('C1')->getValue());
-      static::assertSame(43974.0, $sheet->getCell('C2')->getValue());
-      static::assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('C2')->getDataType());
-      static::assertSame('mmmm d, yyyy', $sheet->getCell('C2')->getStyle()->getNumberFormat()->getFormatCode());
+      static::assertSame('Last Name', $sheet->getCell('C1')->getValue());
+      static::assertSame('= Is not an excel formula', $sheet->getCell('C2')->getValue());
+      static::assertSame(DataType::TYPE_STRING, $sheet->getCell('C2')->getDataType());
 
-      static::assertSame('Do Not Email', $sheet->getCell('D1')->getValue());
-      static::assertFalse($sheet->getCell('D2')->getValue());
-      static::assertSame(DataType::TYPE_BOOL, $sheet->getCell('D2')->getDataType());
+      static::assertSame('Birth Date', $sheet->getCell('D1')->getValue());
+      static::assertSame(43974.0, $sheet->getCell('D2')->getValue());
+      static::assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('D2')->getDataType());
+      static::assertSame('mmmm d, yyyy', $sheet->getCell('D2')->getStyle()->getNumberFormat()->getFormatCode());
 
-      static::assertSame('Do Not Mail (rewrite)', $sheet->getCell('E1')->getValue());
-      static::assertSame('rewrite: 1', $sheet->getCell('E2')->getValue());
-      static::assertSame(DataType::TYPE_STRING, $sheet->getCell('E2')->getDataType());
+      static::assertSame('Do Not Email', $sheet->getCell('E1')->getValue());
+      static::assertFalse($sheet->getCell('E2')->getValue());
+      static::assertSame(DataType::TYPE_BOOL, $sheet->getCell('E2')->getDataType());
+
+      static::assertSame('Do Not Mail (rewrite)', $sheet->getCell('F1')->getValue());
+      static::assertSame('rewrite: 1', $sheet->getCell('F2')->getValue());
+      static::assertSame(DataType::TYPE_STRING, $sheet->getCell('F2')->getDataType());
     }
     finally {
       unlink($tmpFile);
@@ -681,6 +696,84 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
     finally {
       unlink($tmpFile);
     }
+  }
+
+  /**
+   * Test that the fieldSeparator setting is used as the CSV delimiter.
+   */
+  public function testDownloadCSVWithSemicolonSeparator(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $sampleData = [
+      ['first_name' => 'Alpha', 'last_name' => $lastName],
+      ['first_name' => 'Beta', 'last_name' => $lastName],
+    ];
+    Contact::save(FALSE)->setRecords($sampleData)->execute();
+
+    \Civi::settings()->set('fieldSeparator', ';');
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'format' => 'csv',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['first_name', 'last_name'],
+          'where' => [],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => '',
+        'settings' => [
+          'actions' => TRUE,
+          'pager' => [],
+          'columns' => [
+            [
+              'key' => 'first_name',
+              'label' => 'First Name',
+              'type' => 'field',
+            ],
+            [
+              'key' => 'last_name',
+              'label' => 'Last Name',
+              'type' => 'field',
+            ],
+          ],
+          'sort' => [
+            ['id', 'ASC'],
+          ],
+        ],
+      ],
+      'filters' => ['last_name' => $lastName],
+      'afform' => NULL,
+    ];
+
+    ob_start();
+    try {
+      civicrm_api4('SearchDisplay', 'download', $params);
+      $this->fail();
+    }
+    catch (\CRM_Core_Exception_PrematureExitException $e) {
+      // All good, we expected the api to exit
+    }
+    $csvOutput = ob_get_clean();
+
+    // Verify BOM prefix
+    $this->assertStringStartsWith("\xEF\xBB\xBF", $csvOutput);
+    $csvWithoutBom = substr($csvOutput, 3);
+    $lines = preg_split('/\r\n|\r|\n/', rtrim($csvWithoutBom));
+    $rows = array_map(fn($line) => str_getcsv($line, ';', '"', '\\'), $lines);
+
+    // Header + 2 data rows
+    $this->assertCount(3, $rows);
+    $this->assertSame(['First Name', 'Last Name'], $rows[0]);
+    $this->assertSame(['Alpha', $lastName], $rows[1]);
+    $this->assertSame(['Beta', $lastName], $rows[2]);
+
+    // Confirm the raw output actually uses ';' not ','
+    $this->assertStringContainsString(';', $lines[0]);
+    $this->assertStringNotContainsString(',', $lines[0]);
   }
 
 }

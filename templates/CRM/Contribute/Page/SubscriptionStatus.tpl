@@ -9,6 +9,13 @@
 *}
 
 {if $result eq true}
+  {if $status}
+    <div class="messages status no-popup">
+      {icon icon="fa-refresh"}{/icon}
+      {$status}
+    </div>
+  {/if}
+
   {if $task eq 'billing'}
      {if $billingName}
      <div class="crm-group billing_name_address-group">

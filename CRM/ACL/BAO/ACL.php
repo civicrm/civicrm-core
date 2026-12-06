@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\Api4\Utils\CoreUtil;
@@ -20,7 +21,7 @@ use Civi\Api4\Utils\CoreUtil;
 /**
  *  Access Control List
  */
-class CRM_ACL_BAO_ACL extends CRM_ACL_DAO_ACL implements \Civi\Core\HookInterface {
+class CRM_ACL_BAO_ACL extends CRM_ACL_DAO_ACL {
 
   /**
    * Available operations for  pseudoconstant.
@@ -145,72 +146,6 @@ SELECT acl.*
       $result[$rule->id] = $rule->toArray();
     }
     return $result;
-  }
-
-  /**
-   * @deprecated
-   * @param array $params
-   * @return CRM_ACL_DAO_ACL
-   */
-  public static function create($params) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return self::writeRecord($params);
-  }
-
-  /**
-   * @deprecated
-   * @param array $params
-   * @param array $defaults
-   * @return self|null
-   */
-  public static function retrieve($params, &$defaults) {
-    CRM_Core_Error::deprecatedFunctionWarning('API');
-    return self::commonRetrieve(self::class, $params, $defaults);
-  }
-
-  /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return CRM_Core_DAO::setFieldValue('CRM_ACL_DAO_ACL', $id, 'is_active', $is_active);
-  }
-
-  /**
-   * @param string $str
-   * @param int $contactID
-   *
-   * @return bool
-   *
-   * @deprecated
-   */
-  public static function check($str, $contactID) {
-    \CRM_Core_Error::deprecatedWarning(__CLASS__ . '::' . __FUNCTION__ . ' is deprecated.');
-
-    $acls = CRM_ACL_BAO_Cache::build($contactID);
-
-    $aclKeys = array_keys($acls);
-    $aclKeys = implode(',', $aclKeys);
-
-    if (empty($aclKeys)) {
-      return FALSE;
-    }
-
-    $query = "
-SELECT count( a.id )
-  FROM civicrm_acl_cache c, civicrm_acl a
- WHERE c.acl_id       =  a.id
-   AND a.is_active    =  1
-   AND a.object_table =  %1
-   AND a.id           IN ( $aclKeys )
-";
-    $params = [1 => [$str, 'String']];
-
-    $count = CRM_Core_DAO::singleValueQuery($query, $params);
-    return (bool) $count;
   }
 
   /**
@@ -339,7 +274,8 @@ SELECT count( a.id )
     if (empty(Civi::$statics[__CLASS__]['permissioned_groups'])) {
       Civi::$statics[__CLASS__]['permissioned_groups'] = [];
     }
-    if (!empty(Civi::$statics[__CLASS__]['permissioned_groups'][$userCacheKey])) {
+    // An empty list (no permitted ids) is a cached result too.
+    if (isset(Civi::$statics[__CLASS__]['permissioned_groups'][$userCacheKey])) {
       return Civi::$statics[__CLASS__]['permissioned_groups'][$userCacheKey];
     }
 
@@ -354,7 +290,8 @@ SELECT count( a.id )
       $aclKeys = array_keys($acls);
       $aclKeys = implode(',', $aclKeys);
 
-      $cacheKey = CRM_Utils_Cache::cleanKey("$type-$tableName-$aclKeys");
+      // The permitted IDs depend on the list of objects that was checked.
+      $cacheKey = CRM_Utils_Cache::cleanKey("$type-$tableName-$aclKeys-" . md5(implode(',', array_keys($allGroups))));
       $cache = CRM_Utils_Cache::singleton();
       $ids = $cache->get($cacheKey);
       if (!is_array($ids)) {
@@ -437,20 +374,10 @@ SELECT count( a.id )
   }
 
   /**
-   * Delete ACL records.
-   *
-   * @param int $aclId
-   * @deprecated
-   */
-  public static function del($aclId) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    self::deleteRecord(['id' => $aclId]);
-  }
-
-  /**
    * Event fired before an action is taken on an ACL record.
    * @param \Civi\Core\Event\PreEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     // Reset cache when deleting an ACL record
     if ($event->action === 'delete') {
@@ -493,7 +420,7 @@ SELECT count( a.id )
               }
             }
             else {
-              $ids = array_diff($ids, array_keys($allGroups));
+              $ids = [];
             }
           }
         }
@@ -508,11 +435,11 @@ SELECT count( a.id )
    * Returns NULL if CRM_ACL_BAO_Cache::build (effectively, CRM_ACL_BAO_ACL::getAllByContact)
    * returns no ACLs (active or not) for the contact.
    *
-   * @param string $contactID
+   * @param int|null $contactID
    * @param string $tableName
    * @return NULL|CRM_Core_DAO|object
    */
-  private static function getOrderedActiveACLs(string $contactID, string $tableName) {
+  private static function getOrderedActiveACLs(?int $contactID, string $tableName) {
     $dao = NULL;
     $acls = CRM_ACL_BAO_Cache::build($contactID);
     if (!empty($acls)) {

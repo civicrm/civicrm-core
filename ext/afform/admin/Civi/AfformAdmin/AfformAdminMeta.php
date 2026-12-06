@@ -77,6 +77,11 @@ class AfformAdminMeta {
       'label' => $info['title'],
       'icon' => $info['icon'] ?? NULL,
     ];
+    // e.g. 'Contact' and [contact_type => Individual] for Individual
+    if (!empty($info['facade_of'])) {
+      $meta['facade_of'] = $info['facade_of'];
+      $meta['where'] = $info['where'];
+    }
     // Custom entities are always type 'join'
     if (in_array('CustomValue', $info['type'], TRUE)) {
       $meta['type'] = 'join';
@@ -99,7 +104,7 @@ class AfformAdminMeta {
         ...array_keys(\CRM_Core_SelectValues::optionAttributes()),
       ],
       'action' => 'create',
-      'select' => ['name', 'label', 'input_type', 'input_attrs', 'required', 'options', 'suffixes', 'help_pre', 'help_post', 'serialize', 'data_type', 'entity', 'fk_entity', 'readonly', 'operators'],
+      'select' => ['name', 'label', 'input_type', 'input_attrs', 'required', 'options', 'suffixes', 'help_pre', 'help_post', 'serialize', 'data_type', 'entity', 'fk_entity', 'dfk_entities', 'readonly', 'operators'],
       'where' => [['deprecated', '=', FALSE], ['input_type', 'IS NOT NULL']],
     ];
     if ($entityName === 'Address') {
@@ -256,6 +261,17 @@ class AfformAdminMeta {
             ],
           ],
         ],
+        'pages' => [
+          'title' => E::ts('Pages'),
+          'element' => [
+            '#tag' => 'af-tabset',
+            '#children' => [
+              ['#tag' => 'af-tab', 'title' => E::ts('Page 1'), '#children' => []],
+              ['#tag' => 'af-tab', 'title' => E::ts('Page 2'), '#children' => []],
+            ],
+            'page-nav-buttons' => TRUE,
+          ],
+        ],
         'search_param_sets' => [
           'title' => E::ts('Saved Search Picker'),
           'admin_tpl' => '~/afGuiEditor/elements/afGuiSearchParamSets.html',
@@ -328,7 +344,7 @@ class AfformAdminMeta {
         'danger' => E::ts('Danger'),
       ];
 
-      $permissions = \CRM_Core_Permission::getPermissionList(['afformGeneric', 'const', 'civicrm', 'cms', 'userRole']);
+      $permissions = \CRM_Core_Permission::getPermissionList(['group', 'IN', ['afformGeneric', 'const', 'civicrm', 'cms', 'userRole']]);
 
       $dateRanges = \CRM_Utils_Array::makeNonAssociative(\CRM_Core_OptionGroup::values('relative_date_filters'), 'id', 'label');
       $dateRanges = array_merge([['id' => '{}', 'label' => E::ts('Choose Date Range')]], $dateRanges);

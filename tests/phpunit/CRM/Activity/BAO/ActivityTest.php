@@ -1,6 +1,9 @@
 <?php
 
 use Civi\Api4\Activity;
+use Civi\Api4\ActivityContact;
+use Civi\Api4\Contact;
+use Civi\Api4\Email;
 use Civi\Api4\OptionValue;
 
 /**
@@ -97,7 +100,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       'activity_type_id',
       'subject', 'Database check on updated activity record.'
     );
-    $this->assertEquals(3, $activityTypeId, 'Verify activity type id is 3.');
+    $this->assertSame('3', $activityTypeId, 'Verify activity type id is 3.');
 
     $this->contactDelete($contactId);
   }
@@ -138,12 +141,12 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $defaults = [];
     $activity = CRM_Activity_BAO_Activity::retrieve($params, $defaults);
 
-    $this->assertEquals('Scheduling Meeting', $activity->subject, 'Verify activity subject is correct.');
-    $this->assertEquals(2, $activity->activity_type_id, 'Verify activity type id is correct.');
+    $this->assertSame('Scheduling Meeting', $activity->subject, 'Verify activity subject is correct.');
+    $this->assertSame('2', $activity->activity_type_id, 'Verify activity type id is correct.');
     $this->assertEquals($defaults['source_contact_id'], $contactId, 'Verify source contact id is correct.');
 
-    $this->assertEquals('Scheduling Meeting', $defaults['subject'], 'Verify activity subject is correct.');
-    $this->assertEquals(2, $defaults['activity_type_id'], 'Verify activity type id is correct.');
+    $this->assertSame('Scheduling Meeting', $defaults['subject'], 'Verify activity subject is correct.');
+    $this->assertSame('2', $defaults['activity_type_id'], 'Verify activity type id is correct.');
 
     $this->assertEquals($defaults['target_contact'][0], $targetContactId, 'Verify target contact id is correct.');
 
@@ -173,7 +176,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       'activity_date_time' => date('Ymd'),
     ];
 
-    CRM_Activity_BAO_Activity::create($params);
+    $activityID = CRM_Activity_BAO_Activity::create($params)->id;
 
     // set custom hook
     $this->hookClass->setHook('civicrm_aclWhereClause', [$this, 'hook_civicrm_aclWhereClause']);
@@ -188,11 +191,11 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $activityGetParams += ['contact_id' => $contactId];
     $activities = CRM_Activity_BAO_Activity::getContactActivitySelector($activityGetParams);
     // Assert that we have sensible data to display in the contact tab
-    $this->assertEquals('Anderson, Anthony II', $activities['data'][0]['source_contact_name']);
+    $this->assertSame('Anderson, Anthony II', $activities['data'][0]['source_contact_name']);
     // Note that because there is a target contact but it is not accessible the output is an empty string not n/a
-    $this->assertEquals('', $activities['data'][0]['target_contact_name']);
+    $this->assertSame('', $activities['data'][0]['target_contact_name']);
     // verify that doing the underlying query shows we get a target contact_id
-    $this->assertEquals(1, CRM_Activity_BAO_Activity::getActivities(['contact_id' => $contactId])[1]['target_contact_count']);
+    $this->assertSame('1', CRM_Activity_BAO_Activity::getActivities(['contact_id' => $contactId])[$activityID]['target_contact_count']);
     $this->cleanUpAfterACLs();
   }
 
@@ -218,8 +221,8 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     ];
     $output = CRM_Activity_BAO_Activity::getContactActivitySelector($input);
     $this->assertEquals($activity['id'], $output['data'][0]['DT_RowId']);
-    $this->assertEquals('<em>n/a</em>', $output['data'][0]['target_contact_name']);
-    $this->assertEquals('Lonely Meeting', $output['data'][0]['subject']);
+    $this->assertSame('<em>n/a</em>', $output['data'][0]['target_contact_name']);
+    $this->assertSame('Lonely Meeting', $output['data'][0]['subject']);
 
     $this->callAPISuccess('activity', 'delete', ['id' => $activity['id']]);
     $this->callAPISuccess('contact', 'delete', ['id' => $contact_id]);
@@ -394,12 +397,12 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     ];
 
     $activityCount = CRM_Activity_BAO_Activity::getActivitiesCount($this->_params);
-    $this->assertEquals(8, $activityCount);
+    $this->assertSame(8, $activityCount);
 
     // If we're showing case activities, we exepct to see one more (the scheduled meeting)...
     $this->setShowCaseActivitiesInCore(TRUE);
     $activityCount = CRM_Activity_BAO_Activity::getActivitiesCount($this->_params);
-    $this->assertEquals(9, $activityCount);
+    $this->assertSame(9, $activityCount);
     // Reset to default
     $this->setShowCaseActivitiesInCore(FALSE);
   }
@@ -416,7 +419,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all cases and activities';
 
     $params = [
-      'contact_id' => 9,
+      'contact_id' => $this->getXMLDataSetID('civicrm_contact', 9),
       'admin' => FALSE,
       'caseId' => NULL,
       'context' => 'home',
@@ -431,11 +434,11 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     //since we are loading activities from dataset, we know total number of activities for this contact
     // 5 activities ( 2 scheduled, 3 Completed, 1 Scheduled Case activity ),
     // note that dashboard shows only scheduled activities
-    $this->assertEquals(2, CRM_Activity_BAO_Activity::getActivitiesCount($params));
+    $this->assertSame(2, CRM_Activity_BAO_Activity::getActivitiesCount($params));
 
     // If we're showing case activities, we expect to see one more (the scheduled meeting)...
     $this->setShowCaseActivitiesInCore(TRUE);
-    $this->assertEquals(3, CRM_Activity_BAO_Activity::getActivitiesCount($params));
+    $this->assertSame(3, CRM_Activity_BAO_Activity::getActivitiesCount($params));
     // Reset to default
     $this->setShowCaseActivitiesInCore(FALSE);
   }
@@ -452,7 +455,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all cases and activities';
 
     $params = [
-      'contact_id' => 9,
+      'contact_id' => $this->getXMLDataSetID('civicrm_contact', 9),
       'admin' => FALSE,
       'caseId' => NULL,
       'context' => 'activity',
@@ -464,11 +467,11 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
 
     //since we are loading activities from dataset, we know total number of activities for this contact
     // 5 activities
-    $this->assertEquals(5, CRM_Activity_BAO_Activity::getActivitiesCount($params));
+    $this->assertSame(5, CRM_Activity_BAO_Activity::getActivitiesCount($params));
 
     // If we're showing case activities, we exepct to see one more (the scheduled meeting)...
     $this->setShowCaseActivitiesInCore(TRUE);
-    $this->assertEquals(6, CRM_Activity_BAO_Activity::getActivitiesCount($params));
+    $this->assertSame(6, CRM_Activity_BAO_Activity::getActivitiesCount($params));
     // Reset to default
     $this->setShowCaseActivitiesInCore(FALSE);
   }
@@ -528,7 +531,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $this->createTestActivities();
 
     $params = [
-      'contact_id' => 17,
+      'contact_id' => $this->getXMLDataSetID('civicrm_contact', 17),
       'admin' => FALSE,
       'caseId' => NULL,
       'context' => 'home',
@@ -540,7 +543,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
 
     //since we are loading activities from dataset, we know total number of activities for this contact
     // this contact does not have any activity
-    $this->assertEquals(0, CRM_Activity_BAO_Activity::getActivitiesCount($params));
+    $this->assertSame(0, CRM_Activity_BAO_Activity::getActivitiesCount($params));
   }
 
   /**
@@ -552,6 +555,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $this->addCaseWithActivity();
     CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all cases and activities';
 
+    $datasetActivityIDs = array_flip($this->getXMLDataSetIDs('civicrm_activity'));
     $activitiesNew = CRM_Activity_BAO_Activity::getActivities($this->_params);
     // $this->assertEquals($activities, $activitiesDeprecatedFn);
 
@@ -562,9 +566,9 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       $this->assertCount($count, $activities);
 
       foreach ($activities as $key => $value) {
-        $this->assertEquals($value['subject'], "subject {$key}", 'Verify activity subject is correct.');
-        $this->assertEquals($value['activity_type_id'], 2, 'Verify activity type is correct.');
-        $this->assertEquals($value['status_id'], 1, 'Verify all activities are scheduled.');
+        $this->assertSame("subject {$datasetActivityIDs[$key]}", $value['subject'], 'Verify activity subject is correct.');
+        $this->assertSame('2', $value['activity_type_id'], 'Verify activity type is correct.');
+        $this->assertSame('1', $value['status_id'], 'Verify all activities are scheduled.');
       }
     }
 
@@ -595,10 +599,10 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
    */
   public function testGetActivitiesForAdminDashboardAclLimitedViewContacts(): void {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
-    $this->allowedContacts = [1, 3, 4, 5];
     $this->hookClass->setHook('civicrm_aclWhereClause', [$this, 'aclWhereMultipleContacts']);
     $this->setUpForActivityDashboardTests();
-    $this->assertEquals(7, count(CRM_Activity_BAO_Activity::getActivities($this->_params)));
+    $this->allowedContacts = array_map(fn($id) => $this->getXMLDataSetID('civicrm_contact', $id), [18, 3, 4, 5]);
+    $this->assertSame(7, count(CRM_Activity_BAO_Activity::getActivities($this->_params)));
   }
 
   /**
@@ -610,7 +614,8 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $this->addCaseWithActivity();
     CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all cases and activities';
 
-    $contactID = 9;
+    $contactID = $this->getXMLDataSetID('civicrm_contact', 9);
+    $datasetActivityIDs = array_flip($this->getXMLDataSetIDs('civicrm_activity'));
     $params = [
       'contact_id' => $contactID,
       'admin' => FALSE,
@@ -631,14 +636,14 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       $this->assertEquals($count, count($activities));
 
       foreach ($activities as $key => $value) {
-        $this->assertEquals($value['subject'], "subject {$key}", 'Verify activity subject is correct.');
-        $this->assertEquals($value['activity_type_id'], 2, 'Verify activity type is correct.');
-        $this->assertEquals($value['status_id'], 1, 'Verify all activities are scheduled.');
+        $this->assertSame("subject {$datasetActivityIDs[$key]}", $value['subject'], 'Verify activity subject is correct.');
+        $this->assertSame('2', $value['activity_type_id'], 'Verify activity type is correct.');
+        $this->assertSame('1', $value['status_id'], 'Verify all activities are scheduled.');
 
-        if ($key == 3) {
+        if ($datasetActivityIDs[$key] == 3) {
           $this->assertArrayHasKey($contactID, $value['target_contact_name']);
         }
-        elseif ($key == 4) {
+        elseif ($datasetActivityIDs[$key] == 4) {
           $this->assertArrayHasKey($contactID, $value['assignee_contact_name']);
         }
       }
@@ -647,7 +652,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     // Now check that we get the scheduled meeting, if civicaseShowCaseActivities is set.
     $this->setShowCaseActivitiesInCore(TRUE);
     $activities = CRM_Activity_BAO_Activity::getActivities($params);
-    $this->assertEquals(3, count($activities));
+    $this->assertSame(3, count($activities));
     // Scan through to find the meeting.
     $this->assertTrue(in_array('test meeting activity', array_column($activities, 'subject')),
       "failed to find scheduled case Meeting activity");
@@ -671,7 +676,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       'source_contact_id' => $contactId,
       'target_contact_id' => $targetContactIDs,
     ];
-    $this->activityCreate($activityParams);
+    $activityID = $this->activityCreate($activityParams)['id'];
 
     $params = [
       'contact_id' => $contactId,
@@ -679,10 +684,10 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     ];
     $activities = CRM_Activity_BAO_Activity::getActivities($params);
     //verify target count
-    $this->assertEquals($targetCount, $activities[1]['target_contact_count']);
-    $this->assertEquals([$targetContactIDs[0] => 'Anderson, Anthony II'], $activities[1]['target_contact_name']);
-    $this->assertEquals('Anderson, Anthony II', $activities[1]['source_contact_name']);
-    $this->assertEquals('Anderson, Anthony II', $activities[1]['assignee_contact_name'][4]);
+    $this->assertEquals($targetCount, $activities[$activityID]['target_contact_count']);
+    $this->assertEquals([$targetContactIDs[0] => 'Anderson, Anthony II'], $activities[$activityID]['target_contact_name']);
+    $this->assertSame('Anderson, Anthony II', $activities[$activityID]['source_contact_name']);
+    $this->assertSame('Anderson, Anthony II', $activities[$activityID]['assignee_contact_name'][$targetContactIDs[0]]);
   }
 
   /**
@@ -691,7 +696,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
   public function testGetActivitiesforContactSummaryWithSortOptions(): void {
     $this->createTestActivities();
     $params = [
-      'contact_id' => 9,
+      'contact_id' => $this->getXMLDataSetID('civicrm_contact', 9),
       'admin' => FALSE,
       'caseId' => NULL,
       'context' => 'activity',
@@ -719,7 +724,8 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $this->addCaseWithActivity();
     CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all cases and activities';
 
-    $contactID = 9;
+    $contactID = $this->getXMLDataSetID('civicrm_contact', 9);
+    $datasetActivityIDs = array_flip($this->getXMLDataSetIDs('civicrm_activity'));
     $params = [
       'contact_id' => $contactID,
       'admin' => FALSE,
@@ -736,33 +742,34 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $activities = CRM_Activity_BAO_Activity::getActivities($params);
     $this->assertEquals($count, count($activities));
     foreach ($activities as $key => $value) {
-      $this->assertEquals($value['subject'], "subject {$key}", 'Verify activity subject is correct.');
+      $datasetID = $datasetActivityIDs[$key];
+      $this->assertSame("subject {$datasetID}", $value['subject'], 'Verify activity subject is correct.');
 
-      if ($key > 8) {
-        $this->assertEquals($value['status_id'], 2, 'Verify all activities are scheduled.');
+      if ($datasetID > 8) {
+        $this->assertSame('2', $value['status_id'], 'Verify all activities are scheduled.');
       }
       else {
-        $this->assertEquals($value['status_id'], 1, 'Verify all activities are scheduled.');
+        $this->assertSame('1', $value['status_id'], 'Verify all activities are scheduled.');
       }
 
-      if ($key === 12) {
-        $this->assertEquals($value['activity_type'], 'Bulk Email', 'Verify activity type is correct.');
-        $this->assertEquals('(2 recipients)', $value['recipients']);
+      if ($datasetID === 12) {
+        $this->assertSame('Bulk Email', $value['activity_type'], 'Verify activity type is correct.');
+        $this->assertSame('(2 recipients)', $value['recipients']);
         $targetContactID = key($value['target_contact_name']);
         // The 2 targets have ids 10 & 11. Since they are not sorted it could be either on some systems.
-        $this->assertTrue(in_array($targetContactID, [10, 11]));
+        $this->assertTrue(in_array($targetContactID, [$this->getXMLDataSetID('civicrm_contact', 10), $this->getXMLDataSetID('civicrm_contact', 11)]));
       }
-      elseif ($key > 8) {
-        $this->assertEquals($value['activity_type_id'], 1, 'Verify activity type is correct.');
+      elseif ($datasetID > 8) {
+        $this->assertSame('1', $value['activity_type_id'], 'Verify activity type is correct.');
       }
       else {
-        $this->assertEquals($value['activity_type_id'], 2, 'Verify activity type is correct.');
+        $this->assertSame('2', $value['activity_type_id'], 'Verify activity type is correct.');
       }
 
-      if ($key == 3) {
-        $this->assertEquals([$contactID => 'Test Contact ' . $contactID], $value['target_contact_name']);
+      if ($datasetID == 3) {
+        $this->assertEquals([$contactID => 'Test Contact 9'], $value['target_contact_name']);
       }
-      elseif ($key == 4) {
+      elseif ($datasetID == 4) {
         $this->assertArrayHasKey($contactID, $value['assignee_contact_name']);
       }
     }
@@ -770,7 +777,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     // Now check that we get the scheduled meeting, if civicaseShowCaseActivities is set.
     $this->setShowCaseActivitiesInCore(TRUE);
     $activities = CRM_Activity_BAO_Activity::getActivities($params);
-    $this->assertEquals(6, count($activities));
+    $this->assertSame(6, count($activities));
     // Scan through to find the meeting.
     $this->assertTrue(in_array('test meeting activity', array_column($activities, 'subject')),
       "failed to find scheduled case Meeting activity");
@@ -790,7 +797,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $testCases = [
       'with-no-activity' => [
         'params' => [
-          'contact_id' => 17,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 17),
           'admin' => FALSE,
           'caseId' => NULL,
           'context' => 'home',
@@ -802,7 +809,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'with-activity' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => FALSE,
           'caseId' => NULL,
           'context' => 'home',
@@ -814,7 +821,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'with-activity_type' => [
         'params' => [
-          'contact_id' => 3,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 3),
           'admin' => FALSE,
           'caseId' => NULL,
           'context' => 'home',
@@ -826,7 +833,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'exclude-all-activity_type' => [
         'params' => [
-          'contact_id' => 3,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 3),
           'admin' => FALSE,
           'caseId' => NULL,
           'context' => 'home',
@@ -838,7 +845,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'sort-by-subject' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => FALSE,
           'caseId' => NULL,
           'context' => 'home',
@@ -857,37 +864,37 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       foreach ([$activitiesNew] as $activities) {
         //$this->assertEquals($activityCount, CRM_Activity_BAO_Activity::getActivitiesCount($testCase['params']));
         if ($caseName === 'with-no-activity') {
-          $this->assertEquals(0, count($activities));
-          $this->assertEquals(0, $activityCount);
+          $this->assertSame(0, count($activities));
+          $this->assertSame(0, $activityCount);
         }
         elseif ($caseName === 'with-activity') {
-          // contact id 1 is assigned as source, target and assignee for activity id 1, 7 and 8 respectively
-          $this->assertEquals(3, count($activities));
-          $this->assertEquals(3, $activityCount);
-          $this->assertEquals(1, $activities[1]['source_contact_id']);
+          // contact id 18 is assigned as source, target and assignee for activity id 1, 7 and 8 respectively
+          $this->assertSame(3, count($activities));
+          $this->assertSame(3, $activityCount);
+          $this->assertEquals($this->getXMLDataSetID('civicrm_contact', 18), $activities[$this->getXMLDataSetID('civicrm_activity', 1)]['source_contact_id']);
           // @todo - this is a discrepancy between old & new - review.
-          //$this->assertEquals(TRUE, array_key_exists(1, $activities[7]['target_contact_name']));
-          $this->assertEquals(TRUE, array_key_exists(1, $activities[8]['assignee_contact_name']));
+          //$this->assertEquals(TRUE, array_key_exists(18, $activities[7]['target_contact_name']));
+          $this->assertTrue(array_key_exists($this->getXMLDataSetID('civicrm_contact', 18), $activities[$this->getXMLDataSetID('civicrm_activity', 8)]['assignee_contact_name']));
         }
         elseif ($caseName === 'with-activity_type') {
           // contact id 3 for activity type 2 is assigned as assignee, source and target for
           // activity id 1, 3 and 8 respectively
-          $this->assertEquals(3, count($activities));
-          $this->assertEquals(3, $activityCount);
+          $this->assertSame(3, count($activities));
+          $this->assertSame(3, $activityCount);
           // ensure activity type id is 2
-          $this->assertEquals(2, $activities[1]['activity_type_id']);
-          $this->assertEquals(3, $activities[3]['source_contact_id']);
+          $this->assertSame('2', $activities[$this->getXMLDataSetID('civicrm_activity', 1)]['activity_type_id']);
+          $this->assertEquals($this->getXMLDataSetID('civicrm_contact', 3), $activities[$this->getXMLDataSetID('civicrm_activity', 3)]['source_contact_id']);
           // @todo review inconsistency between 2 versions.
           // $this->assertEquals(TRUE, array_key_exists(3, $activities[8]['target_contact_name']));
-          $this->assertTrue(array_key_exists(3, $activities[1]['assignee_contact_name']));
+          $this->assertTrue(array_key_exists($this->getXMLDataSetID('civicrm_contact', 3), $activities[$this->getXMLDataSetID('civicrm_activity', 1)]['assignee_contact_name']));
         }
         if ($caseName === 'exclude-all-activity_type') {
           $this->assertCount(0, $activities);
-          $this->assertEquals(0, $activityCount);
+          $this->assertSame(0, $activityCount);
         }
         if ($caseName === 'sort-by-subject') {
-          $this->assertEquals(3, count($activities));
-          $this->assertEquals(3, $activityCount);
+          $this->assertSame(3, count($activities));
+          $this->assertSame(3, $activityCount);
           // activities should be order by 'subject DESC'
           $subjectOrder = [
             'subject 8',
@@ -940,7 +947,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
         $date = $today;
       }
       $this->callAPISuccess('Activity', 'create', [
-        'id' => $i,
+        'id' => $this->getXMLDataSetID('civicrm_activity', $i),
         'activity_date_time' => $date,
       ]);
     }
@@ -949,7 +956,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $testCases = [
       'todays-activity' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => TRUE,
           'caseId' => NULL,
           'context' => 'activity',
@@ -962,7 +969,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'todays-activity-filtered-by-range' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => TRUE,
           'caseId' => NULL,
           'context' => 'activity',
@@ -976,7 +983,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'last-week-activity' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => TRUE,
           'caseId' => NULL,
           'context' => 'activity',
@@ -989,7 +996,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'this-quarter-activity' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => TRUE,
           'caseId' => NULL,
           'context' => 'activity',
@@ -1002,7 +1009,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       ],
       'activity-of-all-statuses' => [
         'params' => [
-          'contact_id' => 1,
+          'contact_id' => $this->getXMLDataSetID('civicrm_contact', 18),
           'admin' => TRUE,
           'caseId' => NULL,
           'context' => 'activity',
@@ -1020,18 +1027,20 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       $activities = CRM_Activity_BAO_Activity::getActivities($testCase['params']);
       $activityCount = CRM_Activity_BAO_Activity::getActivitiesCount($testCase['params']);
       asort($activities);
-      $activityIDs = array_keys($activities);
+      // The activity ids in the dataset.
+      $datasetActivityIDs = array_flip($this->getXMLDataSetIDs('civicrm_activity'));
+      $activityIDs = array_map(fn($id) => $datasetActivityIDs[$id], array_keys($activities));
 
       if ($caseName === 'todays-activity' || $caseName === 'todays-activity-filtered-by-range') {
         // Only one of the 4 activities today relates to contact id 1.
-        $this->assertEquals(1, $activityCount);
+        $this->assertSame(1, $activityCount);
         $this->assertCount(1, $activities);
-        $this->assertEquals([7], array_keys($activities));
+        $this->assertEquals([7], $activityIDs);
       }
       elseif ($caseName === 'last-week-activity') {
         // Only one of the 3 activities today relates to contact id 1.
-        $this->assertEquals(1, $activityCount);
-        $this->assertEquals(1, count($activities));
+        $this->assertSame(1, $activityCount);
+        $this->assertSame(1, count($activities));
         $this->assertEquals([1], $activityIDs);
       }
       elseif ($caseName === 'lhis-quarter-activity') {
@@ -1045,8 +1054,8 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
         $this->checkArrayEquals($lastOrNextYearActivities, $activityIDs);
       }
       elseif ($caseName === 'activity-of-all-statuses') {
-        $this->assertEquals(3, $activityCount);
-        $this->assertEquals(3, count($activities));
+        $this->assertSame(3, $activityCount);
+        $this->assertSame(3, count($activities));
       }
     }
   }
@@ -1228,7 +1237,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $html = __FUNCTION__ . ' html {contact.display_name} {case.case_type_id:label}';
     $text = __FUNCTION__ . ' text {contact.display_name} {case.case_type_id:label}';
     $this->getTestForm('CRM_Case_Form_Task_Email', [
-      'to' => $contactId . '::' . 'email@example.com',
+      'to' => $this->getEmailIDs([$contactId]),
       'from_email_address' => 'from@example.com',
       'subject' => $subject,
       'html_message' => $html,
@@ -1311,7 +1320,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     // @todo use getTestForm instead like the rest of the class.
     /** @var CRM_Contact_Form_Task_Email $form */
     $form = $this->getFormObject('CRM_Contact_Form_Task_Email', [
-      'to' => $contactId . '::' . 'email@example.com',
+      'to' => Email::get(FALSE)->addWhere('contact_id', '=', $contactId)->execute()->single()['id'],
       'from_email_address' => 'from@example.com',
       'subject' => $subject,
       'html_message' => $html,
@@ -1337,7 +1346,7 @@ $text
     $this->assertEquals($activity['subject'], $subject, 'Activity subject does not match.');
     $mut->checkMailLog([
       'From: from@example.com',
-      'To: Anthony Anderson <email@example.com>',
+      'To: Anthony Anderson <anthony_anderson@civicrm.org>',
       "Subject: $subject",
       $html,
       $text,
@@ -1372,7 +1381,7 @@ $text
     $html = __FUNCTION__ . ' html';
     $text = __FUNCTION__ . ' text';
     $this->getTestForm('CRM_Case_Form_Task_Email', [
-      'to' => $contactId . '::' . 'email@example.com',
+      'to' => $this->getEmailIDs([$contactId]),
       'from_email_address' => 'from@example.com',
       'subject' => '',
       'html_message' => $html,
@@ -1415,7 +1424,7 @@ $text
    */
   public function testSendSmsNoPhoneNumber(): void {
     $sent = $this->createSendSmsTest(FALSE);
-    $this->assertEquals('Recipient phone number is invalid or recipient does not want to receive SMS', $sent[0], "Expected error doesn't match");
+    $this->assertSame('Recipient phone number is invalid or recipient does not want to receive SMS', $sent[0], "Expected error doesn't match");
   }
 
   /**
@@ -1424,7 +1433,7 @@ $text
    */
   public function testSendSmsLandLinePhoneNumber(): void {
     $sent = $this->createSendSmsTest(FALSE, 1);
-    $this->assertEquals('Recipient phone number is invalid or recipient does not want to receive SMS', $sent[0], "Expected error doesn't match");
+    $this->assertSame('Recipient phone number is invalid or recipient does not want to receive SMS', $sent[0], "Expected error doesn't match");
   }
 
   /**
@@ -1435,10 +1444,10 @@ $text
    */
   public function testSendSmsMobilePhoneNumber(): void {
     $sent = $this->createSendSmsTest(TRUE, 2);
-    $this->assertEquals(TRUE, $sent[0]);
+    $this->assertTrue($sent[0]);
     /** @var CiviTestSMSProvider $providerObj */
     $providerObj = CRM_SMS_Provider::singleton(['provider_id' => $this->ids['SmsProvider'][0]]);
-    $this->assertEquals('text Anthony', $providerObj->getSentMessage());
+    $this->assertSame('text Anthony', $providerObj->getSentMessage());
   }
 
   /**
@@ -1447,7 +1456,7 @@ $text
    */
   public function testSendSMSMobileInToProviderParam(): void {
     $sent = $this->createSendSmsTest(TRUE, 2, TRUE);
-    $this->assertEquals(TRUE, $sent[0], 'Expected sent should be true');
+    $this->assertTrue($sent[0], 'Expected sent should be true');
   }
 
   /**
@@ -1459,7 +1468,7 @@ $text
   public function testSendSMSMobileInToProviderParamWithDoNotSMS(): void {
     $sent = $this->createSendSmsTest(FALSE, 2, TRUE, ['do_not_sms' => 1]);
     foreach ($sent as $error) {
-      $this->assertEquals('Contact Does not accept SMS', $error);
+      $this->assertSame('Contact Does not accept SMS', $error->getMessage());
     }
     $this->assertCount(1, $sent, 'Expected sent should a PEAR Error');
   }
@@ -1480,7 +1489,7 @@ $text
       'name' => 'CiviTestSMSProvider',
       'api_type' => 1,
       'username' => 1,
-      'password' => 1,
+      'password' => '1',
       'api_url' => 1,
       'api_params' => 'a=1',
       'is_default' => 1,
@@ -1532,7 +1541,7 @@ $text
         // Create a fixed phone number
         $phone = civicrm_api3('Phone', 'create', [
           'contact_id' => $contactId,
-          'phone' => 654321,
+          'phone' => '654321',
           'phone_type_id' => 'Phone',
         ]);
         if ($passPhoneTypeInContactDetails) {
@@ -1560,7 +1569,7 @@ $text
   protected function createTestActivities(): void {
     $this->loadXMLDataSet(__DIR__ . '/activities_for_dashboard_count.xml');
     // Make changes to improve variation in php since the xml method is brittle & relies on option values being unchanged.
-    $this->callAPISuccess('Activity', 'create', ['id' => 12, 'activity_type_id:name' => 'Bulk Email']);
+    $this->callAPISuccess('Activity', 'create', ['id' => $this->getXMLDataSetID('civicrm_activity', 12), 'activity_type_id:name' => 'Bulk Email']);
   }
 
   /**
@@ -1588,7 +1597,7 @@ $text
     $text = __FUNCTION__ . ' text';
 
     $this->getTestForm('CRM_Case_Form_Task_Email', [
-      'to' => $contactId . '::' . 'email@example.com',
+      'to' => $this->getEmailIDs([$contactId]),
       'from_email_address' => 'from@example.com',
       'subject' => $subject,
       'html_message' => $html,
@@ -1614,7 +1623,6 @@ $text
 
     // create a logged in USER since the code references it for sendEmail user.
     $this->createLoggedInUser();
-    $contact = $this->callAPISuccess('Contact', 'get', ['sequential' => 1, 'id' => ['IN' => [$contactId1, $contactId2]]]);
 
     // Create a campaign.
     $result = $this->callAPISuccess('Campaign', 'create', [
@@ -1624,9 +1632,9 @@ $text
     $campaign_id = $result['id'];
 
     // Add contact tokens in subject, html , text.
-    $subject = __FUNCTION__ . ' subject' . '{contact.display_name}';
-    $html = __FUNCTION__ . ' html' . '{contact.display_name}';
-    $text = __FUNCTION__ . ' text' . '{contact.display_name}';
+    $subject = __FUNCTION__ . ' subject{contact.display_name}';
+    $html = __FUNCTION__ . ' html{contact.display_name}';
+    $text = __FUNCTION__ . ' text{contact.display_name}';
 
     $this->getTestForm('CRM_Contact_Form_Task_Email', [
       'subject' => $subject,
@@ -1634,28 +1642,11 @@ $text
       'text_message' => $text,
       'campaign_id' => $campaign_id,
       'from_email_address' => 'from@example.com',
-      'to' => $contactId1 . '::email@example.com,' . $contactId2 . '::email2@example.com',
+      'to' => $this->getEmailIDs([$contactId1, $contactId2]),
     ], ['cid' => $contactId1 . ',' . $contactId2])
       ->processForm();
 
-    $result = $this->callAPISuccess('Activity', 'get', ['campaign_id' => $campaign_id]);
-    // An activity created for each of the two contacts
-    $this->assertEquals(2, $result['count']);
-    $id = 0;
-    foreach ($result['values'] as $activity) {
-      $htmlValue = str_replace('{contact.display_name}', $contact['values'][$id]['display_name'], $html);
-      $textValue = str_replace('{contact.display_name}', $contact['values'][$id]['display_name'], $text);
-      $subjectValue = str_replace('{contact.display_name}', $contact['values'][$id]['display_name'], $subject);
-      $details = "-ALTERNATIVE ITEM 0-
-$htmlValue
--ALTERNATIVE ITEM 1-
-$textValue
--ALTERNATIVE END-
-";
-      $this->assertEquals($activity['details'], $details, 'Activity details does not match.');
-      $this->assertEquals($activity['subject'], $subjectValue, 'Activity subject does not match.');
-      $id++;
-    }
+    $this->assertEmailActivityPerContact($campaign_id, [$contactId1, $contactId2], $subject, $html, $text);
   }
 
   /**
@@ -1671,10 +1662,10 @@ $textValue
     $this->createLoggedInUser();
 
     // Add contact tokens in subject, html , text.
-    $subject = 'subject:' . '{contact.display_name}';
-    $html = 'html:' . '{contact.display_name}';
+    $subject = 'subject:{contact.display_name}';
+    $html = 'html:{contact.display_name}';
     // Check the smarty doesn't mess stuff up.
-    $text = 'text:' . '{contact.display_name} {$contact.first_name}';
+    $text = 'text:{contact.display_name} {$contact.first_name}';
 
     $filepath = CRM_Core_Config::singleton()->customFileUploadDir;
     $fileName = 'test_email_create.txt';
@@ -1688,9 +1679,7 @@ $textValue
       'text_message' => $text,
       'campaign_id' => $this->getCampaignID(),
       'from_email_address' => 'from@example.com',
-      'to' => $contactId1 . '::anthony_anderson@civicrm.org,'
-      . $contactId2 . '::anthony_anderson@civicrm.org,'
-      . $contactId3 . '::anthony_anderson@civicrm.org',
+      'to' => $this->getEmailIDs([$contactId1, $contactId2, $contactId3]),
       'attachFile_1' => [
         'uri' => $fileUri,
         'type' => 'text/plain',
@@ -1701,25 +1690,27 @@ $textValue
     ], ['cid' => $contactId1 . ',' . $contactId2 . ',' . $contactId3])
       ->processForm();
 
-    $result = $this->callAPISuccess('Activity', 'get', ['campaign_id' => $this->getCampaignID()]);
-    // An activity created for each of the two contacts
-    $this->assertEquals(3, $result['count']);
-    foreach ($result['values'] as $activity) {
-      $displayName = $this->callAPISuccessGetValue('Contact', ['id' => $this->ids['Contact'][$activity['id']], 'return' => 'display_name']);
-      $htmlValue = str_replace('{contact.display_name}', $displayName, $html);
-      $textValue = str_replace('{contact.display_name}', $displayName, $text);
-      $subjectValue = str_replace('{contact.display_name}', $displayName, $subject);
-      $details = "-ALTERNATIVE ITEM 0-
-$htmlValue
--ALTERNATIVE ITEM 1-
-$textValue
--ALTERNATIVE END-
-";
-      $this->assertEquals($details, $activity['details'], 'Activity details does not match.');
-      $this->assertEquals($subjectValue, $activity['subject'], 'Activity subject does not match.');
-    }
+    $this->assertEmailActivityPerContact($this->getCampaignID(), [$contactId1, $contactId2, $contactId3], $subject, $html, $text);
 
     unlink($fileUri);
+  }
+
+  /**
+   * Assert one email activity per contact, each rendered with that contact's display name.
+   */
+  private function assertEmailActivityPerContact(int $campaignID, array $contactIDs, string $subject, string $html, string $text): void {
+    $displayNames = Contact::get(FALSE)->addWhere('id', 'IN', $contactIDs)->execute()->column('display_name', 'id');
+    $activities = Activity::get(FALSE)
+      ->addSelect('subject', 'details', 'target_contact_id')
+      ->addWhere('campaign_id', '=', $campaignID)
+      ->execute();
+    $this->assertEqualsCanonicalizing($contactIDs, array_merge(...$activities->column('target_contact_id')));
+    foreach ($activities as $activity) {
+      $this->assertCount(1, $activity['target_contact_id']);
+      $render = fn(string $template) => str_replace('{contact.display_name}', $displayNames[$activity['target_contact_id'][0]], $template);
+      $this->assertSame($render($subject), $activity['subject'], 'Activity subject does not match.');
+      $this->assertSame("-ALTERNATIVE ITEM 0-\n{$render($html)}\n-ALTERNATIVE ITEM 1-\n{$render($text)}\n-ALTERNATIVE END-\n", $activity['details'], 'Activity details does not match.');
+    }
   }
 
   /**
@@ -1753,8 +1744,7 @@ $textValue
       'text_message' => $text,
       'campaign_id' => $this->getCampaignID(),
       'from_email_address' => 'from@example.com',
-      'to' => $contactId1 . '::' . $contact['values'][0]['email_primary.email'] . ','
-      . $contactId2 . '::' . $contact['values'][1]['email_primary.email'],
+      'to' => $this->getEmailIDs([$contactId1, $contactId2]),
       'attachFile_1' => [
         'uri' => $fileUri,
         'type' => 'text/plain',
@@ -1767,7 +1757,7 @@ $textValue
 
     $result = $this->callAPISuccess('Activity', 'get', ['campaign_id' => $this->getCampaignID()]);
     // An activity created for each of the two contacts, i.e two activities.
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
     $activityIds = array_column($result['values'], 'id');
     $result = $this->callAPISuccess('Activity', 'get', [
       'return' => ['file_id'],
@@ -1843,10 +1833,10 @@ $textValue
       // Create case
       $params = [
         'subject'       => 'test case 1',
-        'contact_id'    => 3,
+        'contact_id'    => $this->getXMLDataSetID('civicrm_contact', 3),
         'status_id'     => 'Open',
         'case_type_id'  => $case_type_id,
-        'creator_id'    => 3,
+        'creator_id'    => $this->getXMLDataSetID('civicrm_contact', 3),
       ];
       $case_id = $this->callAPISuccess('case', 'create', $params)['id'];
     }
@@ -1857,8 +1847,8 @@ $textValue
       'activity_type_id' => 'Meeting',
       'status_id' => 'Scheduled',
       'case_id' => $case_id,
-      'source_contact_id' => 3,
-      'assignee_id' => [9],
+      'source_contact_id' => $this->getXMLDataSetID('civicrm_contact', 3),
+      'assignee_id' => [$this->getXMLDataSetID('civicrm_contact', 9)],
       'version' => 3,
       'subject' => 'test meeting activity',
     ])['id'] ?? NULL;
@@ -1872,6 +1862,23 @@ $textValue
     CRM_Core_Component::getEnabledComponents();
     Civi::$statics['CRM_Core_Component']['info']['CiviCase'] = new CRM_Case_Info('CiviCase', 'CRM_Case', 7);
     Civi::$statics['CRM_Core_Component']['info']['CiviCase']->info['showActivitiesInCore'] = $val;
+  }
+
+  /**
+   * Get ActivityContact IDs keyed by "record_type_id:contact_id"
+   *
+   * @param int $activityId
+   *
+   * @return array
+   */
+  private function getActivityContactIds(int $activityId): array {
+    return ActivityContact::get(FALSE)
+      ->addSelect('id', 'CONCAT(record_type_id, ":", contact_id) AS record_key')
+      ->addWhere('activity_id', '=', $activityId)
+      ->addOrderBy('record_type_id')
+      ->addOrderBy('contact_id')
+      ->execute()
+      ->column('id', 'record_key');
   }
 
   /**
@@ -1899,6 +1906,7 @@ $textValue
 
     // Create an activity first if specified.
     $activity = NULL;
+    $recordsAfterFirstSave = [];
     if (!empty($do_first)) {
       if (!empty($do_first['targets'])) {
         // e.g. if it is [1], then pick $someContacts[1]. If it's [1,2], then
@@ -1911,6 +1919,7 @@ $textValue
 
       $activity = CRM_Activity_BAO_Activity::create($params);
       $this->assertNotEmpty($activity->id);
+      $recordsAfterFirstSave = $this->getActivityContactIds($activity->id);
 
       $params['id'] = $activity->id;
     }
@@ -1926,14 +1935,21 @@ $textValue
       1 => [$activity->id, 'Integer'],
       2 => [CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_ActivityContact', 'record_type_id', 'Activity Targets'), 'Integer'],
     ];
-    $this->assertEquals($params['target_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
+    $this->assertEqualsCanonicalizing($params['target_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
 
     // Check assignees
     $queryParams = [
       1 => [$activity->id, 'Integer'],
       2 => [CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_ActivityContact', 'record_type_id', 'Activity Assignees'), 'Integer'],
     ];
-    $this->assertEquals($params['assignee_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
+    $this->assertEqualsCanonicalizing($params['assignee_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
+
+    $recordsAfterSecondSave = $this->getActivityContactIds($activity->id);
+    $this->assertSame(
+      array_intersect_key($recordsAfterFirstSave, $recordsAfterSecondSave),
+      array_intersect_key($recordsAfterSecondSave, $recordsAfterFirstSave),
+      'Contacts kept between the two saves should keep their ActivityContact IDs'
+    );
 
     // Clean up
     foreach ($this->someContacts as $cid) {
@@ -2006,14 +2022,14 @@ $textValue
       1 => [$activity->id, 'Integer'],
       2 => [CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_ActivityContact', 'record_type_id', 'Activity Targets'), 'Integer'],
     ];
-    $this->assertEquals((array) $params['target_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
+    $this->assertEqualsCanonicalizing((array) $params['target_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
 
     // Check assignees
     $queryParams = [
       1 => [$activity->id, 'Integer'],
       2 => [CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_ActivityContact', 'record_type_id', 'Activity Assignees'), 'Integer'],
     ];
-    $this->assertEquals((array) $params['assignee_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
+    $this->assertEqualsCanonicalizing((array) $params['assignee_contact_id'], array_column(CRM_Core_DAO::executeQuery('SELECT contact_id FROM civicrm_activity_contact WHERE activity_id = %1 AND record_type_id = %2', $queryParams)->fetchAll(), 'contact_id'));
 
     // Clean up
     foreach ($this->someContacts as $cid) {
@@ -2538,6 +2554,39 @@ $textValue
           'assignees' => [4],
         ],
       ],
+      // An existing assignee also becomes a target
+      52 => [
+        'do first' => [
+          'targets' => [1],
+          'assignees' => [3],
+        ],
+        'do second' => [
+          'targets' => [1, 3],
+          'assignees' => [3],
+        ],
+      ],
+      // An existing target also becomes an assignee
+      53 => [
+        'do first' => [
+          'targets' => [1],
+          'assignees' => [3],
+        ],
+        'do second' => [
+          'targets' => [1],
+          'assignees' => [1, 3],
+        ],
+      ],
+      // Target and assignee swap roles
+      54 => [
+        'do first' => [
+          'targets' => [1],
+          'assignees' => [3],
+        ],
+        'do second' => [
+          'targets' => [3],
+          'assignees' => [1],
+        ],
+      ],
     ];
   }
 
@@ -2557,9 +2606,9 @@ $textValue
     $activityStatusCompleted = CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', 'Completed');
     $this->assertEquals($outBoundSmsActivityId, $activity['activity_type_id'], 'Wrong activity type is set.');
     $this->assertEquals($activityStatusCompleted, $activity['status_id'], 'Expected activity status Completed.');
-    $this->assertEquals('subject', $activity['subject'], 'Activity subject does not match.');
+    $this->assertSame('subject', $activity['subject'], 'Activity subject does not match.');
     // Token is not resolved here.
-    $this->assertEquals('text {contact.first_name}', $activity['details'], 'Activity details does not match.');
+    $this->assertSame('text {contact.first_name}', $activity['details'], 'Activity details does not match.');
   }
 
   /**
@@ -2573,7 +2622,7 @@ $textValue
   protected function createMobilePhone(int $contactId, bool $passPhoneTypeInContactDetails, $contactDetails): array {
     $phone = civicrm_api3('Phone', 'create', [
       'contact_id' => $contactId,
-      'phone' => 123456,
+      'phone' => '123456',
       'phone_type_id' => 'Mobile',
     ]);
     if ($passPhoneTypeInContactDetails) {
@@ -2596,6 +2645,20 @@ $textValue
       ], 0)['id'];
     }
     return $this->ids['Campaign'][0];
+  }
+
+  /**
+   * Get the email ids of the given contacts, as the email form's 'to' value.
+   *
+   * @param int[] $contactIDs
+   *
+   * @return string
+   */
+  protected function getEmailIDs(array $contactIDs): string {
+    return implode(',', Email::get(FALSE)
+      ->addWhere('contact_id', 'IN', $contactIDs)
+      ->addOrderBy('id')
+      ->execute()->column('id'));
   }
 
 }

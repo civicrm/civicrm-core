@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -14,7 +16,7 @@
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi\Core\HookInterface {
+class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
   /**
    * Create option value.
@@ -129,10 +131,11 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi
       $params['option_group_id'] = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue',
         $id, 'option_group_id', 'id'
       );
+      if (!$params['option_group_id']) {
+        throw new CRM_Core_Exception("Option value $id not found");
+      }
     }
-    $groupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup',
-      $params['option_group_id'], 'name', 'id'
-    );
+    $groupName = CRM_Core_BAO_OptionGroup::getNameById($params['option_group_id']);
 
     $op = $id ? 'edit' : 'create';
     CRM_Utils_Hook::pre($op, 'OptionValue', $id, $params);
@@ -180,10 +183,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi
 
     // Create relationship for payment instrument options
     if (!empty($params['financial_account_id'])) {
-      $optionName = civicrm_api3('OptionGroup', 'getvalue', [
-        'return' => 'name',
-        'id' => $params['option_group_id'],
-      ]);
+      $optionName = CRM_Core_BAO_OptionGroup::getNameById($params['option_group_id']);
       // Only create relationship for payment instrument options
       if ($optionName == 'payment_instrument') {
         $relationTypeId = civicrm_api3('OptionValue', 'getvalue', [
@@ -213,7 +213,8 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi
    */
   public static function del($optionValueId) {
     CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) static::deleteRecord(['id' => $optionValueId]);
+    static::deleteRecord(['id' => $optionValueId]);
+    return TRUE;
   }
 
   /**
@@ -221,6 +222,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete' && $event->id) {
       if (self::updateRecords($event->id, CRM_Core_Action::DELETE)) {
@@ -477,8 +479,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi
   }
 
   /**
-   * Get the values of all option values given an option group Name as a key => value pair
-   * Use above cached function to make it super efficient
+   * @deprecated since 6.23 will be removed around 6.29
    *
    * @param string $optionGroupName
    *   The option group name for which we want the values from.
@@ -487,6 +488,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue implements \Civi
    *   an associative array of label, value pairs
    */
   public static function getOptionValuesAssocArrayFromName($optionGroupName) {
+    CRM_Core_Error::deprecatedFunctionWarning('Civi::entity()->getOptions');
     $dao = new CRM_Core_DAO_OptionGroup();
     $dao->name = $optionGroupName;
     $dao->selectAdd();

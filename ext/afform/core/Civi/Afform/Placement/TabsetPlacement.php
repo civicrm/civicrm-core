@@ -11,30 +11,25 @@
 
 namespace Civi\Afform\Placement;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Core\Event\GenericHookEvent;
-use Civi\Core\Service\AutoSubscriber;
 
 /**
  * Runtime code for placing Afforms as tabs
  */
-class TabsetPlacement extends AutoSubscriber {
+class TabsetPlacement {
 
   const TABSETS = [
     'civicrm/contact/view' => 'contact_summary_tab',
     'civicrm/event/manage' => 'event_manage_tab',
   ];
 
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_tabset' => 'onTabset',
-    ];
-  }
-
   /**
    * Implements hook_civicrm_tabset().
    *
    * Adds afforms as contextual summary tabs.
    */
+  #[CiviEventListener(event: 'hook_civicrm_tabset')]
   public static function onTabset(GenericHookEvent $e) {
     $placement = self::TABSETS[$e->tabsetName] ?? NULL;
     if (!$placement) {
@@ -80,6 +75,7 @@ class TabsetPlacement extends AutoSubscriber {
           'weight' => $afform['placement_weight'] ?? $weight++,
           'icon' => 'crm-i ' . ($afform['icon'] ?: 'fa-list-alt'),
           'is_active' => TRUE,
+          'count' => FALSE,
           // Used by ContactLayout for managing tabs
           'contact_type' => PlacementUtils::filterContactTypes($afform['placement_filters']['contact_type'] ?? []) ?: NULL,
           'template' => 'afform/InlineAfform.tpl',

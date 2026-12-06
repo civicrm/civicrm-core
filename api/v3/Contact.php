@@ -612,6 +612,7 @@ function _civicrm_api3_greeting_format_params($params) {
     ];
 
     $greetings = CRM_Core_PseudoConstant::greeting($filter);
+    $customizedId = CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', "{$key}{$greeting}_id", 'Customized');
     $greetingId = $params["{$key}{$greeting}_id"] ?? NULL;
     $greetingVal = $params["{$key}{$greeting}"] ?? NULL;
     $customGreeting = $params["{$key}{$greeting}_custom"] ?? NULL;
@@ -621,7 +622,7 @@ function _civicrm_api3_greeting_format_params($params) {
     }
 
     if ($customGreeting && $greetingId &&
-      ($greetingId != array_search('Customized', $greetings))
+      ($greetingId != $customizedId)
     ) {
       throw new CRM_Core_Exception(ts('Provide either %1 greeting id and/or %1 greeting or custom %1 greeting',
         [1 => $key]
@@ -637,7 +638,7 @@ function _civicrm_api3_greeting_format_params($params) {
     }
 
     if ($greetingId) {
-      if (!$customGreeting && ($greetingId == array_search('Customized', $greetings))) {
+      if (!$customGreeting && ($greetingId == $customizedId)) {
         throw new CRM_Core_Exception(ts('Please provide a custom value for %1 greeting',
           [1 => $key]
         ));
@@ -653,7 +654,7 @@ function _civicrm_api3_greeting_format_params($params) {
     }
 
     if ($customGreeting) {
-      $greetingId = CRM_Utils_Array::key('Customized', $greetings);
+      $greetingId = $customizedId;
     }
 
     $customValue = isset($params['contact_id']) ? CRM_Core_DAO::getFieldValue(
@@ -689,58 +690,6 @@ function _civicrm_api3_greeting_format_params($params) {
       unset($params["{$key}{$greeting}"]);
     }
   }
-}
-
-/**
- * Get the order by string for the quicksearch query.
- *
- * Get the order by string. The string might be
- *  - sort name if there is no search value provided and the site is configured
- *    to search by sort name
- *  - empty if there is no search value provided and the site is not configured
- *    to search by sort name
- *  - exactFirst and then sort name if a search value is provided and the site is configured
- *    to search by sort name
- *  - exactFirst if a search value is provided and the site is not configured
- *    to search by sort name
- *
- * exactFirst means 'yes if the search value exactly matches the searched field. else no'.
- * It is intended to prioritise exact matches for the entered string so on a first name search
- * for 'kath' contacts with a first name of exactly Kath rise to the top.
- *
- * On short strings it is expensive. Per CRM-19547 there is still an open question
- * as to whether we should only do exactMatch on a minimum length or on certain fields.
- *
- * However, we have mitigated this somewhat by not doing an exact match search on
- * empty strings, non-wildcard sort-name searches and email searches where there is
- * no @ after the first character.
- *
- * For the user it is further mitigated by the fact they just don't know the
- * slower queries are firing. If they type 'smit' slowly enough 4 queries will trigger
- * but if the first 3 are slow the first result they see may be off the 4th query.
- *
- * @param string $name
- * @param bool $isPrependWildcard
- * @param string $field_name
- *
- * @return string
- */
-function _civicrm_api3_quicksearch_get_order_by($name, $isPrependWildcard, $field_name) {
-  $skipExactMatch = ($name === '%');
-  if ($field_name === 'email' && !strpos('@', $name)) {
-    $skipExactMatch = TRUE;
-  }
-
-  if (!\Civi::settings()->get('includeOrderByClause')) {
-    return $skipExactMatch ? '' : "ORDER BY exactFirst";
-  }
-  if ($skipExactMatch || (!$isPrependWildcard && $field_name === 'sort_name')) {
-    // If there is no wildcard then sorting by exactFirst would have the same
-    // effect as just a sort_name search, but slower.
-    return "ORDER BY sort_name";
-  }
-
-  return "ORDER BY exactFirst, sort_name";
 }
 
 /**
@@ -845,7 +794,7 @@ function _civicrm_api3_contact_get_merge_conflicts_spec(&$params) {
   ];
   $params['mode'] = [
     'title' => ts('Dedupe mode'),
-    'description' => ts("'safe' or 'aggressive'  - these modes map to the merge actions & may affect resolution done by hooks "),
+    'description' => ts('"safe" or "aggressive" - these modes map to the merge actions & may affect resolution done by hooks.'),
     'api.default' => 'safe',
   ];
 }

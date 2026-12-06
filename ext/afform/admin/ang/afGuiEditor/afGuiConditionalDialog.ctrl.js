@@ -1,13 +1,13 @@
 // https://civicrm.org/licensing
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
 
-  angular.module('afGuiEditor').controller('AfGuiConditionalDialog', function($scope, $parse, afGui, dialogService) {
-    const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin'),
-      ctrl = $scope.$ctrl = this;
+  angular.module('afGuiEditor').controller('AfGuiConditionalDialog', function ($scope, dialogService) {
+    const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
+    $scope.$ctrl = this;
 
-    this.node = $scope.model.node;
-    this.editor = $scope.model.editor;
+    this.fieldSelector = [];
+    this.fieldDefns = {};
 
     this.applicableRules = {
       'af-if': {
@@ -24,86 +24,90 @@
       }
     };
 
-    if (this.node['#tag'] !== 'af-field' || $scope.model.isReadOnly) {
-      delete this.applicableRules['af-required'];
-      delete this.applicableRules['af-disabled'];
-    }
-
     this.conditions = {};
-    Object.keys(this.applicableRules).forEach(ruleName => {
-      this.conditions[ruleName] = parseConditions(ruleName);
-    });
 
-    this.activeRule = $scope.model.rule in this.applicableRules ? $scope.model.rule : Object.keys(this.applicableRules)[0];
-
-    this.selectRule = function(ruleName) {
+    this.selectRule = (ruleName) => {
       this.activeRule = ruleName;
     };
 
-    loadAllFields();
 
-    this.save = function() {
-      Object.keys(ctrl.applicableRules).forEach(ruleName => {
-        if (!ctrl.conditions[ruleName] || !ctrl.conditions[ruleName].length) {
-          delete ctrl.node[ruleName];
+    this.save = () => {
+      Object.keys(this.applicableRules).forEach(ruleName => {
+        if (!this.conditions[ruleName] || !this.conditions[ruleName].length) {
+          delete this.node[ruleName];
         } else {
           // Don't have e.g. `required` and `af-required`
           const staticItem = ruleName.replace(/af-/, '');
-          if (staticItem !== ruleName && ctrl.node.defn) {
-            delete ctrl.node.defn[staticItem];
+          if (staticItem !== ruleName && this.node.defn) {
+            delete this.node.defn[staticItem];
           }
-          ctrl.node[ruleName] = '(' + JSON.stringify(ctrl.conditions[ruleName]).replace(/"/g, '&quot;') + ')';
+          this.node[ruleName] = JSON.stringify(this.conditions[ruleName]);
         }
       });
       dialogService.close('afformGuiConditionalDialog');
     };
 
-    function parseConditions(rule) {
-      if (!ctrl.node[rule]) {
+    this.parseConditions = (ruleName) => {
+
+      if (!this.node[ruleName]) {
         return [];
       }
-      const raw = _.trim(ctrl.node[rule].replace(/&quot;/g, '"'));
-      if (raw.charAt(0) !== '(') {
-        return [];
+
+      if (Array.isArray(this.node[ruleName])) {
+        return this.node[ruleName];
       }
-      return $parse(raw.slice(1, -1))();
-    }
 
-    function loadAllFields() {
-      ctrl.fieldSelector = [];
-      ctrl.fieldDefns = {};
+      return CRM.afform.parseExpression(this.node[ruleName]);
+    };
 
-      ctrl.editor.getEntities().forEach((entity) => {
-        const entityFields = ctrl.editor.getEntityFields(entity.name);
+    this.$onInit = () => {
+      this.node = $scope.model.node;
+      this.editor = $scope.model.editor;
 
-        const items = entityFields.fields.reduce((items, field) => {
-          // Conditional in case field is missing
-          if (field) {
-            const key = entity.name + "[0][fields][" + field.name + "]";
-            ctrl.fieldDefns[key] = field;
-            items.push({id: key, text: field.label || field.input_attrs.label});
-          }
-          return items;
-        }, []);
+      if (this.node['#tag'] !== 'af-field' || $scope.model.isReadOnly) {
+        delete this.applicableRules['af-required'];
+        delete this.applicableRules['af-disabled'];
+      }
 
-        entityFields.joins.forEach((join) => {
-          items.push({
-            text: afGui.getEntity(join.entity).label,
-            children: join.fields.reduce((items, field) => {
-              const key = entity.name + "[0][joins][" + join.entity + "][0][" + field.name + "]";
-              ctrl.fieldDefns[key] = field;
-              items.push({id: key, text: field.label || field.input_attrs.label});
-              return items;
-            }, [])
+      Object.keys(this.applicableRules).forEach(ruleName => {
+        this.conditions[ruleName] = this.parseConditions(ruleName);
+      });
+
+      this.activeRule = $scope.model.rule in this.applicableRules ? $scope.model.rule : Object.keys(this.applicableRules)[0];
+
+      this.editor.getEntities().forEach((entity) => {
+        const entityFields = this.editor.getEntityFields(entity.name);
+
+        const fieldOptions = entityFields.fields
+          // Conditional in case field is missing (why would it be missing?)
+          .filter(Boolean)
+          .map((field) => {
+            const key = `[${entity.name}.0.${field.name}]`;
+            this.fieldDefns[key] = field;
+            return {id: key, text: field.label || field.input_attrs.label};
           });
-        });
-        ctrl.fieldSelector.push({
+
+        const joinFieldOptions = entityFields.joins
+          .filter((join) => join.fields.length)
+          .map((join) => {
+            const joinFields = join.fields.map((field) => {
+              const key = `[${entity.name}.0.${join.entity}.${join.joinIndex}.${field.name}]`;
+              this.fieldDefns[key] = field;
+              return {id: key, text: field.label || field.input_attrs.label};
+            });
+            return {
+              text: `${join.label} ${join.joinIndex + 1}`,
+              children: joinFields,
+            };
+          });
+
+        this.fieldSelector.push({
           text: entity.label,
-          children: items
+          children: fieldOptions.concat(joinFieldOptions),
         });
       });
-    }
+    };
 
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

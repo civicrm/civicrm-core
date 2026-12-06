@@ -118,7 +118,7 @@ LEFT JOIN civicrm_activity_contact source ON source.activity_id = lt.id AND sour
           }
 
           // allow tables to be extended by report hook query objects
-          list($contactIdClause, $join) = CRM_Report_BAO_Hook::singleton()->logDiffClause($this, $table);
+          [$contactIdClause, $join] = CRM_Report_BAO_Hook::singleton()->logDiffClause($this, $table);
 
           if (empty($contactIdClause)) {
             $contactTables = CRM_Core_DAO::getReferencesToContactTable();
@@ -324,8 +324,8 @@ WHERE lt.log_conn_id = %1
           }
         }
       }
-      elseif (substr($table, 0, 14) == 'civicrm_value_') {
-        list($titles[$table], $values[$table]) = $this->titlesAndValuesForCustomDataTable($table, $referenceDate);
+      elseif (str_starts_with($table, 'civicrm_value_')) {
+        [$titles[$table], $values[$table]] = $this->titlesAndValuesForCustomDataTable($table, $referenceDate);
       }
       else {
         $titles[$table] = $values[$table] = [];
@@ -461,10 +461,9 @@ ORDER BY log_date
    * @param array $tables
    *   Array of tables to inspect.
    *
-   * @return array
+   * @return int
    */
   public function getCountOfAllContactChangesForConnection($tables) {
-    $count = 0;
     $params = [1 => [$this->log_conn_id, 'String']];
     foreach ($tables as $table) {
       if (empty($sql)) {
@@ -475,8 +474,7 @@ ORDER BY log_date
       }
     }
     $countSQL = " SELECT count(*) as countOfContacts FROM ({$sql}) count";
-    $count = CRM_Core_DAO::singleValueQuery($countSQL, $params);
-    return $count;
+    return (int) CRM_Core_DAO::singleValueQuery($countSQL, $params);
   }
 
   /**
@@ -498,7 +496,7 @@ ORDER BY log_date
 
     if (civicrm_api3('Setting', 'getvalue', ['name' => 'logging_all_tables_uniquid', 'group' => 'CiviCRM Preferences'])) {
       return TRUE;
-    };
+    }
     $uniqueDate = civicrm_api3('Setting', 'getvalue', [
       'name' => 'logging_uniqueid_date',
       'group' => 'CiviCRM Preferences',

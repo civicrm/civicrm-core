@@ -36,6 +36,7 @@ class I18nSubscriber implements EventSubscriberInterface {
     return [
       'civi.api.prepare' => ['onApiPrepare', Events::W_MIDDLE],
       'civi.api.respond' => ['onApiRespond', Events::W_LATE],
+      'civi.api.exception' => ['onApiRespond', Events::W_LATE],
     ];
   }
 
@@ -60,25 +61,24 @@ class I18nSubscriber implements EventSubscriberInterface {
     if ($language) {
       $newLocale = Locale::negotiate($language);
       if ($newLocale) {
-        $this->originalLocale[$apiRequest['id']] = Locale::detect();
+        $this->originalLocale[$event->getRequestId()] = Locale::detect();
         $newLocale->apply();
       }
     }
   }
 
   /**
-   * Reset language to the default.
+   * Reset language to the default, whether the request succeeded or failed.
    *
    * @param \Civi\API\Event\Event $event
    *
    * @throws \CRM_Core_Exception
    */
   public function onApiRespond(\Civi\API\Event\Event $event) {
-    $apiRequest = $event->getApiRequest();
-
-    if (!empty($this->originalLocale[$apiRequest['id']])) {
-      $this->originalLocale[$apiRequest['id']]->apply();
-      unset($this->originalLocale[$apiRequest['id']]);
+    $id = $event->getRequestId();
+    if (!empty($this->originalLocale[$id])) {
+      $this->originalLocale[$id]->apply();
+      unset($this->originalLocale[$id]);
     }
   }
 

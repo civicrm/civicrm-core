@@ -48,7 +48,7 @@ class CRM_Core_Menu {
   /**
    * Lock held around a civicrm_menu rebuild, so concurrent rebuilds cannot corrupt the table.
    *
-   * @see self::store()
+   * @see self::rebuild()
    */
   private const REBUILD_LOCK = 'data.core.menu';
 
@@ -174,7 +174,7 @@ class CRM_Core_Menu {
             $value = [[$value], 'and'];
           }
         }
-        elseif ($key == 'is_public' || $key == 'is_ssl') {
+        elseif ($key == 'is_public' || $key == 'is_ssl' || $key == 'is_ajax') {
           $value = ($value == 'true' || $value == 1) ? 1 : 0;
         }
         $menu[$path][$key] = $value;
@@ -264,7 +264,7 @@ class CRM_Core_Menu {
   }
 
   /**
-   * We use this function to.
+   * Fill-in any missing/omitted properties of the router/menu data-structure, e.g.
    *
    * 1. Compute the breadcrumb
    * 2. Compute local tasks value if any
@@ -285,9 +285,14 @@ class CRM_Core_Menu {
         if (!isset($menu[$path]['page_type'])) {
           $menu[$path]['page_type'] = 0;
         }
+
+        if (str_contains($path, '/ajax/') && !isset($menu[$path]['is_ajax'])) {
+          \Civi::log()->notice("Route \"$path\" looks like AJAX but lacks property \"is_ajax\". Please set property explicitly. Inferred default.");
+          $menu[$path]['is_ajax'] = TRUE;
+        }
       }
-      catch (CRM_Core_Exception $e) {
-        Civi::log()->error('Menu path skipped:' . $e->getMessage());
+      catch (Throwable $e) {
+        Civi::log()->error('Menu path skipped:' . $e->getMessage(), ['exception' => $e]);
       }
     }
 
@@ -332,16 +337,19 @@ class CRM_Core_Menu {
     return FALSE;
   }
 
+  /**
+   * @internal
+   */
   public static function clear() {
     // Take the rebuild lock: TRUNCATE is a writer too, and clearing the table out from under an
-    // in-flight self::store() would leave it holding only the rows that store() inserts after the
+    // in-flight self::rebuild() would leave it holding only the rows that store() inserts after the
     // truncate. Callers include extensions (e.g. Afform) that clear on save.
     $lock = Civi::lockManager()->acquire(self::REBUILD_LOCK, self::REBUILD_LOCK_TIMEOUT);
     if (!$lock->isAcquired()) {
       Civi::log()->warning('CRM_Core_Menu::clear() is truncating civicrm_menu without the ' . self::REBUILD_LOCK . ' lock after waiting ' . self::REBUILD_LOCK_TIMEOUT . 's; a concurrent rebuild may be in progress.');
     }
     try {
-      self::clearMenu();
+      self::truncate();
     }
     finally {
       $lock->release();
@@ -351,47 +359,108 @@ class CRM_Core_Menu {
   /**
    * TRUNCATE civicrm_menu and drop the derived route cache.
    *
-   * Unlocked; callers hold REBUILD_LOCK (see self::clear() and self::store()).
+   * Unlocked; callers hold REBUILD_LOCK (see self::clear() and self::rebuild()).
    */
-  private static function clearMenu() {
+  private static function truncate() {
     CRM_Core_DAO::executeQuery('TRUNCATE civicrm_menu');
     Civi::cache('long')->delete('PublicRouteIndex');
     Civi::cache('long')->delete('AdminSiteMapLinks');
   }
 
   /**
-   * This function recomputes menu from xml and populates civicrm_menu.
+   * @deprecated most callers should switch to Civi::router()->clear()
+   * and allow the rebuild to happen when next needed
+   *
+   * for strictly equivalent behaviour use clear() then rebuild()
    */
-  public static function store() {
-    // Take the rebuild lock: without it, concurrent rebuilds collide on the (path, domain_id)
-    // unique key and can leave the table partially populated. On lock-wait timeout, rebuild anyway (best
-    // effort) rather than skip: an unlocked rebuild is the historical behaviour, so the worst case
-    // is no worse than before, and skipping would leave the empty-table caller in self::get() with
-    // no route table. release() no-ops if the lock is not held.
-    $lock = Civi::lockManager()->acquire(self::REBUILD_LOCK, self::REBUILD_LOCK_TIMEOUT);
-    if (!$lock->isAcquired()) {
-      Civi::log()->warning('CRM_Core_Menu::store() is rebuilding civicrm_menu without the ' . self::REBUILD_LOCK . ' lock after waiting ' . self::REBUILD_LOCK_TIMEOUT . 's; a concurrent rebuild may be in progress.');
-    }
-    try {
-      self::clearMenu();
+  public static function store($truncate = TRUE) {
+    if ($truncate) {
+      \CRM_Core_Error::deprecatedFunctionWarning('Civi::router()->clear(); or if absolutely necessary Civi::router()->clear()->rebuild();');
+      self::clear();
       self::rebuild();
+    }
+    else {
+      \CRM_Core_Error::deprecatedFunctionWarning('Civi::router()->rebuild();');
+      self::rebuild();
+    }
+  }
+
+  /**
+   * Rebuild the routing table
+   *
+   * Before rebuilding we:
+   * - take the rebuild lock: without it, concurrent rebuilds collide on the (path, domain_id) unique
+   *   key and can leave the table partially populated. On lock-wait timeout, rebuild anyway (best
+   *   effort) rather than skip: an unlocked rebuild is the historical behaviour, so the worst case
+   *   is no worse than before, and skipping would leave the empty-table caller in self::get() with
+   *   no route table.
+   * - check if routes already exist: it may be another caller has rebuilt for us whilst we were waiting for
+   *   the lock - if routes exist this is a no-op
+   *
+   * Note that this saves routes for the current domain - routes across multidomains are rebuilt lazily
+   * by the first caller for that domain
+   *
+   * @internal prefer Civi::router()->rebuild()
+   */
+  public static function rebuild(): void {
+    $lock = Civi::lockManager()->acquire(self::REBUILD_LOCK, self::REBUILD_LOCK_TIMEOUT);
+    try {
+      if (!$lock->isAcquired()) {
+        // if we fail to acquire the lock log a warning - we will still rebuild as the historical
+        // behaviour
+        Civi::log()->warning('CRM_Core_Menu::rebuild() is rebuilding civicrm_menu without the ' . self::REBUILD_LOCK . ' lock after waiting ' . self::REBUILD_LOCK_TIMEOUT . 's; a concurrent rebuild may be in progress.');
+      }
+      if ($lock->isAcquired() && self::hasRoutes()) {
+        // if routes exist then there should be nothing to do and we can return early
+        // NOTE: dont trust this check if we dont have the lock, a previous save may have stalled
+        return;
+      }
+      self::save($lock->isAcquired());
     }
     finally {
       $lock->release();
     }
   }
 
+  private static function hasRoutes(): bool {
+    $domainId = CRM_Core_BAO_Domain::getDomainID();
+    return (bool) CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_menu WHERE domain_id = %1 LIMIT 1', [1 => [$domainId, 'Integer']]);
+  }
+
   /**
-   * Repopulate civicrm_menu from the route definitions.
+   * This function recomputes routes from xml and saves them to the civicrm_menu database table
    *
-   * Unlocked; go through self::store(), which clears the table and holds REBUILD_LOCK around this.
+   * Unlocked; go through self::rebuild(), which holds REBUILD_LOCK around this.
+   *
+   * @param bool $atomic
+   *   Write all routes in one transaction, unless a caller's transaction is open: that
+   *   transaction then decides when the routes become visible.
    */
-  private static function rebuild() {
+  private static function save(bool $atomic): void {
     $menuArray = self::items(TRUE);
     self::build($menuArray);
 
     $daoFields = CRM_Core_DAO_Menu::fields();
 
+    if (!$atomic || CRM_Core_Transaction::isActive()) {
+      self::saveItems($menuArray, $daoFields);
+      return;
+    }
+    // One transaction, so a concurrent request never routes on a partly written table: it sees
+    // the empty table, calls self::rebuild() and waits on REBUILD_LOCK until the commit.
+    $transaction = new CRM_Core_Transaction();
+    try {
+      self::saveItems($menuArray, $daoFields);
+    }
+    catch (Throwable $e) {
+      $transaction->rollback();
+      throw $e;
+    }
+    $transaction->commit();
+  }
+
+  private static function saveItems(array $menuArray, array $daoFields): void {
+    // TODO: can we save these in bulk rather than one at a time
     foreach ($menuArray as $path => $item) {
       $menu = new CRM_Core_DAO_Menu();
       $menu->path = $path;
@@ -491,7 +560,14 @@ class CRM_Core_Menu {
    * @return array|null
    */
   public static function getAdminLinks() {
-    return \Civi::cache('long')->get('AdminSiteMapLinks');
+    $links = \Civi::cache('long')->get('AdminSiteMapLinks');
+    if (!$links) {
+      // cache may have expired
+      $menu = self::items(TRUE);
+      self::build($menu);
+      $links = \Civi::cache('long')->get('AdminSiteMapLinks');
+    }
+    return $links;
   }
 
   /**
@@ -592,8 +668,6 @@ class CRM_Core_Menu {
    * @throws \CRM_Core_Exception
    */
   public static function fillComponentIds(&$menu, $path) {
-    static $cache = [];
-
     if (array_key_exists('component_id', $menu[$path])) {
       return;
     }
@@ -609,8 +683,8 @@ class CRM_Core_Menu {
 
     $componentId = NULL;
 
-    if (array_key_exists($compPath, $cache)) {
-      $menu[$path]['component_id'] = $cache[$compPath];
+    if (array_key_exists($compPath, Civi::$statics[__CLASS__]['componentIds'] ?? [])) {
+      $menu[$path]['component_id'] = Civi::$statics[__CLASS__]['componentIds'][$compPath];
     }
     else {
       if (!empty($menu[$compPath]['component'])) {
@@ -620,11 +694,12 @@ class CRM_Core_Menu {
         );
       }
       $menu[$path]['component_id'] = $componentId ?: NULL;
-      $cache[$compPath] = $menu[$path]['component_id'];
+      Civi::$statics[__CLASS__]['componentIds'][$compPath] = $menu[$path]['component_id'];
     }
   }
 
   /**
+   * @internal
    * @param string $path
    *   Path of menu item to retrieve.
    *
@@ -641,18 +716,11 @@ class CRM_Core_Menu {
 
     $item = self::fetch($path);
     if (!$item) {
-      // if nothing is returned it might just be that the routing table has been
-      // cleared and we need to rebuild it...
-      $anyRoutes = \CRM_Core_DAO::executeQuery('SELECT id FROM civicrm_menu LIMIT 1')->fetch();
-      if ($anyRoutes) {
-        // actual not found
-        return $item;
-      }
-      else {
-        // rebuild and try again
-        self::store();
-        $item = self::fetch($path);
-      }
+      // NOTE: paths starting with `civicrm` should always return at least
+      // the civicrm base page - if nothing is found then the routing table
+      // is likely been cleared and we need to rebuild it
+      self::rebuild();
+      $item = self::fetch($path);
     }
     return $item;
   }
@@ -662,7 +730,7 @@ class CRM_Core_Menu {
    *   Path of menu item to retrieve.
    *
    * @return array
-   *   Menu entry array.
+   *   Menu entry array. NULL values will be omitted.
    */
   protected static function fetch(string $path) {
     $args = explode('/', $path);
@@ -684,9 +752,17 @@ class CRM_Core_Menu {
       ORDER BY length(path) DESC
       LIMIT 1";
 
-    $records = CRM_Core_Dao::executeQuery($query)->fetchAll();
+    $dao = CRM_Core_DAO::executeQuery($query);
+    $dao->fetch();
 
-    $route = $records[0] ?? NULL;
+    $route = [];
+
+    // Exclude NULL values (so don't use $dao->fetchAll or $dao->toArray which cast NULL to '')
+    foreach (Civi::entity('Menu')->getFields() as $fieldName => $fieldDefn) {
+      if (isset($dao->{$fieldName})) {
+        $route[$fieldName] = $dao->{$fieldName};
+      }
+    }
 
     if ($route && str_contains($path, $route['path'])) {
       // Move module_data into main item.
@@ -698,7 +774,9 @@ class CRM_Core_Menu {
 
       // Unserialize other fields
       foreach (self::$_serializedElements as $field) {
-        $route[$field] = CRM_Utils_String::unserialize($route[$field]);
+        if (isset($route[$field])) {
+          $route[$field] = CRM_Utils_String::unserialize($route[$field]);
+        }
       }
     }
 
@@ -743,11 +821,7 @@ class CRM_Core_Menu {
       $params = explode(';', $arr['urlToSession']);
       $count = 0;
       foreach ($params as $keyVal) {
-        list($urlToSession[$count]['urlVar'],
-          $urlToSession[$count]['sessionVar'],
-          $urlToSession[$count]['type'],
-          $urlToSession[$count]['default']
-          ) = explode(':', $keyVal);
+        [$urlToSession[$count]['urlVar'], $urlToSession[$count]['sessionVar'], $urlToSession[$count]['type'], $urlToSession[$count]['default']] = explode(':', $keyVal);
         $count++;
       }
       $arr['urlToSession'] = $urlToSession;

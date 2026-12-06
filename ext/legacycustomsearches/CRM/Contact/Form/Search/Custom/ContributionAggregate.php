@@ -95,7 +95,7 @@ class CRM_Contact_Form_Search_Custom_ContributionAggregate extends CRM_Contact_F
    *
    * @param int $offset
    * @param int $rowcount
-   * @param string|object $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $includeContactIDs
    * @param bool $justIDs
    *
@@ -211,7 +211,7 @@ civicrm_contact AS contact_a {$this->_aclFrom}
     }
 
     if ($dateParams['receive_date_relative']) {
-      list($relativeFrom, $relativeTo) = CRM_Utils_Date::getFromTo($dateParams['receive_date_relative'], $dateParams['receive_date_low'], $dateParams['receive_date_high']);
+      [$relativeFrom, $relativeTo] = CRM_Utils_Date::getFromTo($dateParams['receive_date_relative'], $dateParams['receive_date_low'], $dateParams['receive_date_high']);
     }
     else {
       if (strlen($dateParams['receive_date_low']) == 10) {
@@ -227,6 +227,8 @@ civicrm_contact AS contact_a {$this->_aclFrom}
         $relativeTo = $dateParams['receive_date_high'];
       }
     }
+    $relativeFrom = CRM_Utils_Type::escape(CRM_Utils_Date::isoToMysql($relativeFrom), 'Timestamp');
+    $relativeTo = CRM_Utils_Type::escape(CRM_Utils_Date::isoToMysql($relativeTo), 'Timestamp');
 
     if ($relativeFrom) {
       $clauses[] = "contrib.receive_date >= '{$relativeFrom}'";
@@ -252,7 +254,7 @@ civicrm_contact AS contact_a {$this->_aclFrom}
     }
 
     if (!empty($this->_formValues['financial_type_id'])) {
-      $financial_type_ids = implode(',', array_values($this->_formValues['financial_type_id']));
+      $financial_type_ids = implode(',', CRM_Utils_Type::escapeAll(array_values((array) $this->_formValues['financial_type_id']), 'Positive'));
       $clauses[] = "contrib.financial_type_id IN ($financial_type_ids)";
     }
     if ($this->_aclWhere) {
@@ -271,13 +273,13 @@ civicrm_contact AS contact_a {$this->_aclFrom}
     $clauses = [];
     $min = $this->_formValues['min_amount'] ?? NULL;
     if ($min) {
-      $min = CRM_Utils_Rule::cleanMoney($min);
+      $min = CRM_Utils_Type::escape(CRM_Utils_Rule::cleanMoney($min), 'Money');
       $clauses[] = "sum(contrib.total_amount) >= $min";
     }
 
     $max = $this->_formValues['max_amount'] ?? NULL;
     if ($max) {
-      $max = CRM_Utils_Rule::cleanMoney($max);
+      $max = CRM_Utils_Type::escape(CRM_Utils_Rule::cleanMoney($max), 'Money');
       $clauses[] = "sum(contrib.total_amount) <= $max";
     }
 
@@ -301,7 +303,7 @@ civicrm_contact AS contact_a {$this->_aclFrom}
   /**
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $returnSQL Not used; included for consistency with parent; SQL is always returned
    *
    * @return string
@@ -328,7 +330,7 @@ civicrm_contact AS contact_a {$this->_aclFrom}
    * @param string $tableAlias
    */
   public function buildACLClause($tableAlias = 'contact') {
-    list($this->_aclFrom, $this->_aclWhere) = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
+    [$this->_aclFrom, $this->_aclWhere] = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
   }
 
 }

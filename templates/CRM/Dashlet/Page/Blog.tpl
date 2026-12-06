@@ -13,6 +13,9 @@
     border: 0 none;
     font-family: inherit; // Stops JQueryUI's attempt to make this section Verdana
   }
+  #civicrm-news-feed summary {
+    font-weight: normal;
+  }
   #civicrm-news-feed .crm-news-feed-unread .crm-news-feed-item-title {
     font-weight: bold;
   }
@@ -69,7 +72,7 @@
 
 </div>
 {literal}<script type="text/javascript">
-  (function($, _) {
+  (function($) {
     $(function() {
       $('#civicrm-news-feed').tabs();
       var opened = CRM.cache.get('newsFeed', {});
@@ -78,7 +81,7 @@
           $tab = $(this),
           href = $tab.attr('href'),
           $content = $(href),
-          $items = $('.crm-accordion-wrapper', $content),
+          $items = $('details', $content),
           key = href.substring(19),
           count = 0;
         if (!opened[key]) opened[key] = [];
@@ -100,12 +103,10 @@
             $tab.html($tab.text() + ' <em>' + count + '</em>');
           }
           // Remove items from localstorage that are no longer in the current feed
-          _.remove(opened[key], function(itemKey) {
-            return !$('a[href="' + itemKey + '"]', $content).length;
-          });
+          opened[key] = opened[key].filter(itemKey => $('a[href="' + itemKey + '"]', $content).length);
         }
       });
     });
-  })(CRM.$, CRM._);
+  })(CRM.$);
 </script>{/literal}
 {/strip}

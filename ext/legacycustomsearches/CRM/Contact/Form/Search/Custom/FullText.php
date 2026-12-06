@@ -380,11 +380,10 @@ WHERE      t.table_name = 'Activity' AND
     while ($dao->fetch()) {
       $row = [];
       foreach ($this->_tableFields as $name => $dontCare) {
-        if ($name !== 'activity_type_id') {
-          $row[$name] = $dao->$name;
-        }
-        else {
+        $row[$name] = $dao->$name;
+        if ($name === 'activity_type_id') {
           $row['activity_type'] = CRM_Core_PseudoConstant::getLabel('CRM_Activity_BAO_Activity', 'activity_type_id', $dao->$name);
+
         }
       }
       if (isset($row['participant_role'])) {
@@ -440,7 +439,7 @@ WHERE      t.table_name = 'Activity' AND
   /**
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $returnSQL
    *
    * @return null|string
@@ -453,7 +452,7 @@ WHERE      t.table_name = 'Activity' AND
   /**
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $includeContactIDs
    * @param bool $justIDs
    *

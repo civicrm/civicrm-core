@@ -15,7 +15,7 @@ SELECT @option_group_id_languages      := max(id) from civicrm_option_group wher
 
 SELECT @counter := 0;
 INSERT INTO civicrm_option_value
-  (option_group_id, is_default, is_active, name, value, {localize field='label'}label{/localize}, weight)
+  (`option_group_id`, `is_default`, `is_active`, `name`, `value`, {localize field='label'}`label`{/localize}, `weight`)
 VALUES
   (@option_group_id_languages, 0, 0, 'ab_GE', 'ab', {localize}'{ts escape="sql"}Abkhaz{/ts}'{/localize}, @counter := @counter + 1),
   (@option_group_id_languages, 0, 0, 'aa_ET', 'aa', {localize}'{ts escape="sql"}Afar{/ts}'{/localize}, @counter := @counter + 1),

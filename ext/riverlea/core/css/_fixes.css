@@ -33,9 +33,7 @@
 
 .crm-container .crm-accordion-header::before,
 details.af-collapsible > .af-title::before,
-.crm-dashlet-header .crm-dashlet-collapse.fa-caret-down::before,
-.crm-dashlet-header .crm-dashlet-collapse.fa-caret-right::before,
-.crm-container .crm-master-accordion-header:before,
+.crm-container .crm-master-accordion-header::before,
 .crm-container .expanded::before,
 .crm-container a.collapsed::before,
 .crm-container .crm-collapsible .collapsible-title::before,
@@ -57,8 +55,7 @@ details.af-collapsible > .af-title::before,
   cursor: var(--crm-link-hover-cursor);
 }
 .crm-container .collapsed .crm-accordion-header::before,
-.crm-accordion-wrapper.collapsed .crm-master-accordion-header:before,
-.crm-dashlet-header .crm-dashlet-collapse.fa-caret-right::before,
+.crm-accordion-wrapper.collapsed .crm-master-accordion-header::before,
 details.af-collapsible.af-collapsed > .af-title::before,
 .crm-container a.collapsed:not(.expanded)::before,
 .crm-container a.crm-expand-row::before,
@@ -72,8 +69,7 @@ details.af-collapsible.af-collapsed > .af-title::before,
 .crm-container .crm-accordion-header::before,
 details.af-collapsible[open] > .af-title::before,
 .crm-container .crm-collapsible .collapsible-title::before,
-.crm-dashlet-header .crm-dashlet-collapse.fa-caret-down::before,
-.crm-container .crm-master-accordion-header:before,
+.crm-container .crm-master-accordion-header::before,
 .crm-container a.collapsed::before,
 .crm-container a.expanded::before,
 .crm-container a.crm-expand-row.expanded::before,
@@ -362,29 +358,6 @@ body[class*="page-civicrm-report-"] #report-tab-order-by-elements #optionFieldLi
 }
 .crm-container .panel-heading .nav.nav-tabs {
   background-color: transparent;
-}
-.crm-container .afadmin-list > table,
-.crm-search:has(.crm-search-nav-tabs) .crm-search-display.crm-search-display-table {
-  border: var(--crm-tabs-border);
-  box-shadow: none;
-  border-radius: 0 0 var(--crm-l-radius) var(--crm-l-radius);
-  background: var(--crm-tab-bg-active);
-}
-.crm-container .afadmin-list >  .form-inline,
-.crm-search > .ng-scope > .form-inline {
-  border: var(--crm-tabs-border);
-  border-radius: 0;
-  border-top-width: 0;
-  border-bottom-width: 0;
-}
-.afadmin-list > .form-inline {
-  border-radius: 0;
-  border-bottom: 0;
-}
-.afadmin-list .nav-tabs + .form-inline,
-.crm-search-nav-tabs ~ .ng-scope > .form-inline {
-  padding: var(--crm-l-reg);
-  background: var(--crm-tab-bg-active);
 }
 .crm-container .ui-tabs ul.crm-extensions-tabs-list a em {
   display: none;
@@ -745,9 +718,6 @@ details + .crm-content-block:has(.dataTables_wrapper) {
 .crm-container .af-layout-inline ~ .btn-group.pull-right {
   margin: var(--crm-padding-reg) 0;
 }
-.crm-container .crm-search-display-table .form-inline .form-group.pull-right {
-  margin-left: auto;
-}
 
 /* CiviCampaign dashboard */
 
@@ -757,25 +727,15 @@ details + .crm-content-block:has(.dataTables_wrapper) {
   padding: var(--crm-tab-padding);
 }
 
+/* af-admin-list-menu - fix btn float:right narrowing available space for table */
+#bootstrap-theme af-admin-list-menu .btn {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 /******************
     COMMON EXTENSIONS
 *******************/
-
-/* Style rules for Contact Layout Editor extension */
-
-#contact-summary .crm-contact-summary-layout-col {
-  flex: 1 1 250px;
-  padding: 0;
-}
-.crm-previous-action {
-  order: 3;
-}
-.crm-next-action {
-  order: 4;
-}
-#contactLayoutEditor .panel-heading .btn {
-  padding: var(--crm-btn-padding-block) var(--crm-btn-padding-inline);
-}
 
 /* Mosaico (all importants vs the extension css) */
 
@@ -847,4 +807,15 @@ details + .crm-content-block:has(.dataTables_wrapper) {
 
 .af-container.af-layout-cols { /* vs afCore */
   column-gap: var(--crm-l-medium);
+}
+
+/* See https://lab.civicrm.org/dev/core/-/work_items/6899 */
+.fa-spin {
+  animation-name: none;
+}
+.fa-spin::before {
+  animation-name: fa-spin;
+  animation-duration: var(--fa-animation-duration,2s);
+  animation-iteration-count: var(--fa-animation-iteration-count,infinite);
+  animation-timing-function: var(--fa-animation-timing,linear);
 }

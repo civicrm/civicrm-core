@@ -66,6 +66,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
   public function tearDown(): void {
     parent::tearDown();
     ContactType::delete()->addWhere('id', 'IN', $this->ids['ContactType'])->execute();
+    ContactType::update(FALSE)
+      ->addValue('is_active', TRUE)
+      ->addWhere('id', '>', 0)
+      ->execute();
   }
 
   /**
@@ -106,10 +110,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
     $this->assertEmpty($result);
 
     // Test getBasicType with string input
-    $this->assertEquals('Individual', CRM_Contact_BAO_ContactType::getBasicType('sub1_individual'));
-    $this->assertEquals('Individual', CRM_Contact_BAO_ContactType::getBasicType('sub2_individual'));
-    $this->assertEquals('Organization', CRM_Contact_BAO_ContactType::getBasicType('sub_organization'));
-    $this->assertEquals('Household', CRM_Contact_BAO_ContactType::getBasicType('sub_household'));
+    $this->assertSame('Individual', CRM_Contact_BAO_ContactType::getBasicType('sub1_individual'));
+    $this->assertSame('Individual', CRM_Contact_BAO_ContactType::getBasicType('sub2_individual'));
+    $this->assertSame('Organization', CRM_Contact_BAO_ContactType::getBasicType('sub_organization'));
+    $this->assertSame('Household', CRM_Contact_BAO_ContactType::getBasicType('sub_household'));
     $this->assertNull(CRM_Contact_BAO_ContactType::getBasicType('invalid'));
 
     // Test getBasicTypes with array input
@@ -123,11 +127,11 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
 
     // Test getSelectElements
     $selectElements = CRM_Contact_BAO_ContactType::getSelectElements();
-    $this->assertEquals('- Sub1 Individual', $selectElements['Individual__sub1_individual']);
-    $this->assertEquals('- Sub Organization', $selectElements['Organization__sub_organization']);
+    $this->assertSame('- Sub1 Individual', $selectElements['Individual__sub1_individual']);
+    $this->assertSame('- Sub Organization', $selectElements['Organization__sub_organization']);
     $selectOrder = array_flip(array_keys($selectElements));
     // Individual is always first
-    $this->assertEquals(0, $selectOrder['Individual']);
+    $this->assertSame(0, $selectOrder['Individual']);
     // Sub-types should come after the primary type, but before the next primary type
     $this->assertGreaterThan($selectOrder['Individual__sub1_individual'], $selectOrder['Individual__sub2_individual']);
     $this->assertGreaterThan($selectOrder['Individual__sub1_individual'], $selectOrder['Organization']);
@@ -149,7 +153,7 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
       'name' => 'blah',
       'label' => 'blah blah',
       'id' => $createdType['id'],
-      'parent_id' => 1,
+      'parent_id' => $this->getContactTypeID('Individual'),
       'is_reserved' => FALSE,
       'parent' => 'Individual',
       'parent_label' => 'Individual',
@@ -161,6 +165,118 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
     $this->strictArrayCompare($expected, $allTypes);
   }
 
+  public function testGetBasicTypePairs(): void {
+    ContactType::update(FALSE)
+      ->addValue('is_active', TRUE)
+      ->addWhere('parent_id', 'IS NULL')
+      ->execute();
+
+    $result = CRM_Contact_BAO_ContactType::basicTypePairs();
+    $this->assertEquals(['Individual', 'Household', 'Organization'], array_keys($result));
+
+    $result = CRM_Contact_BAO_ContactType::basicTypePairs(FALSE, 'id');
+    $this->assertEquals([$this->getContactTypeID('Individual'), $this->getContactTypeID('Household'), $this->getContactTypeID('Organization')], array_keys($result));
+    $this->assertEquals(['Individual', 'Household', 'Organization'], array_values($result));
+
+    ContactType::update(FALSE)
+      ->addValue('is_active', FALSE)
+      ->addWhere('name', '=', 'Household')
+      ->execute();
+
+    $this->assertTrue(CRM_Contact_BAO_ContactType::isActive('Individual'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isActive('Household'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isActive('Not a real contact type name'));
+
+    $result = CRM_Contact_BAO_ContactType::basicTypePairs();
+    $this->assertEquals(['Individual', 'Organization'], array_keys($result));
+
+    $result = CRM_Contact_BAO_ContactType::basicTypePairs(TRUE);
+    $this->assertEquals(['Individual', 'Household', 'Organization'], array_values($result));
+
+    $result = CRM_Contact_BAO_ContactType::basicTypePairs(FALSE, 'id');
+    $this->assertEquals([$this->getContactTypeID('Individual'), $this->getContactTypeID('Organization')], array_keys($result));
+    $this->assertEquals(['Individual', 'Organization'], array_values($result));
+
+    $this->assertSame(['Individual', 'Organization'], CRM_Contact_BAO_ContactType::basicTypes());
+    $this->assertSame(['Individual', 'Household', 'Organization'], CRM_Contact_BAO_ContactType::basicTypes(TRUE));
+    $this->assertSame(['Individual', 'Organization'], array_keys(CRM_Contact_BAO_ContactType::basicTypeInfo()));
+    $this->assertSame(['Individual', 'Household', 'Organization'], array_keys(CRM_Contact_BAO_ContactType::basicTypeInfo(TRUE)));
+  }
+
+  /**
+   * Test subtype, pair, label, and type-checking helper methods.
+   */
+  public function testHelperMethods(): void {
+    $this->createTestEntity('ContactType', [
+      'is_active' => 0,
+      'name' => 'inactive_sub',
+      'label' => 'Inactive Sub',
+      'parent_id:name' => 'Individual',
+    ]);
+
+    // contactTypes() active vs all
+    $activeTypes = CRM_Contact_BAO_ContactType::contactTypes(FALSE);
+    $allTypes = CRM_Contact_BAO_ContactType::contactTypes(TRUE);
+    $this->assertNotContains('inactive_sub', $activeTypes);
+    $this->assertContains('inactive_sub', $allTypes);
+
+    // subTypes() with $all and $columnName = 'label'
+    $this->assertNotContains('inactive_sub', CRM_Contact_BAO_ContactType::subTypes('Individual', FALSE));
+    $this->assertContains('inactive_sub', CRM_Contact_BAO_ContactType::subTypes('Individual', TRUE));
+    $subTypeLabels = CRM_Contact_BAO_ContactType::subTypes('Individual', FALSE, 'label');
+    $this->assertContains('Sub1 Individual', $subTypeLabels);
+    $this->assertNotContains('Inactive Sub', $subTypeLabels);
+    $this->assertContains('Inactive Sub', CRM_Contact_BAO_ContactType::subTypes('Individual', TRUE, 'label'));
+
+    // subTypePairs()
+    $pairs = CRM_Contact_BAO_ContactType::subTypePairs('Individual');
+    $this->assertSame('- Sub1 Individual', $pairs['sub1_individual']);
+    $this->assertArrayNotHasKey('inactive_sub', $pairs);
+    $this->assertArrayNotHasKey('sub_organization', $pairs);
+
+    $allPairs = CRM_Contact_BAO_ContactType::subTypePairs('Individual', TRUE, '* ');
+    $this->assertSame('* Inactive Sub', $allPairs['inactive_sub']);
+
+    // contactTypePairs()
+    $allContactPairs = CRM_Contact_BAO_ContactType::contactTypePairs(FALSE);
+    $this->assertSame('Individual', $allContactPairs['Individual']);
+    $this->assertSame('Sub1 Individual', $allContactPairs['sub1_individual']);
+    $this->assertArrayNotHasKey('inactive_sub', $allContactPairs);
+
+    $filteredPairs = CRM_Contact_BAO_ContactType::contactTypePairs(FALSE, ['Individual', 'sub1_individual', 'inactive_sub', 'nonexistent']);
+    $this->assertSame(['Individual' => 'Individual', 'sub1_individual' => 'Sub1 Individual'], $filteredPairs);
+
+    $delimited = CRM_Contact_BAO_ContactType::contactTypePairs(TRUE, CRM_Core_DAO::VALUE_SEPARATOR . 'Individual' . CRM_Core_DAO::VALUE_SEPARATOR . 'inactive_sub' . CRM_Core_DAO::VALUE_SEPARATOR, ', ');
+    $this->assertSame('Individual, Inactive Sub', $delimited);
+
+    // isaSubType()
+    $this->assertTrue(CRM_Contact_BAO_ContactType::isaSubType('sub1_individual'));
+    $this->assertTrue(CRM_Contact_BAO_ContactType::isaSubType('inactive_sub'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isaSubType('Individual'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isaSubType('invalid'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isaSubType(NULL));
+
+    // suppressSubTypes()
+    $types = [0 => 'Individual', 2 => 'sub1_individual', 5 => 'Organization', 7 => 'sub_household'];
+    $suppressed = CRM_Contact_BAO_ContactType::suppressSubTypes($types);
+    $this->assertSame([0 => 'Individual', 5 => 'Organization'], $suppressed);
+    $this->assertSame([0 => 'Individual', 5 => 'Organization'], $types);
+
+    // isExtendsContactType()
+    $this->assertTrue(CRM_Contact_BAO_ContactType::isExtendsContactType('sub1_individual', 'Individual'));
+    $this->assertTrue(CRM_Contact_BAO_ContactType::isExtendsContactType(CRM_Core_DAO::VALUE_SEPARATOR . 'sub1_individual' . CRM_Core_DAO::VALUE_SEPARATOR . 'sub2_individual' . CRM_Core_DAO::VALUE_SEPARATOR, 'Individual'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isExtendsContactType('sub1_individual', 'Organization'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isExtendsContactType('Individual', 'Individual'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isExtendsContactType('invalid', 'Individual'));
+    $this->assertTrue(CRM_Contact_BAO_ContactType::isExtendsContactType('Sub1 Individual', 'Individual', FALSE, 'label'));
+    $this->assertFalse(CRM_Contact_BAO_ContactType::isExtendsContactType('Sub1 Individual', 'Organization', FALSE, 'label'));
+
+    // getLabel()
+    $this->assertSame('Individual', CRM_Contact_BAO_ContactType::getLabel('Individual'));
+    $this->assertSame('Sub1 Individual', CRM_Contact_BAO_ContactType::getLabel('sub1_individual'));
+    $this->assertSame('nonexistent', CRM_Contact_BAO_ContactType::getLabel('nonexistent'));
+  }
+
   /**
    * Get all expected types.
    *
@@ -169,7 +285,7 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
   public function getExpectedContactTypes(): array {
     return [
       'Individual' => [
-        'id' => 1,
+        'id' => $this->getContactTypeID('Individual'),
         'name' => 'Individual',
         'label' => 'Individual',
         'is_active' => TRUE,
@@ -182,7 +298,7 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-user',
       ],
       'Household' => [
-        'id' => 2,
+        'id' => $this->getContactTypeID('Household'),
         'name' => 'Household',
         'label' => 'Household',
         'is_active' => TRUE,
@@ -195,7 +311,7 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-home',
       ],
       'Organization' => [
-        'id' => 3,
+        'id' => $this->getContactTypeID('Organization'),
         'name' => 'Organization',
         'label' => 'Organization',
         'is_active' => TRUE,
@@ -208,10 +324,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-building',
       ],
       'Student' => [
-        'id' => 4,
+        'id' => $this->getContactTypeID('Student'),
         'name' => 'Student',
         'label' => 'Student',
-        'parent_id' => 1,
+        'parent_id' => $this->getContactTypeID('Individual'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
@@ -221,10 +337,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-graduation-cap',
       ],
       'Parent' => [
-        'id' => 5,
+        'id' => $this->getContactTypeID('Parent'),
         'name' => 'Parent',
         'label' => 'Parent',
-        'parent_id' => 1,
+        'parent_id' => $this->getContactTypeID('Individual'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
@@ -234,10 +350,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-user-circle-o',
       ],
       'Staff' => [
-        'id' => 6,
+        'id' => $this->getContactTypeID('Staff'),
         'name' => 'Staff',
         'label' => 'Staff',
-        'parent_id' => 1,
+        'parent_id' => $this->getContactTypeID('Individual'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
@@ -247,10 +363,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-id-badge',
       ],
       'Team' => [
-        'id' => 7,
+        'id' => $this->getContactTypeID('Team'),
         'name' => 'Team',
         'label' => 'Team',
-        'parent_id' => 3,
+        'parent_id' => $this->getContactTypeID('Organization'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
@@ -260,10 +376,10 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'icon' => 'fa-users',
       ],
       'Sponsor' => [
-        'id' => 8,
+        'id' => $this->getContactTypeID('Sponsor'),
         'name' => 'Sponsor',
         'label' => 'Sponsor',
-        'parent_id' => 3,
+        'parent_id' => $this->getContactTypeID('Organization'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
@@ -276,53 +392,53 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
         'id' => $this->ids['ContactType'][0],
         'name' => 'sub1_individual',
         'label' => 'Sub1 Individual',
-        'parent_id' => 1,
+        'parent_id' => $this->getContactTypeID('Individual'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
         'parent' => 'Individual',
         'parent_label' => 'Individual',
         'image_URL' => NULL,
-        'icon' => 'fa-user',
+        'icon' => NULL,
       ],
       'sub2_individual' => [
         'id' => $this->ids['ContactType'][1],
         'name' => 'sub2_individual',
         'label' => 'Sub2 Individual',
-        'parent_id' => 1,
+        'parent_id' => $this->getContactTypeID('Individual'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
         'parent' => 'Individual',
         'parent_label' => 'Individual',
         'image_URL' => NULL,
-        'icon' => 'fa-user',
+        'icon' => NULL,
       ],
       'sub_organization' => [
         'id' => $this->ids['ContactType'][2],
         'name' => 'sub_organization',
         'label' => 'Sub Organization',
-        'parent_id' => 3,
+        'parent_id' => $this->getContactTypeID('Organization'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
         'parent' => 'Organization',
         'parent_label' => 'Organization',
         'image_URL' => NULL,
-        'icon' => 'fa-building',
+        'icon' => NULL,
       ],
       'sub_household' => [
         'id' => $this->ids['ContactType'][3],
         'name' => 'sub_household',
         'label' => 'Sub Household',
-        'parent_id' => 2,
+        'parent_id' => $this->getContactTypeID('Household'),
         'is_active' => TRUE,
         'is_reserved' => FALSE,
         'description' => NULL,
         'parent' => 'Household',
         'parent_label' => 'Household',
         'image_URL' => NULL,
-        'icon' => 'fa-home',
+        'icon' => NULL,
       ],
     ];
   }

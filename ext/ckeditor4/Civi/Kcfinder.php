@@ -2,21 +2,16 @@
 
 namespace Civi;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoService;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * @service ckeditor4.kcfinder
  */
-class Kcfinder extends AutoService implements EventSubscriberInterface {
+class Kcfinder extends AutoService {
 
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_buildAsset' => [['buildJs', 0], ['buildCss', 0]],
-    ];
-  }
-
+  #[CiviEventListener(event: 'hook_civicrm_buildAsset')]
   public function buildJs(GenericHookEvent $e): void {
     if ($e->asset !== 'kcfinder.js') {
       return;
@@ -34,6 +29,7 @@ class Kcfinder extends AutoService implements EventSubscriberInterface {
     $e->content = $content;
   }
 
+  #[CiviEventListener(event: 'hook_civicrm_buildAsset')]
   public function buildCss(GenericHookEvent $e): void {
     if ($e->asset !== 'kcfinder.css') {
       return;
@@ -72,9 +68,11 @@ class Kcfinder extends AutoService implements EventSubscriberInterface {
     $imageBaseUrl = (string) \Civi::url('[civicrm.packages]/kcfinder/themes/default/img')->setPreferFormat('absolute');
     //$dynamicAssetUrl = \Civi::url('civicrm/kcfinder/asset');
 
+    $browseUrl = (string) \Civi::url('civicrm/kcfinder/browse');
+
     $replacements = [
       # php routes
-      'browse.php' => (string) \Civi::url('civicrm/kcfinder/browse'),
+      'browse.php?' => $browseUrl . (str_contains($browseUrl, '?') ? '&' : '?'),
       #static images
       'themes/default/img/loading.gif' => "img/loading.gif",
       'img/loading.gif' => "{$imageBaseUrl}/loading.gif",
@@ -83,6 +81,9 @@ class Kcfinder extends AutoService implements EventSubscriberInterface {
       'img/icons/settings.png' => "{$imageBaseUrl}/icons/settings.png",
       'img/icons/maximize.png' => "{$imageBaseUrl}/icons/maximize.png",
       'img/icons/about.png' => "{$imageBaseUrl}/icons/about.png",
+      'img/tree/folder.png' => "{$imageBaseUrl}/tree/folder.png",
+      'img/tree/plus.png' => "{$imageBaseUrl}/tree/plus.png",
+      'img/tree/minus.png' => "{$imageBaseUrl}/tree/minus.png",
     ];
 
     foreach ($replacements as $old => $new) {

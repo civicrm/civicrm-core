@@ -14,6 +14,7 @@
  * @group headless
  */
 class CRM_Financial_BAO_FinancialTypeAccountTest extends CiviUnitTestCase {
+  protected $_apiversion = 4;
 
   public function setUp(): void {
     parent::setUp();
@@ -24,7 +25,7 @@ class CRM_Financial_BAO_FinancialTypeAccountTest extends CiviUnitTestCase {
    * Check method add()
    */
   public function testAdd(): void {
-    list($financialAccount, $financialType, $financialAccountType) = $this->createFinancialAccount(
+    [$financialAccount, $financialType, $financialAccountType] = $this->createFinancialAccount(
       'Revenue',
       'Income Account is'
     );
@@ -42,7 +43,7 @@ class CRM_Financial_BAO_FinancialTypeAccountTest extends CiviUnitTestCase {
    * Check method retrieve()
    */
   public function testRetrieve(): void {
-    list($financialAccount, $financialType, $financialAccountType) = $this->createFinancialAccount(
+    [$financialAccount, $financialType, $financialAccountType] = $this->createFinancialAccount(
       'Asset',
       'Asset Account is'
     );
@@ -65,7 +66,7 @@ class CRM_Financial_BAO_FinancialTypeAccountTest extends CiviUnitTestCase {
    */
   public function testGetInstrumentFinancialAccount(): void {
     $paymentInstrumentValue = 1;
-    list($financialAccount, $financialType, $financialAccountType) = $this->createFinancialAccount(
+    [$financialAccount, $financialType, $financialAccountType] = $this->createFinancialAccount(
       'Asset'
     );
     $optionParams = [
@@ -92,21 +93,20 @@ class CRM_Financial_BAO_FinancialTypeAccountTest extends CiviUnitTestCase {
    */
   public function testValidateRelationship(): void {
     $params = ['labelColumn' => 'name'];
-    $financialAccount = CRM_Core_PseudoConstant::get('CRM_Financial_DAO_FinancialAccount', 'financial_account_type_id', $params);
     $accountRelationships = CRM_Core_PseudoConstant::get('CRM_Financial_DAO_EntityFinancialAccount', 'account_relationship', $params);
     $financialType = CRM_Contribute_PseudoConstant::financialType();
     $financialAccountType = new CRM_Financial_DAO_EntityFinancialAccount();
     $financialAccountType->entity_table = 'civicrm_financial_type';
     $financialAccountType->entity_id = array_search('Member Dues', $financialType);
     $financialAccountType->account_relationship = array_search('Credit/Contra Revenue Account is', $accountRelationships);
-    $financialAccountType->financial_account_id = array_search('Liability', $financialAccount);
+    $financialAccountType->financial_account_id = $this->getFinancialAccountID('Accounts Payable');
     try {
       CRM_Financial_BAO_EntityFinancialAccount::validateRelationship($financialAccountType);
       $this->fail("Missed expected exception");
     }
     catch (Exception $e) {
       $this->assertTrue(TRUE, 'Received expected exception');
-      $this->assertEquals($e->getMessage(), "This financial account cannot have 'Credit/Contra Revenue Account is' relationship.");
+      $this->assertSame("This financial account cannot have 'Credit/Contra Revenue Account is' relationship.", $e->getMessage());
     }
   }
 
@@ -126,7 +126,7 @@ class CRM_Financial_BAO_FinancialTypeAccountTest extends CiviUnitTestCase {
     $financialAccountTypes = CRM_Core_PseudoConstant::get('CRM_Financial_DAO_FinancialAccount', 'financial_account_type_id', $params);
     $params = [
       'name' => 'TestFinancialAccount_' . rand(),
-      'contact_id' => 1,
+      'contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
       'is_deductible' => 0,
       'is_active' => 1,
       'is_reserved' => 0,

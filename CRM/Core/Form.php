@@ -448,7 +448,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
       'fileExists',
       'settingPath',
       'autocomplete',
-      'validContact',
       'email',
       'numberInternational',
     ];
@@ -473,7 +472,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    *   For datepicker elements this is consistent with the data
    *   from CRM_Utils_Date::getDatePickerExtra
    *
-   * @return HTML_QuickForm_Element
+   * @return HTML_QuickForm_element
    *   Could be an error object
    *
    * @noinspection PhpDocMissingThrowsInspection
@@ -844,8 +843,8 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     $exclude = $this->getFieldsToExcludeFromPurification();
     foreach ($defaults as $index => $default) {
       if (!in_array($index, $exclude, TRUE) && is_string($default) && !is_numeric($default)) {
-        $hasEncodedAmp = str_contains('&amp;', $default);
-        $hasEncodedQuote = str_contains('&quot;', $default);
+        $hasEncodedAmp = str_contains($default, '&amp;');
+        $hasEncodedQuote = str_contains($default, '&quot;');
         $defaults[$index] = CRM_Utils_String::purifyHTML($default);
         if (!$hasEncodedAmp) {
           $defaults[$index] = str_replace('&amp;', '&', $defaults[$index]);
@@ -973,6 +972,10 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * Getter function for title.
    *
    * Should be over-ridden by derived class.
+   *
+   * @api This function will not change in a minor release and is supported for
+   * use outside of core. This annotation / external support for properties
+   * is only given where there is specific test cover.
    *
    * @return string
    */
@@ -1289,16 +1292,15 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @return string
    */
   public function getTemplateFileName() {
-    // TODO: Why is this bit missing from `CRM_Core_Page::getTemplateFileName`?
-    $ext = CRM_Extension_System::singleton()->getMapper();
-    if ($ext->isExtensionClass(CRM_Utils_System::getClassName($this))) {
-      $filename = $ext->getTemplateName(CRM_Utils_System::getClassName($this));
-      $tplname = $ext->getTemplatePath(CRM_Utils_System::getClassName($this)) . DIRECTORY_SEPARATOR . $filename;
+    // TODO: Remove this legacy extension support in 6.26
+    $className = get_class($this);
+    if (!str_starts_with($className, 'CRM_') && !str_contains($className, '\\')) {
+      $ext = CRM_Extension_System::singleton()->getMapper();
+      if ($ext->isExtensionClass($className) && $ext->getLegacyExtensionPath($ext->classToKey($className), 'report') !== NULL) {
+        return $ext->getTemplatePath($className) . DIRECTORY_SEPARATOR . $ext->getTemplateName($className);
+      }
     }
-    else {
-      $tplname = CRM_Utils_System::getTemplateForClass($this);
-    }
-    return $tplname;
+    return CRM_Utils_System::getTemplateForClass($this);
   }
 
   /**
@@ -1462,7 +1464,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @param string $title
    * @param array $attributes
    * @param bool $required
-   * @return HTML_QuickForm_Element
+   * @return HTML_QuickForm_element
    */
   public function addToggle(string $name, string $title, array $attributes = [], bool $required = FALSE) {
     $attributes += [
@@ -1631,7 +1633,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    */
   protected function getApiAction() {
     $action = $this->getAction();
-    if ($action & (CRM_Core_Action::UPDATE + CRM_Core_Action::ADD)) {
+    if ($action & (CRM_Core_Action::UPDATE | CRM_Core_Action::ADD | CRM_Core_Action::COPY)) {
       return 'create';
     }
     if ($action & (CRM_Core_Action::VIEW + CRM_Core_Action::BROWSE + CRM_Core_Action::BASIC + CRM_Core_Action::ADVANCED + CRM_Core_Action::PREVIEW)) {
@@ -1641,7 +1643,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
       return 'delete';
     }
     // If you get this exception try adding more cases above.
-    throw new CRM_Core_Exception("Cannot determine api action for " . get_class($this) . '.' . 'CRM_Core_Action "' . CRM_Core_Action::description($action) . '" not recognized.');
+    throw new CRM_Core_Exception("Cannot determine api action for " . get_class($this) . '.CRM_Core_Action "' . CRM_Core_Action::description($action) . '" not recognized.');
   }
 
   /**
@@ -1678,7 +1680,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    *   - context - @see CRM_Core_DAO::buildOptionsContext
    * @param bool $required
    * @throws CRM_Core_Exception
-   * @return HTML_QuickForm_Element
+   * @return HTML_QuickForm_element
    */
   public function addSelect($name, $props = [], $required = FALSE) {
     if (!isset($props['entity'])) {
@@ -1709,10 +1711,11 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     // Handle custom field
     if (str_starts_with($name, 'custom_') && is_numeric($name[7])) {
       [, $id] = explode('_', $name);
-      $label = $props['label'] ?? CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', 'label', $id);
-      $gid = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', 'option_group_id', $id);
+      $customField = CRM_Core_BAO_CustomField::getField((int) $id);
+      $label = $props['label'] ?? ($customField['label'] ?? NULL);
+      $gid = $customField['option_group_id'] ?? NULL;
       if (($props['context'] ?? NULL) != 'search') {
-        $props['data-option-edit-path'] = array_key_exists('option_url', $props) ? $props['option_url'] : 'civicrm/admin/options/' . CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $gid);
+        $props['data-option-edit-path'] = array_key_exists('option_url', $props) ? $props['option_url'] : 'civicrm/admin/options/' . ($gid ? CRM_Core_BAO_OptionGroup::getNameById($gid) : '');
       }
     }
     // Core field
@@ -2000,8 +2003,12 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    *   Not used anymore.
    * @param string $usedFor
    *   Deprecated: not clear what this was usedFor.
+   * @param array $extraOptions
+   *   Additional select options to offer alongside the profile list, keyed by the
+   *   value that will be submitted - e.g. ['none' => ts('- none -')]. Use this rather
+   *   than overloading the blank/placeholder value with a non-obvious meaning.
    */
-  public function addProfileSelector($name, $label, $allowCoreTypes, $allowSubTypes = NULL, $entities = NULL, $default = FALSE, $usedFor = NULL) {
+  public function addProfileSelector($name, $label, $allowCoreTypes, $allowSubTypes = NULL, $entities = NULL, $default = FALSE, $usedFor = NULL, array $extraOptions = []) {
     $query = \Civi\Api4\UFGroup::get(TRUE)
       ->addWhere('is_active', '=', 1);
     if (!empty($allowCoreTypes)) {
@@ -2012,7 +2019,8 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
       $query->addClause('OR', $clauses);
     }
     $profileGroups = $query->execute()->column('title', 'id');
-    $this->add('select', $name, $label, ['' => ts('- select profile -')] + $profileGroups, FALSE, ['class' => 'crm-select2 huge crm-form-select-profile']);
+    $options = $extraOptions + ['' => ts('- select profile -')] + $profileGroups;
+    $this->add('select', $name, $label, $options, FALSE, ['class' => 'crm-select2 huge crm-form-select-profile']);
     Civi::resources()->addScriptFile('civicrm', 'js/crm.openRelatedConfig.js');
   }
 
@@ -2116,7 +2124,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @param string $defaultCurrency
    * @param bool $freezeCurrency
    *
-   * @return \HTML_QuickForm_Element
+   * @return \HTML_QuickForm_element
    */
   public function addMoney(
     $name,
@@ -2191,7 +2199,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @param array $props
    * @param bool $required
    *
-   * @return HTML_QuickForm_Element
+   * @return HTML_QuickForm_element
    */
   public function addAutocomplete(string $name, string $label = '', array $props = [], bool $required = FALSE) {
     $props += [
@@ -2224,6 +2232,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @param $mainEntityId
    *   Whatever the _contactId or _entityId is set to (typically the main entity being edited by the form).
    * @return array
+   *   Array of filters keyed by field name
    */
   public static function autocompleteFilters($mainEntityId = NULL): array {
     return [];
@@ -2248,7 +2257,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    *   - class, etc. - other html properties
    * @param bool $required
    *
-   * @return HTML_QuickForm_Element
+   * @return HTML_QuickForm_element
    */
   public function addEntityRef($name, $label = '', $props = [], $required = FALSE) {
     // Default properties
@@ -2628,7 +2637,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @param string $elementName
    * @param array $settings
    *
-   * @return HTML_QuickForm_Element
+   * @return HTML_QuickForm_element
    */
   public function addChainSelect($elementName, $settings = []) {
     $required = $settings['required'] ?? FALSE;
@@ -2864,6 +2873,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     return in_array($this->_action, [
       CRM_Core_Action::UPDATE,
       CRM_Core_Action::ADD,
+      CRM_Core_Action::COPY,
       CRM_Core_Action::BROWSE,
       CRM_Core_Action::BASIC,
       CRM_Core_Action::ADVANCED,

@@ -62,7 +62,7 @@ class SettingsMetadata {
    *   - pseudoconstant
    *   - global_name (name for php constant / environment variable corresponding to this setting)
    *   - is_env_loadable (whether this setting should be read from corresponding environment variable)
-   *   - is_constant (whether a PHP constant should be defined for this setting)
+   *   - is_constant (whether the value is fixed at boot; a boot setting is also defined as the PHP constant global_name)
    */
   public static function getMetadata($filters = [], $domainID = NULL, $loadOptions = FALSE, $bootOnly = FALSE, $resolveCallbacks = FALSE) {
     $settingsMetadata = $bootOnly ? self::getBootMetadata() : self::getFullMetadata($domainID);
@@ -74,6 +74,23 @@ class SettingsMetadata {
     self::handleCallbacks($settingsMetadata, $resolveCallbacks);
 
     return $settingsMetadata;
+  }
+
+  /**
+   * Convert a string given for a setting to the type the setting declares.
+   *
+   * A Boolean setting takes 'true' and 'false' (any case); any other value is returned as given.
+   *
+   * @param array $spec
+   *   Metadata of the setting.
+   * @param mixed $value
+   * @return mixed
+   */
+  public static function castValue(array $spec, $value) {
+    if (($spec['type'] ?? NULL) === 'Boolean' && is_string($value) && in_array(strtolower($value), ['true', 'false'], TRUE)) {
+      return strtolower($value) === 'true';
+    }
+    return $value;
   }
 
   /**
@@ -172,8 +189,6 @@ class SettingsMetadata {
   protected static function _filterSettingsSpecification($filters, &$settingSpec) {
     if (!empty($filters['name'])) {
       $settingSpec = array_intersect_key($settingSpec, array_flip((array) $filters['name']));
-      // FIXME: This is a workaround for settingsBag::setDb() called by unit tests with settings names that don't exist
-      $settingSpec += array_fill_keys((array) $filters['name'], []);
       unset($filters['name']);
     }
     if (!empty($filters)) {

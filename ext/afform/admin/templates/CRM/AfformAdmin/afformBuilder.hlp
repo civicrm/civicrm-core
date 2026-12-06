@@ -90,6 +90,12 @@
   </p>
 {/htxt}
 
+{htxt id="verification_confirmation_type"}
+  <p>
+    {ts}Choose "Redirect to a URL" to take the user to another page or form after verification, otherwise enter a verification message.{/ts}
+  </p>
+{/htxt}
+
 {htxt id="entity-security"}
   <ul>
     <li>{ts}User-Based permission will use CiviCRM's access control for the current logged-in user. Use this option for forms intended for authenticated CiviCRM users.{/ts}</li>
@@ -111,5 +117,17 @@
   </ul>
   <p>
     {ts}Note: choosing the "Frontend" setting doesn't automatically make the form publicly accessible; you may need to update the form "Permission" setting to "Allow all users", and switch the "Security" option for entities to "Form Based".{/ts}
+  </p>
+{/htxt}
+
+{htxt id="authx_timeout"}
+  <p>
+    {ts}Number of days token is valid for. Uses system default if not specified.{/ts}
+  </p>
+{/htxt}
+
+{htxt id="authx_redirect"}
+  <p>
+    {ts}Redirect URL if authentication via token fails. (Example: "civicrm/authfailed"){/ts}
   </p>
 {/htxt}

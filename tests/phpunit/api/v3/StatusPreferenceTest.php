@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\StatusPreference;
+
 /**
  *  Class api_v3_StatusPreferenceTest
  *
@@ -16,6 +18,7 @@
  * @group headless
  */
 class api_v3_StatusPreferenceTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
   protected $_contactID;
   protected $_locationType;
   protected $_params;
@@ -40,8 +43,8 @@ class api_v3_StatusPreferenceTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('StatusPreference', 'create', $this->_params);
     $this->assertNotNull($result['id'], 'In line ' . __LINE__);
     $id = $result['id'];
-    $this->assertEquals('test_check', $result['values'][$id]['name'], 'In line ' . __LINE__);
-    $this->assertEquals(4, $result['values'][$id]['ignore_severity'], 'In line ' . __LINE__);
+    $this->assertSame('test_check', $result['values'][$id]['name'], 'In line ' . __LINE__);
+    $this->assertSame($this->apiValue(4), $result['values'][$id]['ignore_severity'], 'In line ' . __LINE__);
 
     $this->callAPISuccess('StatusPreference', 'delete', ['id' => $result['id']]);
   }
@@ -55,12 +58,12 @@ class api_v3_StatusPreferenceTest extends CiviUnitTestCase {
     $create = $this->callAPISuccess('StatusPreference', 'create', $this->_params);
 
     $result = $this->callAPISuccess('StatusPreference', 'delete', ['id' => $create['id']]);
-    $this->assertEquals(1, $result['count'], 'In line ' . __LINE__);
+    $this->assertSame(1, $result['count'], 'In line ' . __LINE__);
 
     $get = $this->callAPISuccess('StatusPreference', 'get', [
       'id' => $create['id'],
     ]);
-    $this->assertEquals(0, $get['count'], 'Status Preference not successfully deleted In line ' . __LINE__);
+    $this->assertSame(0, $get['count'], 'Status Preference not successfully deleted In line ' . __LINE__);
   }
 
   /**
@@ -86,8 +89,17 @@ class api_v3_StatusPreferenceTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('StatusPreference', 'Get', $params);
     $this->assertEquals($statusPreference['values'][$id]['name'], $result['values'][$id]['name'], 'In line ' . __LINE__);
     $this->assertEquals($statusPreference['values'][$id]['domain_id'], $result['values'][$id]['domain_id'], 'In line ' . __LINE__);
-    $this->assertEquals('2015-12-12', $result['values'][$id]['hush_until'], 'In line ' . __LINE__);
+    $this->assertSame('2015-12-12', $result['values'][$id]['hush_until'], 'In line ' . __LINE__);
     $this->assertEquals($statusPreference['values'][$id]['ignore_severity'], $result['values'][$id]['ignore_severity'], 'In line ' . __LINE__);
+  }
+
+  /**
+   * An update without ignore_severity keeps the stored value.
+   */
+  public function testUpdateKeepsIgnoreSeverity(): void {
+    $id = $this->createTestEntity('StatusPreference', $this->_params)['id'];
+    StatusPreference::update(FALSE)->addWhere('id', '=', $id)->addValue('is_active', FALSE)->execute();
+    $this->assertSame(4, StatusPreference::get(FALSE)->addWhere('id', '=', $id)->execute()->single()['ignore_severity']);
   }
 
   /**
@@ -110,7 +122,7 @@ class api_v3_StatusPreferenceTest extends CiviUnitTestCase {
     $this->_params['ignore_severity'] = 'cRItical';
     $result = $this->callAPISuccess('StatusPreference', 'create', $this->_params);
     $id = $result['id'];
-    $this->assertEquals(5, $result['values'][$id]['ignore_severity'], 'In line ' . __LINE__);
+    $this->assertSame($this->apiValue(5), $result['values'][$id]['ignore_severity'], 'In line ' . __LINE__);
   }
 
   /**

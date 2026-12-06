@@ -343,8 +343,6 @@ class RecipientBuilder {
       $childGroupIDs = \CRM_Contact_BAO_Group::getChildGroupIds($actionSchedule->group_id);
       foreach (array_merge([$actionSchedule->group_id], $childGroupIDs) as $groupID) {
         if ($this->isSmartGroup($groupID)) {
-          // Check that the group is in place in the cache and up to date
-          \CRM_Contact_BAO_GroupContactCache::check($groupID);
           $smartGroupIDs[] = $groupID;
         }
         else {
@@ -353,6 +351,8 @@ class RecipientBuilder {
       }
 
       if (!empty($smartGroupIDs)) {
+        // Check that the groups are in place in the cache and up to date
+        \CRM_Contact_BAO_GroupContactCache::check($smartGroupIDs);
         $query->join('sg', "LEFT JOIN civicrm_group_contact_cache sg ON {$contactIdField} = sg.contact_id");
         $groupWhereCLause[] = " sg.group_id IN ( " . implode(', ', $smartGroupIDs) . " ) ";
       }
@@ -363,7 +363,8 @@ class RecipientBuilder {
       return $query->where(implode(" OR ", $groupWhereCLause));
     }
     elseif (!empty($actionSchedule->recipient_manual)) {
-      $rList = \CRM_Utils_Type::escape($actionSchedule->recipient_manual, 'String');
+      // A stored value that is no contact ID is dropped: an exception would stop every reminder.
+      $rList = implode(',', array_filter(explode(',', $actionSchedule->recipient_manual), ['CRM_Utils_Rule', 'positiveInteger'])) ?: 0;
       return \CRM_Utils_SQL_Select::fragment()
         ->where("{$contactIdField} IN ({$rList})");
     }

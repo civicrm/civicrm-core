@@ -192,7 +192,9 @@ abstract class CRM_Core_Form_Task extends CRM_Core_Form {
     // So we set that specific field here (eg. for cases $form->_caseIds = $form->_entityIds).
     // FIXME: This is really to handle legacy code that should probably be updated to use $form->_entityIds
     $entitySpecificIdsName = '_' . $form::$entityShortname . 'Ids';
-    $form->$entitySpecificIdsName = $form->_entityIds;
+    if (property_exists($form, $entitySpecificIdsName)) {
+      $form->$entitySpecificIdsName = $form->_entityIds;
+    }
     $form->setNextUrl($form::$entityShortname);
 
   }
@@ -302,6 +304,7 @@ SELECT contact_id
       return $this->controller->exportValues('Advanced');
     }
     if ($this->_action === CRM_Core_Action::PROFILE) {
+      // Legacy Search Builder only (deprecated, see CRM_Contact_Form_Search_Builder) - SearchKit is the replacement.
       return $this->controller->exportValues('Builder');
     }
     if ($this->_action == CRM_Core_Action::COPY) {

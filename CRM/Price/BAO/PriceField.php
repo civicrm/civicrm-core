@@ -27,16 +27,6 @@ class CRM_Price_BAO_PriceField extends CRM_Price_DAO_PriceField {
   private static $visibilityOptionsKeys;
 
   /**
-   * Create or update a PriceField.
-   *
-   * @param array $params
-   * @return CRM_Price_DAO_PriceField
-   */
-  public static function add($params) {
-    return self::writeRecord($params);
-  }
-
-  /**
    * Takes an associative array and creates a price field object.
    *
    * This function is invoked from within the web form layer and also from the api layer
@@ -54,7 +44,7 @@ class CRM_Price_BAO_PriceField extends CRM_Price_DAO_PriceField {
     }
     $transaction = new CRM_Core_Transaction();
 
-    $priceField = self::add($params);
+    $priceField = self::writeRecord($params);
 
     if (is_a($priceField, 'CRM_Core_Error')) {
       $transaction->rollback();
@@ -147,7 +137,7 @@ class CRM_Price_BAO_PriceField extends CRM_Price_DAO_PriceField {
         try {
           CRM_Price_BAO_PriceFieldValue::create($options, $optionsIds);
         }
-        catch (Exception $e) {
+        catch (Throwable $e) {
           $transaction->rollback();
           throw new CRM_Core_Exception($e->getMessage());
         }
@@ -159,7 +149,7 @@ class CRM_Price_BAO_PriceField extends CRM_Price_DAO_PriceField {
         try {
           CRM_Price_BAO_PriceFieldValue::create($options, $optionsIds);
         }
-        catch (Exception $e) {
+        catch (Throwable $e) {
           $transaction->rollback();
           throw new CRM_Core_Exception($e->getMessage());
         }
@@ -567,12 +557,15 @@ class CRM_Price_BAO_PriceField extends CRM_Price_DAO_PriceField {
   }
 
   /**
+   * @deprecated since 6.22 will be removed around 6.28
+   *
    * @param $optionLabel
    * @param int $fid
    *
    * @return mixed
    */
   public static function getOptionId($optionLabel, $fid) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     if (!$optionLabel || !$fid) {
       return;
     }
@@ -831,10 +824,7 @@ WHERE  id IN (" . implode(',', array_keys($priceFields)) . ')';
   public static function getVisibilityOptionID($visibilityName) {
 
     if (!isset(self::$visibilityOptionsKeys)) {
-      self::$visibilityOptionsKeys = CRM_Core_PseudoConstant::get('CRM_Price_BAO_PriceField', 'visibility_id', [
-        'labelColumn' => 'name',
-        'flip' => TRUE,
-      ]);
+      self::$visibilityOptionsKeys = array_column(\Civi::entity('PriceField')->getOptions('visibility_id'), 'id', 'name');
     }
 
     if (isset(self::$visibilityOptionsKeys[$visibilityName])) {

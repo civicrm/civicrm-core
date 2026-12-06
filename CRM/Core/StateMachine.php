@@ -67,12 +67,11 @@ class CRM_Core_StateMachine {
   /**
    * Class constructor.
    *
-   * @param object $controller
+   * @param CRM_Core_Controller $controller
    *   The controller for this state machine.
    *
-   * @param \const|int $action
-   *
-   * @return \CRM_Core_StateMachine
+   * @param int $action
+   *   A CRM_Core_Action constant.
    */
   public function __construct(&$controller, $action = CRM_Core_Action::NONE) {
     $this->_controller = &$controller;
@@ -216,7 +215,7 @@ class CRM_Core_StateMachine {
      * We need a cleaner way of doing this going forward
      */
     foreach ($this->_states as $n => $s) {
-      if (substr($name, 0, strlen($n)) == $n) {
+      if (str_starts_with($name, $n)) {
         return $s;
       }
     }

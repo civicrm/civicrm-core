@@ -1,4 +1,4 @@
-(function(angular, $, _) {
+(function(angular, $) {
   // Whitelist of all allowed properties of an af-fieldset
   // (at least the ones we care about client-side - other's can be added for server-side processing and we'll just ignore them)
   const modelProps = {
@@ -6,7 +6,8 @@
     data: '=',
     actions: '=',
     modelName: '@name',
-    label: '@'
+    label: '@',
+    dupeCheckRule: '@contactDupeCheck'
   };
   // Example usage: <af-form><af-entity name="Person" type="Contact" /> ... <fieldset af-fieldset="Person"> ... </fieldset></af-form>
   angular.module('af').component('afEntity', {
@@ -29,4 +30,4 @@
     }
 
   });
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

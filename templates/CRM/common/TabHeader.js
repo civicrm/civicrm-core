@@ -1,5 +1,5 @@
 // https://civicrm.org/licensing
-(function($, _) {
+(function($) {
   /**
    * By default this simply loads tabs via ajax CRM.loadPage method
    * Tabs with class 'ajaxForm' will use CRM.loadForm instead, suitable for most forms
@@ -7,7 +7,7 @@
    */
   $(function($) {
     // CRM.tabSettings.active is the name of the tab which should open on page load
-    var tabSettings = CRM.tabSettings ? _.cloneDeep(CRM.tabSettings) : {};
+    var tabSettings = CRM.tabSettings ? structuredClone(CRM.tabSettings) : {};
     tabSettings.active = tabSettings.active ? $('#tab_' + tabSettings.active).prevAll().length : 0;
     $("#mainTabContainer")
       .on('tabsbeforeactivate', function(e, ui) {
@@ -118,12 +118,21 @@
   };
 
   /**
+   * Check if a tab displays counts
+   * @param tab jQuery selector
+   * @returns {Boolean}
+   */
+  CRM.tabHeader.hasCount = (tab) => {
+    return !$(tab).hasClass('crm-tab-hide-count');
+  };
+
+  /**
    * Update the counter in a tab
    * @param tab jQuery selector
    * @param count {Number}
    */
   CRM.tabHeader.updateCount = function(tab, count) {
-    if (typeof count === 'boolean') {
+    if (typeof count === 'boolean' || !CRM.tabHeader.hasCount(tab)) {
       return;
     }
     let oldClass = getCountClass(tab);
@@ -191,4 +200,4 @@
     }
     window.history.replaceState("", "", newUrl);
   }
-})(CRM.$, CRM._);
+})(CRM.$);

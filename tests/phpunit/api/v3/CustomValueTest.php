@@ -94,8 +94,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
     $this->customFieldID = $customField['id'];
 
     $customFieldDataType = array_column(CRM_Core_BAO_CustomField::dataType(), 'id');
-    $dataToHtmlTypes = CRM_Custom_Form_Field::$_dataToHTML;
-    $optionSupportingHTMLTypes = CRM_Custom_Form_Field::$htmlTypesWithOptions;
+    $customHtmlTypes = Civi::entity('CustomField')->getOptions('html_type');
 
     foreach ($customFieldDataType as $dataType) {
       switch ($dataType) {
@@ -139,11 +138,15 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
           }
 
           //Create custom field of $dataType and html-type $html
-          foreach ($dataToHtmlTypes[$dataType] as $html) {
+          foreach ($customHtmlTypes as $htmlType) {
+            if (!isset($htmlType['data_types'][$dataType])) {
+              continue;
+            }
+            $html = $htmlType['id'];
             // per CRM-18568 the like operator does not currently work for fields with options.
             // the LIKE operator could potentially bypass ACLs (as could IS NOT NULL) and some thought needs to be given
             // to it.
-            if (in_array($html, $optionSupportingHTMLTypes)) {
+            if (!empty($htmlType['data_types'][$dataType]['option_group'])) {
               $validSQLOperators = array_diff($validSQLOperators, ['LIKE', 'NOT LIKE']);
             }
             $params = [
@@ -239,7 +242,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
         $this->assertEquals($selectedValue, $customValue['values'][$customId]['latest']);
       }
       if ($key > 2) {
-        $this->assertEquals("Test String Value for {$this->customFieldID}", $customValue['values'][$this->customFieldID]['latest']);
+        $this->assertSame("Test String Value for {$this->customFieldID}", $customValue['values'][$this->customFieldID]['latest']);
       }
     }
 
@@ -256,7 +259,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
 
         case '!=':
           $result = $this->callAPISuccess('Contact', 'Get', ['custom_' . $customId => [$op => $notselectedValue]]);
-          $this->assertEquals(TRUE, array_key_exists($contactId, $result['values']));
+          $this->assertTrue(array_key_exists($contactId, $result['values']));
           break;
 
         case '>':
@@ -323,7 +326,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
 
         case 'IS NULL':
           $result = $this->callAPISuccess('Contact', 'Get', ['custom_' . $customId => [$op => 1]]);
-          $this->assertEquals(FALSE, array_key_exists($contactId, $result['values']));
+          $this->assertFalse(array_key_exists($contactId, $result['values']));
           break;
 
         case 'IS NOT NULL':
@@ -405,7 +408,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
       'return' => [$selectName, $multiSelectName, $controlFieldName, $radioName],
     ]);
     // Ensure the relevant fields have been updated
-    $this->assertEquals('one-modified', $result[$selectName]);
+    $this->assertSame('one-modified', $result[$selectName]);
     $this->assertEquals(['one-modified', $params[$radioName], $params[$controlFieldName]], $result[$multiSelectName]);
     // This field should not have changed because we didn't alter this option
     $this->assertEquals($params[$radioName], $result[$radioName]);
@@ -443,7 +446,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
     // Verify values are formatted correctly
     $tree = $this->callAPISuccess('CustomValue', 'gettree', ['entity_type' => 'Contact', 'entity_id' => $contact]);
     $this->assertEquals(['2', '3'], $tree['values']['TestGettree']['fields']['got_options']['value']['data']);
-    $this->assertEquals('Two, Three', $tree['values']['TestGettree']['fields']['got_options']['value']['display']);
+    $this->assertSame('Two, Three', $tree['values']['TestGettree']['fields']['got_options']['value']['display']);
 
     // Try limiting the return params
     $tree = $this->callAPISuccess('CustomValue', 'gettree', [
@@ -455,7 +458,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
       ],
     ]);
     $this->assertEquals(['2', '3'], $tree['values']['TestGettree']['fields']['got_options']['value']['data']);
-    $this->assertEquals('Two, Three', $tree['values']['TestGettree']['fields']['got_options']['value']['display']);
+    $this->assertSame('Two, Three', $tree['values']['TestGettree']['fields']['got_options']['value']['display']);
     $this->assertEquals(['id', 'fields'], array_keys($tree['values']['TestGettree']));
 
     // Ensure display values are returned even if data is not
@@ -466,7 +469,7 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
         'custom_value.display',
       ],
     ]);
-    $this->assertEquals('Two, Three', $tree['values']['TestGettree']['fields']['got_options']['value']['display']);
+    $this->assertSame('Two, Three', $tree['values']['TestGettree']['fields']['got_options']['value']['display']);
     $this->assertFalse(isset($tree['values']['TestGettree']['fields']['got_options']['value']['data']));
 
     // Verify that custom set appears for individuals even who don't have any custom data
@@ -486,9 +489,9 @@ class api_v3_CustomValueTest extends CiviUnitTestCase {
     $fields = $fields['values'];
     $this->assertTrue((bool) $fields['entity_id']['api.required']);
     $this->assertTrue((bool) $fields['entity_type']['api.required']);
-    $this->assertEquals('custom_group.id', $fields['custom_group.id']['name']);
-    $this->assertEquals('custom_field.id', $fields['custom_field.id']['name']);
-    $this->assertEquals('custom_value.id', $fields['custom_value.id']['name']);
+    $this->assertSame('custom_group.id', $fields['custom_group.id']['name']);
+    $this->assertSame('custom_field.id', $fields['custom_field.id']['name']);
+    $this->assertSame('custom_value.id', $fields['custom_value.id']['name']);
   }
 
   /**

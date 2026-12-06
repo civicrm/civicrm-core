@@ -41,13 +41,13 @@ class CRM_Utils_Recent {
    *
    * @var array
    */
-  static private $_recent = NULL;
+  private static $_recent = NULL;
 
   /**
    * Maximum stack size
    * @var int
    */
-  static private $_maxItems = 10;
+  private static $_maxItems = 10;
 
   /**
    * Initialize this class and set the static variables.
@@ -325,17 +325,6 @@ class CRM_Utils_Recent {
     CRM_Utils_Hook::recent(self::$_recent);
     $session = CRM_Core_Session::singleton();
     $session->set(self::STORE_NAME, self::$_recent);
-  }
-
-  /**
-   * Delete an item from the recent stack.
-   *
-   * @param string $id
-   * @deprecated
-   */
-  public static function delContact($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('del');
-    self::del(['contact_id' => $id]);
   }
 
   /**

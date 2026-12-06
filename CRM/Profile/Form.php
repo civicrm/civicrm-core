@@ -207,10 +207,10 @@ class CRM_Profile_Form extends CRM_Core_Form {
           $contactLinks = CRM_Contact_BAO_Contact_Utils::formatContactIDSToLinks($ids, TRUE, TRUE);
 
           $duplicateContactsLinks = '<div class="matching-contacts-found">';
-          $duplicateContactsLinks .= ts('One matching contact was found. ', [
+          $duplicateContactsLinks .= ts('One matching contact was found.', [
             'count' => count($contactLinks['rows']),
             'plural' => '%count matching contacts were found.<br />',
-          ]);
+          ]) . ' ';
           if ($contactLinks['msg'] == 'view') {
             $duplicateContactsLinks .= ts('You can View the existing contact.', [
               'count' => count($contactLinks['rows']),
@@ -497,7 +497,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
       ) {
         $emailField = FALSE;
         foreach ($this->_fields as $name => $values) {
-          if (substr($name, 0, 6) == 'email-') {
+          if (str_starts_with($name, 'email-')) {
             $emailField = TRUE;
           }
         }
@@ -618,7 +618,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
               // FIXME: Yikes! Deleting records via GET request??
               $deleteExtra = htmlentities(ts("Are you sure you want to delete attached file?"), ENT_QUOTES);
               $fileId = $url['file_id'];
-              $fileHash = CRM_Core_BAO_File::generateFileHash(NULL, $fileId);
+              $fileHash = CRM_Core_BAO_File::generateFileDeleteHash($fileId);
               $deleteURL = CRM_Utils_System::url('civicrm/file',
                 "reset=1&id={$fileId}&fid={$key}&action=delete&fcs={$fileHash}"
               );
@@ -660,7 +660,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
               // FIXME: Yikes! Deleting records via GET request??
               $deleteExtra = htmlentities(ts("Are you sure you want to delete attached file?"), ENT_QUOTES);
               $fileId = $url['file_id'];
-              $fileHash = CRM_Core_BAO_File::generateFileHash(NULL, $fileId);
+              $fileHash = CRM_Core_BAO_File::generateFileDeleteHash($fileId);
               $deleteURL = CRM_Utils_System::url('civicrm/file',
                 "reset=1&id={$fileId}&fid={$customFieldID}&action=delete&fcs={$fileHash}"
               );
@@ -797,7 +797,6 @@ class CRM_Profile_Form extends CRM_Core_Form {
     $this->assign('mode', $this->_mode);
     $this->assign('isHideFieldSet', ($this->_mode === self::MODE_CREATE || $this->_mode === self::MODE_EDIT));
     $this->assign('action', $this->_action);
-    $this->assign('fields', $this->_fields);
     $this->assign('fieldset', '');
 
     // should we restrict what we display
@@ -846,7 +845,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
 
       // since the CMS manages the email field, suppress the email display if in
       // register mode which occur within the CMS form
-      if ($this->_mode == self::MODE_REGISTER && substr($name, 0, 5) == 'email') {
+      if ($this->_mode == self::MODE_REGISTER && str_starts_with($name, 'email')) {
         unset($this->_fields[$name]);
         continue;
       }
@@ -859,11 +858,18 @@ class CRM_Profile_Form extends CRM_Core_Form {
         $addToGroupId = $field['add_to_group_id'];
       }
 
+      // buildProfile() does not build view-only fields in register mode, CRM-4632
+      if ($this->_mode == self::MODE_REGISTER && !empty($field['is_view'])) {
+        unset($this->_fields[$name]);
+        continue;
+      }
+
       if (($name == 'email-Primary') || ($name == 'email-' . ($primaryLocationType ?? ""))) {
         $emailPresent = TRUE;
         $this->_mail = $name;
       }
     }
+    $this->assign('fields', $this->_fields);
 
     if ($this->_mode == self::MODE_CREATE) {
       if ($this->_gid) {
@@ -1078,11 +1084,9 @@ class CRM_Profile_Form extends CRM_Core_Form {
     //if the delete record button is clicked
     if ($this->_deleteButtonName) {
       if (!empty($_POST[$this->_deleteButtonName]) && $this->_recordId) {
-        $filterParams['id'] = $this->_customGroupId;
-        $returnProperties = ['is_multiple', 'table_name'];
-        CRM_Core_DAO::commonRetrieve("CRM_Core_DAO_CustomGroup", $filterParams, $returnValues, $returnProperties);
-        if (!empty($returnValues['is_multiple'])) {
-          $tableName = $returnValues['table_name'] ?? NULL;
+        $customGroup = CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->_customGroupId]);
+        if (!empty($customGroup['is_multiple'])) {
+          $tableName = $customGroup['table_name'] ?? NULL;
           if ($tableName) {
             $sql = "DELETE FROM {$tableName} WHERE id = %1 AND entity_id = %2";
             $sqlParams = [
@@ -1148,7 +1152,7 @@ class CRM_Profile_Form extends CRM_Core_Form {
 
     $result = NULL;
     foreach ($params as $name => $values) {
-      if (substr($name, 0, 6) == 'email-') {
+      if (str_starts_with($name, 'email-')) {
         $result['email'] = $values;
       }
     }

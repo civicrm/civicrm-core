@@ -109,7 +109,7 @@ class CRM_Grant_BAO_Query extends CRM_Contact_BAO_Query_Interface {
         continue;
       }
 
-      if (substr($values[0], 0, 6) == 'grant_') {
+      if (str_starts_with($values[0], 'grant_')) {
         self::whereClauseSingle($values, $query);
       }
     }
@@ -194,7 +194,7 @@ class CRM_Grant_BAO_Query extends CRM_Contact_BAO_Query_Interface {
 
         $query->_where[$grouping][] = CRM_Contact_BAO_Query::buildClause("civicrm_grant.$name", $op, $value, "Integer");
 
-        list($qillop, $qillVal) = CRM_Contact_BAO_Query::buildQillForFieldValue('CRM_Grant_DAO_Grant', $name, $value, $op);
+        [$qillop, $qillVal] = CRM_Contact_BAO_Query::buildQillForFieldValue('CRM_Grant_DAO_Grant', $name, $value, $op);
         $query->_qill[$grouping][] = E::ts("%1 %2 %3", [1 => $label, 2 => $qillop, 3 => $qillVal]);
         $query->_tables['civicrm_grant'] = $query->_whereTables['civicrm_grant'] = 1;
 
@@ -393,6 +393,9 @@ class CRM_Grant_BAO_Query extends CRM_Contact_BAO_Query_Interface {
    *
    * @param array $apiEntities
    * @param array $fieldOptions
+   *
+   * @deprecated will be replaced by core extension search_kit
+   *   Only used by the legacy Search Builder - see CRM_Contact_Form_Search_Builder.
    */
   public function alterSearchBuilderOptions(&$apiEntities, &$fieldOptions) {
     $apiEntities[] = 'grant';

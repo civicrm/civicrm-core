@@ -1,5 +1,5 @@
 .crmMailing select,
-.crmMailing input[type=text] {
+.crmMailing input[type="text"] {
   width: 36em;
 }
 .crmMailing textarea {
@@ -14,8 +14,8 @@
   text-align: center;
 }
 .crmMailing input.crm-form-date,
-.crmMailing input[name=preview_test_email],
-.crmMailing-preview select[name=preview_test_group] {
+.crmMailing input[name="preview_test_email"],
+.crmMailing-preview select[name="preview_test_group"] {
   width: var(--crm-input-width);
 }
 .crmMailing .crmMailing-preview {
@@ -34,10 +34,6 @@
 }
 .crmMailing .preview-popup,
 .crmMailing .preview-contact {
-  border-right: var(--crm-border);
-}
-.crmMailing .preview-popup,
-.crmMailing .preview-contact {
   text-align: center;
   border-right: var(--crm-border);
 }
@@ -45,7 +41,7 @@
   width: var(--crm-input-large-width);
   margin: auto;
 }
-input[name=preview_test_email]::placeholder {
+input[name="preview_test_email"]::placeholder {
   text-align: center;
 }
 .crmMailing-inactive {
@@ -59,4 +55,10 @@ input[name=preview_test_email]::placeholder {
 .crm-container a.crmMailing-submit-button.blocking {
   opacity: .6;
   cursor: default;
+}
+
+.crmMailing-outdated-count {
+  color: var(--crm-warning-ink-color);
+  font-weight: bold;
+  cursor: help;
 }

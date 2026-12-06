@@ -16,7 +16,7 @@ use Civi\Api4\Utils\CoreUtil;
 
 /**
  * @method $this setMatch(array $match) Specify fields to match for update.
- * @method bool getMatch()
+ * @method array getMatch()
  * @package Civi\Api4\Generic
  */
 trait MatchParamTrait {
@@ -54,6 +54,13 @@ trait MatchParamTrait {
           else {
             $where[] = [$key, '=', $val];
           }
+        }
+      }
+      // Fields omitted from the record, which are in the match, get their default value.
+      foreach (array_diff($this->match, array_keys($record)) as $key) {
+        $default = $this->entityFields()[$key]['default_value'] ?? NULL;
+        if (isset($default)) {
+          $where[] = [$key, '=', $default];
         }
       }
       if (count($where) === count($this->match)) {

@@ -54,7 +54,7 @@ class CRM_Core_BAO_CustomValueTableTest extends CiviUnitTestCase {
    */
   public function testStoreFile(): void {
     $contactID = $this->individualCreate();
-    $file = $this->callAPISuccess('File', 'create', ['uri' => 'dummy_data']);
+    $file = $this->createTestEntity('File', ['file_name' => 'dummy_data.txt', 'mime_type' => 'text/plain']);
     $customGroup = $this->customGroupCreate();
     $fields = [
       'custom_group_id' => $customGroup['id'],
@@ -79,6 +79,9 @@ class CRM_Core_BAO_CustomValueTableTest extends CiviUnitTestCase {
     ];
 
     CRM_Core_BAO_CustomValueTable::store($params, 'civicrm_contact', $contactID);
+    $tableName = $customGroup['values'][$customGroup['id']]['table_name'];
+    $columnName = $customField['values'][$customField['id']]['column_name'];
+    $this->assertSame((string) $file['id'], CRM_Core_DAO::singleValueQuery("SELECT $columnName FROM $tableName WHERE entity_id = %1", [1 => [$contactID, 'Integer']]));
   }
 
   /**
@@ -252,7 +255,7 @@ class CRM_Core_BAO_CustomValueTableTest extends CiviUnitTestCase {
 
     $entityValues = CRM_Core_BAO_CustomValueTable::getEntityValues($contactID, 'Individual');
 
-    $this->assertEquals('<p><strong>This is a <u>test</u></p>', $entityValues[$customField['id']],
+    $this->assertSame('<p><strong>This is a <u>test</u></p>', $entityValues[$customField['id']],
       'Checking same for returned value.'
     );
   }
@@ -283,6 +286,46 @@ class CRM_Core_BAO_CustomValueTableTest extends CiviUnitTestCase {
 
     $this->assertEquals($params['custom_' . $customField['id'] . '_-1'], $result['custom_' . $customField['id']]);
     $this->assertEquals($params['entityID'], $result['entityID']);
+  }
+
+  /**
+   * Clearing a Money or Float value must store NULL, not 0.
+   *
+   * @dataProvider emptyValues
+   */
+  public function testSetValuesEmptyNumberStoresNull($emptyValue): void {
+    $contactID = $this->individualCreate();
+    $customGroup = $this->customGroupCreate();
+    $columns = [];
+    $params = ['entityID' => $contactID];
+    foreach (['Money', 'Float'] as $dataType) {
+      $field = $this->customFieldCreate([
+        'custom_group_id' => $customGroup['id'],
+        'data_type' => $dataType,
+        'html_type' => 'Text',
+        'label' => $dataType,
+        'default_value' => '',
+      ]);
+      $columns[] = $field['values'][$field['id']]['column_name'];
+      $params['custom_' . $field['id']] = '12.5';
+    }
+    $table = $customGroup['values'][$customGroup['id']]['table_name'];
+    $sql = "SELECT COUNT(*) FROM $table WHERE entity_id = $contactID AND " . implode(' IS NULL AND ', $columns) . ' IS NULL';
+
+    CRM_Core_BAO_CustomValueTable::setValues($params);
+    $this->assertSame('0', CRM_Core_DAO::singleValueQuery($sql));
+
+    foreach (array_keys($params) as $key) {
+      if ($key !== 'entityID') {
+        $params[$key] = $emptyValue;
+      }
+    }
+    CRM_Core_BAO_CustomValueTable::setValues($params);
+    $this->assertSame('1', CRM_Core_DAO::singleValueQuery($sql));
+  }
+
+  public static function emptyValues(): array {
+    return [[NULL], ['']];
   }
 
   public function hook_custom($op, $groupID, $entityID, &$params) {

@@ -43,9 +43,6 @@
   overflow: hidden;
   border: var(--crm-contact-image-border);
 }
-.crm-container div.contact_panel {
-  display: block;
-}
 .crm-container table.image_URL-section td {
   text-align: inherit;
   display: flex;
@@ -227,7 +224,7 @@ div.crm-inline-edit-form div.crm-clear {
   border-bottom: var(--crm-border);
   border-width: 2px;
 }
-.crm-container .crm-summary-row:after {
+.crm-container .crm-summary-row::after {
   clear: both;
   content: ".";
   display: block;
@@ -258,7 +255,7 @@ div.crm-inline-edit-form div.crm-clear {
   overflow: auto; /* adds scroll for values wider than container */
 }
 .crm-container #customFields .contact_panel td {
-  border-bottom: 1px solid #ffffff;
+  border-bottom: 1px solid #fff;
   padding: 4px;
   vertical-align: top;
 }
@@ -274,7 +271,8 @@ div.crm-inline-edit-form div.crm-clear {
 }
 .crm-contact-actions-list-inner {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 0;
+  grid-template-columns: 1fr 1fr 1fr;
+  column-gap: calc(2 * var(--crm-dropdown2-padding));
 }
 #crm-contact-actions-list .crm-contact_print-list {
   grid-column: 3;
@@ -309,7 +307,7 @@ div.crm-inline-edit-form div.crm-clear {
 #crm-contact-actions-list a.delete:hover,
 #crm-contact-actions-list a.delete:focus {
   color: var(--crm-danger-text-color);
-  background: color-mix(in srgb, var(--crm-btn-cancel-bg-color) 87.5%, #000 12.5%);
+  background: color-mix(in srgb, var(--crm-dropdown-danger-bg-color) 87.5%, var(--crm-ink) 12.5%);
 }
 
 /* Tags */
@@ -404,6 +402,12 @@ div.crm-summary-contactname-block + .crm-actions-ribbon {
   display: flex;
   list-style: none;
 }
+.crm-previous-action {
+  order: 3;
+}
+.crm-next-action {
+  order: 4;
+}
 .crm-search-col-type-field span.ng-scope a {
   display: flex;
   gap: var(--crm-btn-icon-spacing);
@@ -414,9 +418,6 @@ div.crm-summary-contactname-block + .crm-actions-ribbon {
 @media (max-width: 991px) {
   .crm-container div.contact_panel {
     grid-template-columns: 100%;
-  }
-  .crm-container .contact_panel.crm-contact-summary-layout-row {
-    flex-direction: column;
   }
   .contactCardRight .crm-inline-edit.form,
   .contactCardRight {

@@ -143,10 +143,10 @@ class NoteTest extends Api4TestBase implements TransactionalInterface {
       ->execute()
       ->indexBy('id');
     $this->assertCount(2, $visibleNotes);
-    $this->assertEquals('Not private', $visibleNotes[$notes[0]]['note']);
-    $this->assertEquals('Private', $visibleNotes[$notes[1]]['note']);
+    $this->assertSame('Not private', $visibleNotes[$notes[0]]['note']);
+    $this->assertSame('Private', $visibleNotes[$notes[1]]['note']);
     // ACL clause should have been inserted only once because entity_table was specified
-    $this->assertEquals(1, substr_count($visibleNotes->debug['sql'][0], 'civicrm_acl_contact_cache'));
+    $this->assertSame(1, substr_count($visibleNotes->debug['sql'][0], 'civicrm_acl_contact_cache'));
   }
 
   public function testGetHierarchicalNotes(): void {
@@ -215,6 +215,21 @@ class NoteTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame([0, 0, 1, 2, 2, 1, 2], $notes->column('_depth'));
     $this->assertSame([0, 5, 2, 0, 0, 1, 0], $notes->column('_descendents'));
 
+    // Get paginated hierarchy with deferred hydration across DFK
+    $page = Note::get(FALSE)
+      ->addSelect('id', 'subject', 'note', '_depth', '_descendents')
+      ->addWhere('entity_id', 'IN', [$c1['id']])
+      ->addWhere('entity_table', 'IN', ['civicrm_contact'])
+      ->addOrderBy('subject', 'ASC')
+      ->setLimit(3)
+      ->setOffset(1)
+      ->execute();
+    $this->assertCount(3, $page);
+    $this->assertSame(['Top B', 'Mid A', 'Bottom A'], $page->column('subject'));
+    $this->assertSame([$text, $text, $text], $page->column('note'));
+    $this->assertSame([0, 1, 2], $page->column('_depth'));
+    $this->assertSame([5, 2, 0], $page->column('_descendents'));
+
     // Get entire hierarchy
     $notes = Note::get(FALSE)
       ->addSelect('id', 'subject', '_depth', '_descendents')
@@ -226,6 +241,71 @@ class NoteTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame(['Herring', 'Herring Child', 'Red', 'Red Child', 'Top A', 'Top B', 'Mid A', 'Bottom A', 'Bottom B', 'Mid B', 'Bottom C'], $notes->column('subject'));
     $this->assertSame([0, 1, 0, 1, 0, 0, 1, 2, 2, 1, 2], $notes->column('_depth'));
     $this->assertSame([1, 0, 1, 0, 0, 5, 2, 0, 0, 1, 0], $notes->column('_descendents'));
+  }
+
+  /**
+   * Test that private notes cannot be modified or un-privatized by non-authors.
+   */
+  public function testPrivateNoteProtectionsOnUpdate(): void {
+    $author = $this->createTestRecord('Individual');
+    $otherUser = $this->createTestRecord('Individual');
+    $targetContact = $this->createTestRecord('Individual');
+
+    $note = Note::create(FALSE)
+      ->addValue('entity_table', 'civicrm_contact')
+      ->addValue('entity_id', $targetContact['id'])
+      ->addValue('contact_id', $author['id'])
+      ->addValue('privacy', 1)
+      ->addValue('note', 'Secret')
+      ->execute()->first();
+
+    // Log in as otherUser who does not have 'view all notes'
+    \CRM_Core_Session::singleton()->set('userID', $otherUser['id']);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+
+    try {
+      Note::update()
+        ->setCheckPermissions(TRUE)
+        ->addWhere('id', '=', $note['id'])
+        ->addValue('privacy', 0)
+        ->execute();
+      $this->fail('Other user should not be able to un-privatize a private note');
+    }
+    catch (\Civi\API\Exception\UnauthorizedException $e) {
+      $this->assertSame('ACL check failed', $e->getMessage());
+    }
+
+    try {
+      Note::update()
+        ->setCheckPermissions(TRUE)
+        ->addWhere('id', '=', $note['id'])
+        ->addValue('note', 'Hijacked note content')
+        ->execute();
+      $this->fail('Other user should not be able to edit a private note');
+    }
+    catch (\Civi\API\Exception\UnauthorizedException $e) {
+      $this->assertSame('ACL check failed', $e->getMessage());
+    }
+  }
+
+  /**
+   * A private note created without a contact_id is authored by the current user.
+   */
+  public function testPrivateNoteCreateDefaultsAuthorToCurrentUser(): void {
+    $user = $this->createTestRecord('Individual');
+    $targetContact = $this->createTestRecord('Individual');
+    \CRM_Core_Session::singleton()->set('userID', $user['id']);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts'];
+
+    $note = Note::create()
+      ->setCheckPermissions(TRUE)
+      ->addValue('entity_table', 'civicrm_contact')
+      ->addValue('entity_id', $targetContact['id'])
+      ->addValue('privacy', 1)
+      ->addValue('note', 'Mine')
+      ->execute()->first();
+
+    $this->assertEquals($user['id'], $note['contact_id']);
   }
 
 }

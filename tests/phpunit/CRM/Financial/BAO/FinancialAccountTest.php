@@ -21,6 +21,9 @@ use Civi\Core\HookInterface;
  * @group headless
  */
 class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements HookInterface {
+  use CRMTraits_Financial_OrderTrait;
+
+  protected $_apiversion = 4;
 
   public function setUp(): void {
     parent::setUp();
@@ -47,7 +50,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'Database check on updated financial type record.'
     );
 
-    $this->assertEquals($result, 'Donations', 'Verify financial type name.');
+    $this->assertSame('Donations', $result, 'Verify financial type name.');
   }
 
   /**
@@ -64,7 +67,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
 
     $result = CRM_Financial_BAO_FinancialAccount::retrieve($params, $defaults);
 
-    $this->assertEquals($result->name, 'Donations', 'Verify financial account name.');
+    $this->assertSame('Donations', $result->name, 'Verify financial account name.');
   }
 
   /**
@@ -129,17 +132,17 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
     ];
 
     $financialType = CRM_Financial_BAO_FinancialType::writeRecord($params);
-    $financialAccountid = CRM_Core_DAO::getFieldValue('CRM_Financial_DAO_FinancialAccount', 'Donations', 'id', 'name');
+    $financialAccountid = $this->getFinancialAccountID('Donations');
     CRM_Core_DAO::setFieldValue('CRM_Financial_DAO_FinancialAccount', $financialAccountid, 'accounting_code', '4800');
     $accountingCode = CRM_Financial_BAO_FinancialAccount::getAccountingCode($financialType->id);
-    $this->assertEquals($accountingCode, 4800, 'Verify accounting code.');
+    $this->assertSame('4800', $accountingCode, 'Verify accounting code.');
   }
 
   /**
    * Test getting financial account for a given financial Type with a particular relationship.
    */
   public function testGetFinancialAccountByFinancialTypeAndRelationshipBuiltIn(): void {
-    $this->assertEquals(2, CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Income Account is'));
+    $this->assertEquals($this->getFinancialAccountID('Member Dues'), CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Income Account is'));
   }
 
   /**
@@ -156,7 +159,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'label' => 'Changed label',
     ]);
     // run test
-    $this->assertEquals(2, CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Income Account is'));
+    $this->assertEquals($this->getFinancialAccountID('Member Dues'), CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Income Account is'));
     // restore label
     $this->callAPISuccess('OptionValue', 'create', [
       'id' => $optionValue['id'],
@@ -168,7 +171,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
    * Test getting financial account for a given financial Type with a particular relationship.
    */
   public function testGetFinancialAccountByFinancialTypeAndRelationshipBuiltInRefunded(): void {
-    $this->assertEquals(2, CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Credit/Contra Revenue Account is'));
+    $this->assertEquals($this->getFinancialAccountID('Member Dues'), CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Credit/Contra Revenue Account is'));
   }
 
   /**
@@ -185,7 +188,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'label' => 'Changed label',
     ]);
     // run test
-    $this->assertEquals(2, CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Credit/Contra Revenue Account is'));
+    $this->assertEquals($this->getFinancialAccountID('Member Dues'), CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Credit/Contra Revenue Account is'));
     // restore label
     $this->callAPISuccess('OptionValue', 'create', [
       'id' => $optionValue['id'],
@@ -197,7 +200,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
    * Test getting financial account for a given financial Type with a particular relationship.
    */
   public function testGetFinancialAccountByFinancialTypeAndRelationshipBuiltInChargeBack(): void {
-    $this->assertEquals(2, CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Chargeback Account is'));
+    $this->assertEquals($this->getFinancialAccountID('Member Dues'), CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Chargeback Account is'));
   }
 
   /**
@@ -214,7 +217,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'label' => 'Changed label',
     ]);
     // run test
-    $this->assertEquals(2, CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Chargeback Account is'));
+    $this->assertEquals($this->getFinancialAccountID('Member Dues'), CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Chargeback Account is'));
     // restore label
     $this->callAPISuccess('OptionValue', 'create', [
       'id' => $optionValue['id'],
@@ -232,13 +235,13 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
     ]);
 
     $this->callAPISuccess('EntityFinancialAccount', 'create', [
-      'entity_id' => 2,
+      'entity_id' => $this->getFinancialTypeID('Member Dues'),
       'entity_table' => 'civicrm_financial_type',
       'account_relationship' => 'Credit/Contra Revenue Account is',
       'financial_account_id' => 'Refund Account',
     ]);
     $this->assertEquals($financialAccount['id'],
-      CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship(2, 'Credit/Contra Revenue Account is'));
+      CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($this->getFinancialTypeID('Member Dues'), 'Credit/Contra Revenue Account is'));
   }
 
   /**
@@ -318,7 +321,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'contact_id' => $cid,
       'receive_date' => '2016-01-20',
       'total_amount' => 100,
-      'financial_type_id' => 4,
+      'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
       'revenue_recognition_date' => date('Ymd', strtotime("+1 month")),
       'line_items' => [
         [
@@ -331,7 +334,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
               'qty' => 1,
               'unit_price' => 100,
               'line_total' => 100,
-              'financial_type_id' => 4,
+              'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
             ],
             [
               'entity_table' => 'civicrm_contribution',
@@ -341,7 +344,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
               'qty' => 1,
               'unit_price' => 200,
               'line_total' => 200,
-              'financial_type_id' => 4,
+              'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
             ],
           ],
         ],
@@ -357,7 +360,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'contact_id' => $cid,
       'receive_date' => '2016-01-20',
       'total_amount' => 100,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'revenue_recognition_date' => date('Ymd', strtotime("+1 month")),
     ];
     try {
@@ -365,7 +368,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       $this->fail("Missed expected exception");
     }
     catch (CRM_Core_Exception $e) {
-      $this->assertEquals('Revenue Recognition Date cannot be processed unless there is a Deferred Revenue account setup for the Financial Type. Please remove Revenue Recognition Date, select a different Financial Type with a Deferred Revenue account setup for it, or setup a Deferred Revenue account for this Financial Type.', $e->getMessage());
+      $this->assertSame('Revenue Recognition Date cannot be processed unless there is a Deferred Revenue account setup for the Financial Type. Please remove Revenue Recognition Date, select a different Financial Type with a Deferred Revenue account setup for it, or setup a Deferred Revenue account for this Financial Type.', $e->getMessage());
     }
   }
 
@@ -406,7 +409,7 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
       'contribution_status_id' => 1,
     ]);
     $balance = CRM_Contribute_BAO_Contribution::getContributionBalance($contribution['id'], $totalAmount);
-    $this->assertEquals(0.0, $balance);
+    $this->assertSame(0.0, $balance);
     Civi::settings()->set('deferred_revenue_enabled', FALSE);
   }
 

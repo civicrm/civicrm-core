@@ -9,6 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Activity;
 use Civi\Test\FormTrait;
 
 require_once 'CiviTest/CiviTestSMSProvider.php';
@@ -36,7 +37,7 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
     ], 'first');
     $this->createTestEntity('Phone', [
       'phone_type_id' => $mobile_type_id,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'phone' => '1111111111',
       'contact_id' => $this->ids['Contact']['first'],
     ], 'first');
@@ -47,13 +48,13 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
     ], 'second');
     $this->createTestEntity('Phone', [
       'phone_type_id' => $phone_type_id,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'phone' => '9999999999',
       'contact_id' => $this->ids['Contact']['second'],
     ], 'second_phone');
     $this->createTestEntity('Phone', [
       'phone_type_id' => $mobile_type_id,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'phone' => '2222222222',
       'contact_id' => $this->ids['Contact']['second'],
     ], 'second');
@@ -64,7 +65,7 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
     ], 'third');
     $this->createTestEntity('Phone', [
       'phone_type_id' => $mobile_type_id,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'phone' => '3333333333',
       'contact_id' => $this->ids['Contact']['third'],
     ], 'third');
@@ -75,7 +76,7 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
     ], 'fourth');
     $this->createTestEntity('Phone', [
       'phone_type_id' => $mobile_type_id,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'phone' => '4444444444',
       'contact_id' => $this->ids['Contact']['fourth'],
     ], 'fourth');
@@ -87,7 +88,7 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
     ], 'fifth');
     $this->createTestEntity('Phone', [
       'phone_type_id' => $mobile_type_id,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'phone' => '5555555555',
       'contact_id' => $this->ids['Contact']['fifth'],
     ], 'fifth');
@@ -101,14 +102,13 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
   public function testQuickFormMobileNumbersDisplay(): void {
     $this->createLoggedInUser();
     $this->createTestEntity('OptionValue', ['option_group_id:name' => 'sms_provider_name', 'name' => 'dummy sms', 'label' => 'Dummy']);
-    $sms_provider = $this->callAPISuccess('SmsProvider', 'create', [
-      'sequential' => 1,
+    $this->createTestEntity('SmsProvider', [
       'name' => 'CiviTestSMSProvider',
-      'title' => "Test",
-      'username' => "Test",
-      'password' => "Test",
+      'title' => 'Test',
+      'username' => 'Test',
+      'password' => 'Test',
       'api_type' => 1,
-      'is_active' => 1,
+      'is_active' => TRUE,
       'api_params' => 'From=+1234567890',
     ]);
     $form = $this->getTestForm('CRM_Contact_Form_Search_Basic', [
@@ -130,8 +130,8 @@ class CRM_Contact_Form_Task_SMSCommonTest extends CiviUnitTestCase {
         'sms_text_message' => 'Do not forget',
       ]);
     $form->processForm();
-    $activities = $this->callAPISuccess('Activity', 'get', ['sequential' => 1])['values'];
-    $this->assertEquals('Your SMS Reminder', $activities[0]['subject']);
+    $activity = Activity::get(FALSE)->addSelect('subject')->addOrderBy('id')->execute()->first();
+    $this->assertSame('Your SMS Reminder', $activity['subject']);
   }
 
 }

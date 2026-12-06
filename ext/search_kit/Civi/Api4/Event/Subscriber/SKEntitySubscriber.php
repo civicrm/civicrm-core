@@ -11,6 +11,7 @@
 
 namespace Civi\Api4\Event\Subscriber;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Api4\Generic\Traits\SavedSearchInspectorTrait;
 use Civi\Api4\Job;
 use Civi\Api4\SKEntity;
@@ -18,36 +19,22 @@ use Civi\Api4\Utils\CoreUtil;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Event\PostEvent;
 use Civi\Core\Event\PreEvent;
-use Civi\Core\Service\AutoService;
 use Civi\Search\Meta;
 use Civi\Search\SKEntityGenerator;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Manages tables and API entities created from search displays of type "entity"
- * @service
- * @internal
  */
-class SKEntitySubscriber extends AutoService implements EventSubscriberInterface {
+class SKEntitySubscriber {
 
   use SavedSearchInspectorTrait;
-
-  /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.api4.entityTypes' => 'on_civi_api4_entityTypes',
-      'hook_civicrm_pre::SearchDisplay' => 'onPreSaveDisplay',
-      'hook_civicrm_post::SearchDisplay' => 'onPostSaveDisplay',
-    ];
-  }
 
   /**
    * Register SearchDisplays of type 'entity'
    *
    * @param \Civi\Core\Event\GenericHookEvent $event
    */
+  #[CiviEventListener(event: 'civi.api4.entityTypes')]
   public static function on_civi_api4_entityTypes(GenericHookEvent $event): void {
     // Can't use the API to fetch search displays because this hook is called when the API boots
     foreach (_getSearchKitEntityDisplays() as $display) {
@@ -75,6 +62,7 @@ class SKEntitySubscriber extends AutoService implements EventSubscriberInterface
   /**
    * @param \Civi\Core\Event\PreEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::SearchDisplay')]
   public function onPreSaveDisplay(PreEvent $event): void {
     if (!$this->applies($event)) {
       return;
@@ -98,9 +86,15 @@ class SKEntitySubscriber extends AutoService implements EventSubscriberInterface
         ->execute();
       return;
     }
+    // Ensure data_mode is set; default to 'table'
+    $newSettings['data_mode'] = ($newSettings['data_mode'] ?? '') ?: 'table';
     // Build the new table
     $savedSearchID = $event->params['saved_search_id'] ?? \CRM_Core_DAO::getFieldValue('CRM_Search_DAO_SearchDisplay', $event->id, 'saved_search_id');
     $this->loadSavedSearch($savedSearchID);
+    // Reload search with permissions force-disabled; the table is filled without permission checks,
+    // so its column metadata must not depend on the current user (who may be anonymous during install/cron)
+    $this->savedSearch['api_params']['checkPermissions'] = FALSE;
+    $this->loadSavedSearch();
     $table = [
       'name' => _getSearchKitDisplayTableName($newName),
       'is_multiple' => FALSE,
@@ -116,7 +110,19 @@ class SKEntitySubscriber extends AutoService implements EventSubscriberInterface
       if (!$expr) {
         continue;
       }
-      $column['spec'] = Meta::formatFieldSpec($column, $expr);
+      // Adds an index to non-fk fields; defaults TRUE to preserve behaviour for displays
+      // saved before per-column index configuration was introduced.
+      if ($newSettings['data_mode'] === 'table') {
+        $column['index'] ??= TRUE;
+      }
+      else {
+        unset($column['index']);
+      }
+      // If saving for the first time and `spec` exists, it's probably coming fully-formed from hook_civicrm_managed/.mgd.php
+      // Skip recalculating it in that case to prevent load-order issues. dev/core#6708
+      if ($event->id || empty($column['spec'])) {
+        $column['spec'] = Meta::formatFieldSpec($column, $expr);
+      }
       $table['fields'][] = $this->formatSQLSpec($column, $expr);
       if (in_array($column['key'], $primaryKeys)) {
         $newSettings['primaryKey'][] = $column['spec']['name'];
@@ -125,10 +131,8 @@ class SKEntitySubscriber extends AutoService implements EventSubscriberInterface
     // Store new settings with added column spec
     $event->params['settings'] = $newSettings;
 
-    $mode = $event->params['settings']['data_mode'] ?? 'table';
-    switch ($mode) {
+    switch ($newSettings['data_mode']) {
       case 'table':
-      case '':
         $sql = \CRM_Core_BAO_SchemaHandler::buildTableSQL($table);
         // do not i18n-rewrite
         \CRM_Core_DAO::executeQuery($sql, [], TRUE, NULL, FALSE, FALSE);
@@ -186,13 +190,13 @@ class SKEntitySubscriber extends AutoService implements EventSubscriberInterface
     $defn = [
       'name' => $column['spec']['name'],
       'type' => $type,
-      // Adds an index to non-fk fields
-      'searchable' => TRUE,
+      'searchable' => !empty($column['index']),
     ];
     // Add FK indexes
-    if ($expr['expr']->getType() === 'SqlField' && !empty($field['fk_entity'])) {
-      $defn['fk_table_name'] = CoreUtil::getTableName($field['fk_entity']);
-      $defn['fk_field_name'] = $field['fk_column'];
+    $fkEntity = $column['spec']['entity_reference']['entity'] ?? NULL;
+    if ($fkEntity) {
+      $defn['fk_table_name'] = CoreUtil::getTableName($fkEntity);
+      $defn['fk_field_name'] = $column['spec']['entity_reference']['key'] ?? CoreUtil::getIdFieldName($fkEntity);
       $defn['fk_attributes'] = ' ON DELETE SET NULL';
     }
     return $defn;
@@ -201,6 +205,7 @@ class SKEntitySubscriber extends AutoService implements EventSubscriberInterface
   /**
    * @param \Civi\Core\Event\PostEvent $event
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::SearchDisplay')]
   public function onPostSaveDisplay(PostEvent $event): void {
     if ($this->applies($event)) {
       \CRM_Core_DAO_AllCoreTables::flush();

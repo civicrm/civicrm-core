@@ -2,12 +2,12 @@
 
 namespace Civi\Afform;
 
+use Civi\Core\Attribute\CiviEventListener;
 use Civi\Authx\CheckCredentialEvent;
 use Civi\Authx\CheckPolicyEvent;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoService;
 use Civi\Crypto\Exception\CryptoException;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Allow Afform-based pages to accept page-level access token
@@ -20,15 +20,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  *
  * @service civi.afform.page_token
  */
-class PageTokenCredential extends AutoService implements EventSubscriberInterface {
-
-  public static function getSubscribedEvents(): array {
-    $events = [];
-    $events['civi.invoke.auth'][] = ['onInvoke', 105];
-    $events['civi.authx.checkCredential'][] = ['afformPageToken', -400];
-    $events['civi.authx.checkPolicy'][] = ['afformPagePolicy', 400];
-    return $events;
-  }
+class PageTokenCredential extends AutoService {
 
   /**
    * If you visit a top-level page like "civicrm/my-custom-form?_aff=XXX", then
@@ -37,6 +29,7 @@ class PageTokenCredential extends AutoService implements EventSubscriberInterfac
    * @param \Civi\Core\Event\GenericHookEvent $e
    * @return void
    */
+  #[CiviEventListener(event: 'civi.invoke.auth', priority: 105)]
   public function onInvoke(GenericHookEvent $e) {
     $token = $_SERVER['HTTP_X_CIVI_AUTH_AFFORM'] ?? $_REQUEST['_aff'] ?? NULL;
 
@@ -84,6 +77,7 @@ class PageTokenCredential extends AutoService implements EventSubscriberInterfac
    *
    * @return void
    */
+  #[CiviEventListener(event: 'civi.authx.checkCredential', priority: -400)]
   public function afformPageToken(CheckCredentialEvent $check) {
     if ($check->credFormat === 'Bearer') {
       try {
@@ -96,7 +90,7 @@ class PageTokenCredential extends AutoService implements EventSubscriberInterfac
         if (empty($claims['exp'])) {
           $check->reject('Malformed JWT. Must specify an expiration time.');
         }
-        if (empty($claims['sub']) || substr($claims['sub'], 0, 4) !== 'cid:') {
+        if (empty($claims['sub']) || !str_starts_with($claims['sub'], 'cid:')) {
           $check->reject('Malformed JWT. Must specify the contact ID.');
         }
         else {
@@ -134,15 +128,15 @@ class PageTokenCredential extends AutoService implements EventSubscriberInterfac
 
     // Afform screens are generally built around APIv4. If it's an APIv4 request, then we check whitelist for entities/actions/fields.
     if (preg_match(';^civicrm/ajax/api4/(\w+)/(\w+)/?$;', $route, $m)) {
-      $parsed = json_decode(\CRM_Utils_Request::retrieve('params', 'String'), 1);
-      if (empty($parsed)) {
+      $parsed = \CRM_Api4_Page_AJAX::parseRequestParams($m[1], $m[2]);
+      if (!is_array($parsed)) {
         \Civi::log()->warning("Malformed request. APIv4 call requires \"params\" be JSON.");
         return FALSE;
       }
       return $this->checkAllowedApi4Call($m[1], $m[2], $parsed, $jwt);
     }
     elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && preg_match(';^civicrm/ajax/api4/?$;', $route)) {
-      $calls = json_decode(\CRM_Utils_Request::retrieve('calls', 'String'), 1);
+      $calls = $this->retrieveJsonOrNull('calls', 'POST');
       if (empty($calls)) {
         \Civi::log()->warning("Malformed request. APIv4 calls requires \"calls\" be JSON.");
         return FALSE;
@@ -160,6 +154,18 @@ class PageTokenCredential extends AutoService implements EventSubscriberInterfac
     }
 
     return FALSE;
+  }
+
+  /**
+   * Read an APIv4 input the same way CRM_Api4_Page_AJAX does; malformed input counts as absent.
+   */
+  private function retrieveJsonOrNull(string $name, string $method): ?array {
+    try {
+      return \CRM_Utils_Request::retrieveJson($name, $method);
+    }
+    catch (\CRM_Core_Exception $e) {
+      return NULL;
+    }
   }
 
   /**
@@ -287,6 +293,7 @@ class PageTokenCredential extends AutoService implements EventSubscriberInterfac
    *
    * Listens to civi.authx.checkPolicy (early on - before policy enforcement)
    */
+  #[CiviEventListener(event: 'civi.authx.checkPolicy', priority: 400)]
   public function afformPagePolicy(CheckPolicyEvent $event): void {
     $jwt = $event->target->jwt; /* previously validated as per docblock */
     if ($event->target->flow === 'afformpage' && !empty($jwt['afform'])) {

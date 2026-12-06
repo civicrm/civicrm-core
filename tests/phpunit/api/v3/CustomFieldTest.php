@@ -9,7 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
-use Civi\Api4\CustomField;
+use Civi\Api4\CustomGroup;
 use Civi\Api4\OptionGroup;
 
 /**
@@ -19,6 +19,7 @@ use Civi\Api4\OptionGroup;
  * @group headless
  */
 class api_v3_CustomFieldTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   /**
    * Clean up after test.
@@ -26,12 +27,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function tearDown(): void {
-    // The parent tearDown will delete the linked option group (gender)
-    // if we don't do it more carefully here.
-    CRM_Core_DAO::executeQuery('UPDATE civicrm_custom_field f
-      INNER JOIN civicrm_option_group g ON g.id = option_group_id
-      SET option_group_id = NULL WHERE g.name = "gender"');
-    CustomField::delete()
+    CustomGroup::delete()
       ->addWhere('id', '>', 0)
       ->execute();
     $this->quickCleanup([
@@ -73,16 +69,19 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
   public function testCustomFieldCreateAllAvailableFormInputs(): void {
     $gid = $this->customGroupCreate(['extends' => 'Individual', 'title' => 'testAllFormInputs']);
 
-    $dtype = $customFieldDataType = array_column(CRM_Core_BAO_CustomField::dataType(), 'id');
-    $htype = CRM_Custom_Form_Field::$_dataToHTML;
-
-    // Legacy html types returned by v3
-    $htype['StateProvince'] = ['Select State/Province'];
-    $htype['Country'] = ['Select Country'];
-
-    foreach ($dtype as $dkey) {
-      foreach ($htype[$dkey] as $hvalue) {
-        $this->_loopingCustomFieldCreateTest($this->_buildParams($gid['id'], $hvalue, $dkey));
+    foreach (Civi::entity('CustomField')->getOptions('html_type') as $htmlType) {
+      foreach (array_keys($htmlType['data_types']) as $dataType) {
+        $htype = $htmlType['id'];
+        // Legacy html types returned by v3
+        if ($htype === 'Select') {
+          if ($dataType === 'StateProvince') {
+            $htype = 'Select State/Province';
+          }
+          elseif ($dataType === 'Country') {
+            $htype = 'Select Country';
+          }
+        }
+        $this->_loopingCustomFieldCreateTest($this->_buildParams($gid['id'], $htype, $dataType));
       }
     }
   }
@@ -160,11 +159,11 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
     $optionGroup = $this->callAPISuccess('option_group', 'getsingle', [
       'id' => $optionGroupID,
     ]);
-    $this->assertEquals('select_test_group :: Country', $optionGroup['title']);
+    $this->assertSame('select_test_group :: Country', $optionGroup['title']);
     $optionValueCount = $this->callAPISuccess('option_value', 'getcount', [
       'option_group_id' => $optionGroupID,
     ]);
-    $this->assertEquals(0, $optionValueCount);
+    $this->assertSame(0, $optionValueCount);
   }
 
   /**
@@ -204,8 +203,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'is_required' => 1,
       'is_searchable' => 0,
       'is_active' => 1,
-      // Option group id 3: gender
-      'option_group_id' => 3,
+      'option_group_id' => 'gender',
     ];
 
     $customField = $this->callAPISuccess('custom_field', 'create', $params);
@@ -215,7 +213,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'return' => 'option_group_id',
     ]);
 
-    $this->assertEquals(3, $optionGroupID);
+    $this->assertEquals($this->getOptionGroupID('gender'), $optionGroupID);
   }
 
   /**
@@ -329,12 +327,12 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
     ];
     $fields = $this->callAPISuccess('Contact', 'getfields', $getFieldsParams);
     $this->assertArrayHasKey('options', $fields['values']['custom_' . $customField['id']]);
-    $this->assertEquals('Label1', $fields['values']['custom_' . $customField['id']]['options'][1]);
+    $this->assertSame('Label1', $fields['values']['custom_' . $customField['id']]['options'][1]);
     $getOptionsArray = [
       'field' => 'custom_' . $customField['id'],
     ];
     $result = $this->callAPISuccess('Contact', 'getoptions', $getOptionsArray);
-    $this->assertEquals('Label1', $result['values'][1]);
+    $this->assertSame('Label1', $result['values'][1]);
   }
 
   /**
@@ -513,7 +511,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
 
     // id doesn't tell us much, but mostly we're just testing it succeeded
     $this->assertEquals($file['id'], $att['id']);
-    $this->assertEquals('testCustomFileField.txt', $att['name']);
+    $this->assertSame('testCustomFileField.txt', $att['name']);
   }
 
   public function testUpdateCustomField(): void {
@@ -522,7 +520,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('CustomGroup', 'create', $params);
     $result = array_shift($result['values']);
 
-    $this->assertEquals(0, $result['is_active']);
+    $this->assertSame('0', $result['is_active']);
 
     $this->customGroupDelete($customGroup['id']);
   }
@@ -551,7 +549,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
    */
   public function getCustomFieldKeys($getFieldsResult) {
     $isCustom = function ($key) {
-      return 0 === strpos($key, 'custom_');
+      return str_starts_with($key, 'custom_');
     };
     $r = array_values(array_filter(array_keys($getFieldsResult['values']), $isCustom));
     sort($r);
@@ -642,7 +640,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('MultiSelect', $result['values'][0]['label']);
+    $this->assertSame('MultiSelect', $result['values'][0]['label']);
 
     $result = $this->callAPISuccess('CustomField', 'get', [
       'custom_group_id' => 'testCustomGroup',
@@ -657,7 +655,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('SingleSelect', $result['values'][0]['label']);
+    $this->assertSame('SingleSelect', $result['values'][0]['label']);
 
     $result = $this->callAPISuccess('CustomField', 'get', [
       'custom_group_id' => 'testCustomGroup',
@@ -665,7 +663,7 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('SingleSelect', $result['values'][0]['label']);
+    $this->assertSame('SingleSelect', $result['values'][0]['label']);
   }
 
   public function testLegacyStateCountryTypes(): void {
@@ -706,9 +704,9 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('MultiSelectSP', $result['values'][0]['label']);
-    $this->assertEquals('Multi-Select State/Province', $result['values'][0]['html_type']);
-    $this->assertEquals('1', $result['values'][0]['serialize']);
+    $this->assertSame('MultiSelectSP', $result['values'][0]['label']);
+    $this->assertSame('Multi-Select State/Province', $result['values'][0]['html_type']);
+    $this->assertSame('1', $result['values'][0]['serialize']);
 
     $result = $this->callAPISuccess('CustomField', 'get', [
       'custom_group_id' => 'testCustomGroup',
@@ -716,9 +714,9 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('MultiSelectCountry', $result['values'][0]['label']);
-    $this->assertEquals('Multi-Select Country', $result['values'][0]['html_type']);
-    $this->assertEquals('1', $result['values'][0]['serialize']);
+    $this->assertSame('MultiSelectCountry', $result['values'][0]['label']);
+    $this->assertSame('Multi-Select Country', $result['values'][0]['html_type']);
+    $this->assertSame('1', $result['values'][0]['serialize']);
 
     $result = $this->callAPISuccess('CustomField', 'get', [
       'custom_group_id' => 'testCustomGroup',
@@ -726,9 +724,9 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('CountrySelect', $result['values'][0]['label']);
-    $this->assertEquals('Select Country', $result['values'][0]['html_type']);
-    $this->assertEquals('0', $result['values'][0]['serialize']);
+    $this->assertSame('CountrySelect', $result['values'][0]['label']);
+    $this->assertSame('Select Country', $result['values'][0]['html_type']);
+    $this->assertSame('0', $result['values'][0]['serialize']);
 
     $result = $this->callAPISuccess('CustomField', 'get', [
       'custom_group_id' => 'testCustomGroup',
@@ -736,9 +734,9 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
       'sequential' => 1,
     ]);
     $this->assertCount(1, $result['values']);
-    $this->assertEquals('StateSelect', $result['values'][0]['label']);
-    $this->assertEquals('Select State/Province', $result['values'][0]['html_type']);
-    $this->assertEquals('0', $result['values'][0]['serialize']);
+    $this->assertSame('StateSelect', $result['values'][0]['label']);
+    $this->assertSame('Select State/Province', $result['values'][0]['html_type']);
+    $this->assertSame('0', $result['values'][0]['serialize']);
   }
 
 }

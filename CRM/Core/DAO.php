@@ -1,12 +1,12 @@
 <?php
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -90,7 +90,7 @@ class CRM_Core_DAO extends DB_DataObject {
     DB_DAO_NOTNULL = 128,
     VALUE_SEPARATOR = "",
     BULK_INSERT_COUNT = 200,
-    BULK_INSERT_HIGH_COUNT = 200,
+    BULK_INSERT_HIGH_COUNT = 10000,
     QUERY_FORMAT_WILDCARD = 1,
     QUERY_FORMAT_NO_QUOTES = 2,
 
@@ -142,6 +142,16 @@ class CRM_Core_DAO extends DB_DataObject {
    * @var array
    */
   protected $_options = [];
+
+  /**
+   * Custom data to be saved by $this->save().
+   *
+   * Stored by save() so it is in the database before post-save events fire.
+   *
+   * @var array
+   * @internal
+   */
+  protected $_customParams = [];
 
   /**
    * Class constructor.
@@ -255,9 +265,7 @@ class CRM_Core_DAO extends DB_DataObject {
         'exception' => $e,
       ]);
     }
-    finally {
-      return $originalTimeLimit;
-    }
+    return $originalTimeLimit;
   }
 
   /**
@@ -407,6 +415,8 @@ class CRM_Core_DAO extends DB_DataObject {
   /**
    * Generate and assign an arbitrary value to a field of a test object.
    *
+   * FIXME: Move to test class
+   *
    * @param string $fieldName
    * @param array $fieldDef
    * @param int $counter
@@ -497,13 +507,10 @@ class CRM_Core_DAO extends DB_DataObject {
               $this->$dbName = $fieldDef['default'];
             }
             else {
-              $options = CRM_Core_PseudoConstant::get($daoName, $fieldName);
+              $entityName = CRM_Core_DAO_AllCoreTables::getEntityNameForClass($daoName);
+              $options = $entityName ? \Civi::entity($entityName)->getOptions($fieldName) : NULL;
               if (is_array($options)) {
-                $this->$dbName = $options[0] ?? NULL;
-              }
-              else {
-                $defaultValues = explode(',', $options);
-                $this->$dbName = $defaultValues[0];
+                $this->$dbName = $options[0]['id'] ?? NULL;
               }
             }
           }
@@ -695,7 +702,14 @@ class CRM_Core_DAO extends DB_DataObject {
    * @return array
    */
   public static function getSupportedFields($checkPermissions = FALSE) {
-    $fields = array_column((array) static::fields(), NULL, 'name');
+    // Call CRM_Core_DAO_Base::getSchemaFields directly if available
+    if (is_callable([static::class, 'getSchemaFields'])) {
+      $fields = static::getSchemaFields();
+    }
+    // Legacy fallback for EFv1 DAOs
+    else {
+      $fields = array_column((array) static::fields(), NULL, 'name');
+    }
 
     // Exclude fields yet not added by pending upgrades
     $dbVer = \CRM_Core_BAO_Domain::version();
@@ -809,15 +823,20 @@ class CRM_Core_DAO extends DB_DataObject {
     $primaryField = $this->getFirstPrimaryKey();
     if (!empty($this->$primaryField)) {
       if ($hook) {
-        $preEvent = new PreUpdate($this);
+        $preEvent = new PreUpdate($this, ['custom' => $this->_customParams]);
         $preEvent->eventID = $eventID;
         \Civi::dispatcher()->dispatch('civi.dao.preUpdate', $preEvent);
+        if (isset($preEvent->params['custom'])) {
+          $this->_customParams = $preEvent->params['custom'];
+        }
       }
 
+      $savedCustomParams = $this->_customParams;
       $result = $this->update();
+      $this->saveCustomParams('edit');
 
       if ($hook) {
-        $event = new PostUpdate($this, $result);
+        $event = new PostUpdate($this, $result, ['custom' => $savedCustomParams]);
         $event->eventID = $eventID;
         \Civi::dispatcher()->dispatch('civi.dao.postUpdate', $event);
       }
@@ -825,15 +844,20 @@ class CRM_Core_DAO extends DB_DataObject {
     }
     else {
       if ($hook) {
-        $preEvent = new PreUpdate($this);
+        $preEvent = new PreUpdate($this, ['custom' => $this->_customParams]);
         $preEvent->eventID = $eventID;
         \Civi::dispatcher()->dispatch("civi.dao.preInsert", $preEvent);
+        if (isset($preEvent->params['custom'])) {
+          $this->_customParams = $preEvent->params['custom'];
+        }
       }
 
+      $savedCustomParams = $this->_customParams;
       $result = $this->insert();
+      $this->saveCustomParams('create');
 
       if ($hook) {
-        $event = new PostUpdate($this, $result);
+        $event = new PostUpdate($this, $result, ['custom' => $savedCustomParams]);
         $event->eventID = $eventID;
         \Civi::dispatcher()->dispatch("civi.dao.postInsert", $event);
       }
@@ -844,6 +868,37 @@ class CRM_Core_DAO extends DB_DataObject {
     }
 
     return $this;
+  }
+
+  /**
+   * Get custom parameters staged to be saved.
+   *
+   * @return array
+   */
+  public function getCustomParams(): array {
+    return $this->_customParams;
+  }
+
+  /**
+   * Set custom parameters to be saved by save().
+   *
+   * @param array $customParams
+   * @return static
+   */
+  public function setCustomParams(array $customParams): static {
+    $this->_customParams = $customParams;
+    return $this;
+  }
+
+  /**
+   * @param string $op
+   *   'create' or 'edit'.
+   */
+  protected function saveCustomParams(string $op): void {
+    if ($this->_customParams) {
+      CRM_Core_BAO_CustomValueTable::store($this->_customParams, $this->tableName(), $this->{$this->getFirstPrimaryKey()}, $op);
+      $this->_customParams = [];
+    }
   }
 
   /**
@@ -943,6 +998,11 @@ class CRM_Core_DAO extends DB_DataObject {
 
       // if there is no value then make the variable NULL
       if ($exists) {
+        // Trim string inputs
+        $inputType = $field['input_type'] ?? $field['html']['type'] ?? NULL;
+        if (in_array($inputType, ['Text', 'Email', 'Url'], TRUE) && is_string($value)) {
+          $value = mb_trim($value);
+        }
         if ($value === '') {
           if ($dbName === $primaryKey && $field['type'] === CRM_Utils_Type::T_INT) {
             // See also \Civi\Api4\Utils\FormattingUtil::formatWriteParams().
@@ -1137,11 +1197,10 @@ class CRM_Core_DAO extends DB_DataObject {
     if (empty($values[$idField]) && array_key_exists('name', $fields) && empty($values['name'])) {
       $instance->makeNameFromLabel();
     }
-    $instance->save();
-
     if (!empty($record['custom']) && is_array($record['custom'])) {
-      CRM_Core_BAO_CustomValueTable::store($record['custom'], static::getTableName(), $instance->$idField, $op);
+      $instance->setCustomParams($record['custom']);
     }
+    $instance->save();
 
     \CRM_Utils_Hook::post($op, $entityName, $instance->$idField, $instance, $record);
 
@@ -1184,6 +1243,7 @@ class CRM_Core_DAO extends DB_DataObject {
     }
     CRM_Utils_Type::validate($record[$idField], 'Positive');
 
+    $transaction = new CRM_Core_Transaction();
     CRM_Utils_Hook::pre('delete', $entityName, $record[$idField], $record);
     $instance = new $className();
     $instance->$idField = $record[$idField];
@@ -1192,6 +1252,7 @@ class CRM_Core_DAO extends DB_DataObject {
     if (!$instance || !$instance->delete()) {
       throw new CRM_Core_Exception("Could not delete {$entityName} $idField {$record[$idField]}");
     }
+    $transaction->commit();
     // For other operations this hook is passed an incomplete object and hook listeners can load if needed.
     // But that's not possible with delete because it's gone from the database by the time this hook is called.
     // So in this case the object has been pre-loaded so hook listeners have access to the complete record.
@@ -2098,27 +2159,30 @@ LIKE %1
    *
    * @param string $daoClass
    * @param int $sourceEntityID
+   * @param int|null $targetEntityID
+   *   An existing entity whose values are emptied where the source has none. File fields keep their file.
    * @return array
    */
-  protected static function buildCustomFieldCopyParams(string $daoClass, int $sourceEntityID): array {
+  protected static function buildCustomFieldCopyParams(string $daoClass, int $sourceEntityID, ?int $targetEntityID = NULL): array {
     $entity = CRM_Core_DAO_AllCoreTables::getEntityNameForClass($daoClass);
     $customValues = CRM_Core_BAO_CustomValueTable::getEntityValues($sourceEntityID, $entity);
+    if ($targetEntityID) {
+      $targetValues = array_filter(CRM_Core_BAO_CustomValueTable::getEntityValues($targetEntityID, $entity), fn($value, $field) => is_int($field) && $value !== NULL, ARRAY_FILTER_USE_BOTH);
+      $customValues += array_fill_keys(array_keys($targetValues), NULL);
+    }
     if (empty($customValues)) {
       return [];
     }
 
-    // Identify File-type fields so we can duplicate them rather than share the file.
-    $htmlType = [];
-    $fieldIds = implode(', ', array_keys($customValues));
-    $result = CRM_Core_DAO::executeQuery("SELECT id FROM civicrm_custom_field WHERE html_type = 'File' AND id IN ( {$fieldIds} )");
-    while ($result->fetch()) {
-      $htmlType[] = $result->id;
-    }
-
     $customParams = [];
     foreach ($customValues as $field => $value) {
-      if ($value !== NULL) {
-        if (in_array($field, $htmlType)) {
+      // Identify File-type fields so we can duplicate them rather than share the file.
+      $isFile = (CRM_Core_BAO_CustomField::getField((int) $field)['html_type'] ?? NULL) === 'File';
+      if ($value === NULL && $targetEntityID && !$isFile) {
+        $customParams["custom_{$field}_-1"] = '';
+      }
+      elseif ($value !== NULL) {
+        if ($isFile) {
           $fileValues = CRM_Core_BAO_File::path($value, $sourceEntityID);
           $customParams["custom_{$field}_-1"] = [
             'name' => CRM_Utils_File::duplicate($fileValues[0]),
@@ -2143,11 +2207,12 @@ LIKE %1
    * @param int $entityID
    * @param int $newEntityID
    * @param string $parentOperation
+   *   'edit' makes an existing entity match the source, emptying values the source does not have.
    */
   public function copyCustomFields($entityID, $newEntityID, $parentOperation = NULL) {
     $tableName = CRM_Core_DAO_AllCoreTables::getTableForClass(get_class($this));
     $entity = CRM_Core_DAO_AllCoreTables::getEntityNameForClass(get_class($this));
-    $customParams = self::buildCustomFieldCopyParams(get_class($this), $entityID);
+    $customParams = self::buildCustomFieldCopyParams(get_class($this), $entityID, $parentOperation === 'edit' ? (int) $newEntityID : NULL);
     if (!empty($customParams)) {
       CRM_Core_BAO_CustomValueTable::postProcess($customParams, $tableName, $newEntityID, $entity, $parentOperation ?? 'create');
     }
@@ -2184,8 +2249,8 @@ LIKE %1
           $colName = $value['name'];
           $newObject->$colName = $object->$colName;
 
-          if (substr($name, -5) == '_date' ||
-            substr($name, -10) == '_date_time'
+          if (str_ends_with($name, '_date') ||
+            str_ends_with($name, '_date_time')
           ) {
             $newObject->$colName = CRM_Utils_Date::isoToMysql($newObject->$colName);
           }
@@ -2948,13 +3013,13 @@ SELECT contact_id
    * @param string $fieldName
    * @return bool|array
    */
-  public function getFieldSpec($fieldName) {
-    $fields = $this->fields();
+  public static function getFieldSpec($fieldName) {
+    $fields = static::fields();
 
     // Support "unique names" as well as sql names
     $fieldKey = $fieldName;
     if (empty($fields[$fieldKey])) {
-      $fieldKeys = $this->fieldKeys();
+      $fieldKeys = static::fieldKeys();
       $fieldKey = $fieldKeys[$fieldName] ?? NULL;
     }
     // If neither worked then this field doesn't exist. Return false.
@@ -3283,14 +3348,25 @@ SELECT contact_id
     $bao = new static();
     $tableAlias ??= $bao->tableName();
     $entityName ??= CRM_Core_DAO_AllCoreTables::getEntityNameForClass(get_class($bao));
-    $finalClauses = [];
-    $fields = static::getSupportedFields();
     $selectWhereClauses = $bao->addSelectWhereClause($entityName, $userId, $conditions);
+    return self::formatSelectWhereClauses($selectWhereClauses, $tableAlias, static::getSupportedFields());
+  }
+
+  /**
+   * Format raw selectWhereClauses into SQL strings per field.
+   *
+   * @param array $selectWhereClauses
+   * @param string $tableAlias
+   * @param array $fields
+   * @return array
+   */
+  public static function formatSelectWhereClauses(array $selectWhereClauses, string $tableAlias, array $fields): array {
+    $finalClauses = [];
     foreach ($selectWhereClauses as $fieldName => $fieldClauses) {
       $finalClauses[$fieldName] = NULL;
       if ($fieldClauses) {
         if (!is_array($fieldClauses)) {
-          CRM_Core_Error::deprecatedWarning('Expected array of selectWhereClauses for ' . $bao->tableName() . '.' . $fieldName . ', instead got ' . json_encode($fieldClauses));
+          CRM_Core_Error::deprecatedWarning('Expected array of selectWhereClauses for ' . $tableAlias . '.' . $fieldName . ', instead got ' . json_encode($fieldClauses));
           $fieldClauses = (array) $fieldClauses;
         }
         $formattedClauses = [];
@@ -3303,9 +3379,11 @@ SELECT contact_id
             $formattedClauses[] = "(`$tableAlias`.`$fieldName` " . $subClause . ')';
           }
         }
-        $finalClauses[$fieldName] = '(' . implode(' AND ', $formattedClauses) . ')';
-        if (empty($fields[$fieldName]['required'])) {
-          $finalClauses[$fieldName] = "(`$tableAlias`.`$fieldName` IS NULL OR {$finalClauses[$fieldName]})";
+        if ($formattedClauses) {
+          $finalClauses[$fieldName] = '(' . implode(' AND ', $formattedClauses) . ')';
+          if (empty($fields[$fieldName]['required'])) {
+            $finalClauses[$fieldName] = "(`$tableAlias`.`$fieldName` IS NULL OR {$finalClauses[$fieldName]})";
+          }
         }
       }
     }
@@ -3530,22 +3608,24 @@ SELECT contact_id
     $name = CRM_Utils_String::munge($label, '_', $maxLen - $maxSuffixLen);
 
     // Define an arbitrary limit on how many guesses we will perform before
-    // throwing an exception. This would occur only in some unanticipated use
-    // case.
-    $max_guesses = 36 ^ ($maxSuffixLen - 1);
+    // throwing an exception. Hitting this limit is extremely improbable.
+    $max_guesses = 1000;
 
     $guesses_per_loop = 5;
     $guess_count = 0;
+
+    // Start with the full, unsuffixed name as the first cantidate
+    $start = 1;
+    $candidates = [CRM_Utils_String::munge($label, '_', $maxLen)];
 
     do {
       // Make an initial attempt to guess a unique name by searching for
       // 5 candidates (the original $name plus $name with 4 random suffixes).
       // If all of these happen to exist in the table, we'll keep trying,
       // doubling the number of guesses each time through the loop.
-      for ($i = 0; $i < $guesses_per_loop; $i++, $guess_count++) {
-        $suffix = $guess_count == 0 ? '' :
-          '_' . CRM_Utils_String::createRandom($maxSuffixLen - 1, 'abcdefghijklmnopqrstuvwxyz0123456789');
-        $candidates[$i] = $name . $suffix;
+      for ($i = $start; $i < $guesses_per_loop; $i++, $guess_count++) {
+        $suffix = CRM_Utils_String::createRandom($maxSuffixLen - 1, 'abcdefghijklmnopqrstuvwxyz0123456789');
+        $candidates[$i] = $name . '_' . $suffix;
       }
 
       $sql = new CRM_Utils_SQL_Select($this::getTableName());
@@ -3579,15 +3659,16 @@ SELECT contact_id
           }
         }
       }
-      else {
-        // All candidates were found in the table. Try harder next time.
-        $guesses_per_loop = min(1000, $guesses_per_loop * 2);
+      // All candidates were found in the table. Try harder next time.
+      $guesses_per_loop = min(1000, $guesses_per_loop * 2);
 
-        if ($guess_count > $max_guesses) {
-          throw new CRM_Core_Exception("CRM_Core_DAO::makeNameFromLabel failed to generate a unique name for label $label.");
-        }
-      }
-    } while (1);
+      // No more special treatment of the first cantidate, from now on they'll all be suffixed
+      $start = 0;
+
+    } while ($max_guesses > $guess_count);
+
+    // Something is very wrong if we hit this line - the odds of matching this many random strings is infinitesimal
+    throw new CRM_Core_Exception("CRM_Core_DAO::makeNameFromLabel failed to generate a unique name for label $label.");
   }
 
   /**

@@ -12,7 +12,6 @@
 
 namespace Civi\Afform;
 
-use Civi\Api4\Utils\FormattingUtil;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Search\Display;
 use CRM_Afform_ExtensionUtil as E;
@@ -173,6 +172,26 @@ class Utils {
     return $inputTypes;
   }
 
+  /**
+   * Resolve a form's maxlength against the field's own.
+   *
+   * A field's maxlength comes from its database column, so a form may ask for
+   * less but never more - exceeding it silently loses the value at write time.
+   *
+   * Values may arrive as javascript literals, so anything non-numeric (an
+   * expression, or an absent limit) is passed through untouched.
+   *
+   * @param mixed $formMaxlength
+   * @param mixed $fieldMaxlength
+   * @return mixed
+   */
+  public static function capMaxlength($formMaxlength, $fieldMaxlength) {
+    if (!is_numeric($formMaxlength) || !is_numeric($fieldMaxlength)) {
+      return $formMaxlength;
+    }
+    return min((int) $formMaxlength, (int) $fieldMaxlength);
+  }
+
   public static function shouldReconcileManaged(array $updatedAfform, array $originalAfform = []): bool {
     $isChanged = function($field) use ($updatedAfform, $originalAfform) {
       return ($updatedAfform[$field] ?? NULL) !== ($originalAfform[$field] ?? NULL);
@@ -194,35 +213,6 @@ class Utils {
       (!empty($updatedAfform['server_route']) && $isChanged('title'));
   }
 
-  public static function formatViewValue(string $fieldName, array $fieldInfo, array $values, ?string $entityName = NULL, ?string $formName = NULL): string {
-    $value = $values[$fieldName] ?? NULL;
-    if (isset($value) && $value !== '') {
-      $dataType = $fieldInfo['data_type'] ?? NULL;
-      if (!empty($fieldInfo['options'])) {
-        $value = FormattingUtil::replacePseudoconstant(array_column($fieldInfo['options'], 'label', 'id'), $value);
-      }
-      elseif (!empty($fieldInfo['fk_entity']) && $formName) {
-        $autocomplete = civicrm_api4($fieldInfo['fk_entity'], 'autocomplete', [
-          'checkPermissions' => FALSE,
-          'formName' => "afform:$formName",
-          'fieldName' => "$entityName:$fieldName",
-          'ids' => (array) $value,
-        ]);
-        $value = $autocomplete->column('label');
-      }
-      elseif ($dataType === 'Boolean') {
-        $value = $value ? ts('Yes') : ts('No');
-      }
-      elseif ($dataType === 'Date' || $dataType === 'Timestamp') {
-        $value = \CRM_Utils_Date::customFormat($value);
-      }
-      if (is_array($value)) {
-        $value = implode(', ', $value);
-      }
-    }
-    return $value ?? '';
-  }
-
   public static function initSourceTranslations() {
     $allAfforms = \Civi::service('afform_scanner')->findFilePaths();
     foreach ($allAfforms as $name => $path) {
@@ -238,6 +228,67 @@ class Utils {
 
       self::saveTranslations($form, $html);
     }
+  }
+
+  /**
+   * Names of the afforms embedded in a layout, resolved from their directive tags.
+   *
+   * @param string $html
+   * @param array $directiveNames
+   *   Map of directive name => afform name.
+   * @return string[]
+   */
+  public static function findEmbeddedAfforms(string $html, array $directiveNames): array {
+    $elements = array_keys(\Civi\Afform\Symbols::scan($html)->elements);
+    return array_values(array_intersect_key($directiveNames, array_flip($elements)));
+  }
+
+  /**
+   * Find a chain of embedded afforms leading from $name back to itself.
+   *
+   * An afform which embeds itself, directly or via other afforms, recurses forever
+   * when Angular compiles it and locks up the browser, so this has to be caught
+   * before the layout is written.
+   *
+   * @param string $name
+   *   The afform being saved.
+   * @param string $html
+   *   Its new layout.
+   * @return string[]
+   *   The cycle, starting and ending at $name; empty if there is none.
+   */
+  public static function findEmbedCycle(string $name, string $html): array {
+    /** @var \CRM_Afform_AfformScanner $scanner */
+    $scanner = \Civi::service('afform_scanner');
+    $directiveNames = [];
+    foreach (array_keys($scanner->findFilePaths()) as $afformName) {
+      $directiveNames[_afform_angular_module_name($afformName, 'dash')] = $afformName;
+    }
+    // Breadth-first, tracking the path taken so the error can name the chain.
+    $queue = [];
+    foreach (self::findEmbeddedAfforms($html, $directiveNames) as $embedded) {
+      $queue[] = [$name, $embedded];
+    }
+    $visited = [];
+    while ($queue) {
+      $path = array_shift($queue);
+      $current = end($path);
+      if ($current === $name) {
+        return $path;
+      }
+      if (isset($visited[$current])) {
+        continue;
+      }
+      $visited[$current] = TRUE;
+      $layoutPath = $scanner->findFilePath($current, \CRM_Afform_AfformScanner::LAYOUT_FILE);
+      if (!$layoutPath) {
+        continue;
+      }
+      foreach (self::findEmbeddedAfforms(file_get_contents($layoutPath), $directiveNames) as $embedded) {
+        $queue[] = array_merge($path, [$embedded]);
+      }
+    }
+    return [];
   }
 
   public static function getSearchDisplayTags(): array {

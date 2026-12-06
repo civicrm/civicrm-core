@@ -14,20 +14,12 @@ namespace Civi\Api4\Service\Links;
 
 use Civi\API\Event\RespondEvent;
 use Civi\Api4\OptionValue;
+use Civi\Core\Attribute\CiviEventListener;
 
-/**
- * @service
- * @internal
- */
-class ActivityLinksProvider extends \Civi\Core\Service\AutoSubscriber {
+class ActivityLinksProvider {
   use LinksProviderTrait;
 
-  public static function getSubscribedEvents(): array {
-    return [
-      'civi.api.respond' => 'alterActivityLinksResult',
-    ];
-  }
-
+  #[CiviEventListener(event: 'civi.api.respond')]
   public static function alterActivityLinksResult(RespondEvent $e): void {
     $request = $e->getApiRequest();
     if ($request['version'] == 4 && $request->getEntityName() === 'Activity' && is_a($request, '\Civi\Api4\Action\GetLinks')) {
@@ -139,7 +131,7 @@ class ActivityLinksProvider extends \Civi\Core\Service\AutoSubscriber {
       elseif ($act['name'] == 'Print PDF Letter') {
         $url = 'civicrm/activity/pdf/add';
       }
-      elseif (!empty($act['filter']) || (!empty($act['component_id']) && $act['component_id'] != '1')) {
+      elseif (!empty($act['filter']) || (!empty($act['component_id']) && $act['component_id'] != \CRM_Core_Component::getComponentID('CiviEvent'))) {
         continue;
       }
 

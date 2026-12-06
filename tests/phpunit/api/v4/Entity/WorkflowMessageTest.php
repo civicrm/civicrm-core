@@ -89,6 +89,107 @@ class WorkflowMessageTest extends Api4TestBase implements TransactionalInterface
   }
 
   /**
+   * Rendering with a contact the user may not view is refused.
+   */
+  public function testRenderChecksAccessToReferencedContact(): void {
+    $contactID = $this->createTestRecord('Individual')['id'];
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'render templates'];
+
+    try {
+      WorkflowMessage::render()
+        ->setWorkflow('generic')
+        ->setValues(['contactID' => $contactID])
+        ->setMessageTemplate(['msg_subject' => 'x', 'msg_text' => '{contact.hash}'])
+        ->execute();
+      $this->fail('Rendering for a contact the user may not view should fail.');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('not visible', $e->getMessage());
+    }
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'render templates', 'view all contacts'];
+    $result = WorkflowMessage::render()
+      ->setWorkflow('generic')
+      ->setValues(['contactID' => $contactID])
+      ->setMessageTemplate(['msg_subject' => 'x', 'msg_text' => 'id {contact.id}'])
+      ->execute()
+      ->single();
+    $this->assertSame('id ' . $contactID, $result['text']);
+  }
+
+  public static function referencedRecordProvider(): array {
+    return [
+      'contribution' => ['contribution_offline_receipt', 'contributionID', 'Contribution', ['total_amount' => 4242.17, 'source' => 'HiddenSource'], '{contribution.source}', ['access CiviContribute']],
+      'participant' => ['event_offline_receipt', 'participantID', 'Participant', ['source' => 'HiddenSource'], '{participant.source}', ['access CiviEvent', 'view event participants']],
+      'membership' => ['membership_offline_receipt', 'membershipID', 'Membership', ['source' => 'HiddenSource'], '{membership.source}', ['access CiviMember']],
+      'activity' => ['case_activity', 'activityID', 'Activity', ['subject' => 'HiddenSource'], '{activity.subject}', []],
+      'case' => ['case_activity', 'caseID', 'Case', ['subject' => 'HiddenSource'], '{case.subject}', ['access all cases and activities']],
+      'membership passed as record' => ['membership_offline_receipt', 'membership', 'Membership', ['source' => 'HiddenSource'], '{membership.source}', ['access CiviMember'], TRUE],
+    ];
+  }
+
+  /**
+   * Rendering with a record the user may not view does not leak its data.
+   *
+   * @dataProvider referencedRecordProvider
+   */
+  public function testRenderChecksAccessToReferencedRecord(string $workflow, string $field, string $entity, array $values, string $token, array $componentPermissions, bool $passRecord = FALSE): void {
+    $ownerID = $this->createTestRecord('Individual')['id'];
+    $values += ['contact_id' => $ownerID];
+    if ($entity === 'Activity') {
+      $values = ['source_contact_id' => $ownerID, 'target_contact_id' => [$ownerID], 'activity_type_id:name' => 'Meeting'] + array_diff_key($values, ['contact_id' => 1]);
+    }
+    if ($entity === 'Case') {
+      \CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+      $values += ['creator_id' => $ownerID];
+    }
+    $recordID = $this->createTestRecord($entity, $values)['id'];
+    $userID = $this->createLoggedInUser();
+    $render = fn() => WorkflowMessage::render()
+      ->setWorkflow($workflow)
+      ->setValues(['contactID' => $userID, $field => $passRecord ? ['id' => $recordID] : $recordID])
+      ->setMessageTemplate(['msg_subject' => 'x', 'msg_text' => 'value ' . $token])
+      ->execute()
+      ->single();
+
+    // Control: a user who may view everything gets the value.
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = array_merge(['access CiviCRM', 'render templates', 'view all contacts', 'view all activities'], $componentPermissions);
+    $this->assertSame('value HiddenSource', $render()['text']);
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'render templates', 'view my contact'];
+    try {
+      $text = $render()['text'];
+    }
+    catch (\CRM_Core_Exception $e) {
+      $text = 'refused: ' . $e->getMessage();
+    }
+    $this->assertStringNotContainsString('HiddenSource', $text, "$entity data rendered for a user who may not view it");
+  }
+
+  /**
+   * The template preview renders example data whose ids need not exist on the site.
+   */
+  public function testRenderExampleDataWithPermissionChecks(): void {
+    $example = ExampleData::get(FALSE)
+      ->addWhere('name', '=', 'workflow/contribution_offline_receipt/basic_USD')
+      ->addSelect('data')
+      ->execute()->single()['data'];
+    $this->assertNotEmpty($example['modelProps']['contributionID']);
+    $this->assertSame(0, \Civi\Api4\Contribution::get(FALSE)->addWhere('id', '=', $example['modelProps']['contributionID'])->execute()->count());
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'render templates', 'view all contacts', 'access CiviContribute'];
+
+    $result = WorkflowMessage::render()
+      ->setWorkflow($example['workflow'])
+      ->setValues($example['modelProps'])
+      ->execute()
+      ->single();
+    $this->assertNotEmpty($result['subject']);
+    $this->assertNotEmpty($result['html']);
+  }
+
+  /**
    * Test rendering a specific message template by its ID.
    *
    * The template is loaded by its ID rather than the workflow's own default
@@ -114,6 +215,68 @@ class WorkflowMessageTest extends Api4TestBase implements TransactionalInterface
       ->setMessageTemplateId($templateId)
       ->execute()->single();
     $this->assertMatchesRegularExpression('/Rendered by ID/', $result['text']);
+  }
+
+  /**
+   * An explicit template id must be honoured whether or not that template is
+   * the default one for its workflow. Every workflow ships two rows - the
+   * editable default and the reserved original - so half of them could not be
+   * rendered by id at all.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRenderNonDefaultTemplateById(): void {
+    $templateId = $this->createTestRecord('MessageTemplate', [
+      'msg_text' => 'Rendered from the non-default template',
+      'workflow_name' => 'test_render_specific_template',
+      'is_active' => TRUE,
+      'is_default' => FALSE,
+    ])['id'];
+
+    $ex = ExampleData::get(FALSE)
+      ->addWhere('name', '=', 'workflow/case_activity_test/CaseModelExample')
+      ->addSelect('data')
+      ->execute()->single();
+    $result = WorkflowMessage::render(FALSE)
+      ->setWorkflow('case_activity_test')
+      ->setValues($ex['data']['modelProps'])
+      ->setMessageTemplateId($templateId)
+      ->execute()->single();
+    $this->assertMatchesRegularExpression('/Rendered from the non-default template/', $result['text']);
+  }
+
+  /**
+   * Contribution examples built from a non-quick-config price set render their lines.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRenderPriceSetContributionExample(): void {
+    $priceSet = $this->createTestRecord('PriceSet', [
+      'title' => 'Example price set',
+      'extends:name' => ['CiviContribute'],
+      'is_quick_config' => FALSE,
+      'financial_type_id:name' => 'Donation',
+    ]);
+    $priceField = $this->createTestRecord('PriceField', [
+      'price_set_id' => $priceSet['id'],
+      'label' => 'Tickets',
+      'html_type' => 'Text',
+      'is_enter_qty' => TRUE,
+    ]);
+    $this->createTestRecord('PriceFieldValue', [
+      'price_field_id' => $priceField['id'],
+      'label' => 'Example ticket',
+      'amount' => 10,
+      'financial_type_id:name' => 'Donation',
+    ]);
+
+    $example = ['workflow' => 'contribution_offline_receipt', 'is_show_line_items' => TRUE];
+    (new \CRM_Contribute_WorkflowMessage_Contribution_BasicContribution())->build($example);
+    $result = WorkflowMessage::render(FALSE)
+      ->setWorkflow('contribution_offline_receipt')
+      ->setValues($example['data']['modelProps'])
+      ->execute()->single();
+    $this->assertStringContainsString('Example ticket', $result['html']);
   }
 
   public function testRenderExamplesBaseline(): void {
@@ -210,7 +373,7 @@ class WorkflowMessageTest extends Api4TestBase implements TransactionalInterface
       ->setWorkflow($workflow)
       ->execute()
       ->single();
-    $this->assertEquals('hi', $result['text']);
+    $this->assertSame('hi', $result['text']);
 
     $result = WorkflowMessage::render(FALSE)
       ->setWorkflow($workflow)

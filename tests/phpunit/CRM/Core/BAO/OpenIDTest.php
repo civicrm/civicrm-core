@@ -23,7 +23,7 @@ class CRM_Core_BAO_OpenIDTest extends CiviUnitTestCase {
     $openIdURL = "http://test-username.civicrm.org/";
     $params = [
       'contact_id' => $contactId,
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'openid' => $openIdURL,
       'is_primary' => 1,
     ];
@@ -49,7 +49,7 @@ class CRM_Core_BAO_OpenIDTest extends CiviUnitTestCase {
     $allowedToLogin = $this->assertDBNotNull('CRM_Core_DAO_OpenID', $openId, 'allowed_to_login', 'id',
       'Database check on updated OpenID record.'
     );
-    $this->assertEquals($allowedToLogin, 1, 'Verify allowed_to_login value is 1.');
+    $this->assertSame('1', $allowedToLogin, 'Verify allowed_to_login value is 1.');
   }
 
   /**
@@ -63,7 +63,7 @@ class CRM_Core_BAO_OpenIDTest extends CiviUnitTestCase {
     $openIdURLOne = "http://test-one-username.civicrm.org/";
     $params = [
       'contact_id' => $contactId,
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'openid' => $openIdURLOne,
       'is_primary' => 1,
       'allowed_to_login' => 1,
@@ -78,7 +78,7 @@ class CRM_Core_BAO_OpenIDTest extends CiviUnitTestCase {
     $openIdURLTwo = "http://test-two-username.civicrm.org/";
     $params = [
       'contact_id' => $contactId,
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'openid' => $openIdURLTwo,
     ];
 
@@ -98,15 +98,15 @@ class CRM_Core_BAO_OpenIDTest extends CiviUnitTestCase {
     $this->assertEquals($openIdURLOne, $openIds[$openIdOne]['openid'],
       'Confirm first openid value.'
     );
-    $this->assertEquals(1, $openIds[$openIdOne]['is_primary'], 'Confirm is_primary field value.');
-    $this->assertEquals(1, $openIds[$openIdOne]['allowed_to_login'], 'Confirm allowed_to_login field value.');
+    $this->assertSame('1', $openIds[$openIdOne]['is_primary'], 'Confirm is_primary field value.');
+    $this->assertSame('1', $openIds[$openIdOne]['allowed_to_login'], 'Confirm allowed_to_login field value.');
 
     // check second openid values
     $this->assertEquals($openIdURLTwo, $openIds[$openIdTwo]['openid'],
       'Confirm second openid value.'
     );
-    $this->assertEquals(0, $openIds[$openIdTwo]['is_primary'], 'Confirm is_primary field value for second openid.');
-    $this->assertEquals(0, $openIds[$openIdTwo]['allowed_to_login'], 'Confirm allowed_to_login field value for second openid.');
+    $this->assertSame('0', $openIds[$openIdTwo]['is_primary'], 'Confirm is_primary field value for second openid.');
+    $this->assertSame('0', $openIds[$openIdTwo]['allowed_to_login'], 'Confirm allowed_to_login field value for second openid.');
   }
 
 }

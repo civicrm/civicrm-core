@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -17,13 +18,13 @@
 
 use Civi\Api4\Contribution;
 use Civi\Api4\LineItem;
+use Civi\Api4\UFJoin;
 use Civi\Core\Event\PostEvent;
-use Civi\Core\HookInterface;
 
 /**
  * This class contains Contribution Page related functions.
  */
-class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_ContributionPage implements HookInterface {
+class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_ContributionPage {
 
   /**
    * @deprecated
@@ -42,6 +43,7 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
    *
    * @noinspection PhpUnusedParameterInspection
    */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(PostEvent $event): void {
     CRM_Core_PseudoConstant::flush();
     Civi::cache('metadata')->clear();
@@ -127,7 +129,6 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
    * @throws \CRM_Core_Exception
    */
   public static function sendMail($contactID, $values, $isTest = FALSE, $returnMessageText = FALSE) {
-    $gIds = [];
     $email = NULL;
 
     $relatedContact = CRM_Contribute_BAO_Contribution::getOnbehalfIds(
@@ -139,17 +140,8 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
       $values['related_contact'] = $relatedContact['individual_id'];
     }
 
-    if (!$returnMessageText && !empty($gIds)) {
-      //send notification email if field values are set (CRM-1941)
-      foreach ($gIds as $key => $gId) {
-        if ($gId) {
-          $email = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $gId, 'notify');
-          if ($email) {
-            $val = CRM_Core_BAO_UFGroup::checkFieldsEmptyValues($gId, $contactID, $params[$key] ?? NULL, TRUE);
-            CRM_Core_BAO_UFGroup::commonSendMail($contactID, $val);
-          }
-        }
-      }
+    if (!$returnMessageText) {
+      self::sendProfileNotifications((int) $contactID, (int) $values['contribution_id'], empty($values['membership_id']) ? NULL : (int) $values['membership_id']);
     }
 
     if (!empty($values['is_email_receipt']) || !empty($values['onbehalf_dupe_alert']) ||
@@ -173,18 +165,9 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
       // All of these will be assigned to the template, replacing any that might be assigned elsewhere.
       $tplParams = [
         'email' => $email,
-        'receiptFromEmail' => $values['receipt_from_email'] ?? NULL,
-        'contactID' => $contactID,
-        'displayName' => $displayName,
-        'contributionID' => $values['contribution_id'] ?? NULL,
         'contributionOtherID' => $values['contribution_other_id'] ?? NULL,
         'title' => $title,
-        'isShare' => $values['is_share'] ?? NULL,
-        'thankyou_title' => $values['thankyou_title'] ?? NULL,
-        'is_pay_later' => $values['is_pay_later'] ?? FALSE,
-        'receipt_date' => empty($values['receipt_date']) ? NULL : date('YmdHis', strtotime($values['receipt_date'])),
         'pay_later_receipt' => $values['pay_later_receipt'] ?? NULL,
-        'contributionStatus' => $values['contribution_status'] ?? NULL,
       ];
       // CRM-6976
       $originalCCReceipt = $values['cc_receipt'] ?? NULL;
@@ -267,6 +250,50 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
 
         CRM_Core_BAO_MessageTemplate::sendTemplate($sendTemplateParams);
       }
+    }
+  }
+
+  /**
+   * Send the "Notify when profile form is submitted" emails for the page's pre and post profiles.
+   *
+   * @param int $contactID
+   * @param int $contributionID
+   * @param int|null $membershipID
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function sendProfileNotifications(int $contactID, int $contributionID, ?int $membershipID): void {
+    $contribution = Contribution::get(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->addSelect('contribution_page_id', 'is_test')
+      ->execute()->first();
+    if (empty($contribution['contribution_page_id'])) {
+      return;
+    }
+    $profileIDs = UFJoin::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_contribution_page')
+      ->addWhere('entity_id', '=', $contribution['contribution_page_id'])
+      ->addWhere('module', '=', 'CiviContribute')
+      ->addWhere('is_active', '=', TRUE)
+      ->addWhere('uf_group_id.notify', 'IS NOT EMPTY')
+      ->addSelect('uf_group_id')
+      ->addOrderBy('weight')
+      ->execute()->column('uf_group_id');
+    foreach ($profileIDs as $profileID) {
+      // Membership and contribution fields are only loaded when filtered to this transaction.
+      $filters = [];
+      $profileType = CRM_Core_BAO_UFField::getProfileType($profileID);
+      if ($profileType === 'Membership' && $membershipID) {
+        $filters[] = ['member_id', '=', $membershipID, 0, 0];
+      }
+      elseif ($profileType === 'Contribution') {
+        $filters[] = ['contribution_id', '=', $contributionID, 0, 0];
+        if ($contribution['is_test']) {
+          $filters[] = ['contribution_test', '=', 1, 0, 0];
+        }
+      }
+      $notification = CRM_Core_BAO_UFGroup::checkFieldsEmptyValues($profileID, $contactID, $filters ?: NULL, TRUE);
+      CRM_Core_BAO_UFGroup::commonSendMail($contactID, $notification);
     }
   }
 
@@ -478,13 +505,6 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
     //copy price sets
     CRM_Price_BAO_PriceSet::copyPriceSet('civicrm_contribution_page', $id, $copy->id);
 
-    $copyTellFriend = CRM_Core_DAO::copyGeneric('CRM_Friend_DAO_Friend', [
-      'entity_id' => $id,
-      'entity_table' => 'civicrm_contribution_page',
-    ], [
-      'entity_id' => $copy->id,
-    ]);
-
     $copyPersonalCampaignPages = CRM_Core_DAO::copyGeneric('CRM_PCP_DAO_PCPBlock', [
       'entity_id' => $id,
       'entity_table' => 'civicrm_contribution_page',
@@ -548,10 +568,6 @@ WHERE entity_table = 'civicrm_contribution_page'
       'premium',
     ];
 
-    if (function_exists('tellafriend_civicrm_config')) {
-      $sections[] = 'friend';
-    }
-
     $query = "
    SELECT  civicrm_contribution_page.id as id,
            civicrm_contribution_page.financial_type_id as settings,
@@ -559,7 +575,6 @@ WHERE entity_table = 'civicrm_contribution_page'
            civicrm_membership_block.id as membership,
            civicrm_uf_join.id as custom,
            civicrm_contribution_page.thankyou_title as thankyou,
-           civicrm_tell_friend.id as friend,
            civicrm_pcp_block.id as pcp,
            civicrm_contribution_widget.id as widget,
            civicrm_premiums.id as premium
@@ -571,9 +586,6 @@ LEFT JOIN  civicrm_uf_join             ON ( civicrm_uf_join.entity_id = civicrm_
                                             AND civicrm_uf_join.entity_table = 'civicrm_contribution_page'
                                             AND module = 'CiviContribute'
                                             AND civicrm_uf_join.is_active = 1 )
-LEFT JOIN  civicrm_tell_friend         ON ( civicrm_tell_friend.entity_id = civicrm_contribution_page.id
-                                            AND civicrm_tell_friend.entity_table = 'civicrm_contribution_page'
-                                            AND civicrm_tell_friend.is_active = 1)
 LEFT JOIN  civicrm_pcp_block           ON ( civicrm_pcp_block.entity_id = civicrm_contribution_page.id
                                             AND civicrm_pcp_block.entity_table = 'civicrm_contribution_page'
                                             AND civicrm_pcp_block.is_active = 1 )

@@ -14,6 +14,7 @@
  * @group headless
  */
 class api_v3_LineItemTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
   use CRM_Financial_Form_SalesTaxTrait;
 
   protected $params;
@@ -46,8 +47,8 @@ class api_v3_LineItemTest extends CiviUnitTestCase {
     ];
     $contribution = $this->callAPISuccess('Contribution', 'create', $contributionParams);
     $this->params = [
-      'price_field_value_id' => 1,
-      'price_field_id' => 1,
+      'price_field_value_id' => $this->getDefaultContributionPriceFieldValueID(),
+      'price_field_id' => $this->getDefaultContributionPriceFieldID(),
       'entity_table' => 'civicrm_contribution',
       'entity_id' => $contribution['id'],
       'qty' => 1,
@@ -70,8 +71,8 @@ class api_v3_LineItemTest extends CiviUnitTestCase {
     $this->params['financial_type_id'] = 'Donation';
     $result = $this->callAPISuccess('LineItem', 'create', $this->params);
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['id' => $result['id']]);
-    $this->assertEquals(5, $lineItem['tax_amount']);
-    $this->assertEquals(50, $lineItem['line_total']);
+    $this->assertSame($this->apiValue(5.0), $lineItem['tax_amount']);
+    $this->assertSame($this->apiValue(50.0), $lineItem['line_total']);
   }
 
   /**
@@ -87,7 +88,7 @@ class api_v3_LineItemTest extends CiviUnitTestCase {
    */
   public function enableSalesTaxOnFinancialType($type): void {
     $this->enableTaxAndInvoicing();
-    $this->addTaxAccountToFinancialType(CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', $type));
+    $this->addTaxAccountToFinancialType($this->getFinancialTypeID($type));
   }
 
   /**
@@ -110,7 +111,7 @@ class api_v3_LineItemTest extends CiviUnitTestCase {
    */
   public function testGetFieldsLineItem(): void {
     $result = $this->callAPISuccess('LineItem', 'getfields', ['action' => 'create']);
-    $this->assertEquals(1, $result['values']['entity_id']['api.required']);
+    $this->assertSame(1, $result['values']['entity_id']['api.required']);
   }
 
 }

@@ -1,12 +1,14 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 /**
@@ -18,7 +20,7 @@
 /**
  * This class contains function for UFField.
  */
-class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField implements \Civi\Core\HookInterface {
+class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField {
   /**
    * Batch entry fields.
    * @var array
@@ -92,7 +94,7 @@ class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField implements \Civi\Core\Ho
     else {
       $ufField->website_type_id = 'null';
     }
-    if (!strstr($params['field_name'], 'phone')) {
+    if (!str_contains($params['field_name'], 'phone')) {
       $ufField->phone_type_id = 'null';
     }
 
@@ -137,18 +139,6 @@ class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField implements \Civi\Core\Ho
     else {
       return CRM_Core_DAO::setFieldValue('CRM_Core_DAO_UFField', $id, 'is_active', $is_active);
     }
-  }
-
-  /**
-   * Delete the profile Field.
-   *
-   * @param int $id
-   * @deprecated
-   * @return bool
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) self::deleteRecord(['id' => $id]);
   }
 
   /**
@@ -248,50 +238,7 @@ class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField implements \Civi\Core\Ho
   }
 
   /**
-   * Copy existing profile fields to
-   * new profile from the already built profile
-   *
-   * @deprecated
-   *
-   * @param int $old_id
-   *   From which we need to copy.
-   * @param bool $new_id
-   *   In which to copy.
-   */
-  public static function copy($old_id, $new_id) {
-    CRM_Core_Error::deprecatedFunctionWarning('');
-    $ufField = new CRM_Core_DAO_UFField();
-    $ufField->uf_group_id = $old_id;
-    $ufField->find();
-    while ($ufField->fetch()) {
-      //copy the field records as it is on new ufgroup id
-      $ufField->uf_group_id = $new_id;
-      $ufField->id = NULL;
-      $ufField->save();
-    }
-  }
-
-  /**
-   * Delete profile field given a custom field.
-   *
-   * @param int $customFieldId
-   * @deprecated
-   */
-  public static function delUFField($customFieldId) {
-    CRM_Core_Error::deprecatedFunctionWarning('Api');
-    //find the profile id given custom field id
-    $ufField = new CRM_Core_DAO_UFField();
-    $ufField->field_name = "custom_" . $customFieldId;
-
-    $ufField->find();
-    while ($ufField->fetch()) {
-      //enable/ disable profile
-      CRM_Core_BAO_UFField::deleteRecord(['id' => $ufField->id]);
-    }
-  }
-
-  /**
-   * Enable/disable profile field given a custom group id
+   * @deprecated since 6.22 will be removed around 6.28
    *
    * @param int $customGroupId
    *   Custom group id.
@@ -299,6 +246,7 @@ class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField implements \Civi\Core\Ho
    *   Value we want to set the is_active field.
    */
   public static function setUFFieldStatus($customGroupId, $is_active) {
+    CRM_Core_Error::deprecatedFunctionWarning();
     //find the profile id given custom group id
     $queryString = "SELECT civicrm_custom_field.id as custom_field_id
                         FROM   civicrm_custom_field, civicrm_custom_group
@@ -328,16 +276,10 @@ class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField implements \Civi\Core\Ho
       return TRUE;
     }
 
-    $customField = new CRM_Core_DAO_CustomField();
-    $customField->id = $customFieldId;
+    $customField = CRM_Core_BAO_CustomField::getField($customFieldId);
     // if uf field is custom field
-    if ($customField->find(TRUE)) {
-      if (!$customField->is_active) {
-        return FALSE;
-      }
-      else {
-        return TRUE;
-      }
+    if ($customField) {
+      return (bool) $customField['is_active'];
     }
   }
 
@@ -724,7 +666,14 @@ SELECT  id
       ->addWhere('is_active', '=', TRUE);
 
     foreach ($profileFilter as $filterKey => $filterVal) {
-      $profileQuery->addWhere($filterKey, '=', $filterVal);
+      if (is_array($filterVal)) {
+        foreach ($filterVal as $op => $val) {
+          $profileQuery->addWhere($filterKey, $op, $val);
+        }
+      }
+      else {
+        $profileQuery->addWhere($filterKey, '=', $filterVal);
+      }
     }
 
     $profileFields = $profileQuery->execute();
@@ -801,7 +750,7 @@ SELECT  id
     ];
 
     // include hook injected fields
-    $fields['Contact'] = array_merge($fields['Contact'], CRM_Contact_BAO_Query_Hook::singleton()->getFields());
+    $fields['Contact'] = array_merge($fields['Contact'], CRM_Contact_BAO_Query_Hook::singleton()->getContactFields());
 
     // add current employer for individuals
     $fields['Individual']['current_employer'] = [
@@ -1028,9 +977,10 @@ SELECT  id
         'label' => $field['title'],
       ];
       if (!empty($field['custom_group_id']) && !empty($field['id'])) {
-        $groupName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $field['custom_group_id']);
-        $fieldName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', $field['id']);
-        $option['name'] = "$groupName.$fieldName";
+        $customField = CRM_Core_BAO_CustomField::getField((int) $field['id']);
+        if ($customField) {
+          $option['name'] = $customField['custom_group']['name'] . '.' . $customField['name'];
+        }
       }
       $options[] = $option;
     }
@@ -1135,6 +1085,7 @@ SELECT  id
    * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre')]
   public static function on_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete' && $event->entity === 'CustomField') {
       \Civi\Api4\UFField::delete(FALSE)

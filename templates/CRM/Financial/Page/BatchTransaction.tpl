@@ -9,8 +9,8 @@
 *}
 
 <div id="enableDisableStatusMsg" class="crm-container" style="display:none;"></div>
-<table id="batch-summary" cellpadding="0" cellspacing="0" border="0" class="report crm-batch_summary">
-  <thead class="sticky">
+<table id="batch-summary" cellpadding="0" cellspacing="0" border="0" class="report crm-batch_summary crm-sticky-header">
+  <thead>
     <tr>
      {foreach from=$columnHeaders item=head}
        <th>{$head}</th>
@@ -36,7 +36,7 @@
   <p></p>
   <div class="form-item">
   {strip}
-    <table id="crm-transaction-selector-remove-{$entityID}" cellpadding="0" cellspacing="0" border="0">
+    <table class="crm-sticky-header" id="crm-transaction-selector-remove-{$entityID}" cellpadding="0" cellspacing="0" border="0">
       <thead>
         <tr>
           <th class="crm-transaction-checkbox">{if in_array($batchStatus, array('Open', 'Reopened'))}{$form.toggleSelects.html}{/if}</th>
@@ -140,7 +140,7 @@ function saveRecord(recordID, op, recordBAO, entityID) {
     window.location.href = CRM.url('civicrm/financial/batch/export', {reset: 1, id: recordID, status: 1});
     return;
   }
-  var postUrl = "{/literal}{crmURL p='civicrm/ajax/rest' h=0 q="className=CRM_Financial_Page_AJAX&fnName=assignRemove"}&qfKey={$financialAJAXQFKey}{literal}";
+  var postUrl = "{/literal}{crmURL p='civicrm/ajax/batch/assign' h=0 q="qfKey=$financialAJAXQFKey"}{literal}";
   //post request and get response
   CRM.$.post( postUrl, { records: [recordID], recordBAO: recordBAO, op:op, entityID:entityID }, function( html ){
     //this is custom status set when record update success.
@@ -162,7 +162,7 @@ function saveRecord(recordID, op, recordBAO, entityID) {
 }
 
 function batchSummary(entityID) {
-  var postUrl = {/literal}"{crmURL p='civicrm/ajax/rest' h=0 q='className=CRM_Financial_Page_AJAX&fnName=getBatchSummary'}"{literal};
+  var postUrl = {/literal}"{crmURL p='civicrm/ajax/batch/summary' h=0}"{literal};
   //post request and get response
   CRM.$.post( postUrl, {batchID: entityID}, function(html) {
     CRM.$.each(html, function(i, val) {

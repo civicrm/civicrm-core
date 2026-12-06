@@ -16,25 +16,18 @@
  */
 
 use Civi\Api4\Utils\CoreUtil;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Civi\Core\Attribute\CiviEventListener;
 
 /**
  * Business object for managing custom data groups.
  */
-class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements EventSubscriberInterface {
-
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_pre::CustomGroup' => '_self_hook_civicrm_pre',
-      'hook_civicrm_post' => ['_hook_civicrm_post', 500],
-      'hook_civicrm_selectWhereClause' => '_hook_civicrm_selectWhereClause',
-    ];
-  }
+class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
 
   /**
    * @param \Civi\Core\Event\PreEvent $e
    * @see CRM_Utils_Hook::pre()
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function _self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $e): void {
     $params = &$e->params;
     // Assign new weight
@@ -49,27 +42,38 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
   }
 
   /**
+   * Inserting a group also names and creates its value table, before any post hook runs.
+   *
+   * @inheritDoc
+   */
+  public function save($hook = TRUE) {
+    $isNew = empty($this->id);
+    parent::save($hook);
+    if ($isNew) {
+      $munged_title = strtolower(CRM_Utils_String::munge($this->title, '_', 13));
+      $this->table_name = $this->table_name ?: "civicrm_value_{$munged_title}_{$this->id}";
+      CRM_Core_DAO::setFieldValue('CRM_Core_DAO_CustomGroup',
+        $this->id,
+        'table_name',
+        $this->table_name
+      );
+      // Read the stored row into a separate object so $this keeps its typed values.
+      $stored = new CRM_Core_DAO_CustomGroup();
+      $stored->id = $this->id;
+      $stored->find(TRUE);
+      self::createTable($stored);
+    }
+    return $this;
+  }
+
+  /**
    * @param \Civi\Core\Event\PostEvent $e
    * @see CRM_Utils_Hook::post()
    */
+  #[CiviEventListener(event: 'hook_civicrm_post', priority: 500)]
   public static function _hook_civicrm_post(\Civi\Core\Event\PostEvent $e): void {
     $params = $e->params;
     if ($e->entity === 'CustomGroup') {
-      $group = $e->object;
-      if ($e->action === 'create') {
-        $munged_title = strtolower(CRM_Utils_String::munge($group->title, '_', 13));
-        $tableName = $params['table_name'] ?? "civicrm_value_{$munged_title}_{$group->id}";
-        CRM_Core_DAO::setFieldValue('CRM_Core_DAO_CustomGroup',
-          $group->id,
-          'table_name',
-          $tableName
-        );
-        $group->find(TRUE);
-
-        // now create the table associated with this group
-        self::createTable($group);
-      }
-
       if (($params['overrideFKConstraint'] ?? NULL) == 1) {
         $table = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup',
           $params['id'],
@@ -88,9 +92,10 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
   }
 
   /**
-   * Get the number of value columns in the value table for this CustomGroup
+   * Count rows with non-NULL values in the value table for this CustomGroup
    * - this will prevent automatic cleanup of the CustomGroup if there is data for it
    */
+  #[CiviEventListener(event: 'hook_civicrm_referenceCounts')]
   public static function on_hook_civicrm_referenceCounts($e) {
     $dao = $e->dao;
     if (!is_a($dao, \CRM_Core_DAO_CustomGroup::class)) {
@@ -98,25 +103,36 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
     }
     $dao->find(TRUE);
     $tableName = $dao->table_name;
-
     $dbName = $dao->_database;
-    $tableColumns = intval(\CRM_Core_DAO::singleValueQuery("
-     SELECT COUNT(1)
-       FROM INFORMATION_SCHEMA.COLUMNS
-       WHERE TABLE_SCHEMA = '{$dbName}'
-         AND TABLE_NAME = '{$tableName}'
-    "));
 
     // custom value tables always have `id` and `entity_id` but these are meaningless
-    // by themselves - count how many more columns it has
-    $valueColumns = $tableColumns - 2;
+    // by themselves - check all other columns for non-NULL values
+    $valueColumns = \CRM_Core_DAO::executeQuery("
+      SELECT COLUMN_NAME
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = '%1'
+        AND TABLE_NAME = '%2'
+        AND COLUMN_NAME NOT IN ('id', 'entity_id')
+    ", [
+      1 => [$dbName, 'MysqlColumnNameOrAlias'],
+      2 => [$tableName, 'MysqlColumnNameOrAlias'],
+    ])->fetchMap('COLUMN_NAME', 'COLUMN_NAME');
 
     if ($valueColumns) {
-      $e->refCounts[] = [
-        'type' => 'sql',
-        'name' => 'custom_group_value_table_value_columns',
-        'count' => $valueColumns,
-      ];
+      $where = [];
+      foreach ($valueColumns as $colName) {
+        $where[] = "`$colName` IS NOT NULL";
+      }
+      $rows = (int) \CRM_Core_DAO::singleValueQuery("SELECT COUNT(1) FROM `%1` WHERE " . implode(' OR ', $where), [
+        1 => [$tableName, 'MysqlColumnNameOrAlias'],
+      ]);
+      if ($rows) {
+        $e->refCounts[] = [
+          'type' => 'sql',
+          'name' => 'custom_group_value_table_rows',
+          'count' => $rows,
+        ];
+      }
     }
   }
 
@@ -163,6 +179,10 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
    */
   public static function getAll(array $filters = [], ?int $permissionType = NULL, ?int $userId = NULL): array {
     $allGroups = self::loadAll();
+    if (isset($filters['id'])) {
+      $allGroups = array_intersect_key($allGroups, array_flip((array) $filters['id']));
+      unset($filters['id']);
+    }
     if (isset($permissionType)) {
       if (!in_array($permissionType, [CRM_Core_Permission::EDIT, CRM_Core_Permission::VIEW], TRUE)) {
         throw new CRM_Core_Exception('permissionType must be CRM_Core_Permission::VIEW or CRM_Core_Permission::EDIT');
@@ -343,13 +363,9 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
     }
     else {
       if (!empty($params['name'])) {
-        $params['name'] = CRM_Utils_String::munge($params['name']);
+        $params['name'] = CRM_Utils_String::munge($params['name'], '_', 64);
+        self::validateCustomGroupName($params);
       }
-      else {
-        $params['name'] = CRM_Utils_String::munge($params['title']);
-      }
-
-      self::validateCustomGroupName($params);
 
       if (isset($params['table_name'])) {
         $tableName = $params['table_name'];
@@ -394,58 +410,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
         $group['name'] .= '0';
       }
     }
-  }
-
-  /**
-   * @deprecated - this bypasses hooks.
-   * @param int $id
-   * @param bool $is_active
-   * @return bool
-   */
-  public static function setIsActive($id, $is_active) {
-    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    // reset the cache
-    Civi::cache('fields')->flush();
-    // reset ACL and system caches.
-    Civi::rebuild(['system' => TRUE])->execute();
-
-    if (!$is_active) {
-      CRM_Core_BAO_UFField::setUFFieldStatus($id, $is_active);
-    }
-
-    return CRM_Core_DAO::setFieldValue('CRM_Core_DAO_CustomGroup', $id, 'is_active', $is_active);
-  }
-
-  /**
-   * @deprecated since 5.71 will be removed around 5.85.
-   *
-   * @param string $extends
-   *   E.g. "Individual", "Activity".
-   * @param int $columnId
-   *   E.g. custom-group matching mechanism (usu NULL for matching on sub type-id); see extends_entity_column_id.
-   * @param string $columnValue
-   *   E.g. "Student" or "3" or "3\05"; see extends_entity_column_value.
-   *
-   * @return bool
-   */
-  public static function hasCustomGroup($extends, $columnId, $columnValue) {
-    CRM_Core_Error::deprecatedFunctionWarning('CRM_Core_BAO_CustomGroup::getAll');
-    $dao = new CRM_Core_DAO_CustomGroup();
-    $dao->extends = $extends;
-    $dao->extends_entity_column_id = $columnId;
-    $escapedValue = CRM_Core_DAO::VALUE_SEPARATOR . CRM_Core_DAO::escapeString($columnValue) . CRM_Core_DAO::VALUE_SEPARATOR;
-    $dao->whereAdd("extends_entity_column_value LIKE \"%$escapedValue%\"");
-    return (bool) $dao->find();
-  }
-
-  /**
-   * @deprecated Function moved
-   *
-   * @param int $activityTypeId
-   */
-  public static function autoCreateByActivityType($activityTypeId) {
-    CRM_Core_Error::deprecatedFunctionWarning('CRM_Campaign_Form_Survey_Questions::autoCreateCustomGroup');
-    return CRM_Campaign_Form_Survey_Questions::autoCreateCustomGroup($activityTypeId);
   }
 
   /**
@@ -1217,13 +1181,19 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
    *
    * @param CRM_Core_Form $form
    *   The form object.
-   * @param string $type
-   *   The type of custom group we are using.
+   * @param string|array $type
+   *   The entity type(s) the custom groups extend, e.g. ['Contact', 'Individual'].
+   *   Passing a quoted, comma-separated string ("'Contact', 'Individual'") is
+   *   deprecated since 6.22 and will be removed around 6.28 - pass an array.
    *
    * @return array
    * @throws \CRM_Core_Exception
    */
   public static function extractGetParams(&$form, $type) {
+    if (is_string($type) && str_contains($type, "'")) {
+      CRM_Core_Error::deprecatedWarning('Passing a quoted string of types to CRM_Core_BAO_CustomGroup::extractGetParams() is deprecated, pass an array e.g. [\'Contact\', \'Individual\']');
+      $type = explode(',', str_replace([' ', "'"], '', $type));
+    }
     if (empty($_GET)) {
       return [];
     }
@@ -1488,6 +1458,8 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
             $details[$groupID][$values['id']]['collapse_display'] = $group['collapse_display'] ?? NULL;
             $details[$groupID][$values['id']]['collapse_adv_display'] = $group['collapse_adv_display'] ?? NULL;
             $details[$groupID][$values['id']]['style'] = $group['style'] ?? NULL;
+            $details[$groupID][$values['id']]['extends'] = $group['extends'] ?? NULL;
+            $details[$groupID][$values['id']]['is_multiple'] = $group['is_multiple'] ?? NULL;
             $details[$groupID][$values['id']]['fields'][$k] = [
               'field_title' => $properties['label'] ?? NULL,
               'field_type' => $properties['html_type'] ?? NULL,
@@ -1528,6 +1500,14 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
           $details[$groupID][0]['collapse_display'] = $group['collapse_display'] ?? NULL;
           $details[$groupID][0]['collapse_adv_display'] = $group['collapse_adv_display'] ?? NULL;
           $details[$groupID][0]['style'] = $group['style'] ?? NULL;
+          $details[$groupID][0]['extends'] = $group['extends'] ?? NULL;
+          $details[$groupID][0]['is_multiple'] = $group['is_multiple'] ?? NULL;
+          if (!isset($details[$groupID][0]['editable'])) {
+            $details[$groupID][0]['editable'] = FALSE;
+          }
+          if (empty($properties['is_view']) && in_array($key, $editableGroups)) {
+            $details[$groupID][0]['editable'] = TRUE;
+          }
           $details[$groupID][0]['fields'][$k] = ['field_title' => $properties['label'] ?? NULL];
         }
       }
@@ -1549,7 +1529,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
     }
     else {
       $form->addExpectedSmartyVariables([
-        'multiRecordDisplay',
         'groupId',
         'skipTitle',
       ]);
@@ -1610,14 +1589,11 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
       return NULL;
     }
 
-    $tableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup',
-      $gID,
-      'table_name'
-    );
+    $tableName = self::getGroup(['id' => $gID])['table_name'] ?? NULL;
 
     // Guard against missing tables (e.g. orphaned custom group records
     // where the backing table was dropped but the group record remains).
-    if (!CRM_Core_DAO::checkTableExists($tableName)) {
+    if (!$tableName || !CRM_Core_DAO::checkTableExists($tableName)) {
       return TRUE;
     }
 
@@ -1630,11 +1606,12 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
   /**
    * Deprecated function, use APIv4 getFields instead.
    *
-   * @deprecated
+   * @deprecated in 5.50 will be removed around 6.28. Use APIv4 getFields instead.
    * @param array $types
    *   Var which should have the list appended.
    */
   public static function getExtendedObjectTypes(&$types = []) {
+    CRM_Core_Error::deprecatedFunctionWarning('APIv4 getFields');
     $cache = Civi::cache('metadata');
     if (!$cache->has(__FUNCTION__)) {
       $objTypes = [];
@@ -1755,7 +1732,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
    */
   public static function getExtendsEntityColumnIdOptions(?string $fieldName = NULL, array $params = []) {
     $props = $params['values'] ?? [];
-    $ogId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'custom_data_type', 'id', 'name');
+    $ogId = CRM_Core_BAO_OptionGroup::getIdByName('custom_data_type');
     $optionValues = CRM_Core_BAO_OptionValue::getOptionValuesArray($ogId);
 
     // There is no explicit link between the result in the custom_data_type group and the entity
@@ -1815,60 +1792,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
   }
 
   /**
-   * @return array
-   */
-  public static function getMultipleFieldGroup() {
-    CRM_Core_Error::deprecatedFunctionWarning('api');
-    $multipleGroup = [];
-    $dao = new CRM_Core_DAO_CustomGroup();
-    $dao->is_multiple = 1;
-    $dao->is_active = 1;
-    $dao->find();
-    while ($dao->fetch()) {
-      $multipleGroup[$dao->id] = $dao->title;
-    }
-    return $multipleGroup;
-  }
-
-  /**
-   * Use APIv4 getFields (or self::getExtendsEntityColumnValueOptions) instead of this beast.
-   * @deprecated as of 5.72 use getExtendsEntityColumnValueOptions - will be removed by 5.78
-   * @return array
-   */
-  public static function getSubTypes(): array {
-    CRM_Core_Error::deprecatedFunctionWarning('CRM_Core_BAO_CustomGroup::getExtendsEntityColumnValueOptions');
-    $sel2 = [];
-    $activityType = CRM_Activity_BAO_Activity::buildOptions('activity_type_id', 'search');
-
-    $eventType = CRM_Core_OptionGroup::values('event_type');
-    $campaignTypes = CRM_Campaign_PseudoConstant::campaignType();
-    $membershipType = CRM_Member_BAO_MembershipType::getMembershipTypes(FALSE);
-    $participantRole = CRM_Core_OptionGroup::values('participant_role');
-
-    asort($activityType);
-    asort($eventType);
-    asort($membershipType);
-    asort($participantRole);
-
-    $sel2['Event'] = $eventType;
-    $sel2['Activity'] = $activityType;
-    $sel2['Campaign'] = $campaignTypes;
-    $sel2['Membership'] = $membershipType;
-    $sel2['ParticipantRole'] = $participantRole;
-    $sel2['ParticipantEventName'] = CRM_Event_PseudoConstant::event(NULL, FALSE, "( is_template != 1 )");
-    $sel2['ParticipantEventType'] = $eventType;
-    $sel2['Contribution'] = CRM_Contribute_PseudoConstant::financialType();
-    $sel2['Relationship'] = CRM_Custom_Form_Group::getRelationshipTypes();
-
-    $sel2['Individual'] = CRM_Contact_BAO_ContactType::subTypePairs('Individual', FALSE, NULL);
-    $sel2['Household'] = CRM_Contact_BAO_ContactType::subTypePairs('Household', FALSE, NULL);
-    $sel2['Organization'] = CRM_Contact_BAO_ContactType::subTypePairs('Organization', FALSE, NULL);
-
-    CRM_Core_BAO_CustomGroup::getExtendedObjectTypes($sel2);
-    return $sel2;
-  }
-
-  /**
    * Get the munged entity.
    *
    * This is the entity eg. Relationship or the name of the sub entity
@@ -1907,7 +1830,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
    * @throws \CRM_Core_Exception
    */
   public static function getEntityForGroup(string $groupName): string {
-    $extends = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $groupName, 'extends', 'name');
+    $extends = self::getGroup(['name' => $groupName])['extends'] ?? NULL;
     if (!$extends) {
       throw new \CRM_Core_Exception("Custom group $groupName not found");
     }
@@ -1917,16 +1840,15 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
   /**
    * Translate CustomGroup.extends to entity name.
    *
-   * CustomGroup.extends pretty much maps 1-1 with entity names, except for Individual, Organization & Household.
+   * CustomGroup.extends pretty much maps 1-1 with entity names, except for facades
+   * (e.g. Individual, Organization & Household) which map to their parent entity.
    * @param string $extends
    * @return string
    * @see self::getCustomGroupExtendsOptions
    */
   public static function getEntityFromExtends(string $extends): string {
-    if ($extends === 'Contact' || in_array($extends, \CRM_Contact_BAO_ContactType::basicTypes(TRUE))) {
-      return 'Contact';
-    }
-    return $extends;
+    // A custom group extending a facade (e.g. Individual) stores values for the parent entity (e.g. Contact)
+    return CoreUtil::resolveFacade($extends);
   }
 
   /**
@@ -2077,7 +1999,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
     }
     // Index by id to allow `cg_extend_objects` in the database to override this hardcoded list
     $options = array_column($options, NULL, 'id');
-    $ogId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'cg_extend_objects', 'id', 'name');
+    $ogId = CRM_Core_BAO_OptionGroup::getIdByName('cg_extend_objects');
     $ogValues = CRM_Core_BAO_OptionValue::getOptionValuesArray($ogId);
     foreach ($ogValues as $ogValue) {
       if ($ogValue['is_active'] && \Civi\Schema\EntityRepository::tableExists($ogValue['name'])) {
@@ -2145,7 +2067,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
             [
               'id' => $fileDAO->id,
               'fid' => $fieldID,
-              'fcs' => $fileHash,
+              'fcs' => CRM_Core_BAO_File::generateFileDeleteHash($fileDAO->id),
             ],
             ts('more'),
             FALSE,
@@ -2193,6 +2115,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
   /**
    * Enforce ACLs for custom Groups and Fields
    */
+  #[CiviEventListener(event: 'hook_civicrm_selectWhereClause')]
   public static function _hook_civicrm_selectWhereClause(\Civi\Core\Event\GenericHookEvent $hook): void {
     if (($hook->entity === 'CustomGroup' || $hook->entity === 'CustomField') && !CRM_Core_Permission::customGroupAdmin($hook->userId)) {
       $idField = $hook->entity === 'CustomGroup' ? 'id' : 'custom_group_id';
@@ -2214,7 +2137,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup implements Event
     if ($entityName === 'OptionValue' && !empty($entityValues['option_group_id'])) {
       $mode = 'pseudoconstant';
       $property = [
-        'option_group_name' => CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $entityValues['option_group_id']),
+        'option_group_name' => CRM_Core_BAO_OptionGroup::getNameById($entityValues['option_group_id']),
       ];
     }
     // E.g. event_id, financial_type_id, etc.

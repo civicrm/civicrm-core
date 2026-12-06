@@ -15,6 +15,7 @@
  * @group headless
  */
 class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   /**
    * @var array
@@ -58,8 +59,8 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'is_active' => 1,
       'help_pre' => "Where does your goat sleep",
       'help_post' => "thank you for your time",
-      'extends' => 2,
-      'financial_type_id' => 1,
+      'extends' => 'CiviContribute',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_quick_config' => 1,
       'is_reserved' => 1,
     ];
@@ -82,7 +83,7 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'name' => 'rye grass',
       'label' => 'juicy and healthy',
       'amount' => 1,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
 
     $membershipOrgId = $this->organizationCreate();
@@ -92,8 +93,8 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'name' => 'priceset',
       'title' => 'Priceset with Multiple Terms',
       'is_active' => 1,
-      'extends' => 3,
-      'financial_type_id' => 2,
+      'extends' => 'CiviMember',
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'is_quick_config' => 1,
       'is_reserved' => 1,
     ];
@@ -122,7 +123,7 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
   public function testCreatePriceFieldValue(): void {
     $result = $this->callAPISuccess('PriceFieldValue', 'create', $this->params);
     $this->assertAPISuccess($result);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$result['id']]['id']);
     $this->getAndCheck($this->params, $result['id'], 'PriceFieldValue');
   }
@@ -134,7 +135,7 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'name' => 'contribution_amount',
     ];
     $getResult = $this->callAPISuccess('PriceFieldValue', 'get', $getParams);
-    $this->assertEquals(1, $getResult['count']);
+    $this->assertSame(1, $getResult['count']);
     $this->callAPISuccess('price_field_value', 'delete', ['id' => $createResult['id']]);
   }
 
@@ -150,7 +151,7 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
 
   public function testGetFieldsPriceFieldValue(): void {
     $result = $this->callAPISuccess('PriceFieldValue', 'getfields', ['action' => 'create']);
-    $this->assertEquals(1, $result['values']['max_value']['type']);
+    $this->assertSame(1, $result['values']['max_value']['type']);
   }
 
   public function testCreatePriceFieldValuewithMultipleTerms(): void {
@@ -162,11 +163,11 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'amount' => 90,
       'membership_num_terms' => 2,
       'is_active' => 1,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ];
     $result = $this->callAPISuccess('PriceFieldValue', 'create', $params);
-    $this->assertEquals($result['values'][$result['id']]['membership_num_terms'], 2);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame('2', $result['values'][$result['id']]['membership_num_terms']);
+    $this->assertSame(1, $result['count']);
     $this->callAPISuccess('PriceFieldValue', 'delete', ['id' => $result['id']]);
   }
 
@@ -179,7 +180,7 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'amount' => 90,
       'membership_num_terms' => 2,
       'is_active' => 1,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ];
     $params2 = [
       'price_field_id' => $this->priceFieldID2,
@@ -189,12 +190,12 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
       'amount' => 120,
       'membership_num_terms' => 3,
       'is_active' => 1,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
     ];
     $result1 = $this->callAPISuccess('PriceFieldValue', 'create', $params2);
     $result2 = $this->callAPISuccess('PriceFieldValue', 'create', $params2);
     $result = $this->callAPISuccess('PriceFieldValue', 'get', ['price_field_id' => $this->priceFieldID2]);
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
     $this->callAPISuccess('PriceFieldValue', 'delete', ['id' => $result1['id']]);
     $this->callAPISuccess('PriceFieldValue', 'delete', ['id' => $result2['id']]);
   }
@@ -224,7 +225,7 @@ class api_v3_PriceFieldValueTest extends CiviUnitTestCase {
     $params['is_default'] = 1;
     $result = $this->callAPISuccess('PriceFieldValue', 'create', $params);
     $this->assertAPISuccess($result);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$result['id']]['id']);
     $this->getAndCheck($params, $result['id'], 'PriceFieldValue');
   }

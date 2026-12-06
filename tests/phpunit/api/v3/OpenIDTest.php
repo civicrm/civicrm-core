@@ -17,6 +17,7 @@
  * @group headless
  */
 class api_v3_OpenIDTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   /**
    * Should location types be checked to ensure primary addresses are correctly assigned after each test.
@@ -37,7 +38,7 @@ class api_v3_OpenIDTest extends CiviUnitTestCase {
     $this->_params = [
       'contact_id' => $this->organizationCreate(),
       'openid' => 'My OpenID handle',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'sequential' => 1,
     ];
   }
@@ -101,7 +102,7 @@ class api_v3_OpenIDTest extends CiviUnitTestCase {
     $deleteParams = ['id' => $result['id']];
     $this->callAPISuccess($this->_entity, 'delete', $deleteParams);
     $checkDeleted = $this->callAPISuccess($this->_entity, 'get');
-    $this->assertEquals(0, $checkDeleted['count']);
+    $this->assertSame(0, $checkDeleted['count']);
   }
 
   /**
@@ -116,7 +117,7 @@ class api_v3_OpenIDTest extends CiviUnitTestCase {
     $deleteParams = ['id' => 600];
     $this->callAPIFailure($this->_entity, 'delete', $deleteParams);
     $checkDeleted = $this->callAPISuccess($this->_entity, 'get');
-    $this->assertEquals(1, $checkDeleted['count']);
+    $this->assertSame(1, $checkDeleted['count']);
   }
 
 }

@@ -25,6 +25,7 @@ use Civi\Api4\GroupContact;
 use Civi\Api4\IM;
 use Civi\Api4\LocationType;
 use Civi\Api4\Membership;
+use Civi\Api4\Note;
 use Civi\Api4\OpenID;
 use Civi\Api4\Phone;
 use Civi\Api4\Queue;
@@ -33,6 +34,7 @@ use Civi\Api4\RelationshipType;
 use Civi\Api4\SubscriptionHistory;
 use Civi\Api4\UserJob;
 use Civi\Api4\Website;
+use Civi\Core\Exception\DBQueryException;
 
 /**
  *  Test contact import parser.
@@ -44,6 +46,7 @@ use Civi\Api4\Website;
 class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   use CRMTraits_Custom_CustomDataTrait;
   use CRMTraits_Import_ParserTrait;
+  use CRMTraits_Import_MapperTrait;
 
   /**
    * Main entity for the class.
@@ -65,10 +68,13 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function tearDown(): void {
-    $this->quickCleanup(['civicrm_address', 'civicrm_phone', 'civicrm_openid', 'civicrm_email', 'civicrm_user_job', 'civicrm_relationship', 'civicrm_im', 'civicrm_website', 'civicrm_queue', 'civicrm_queue_item', 'civicrm_subscription_history'], TRUE);
+    $this->quickCleanup(['civicrm_address', 'civicrm_phone', 'civicrm_openid', 'civicrm_email', 'civicrm_user_job', 'civicrm_relationship', 'civicrm_im', 'civicrm_website', 'civicrm_queue', 'civicrm_queue_item', 'civicrm_subscription_history', 'civicrm_note'], TRUE);
     RelationshipType::delete()->addWhere('name_a_b', '=', 'Dad to')->execute();
     ContactType::delete()->addWhere('name', '=', 'baby')->execute();
     CRM_Core_DAO::executeQuery('DELETE FROM civicrm_setting WHERE name = "defaultContactCountry"');
+    if (file_exists(__DIR__ . '/../Form/data/contact_id_only.csv')) {
+      unlink(__DIR__ . '/../Form/data/contact_id_only.csv');
+    }
     parent::tearDown();
   }
 
@@ -85,7 +91,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     // Create a membership that should be inherited.
     $this->createTestEntity('MembershipType', [
       'name' => 'Workplace',
-      'relationship_type_id' => 5,
+      'relationship_type_id' => $this->getRelationshipTypeID('Employee of'),
       'relationship_direction' => 'b_a',
       'max_related' => 100,
       'duration_unit' => 'year',
@@ -112,7 +118,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->execute()
       ->first()['id'];
     $userJobID = $this->getUserJobID([
-      'mapper' => [['first_name'], ['last_name'], ['email'], ['5_a_b', 'organization_name']],
+      'mapper' => [['first_name'], ['last_name'], ['email'], [$this->getRelationshipTypeID('Employee of') . '_a_b', 'organization_name']],
       'onDuplicate' => CRM_Import_Parser::DUPLICATE_UPDATE,
       'dedupe_rule_id' => $ruleGroupId,
     ]);
@@ -148,7 +154,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $originalValues['nick_name'] = 'Old Bill';
     $this->runImport($originalValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $originalValues['id'] = $result['id'];
-    $this->assertEquals('ext-1', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'external_identifier']));
+    $this->assertSame('ext-1', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'external_identifier']));
     $this->callAPISuccessGetSingle('Contact', $originalValues);
   }
 
@@ -164,7 +170,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $originalValues['nick_name'] = 'Old Bill';
     $this->runImport($originalValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $originalValues['id'] = $result['id'];
-    $this->assertEquals('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
+    $this->assertSame('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
     $this->callAPISuccessGetSingle('Contact', $originalValues);
   }
 
@@ -211,7 +217,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
 
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, [], NULL, $ruleGroup['id']);
     $contactValues['id'] = $result['id'];
-    $this->assertEquals('R', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => $this->getCustomFieldName('select_string')]));
+    $this->assertSame('R', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => $this->getCustomFieldName('select_string')]));
     $this->callAPISuccessGetSingle('Contact', $contactValues);
 
     $foundDupes = CRM_Dedupe_Finder::dupes($ruleGroup['id']);
@@ -262,7 +268,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
 
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, [], NULL, $ruleGroup['id']);
     $contactValues['id'] = $result['id'];
-    $this->assertEquals('R', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => $this->getCustomFieldName('select_string')]));
+    $this->assertSame('R', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => $this->getCustomFieldName('select_string')]));
     $this->callAPISuccessGetSingle('Contact', $contactValues);
 
     $foundDupes = CRM_Dedupe_Finder::dupes($ruleGroup['id']);
@@ -280,14 +286,29 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     [$originalValues, $result] = $this->setUpBaseContact(['external_identifier' => 'windows']);
 
     $this->assertEquals($result['id'], CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', 'windows', 'id', 'external_identifier', TRUE));
-    $this->assertEquals('windows', $result['external_identifier']);
+    $this->assertSame('windows', $result['external_identifier']);
 
     $originalValues['nick_name'] = 'Old Bill';
     $this->runImport($originalValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $originalValues['id'] = $result['id'];
 
-    $this->assertEquals('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
+    $this->assertSame('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
     $this->callAPISuccessGetSingle('Contact', $originalValues);
+  }
+
+  /**
+   * A row that fails to save must not leave cache flushing disabled.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportErrorRestoresCacheFlushMode(): void {
+    $this->hookClass->setHook('civicrm_pre', function ($op, $objectName) {
+      if ($op === 'create' && $objectName === 'Individual') {
+        throw new CRM_Core_Exception('Ruh-roh');
+      }
+    });
+    $this->runImport(['first_name' => 'Bill', 'last_name' => 'Gates'], CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::ERROR);
+    $this->assertTrue(CRM_Core_Config::isPermitCacheFlushMode());
   }
 
   /**
@@ -305,9 +326,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'contact_sub_type' => 'Staff',
     ], CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID]);
-    $this->assertEquals('Old Bill', $contact['nick_name']);
-    $this->assertEquals('William', $contact['first_name']);
-    $this->assertEquals('billy', $contact['external_identifier']);
+    $this->assertSame('Old Bill', $contact['nick_name']);
+    $this->assertSame('William', $contact['first_name']);
+    $this->assertSame('billy', $contact['external_identifier']);
     $this->assertEquals(['Staff'], $contact['contact_sub_type']);
   }
 
@@ -328,7 +349,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'contact_sub_type' => 'Staff',
     ], CRM_Import_Parser::DUPLICATE_UPDATE, FALSE);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID]);
-    $this->assertEquals('', $contact['nick_name']);
+    $this->assertSame('', $contact['nick_name']);
     $this->assertEquals(['Parent'], $contact['contact_sub_type']);
   }
 
@@ -345,7 +366,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     ], CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $newAddress = $this->callAPISuccessGetSingle('Address', ['contact_id' => $this->ids['Contact']['billy-the-dad']]);
     $this->assertEquals($address['id'], $newAddress['master_id']);
-    $this->assertEquals('out yonder', $newAddress['street_address']);
+    $this->assertSame('out yonder', $newAddress['street_address']);
   }
 
   /**
@@ -367,7 +388,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addWhere('state_province_id.name', '=', 'Alberta')
       ->addSelect('contact_id.display_name')
       ->execute()->single();
-    $this->assertEquals('Bob Smith', $address['contact_id.display_name']);
+    $this->assertSame('Bob Smith', $address['contact_id.display_name']);
   }
 
   /**
@@ -394,11 +415,11 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     ]);
     $dataSource = $this->getDataSource();
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $dataSource->getRow();
     // currently Error with the message (Dad to) Missing required fields: Last Name OR Email Address OR External Identifier
     // $this->assertEquals('IMPORTED', $row['_status']);
@@ -416,18 +437,18 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'nick_name' => 'Old Bill',
     ], CRM_Import_Parser::DUPLICATE_UPDATE, FALSE);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID]);
-    $this->assertEquals('', $contact['nick_name']);
-    $this->assertEquals('billy', $contact['external_identifier']);
-    $this->assertEquals('Organization', $contact['contact_type']);
+    $this->assertSame('', $contact['nick_name']);
+    $this->assertSame('billy', $contact['external_identifier']);
+    $this->assertSame('Organization', $contact['contact_type']);
 
     $this->runImport([
       'id' => $contactID,
       'nick_name' => 'Old Bill',
     ], CRM_Import_Parser::DUPLICATE_UPDATE, FALSE);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID]);
-    $this->assertEquals('', $contact['nick_name']);
-    $this->assertEquals('billy', $contact['external_identifier']);
-    $this->assertEquals('Organization', $contact['contact_type']);
+    $this->assertSame('', $contact['nick_name']);
+    $this->assertSame('billy', $contact['external_identifier']);
+    $this->assertSame('Organization', $contact['contact_type']);
 
   }
 
@@ -448,7 +469,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     Relationship::create(FALSE)
       ->addValue('contact_id_a', $anthony)
       ->addValue('contact_id_b', $jon)
-      ->addValue('relationship_type_id', 1)
+      ->addValue('relationship_type_id:name', 'Child of')
       ->execute();
 
     $this->runImport([
@@ -456,7 +477,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'phone' => '212-555-1212',
     ], CRM_Import_Parser::DUPLICATE_FILL, FALSE);
     $anthonysPhone = $this->callAPISuccessGetSingle('Phone', ['contact_id' => $anthony]);
-    $this->assertEquals('212-555-1212', $anthonysPhone['phone']);
+    $this->assertSame('212-555-1212', $anthonysPhone['phone']);
   }
 
   /**
@@ -484,8 +505,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     ], CRM_Import_Parser::DUPLICATE_FILL, FALSE, $fieldMapping);
     $homePhone = $this->callAPISuccessGetSingle('Phone', ['contact_id' => $anthony, 'location_type_id' => $homeLocationTypeID]);
     $workPhone = $this->callAPISuccessGetSingle('Phone', ['contact_id' => $anthony, 'location_type_id' => $workLocationTypeID]);
-    $this->assertEquals('123-456-7890', $homePhone['phone']);
-    $this->assertEquals('212-555-1212', $workPhone['phone']);
+    $this->assertSame('123-456-7890', $homePhone['phone']);
+    $this->assertSame('212-555-1212', $workPhone['phone']);
   }
 
   /**
@@ -503,13 +524,13 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'email' => NULL,
     ]);
 
-    $this->assertEquals('windows', $result['external_identifier']);
+    $this->assertSame('windows', $result['external_identifier']);
 
     $originalValues['nick_name'] = 'Old Bill';
     $this->runImport($originalValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $originalValues['id'] = $result['id'];
 
-    $this->assertEquals('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
+    $this->assertSame('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
     $this->callAPISuccessGetSingle('Contact', $originalValues);
   }
 
@@ -536,6 +557,29 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that importing with a merged contact's ID updates the kept contact.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportParserWithMergedContactID(): void {
+    $deletedContactID = $this->individualCreate();
+    $keptContactID = $this->individualCreate();
+    Contact::mergeDuplicates()
+      ->setContactId($keptContactID)
+      ->setDuplicateId($deletedContactID)
+      ->execute();
+    $this->runImport(['id' => $deletedContactID, 'nick_name' => 'Old Bill'], CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
+    $this->assertSame('Old Bill', Contact::get()->addWhere('id', '=', $keptContactID)->addSelect('nick_name')->execute()->single()['nick_name']);
+
+    Contact::delete(FALSE)
+      ->setUseTrash(FALSE)
+      ->addWhere('id', '=', $deletedContactID)
+      ->execute();
+    $this->runImport(['id' => $deletedContactID, 'nick_name' => 'Older Bill'], CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
+    $this->assertSame('Older Bill', Contact::get()->addWhere('id', '=', $keptContactID)->addSelect('nick_name')->execute()->single()['nick_name']);
+  }
+
+  /**
    * Test that the import parser adds the external identifier where none is set.
    *
    * @throws \Exception
@@ -546,7 +590,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $originalValues['external_identifier'] = 'windows';
     $this->runImport($originalValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $originalValues['id'] = $result['id'];
-    $this->assertEquals('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
+    $this->assertSame('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $result['id'], 'return' => 'nick_name']));
     $this->callAPISuccessGetSingle('Contact', $originalValues);
   }
 
@@ -562,7 +606,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['external_identifier'] = 'android';
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $contactValues['id'] = $contact_id;
-    $this->assertEquals('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $contact_id, 'return' => 'nick_name']));
+    $this->assertSame('Old Bill', $this->callAPISuccessGetValue('Contact', ['id' => $contact_id, 'return' => 'nick_name']));
     $this->callAPISuccessGetSingle('Contact', $contactValues);
   }
 
@@ -577,13 +621,13 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['external_identifier'] = 'android';
     $contactValues['street_address'] = 'Big Mansion';
     $contactValues['phone'] = '911';
-    $mapper = $this->getFieldMappingFromInput($contactValues, 2);
+    $mapper = $this->getFieldMappingFromInput($contactValues, $this->getLocationTypeID('Work'));
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, $mapper);
     $address = $this->callAPISuccessGetSingle('Address', ['street_address' => 'Big Mansion']);
-    $this->assertEquals(2, $address['location_type_id']);
+    $this->assertEquals($this->getLocationTypeID('Work'), $address['location_type_id']);
 
     $phone = $this->callAPISuccessGetSingle('Phone', ['phone' => '911']);
-    $this->assertEquals(2, $phone['location_type_id']);
+    $this->assertEquals($this->getLocationTypeID('Work'), $phone['location_type_id']);
 
     $contact = $this->callAPISuccessGetSingle('Contact', $contactValues);
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id']]);
@@ -596,41 +640,41 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $id = $this->individualCreate([
       'phone' => [
         1 => [
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'phone' => '987654321',
         ],
         2 => [
-          'location_type_id' => 2,
+          'location_type_id' => $this->getLocationTypeID('Work'),
           'phone' => '456-7890',
         ],
       ],
       'im' => [
         1 => [
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'name' => 'bob',
         ],
         2 => [
-          'location_type_id' => 2,
+          'location_type_id' => $this->getLocationTypeID('Work'),
           'name' => 'fred',
         ],
       ],
       'openid' => [
         1 => [
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'openid' => 'bob',
         ],
         2 => [
-          'location_type_id' => 2,
+          'location_type_id' => $this->getLocationTypeID('Work'),
           'openid' => 'fred',
         ],
       ],
       'email' => [
         1 => [
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'email' => 'bob@example.com',
         ],
         2 => [
-          'location_type_id' => 2,
+          'location_type_id' => $this->getLocationTypeID('Work'),
           'email' => 'fred@example.com',
         ],
       ],
@@ -700,7 +744,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addWhere('id', '=', $anthony)
       ->execute()
       ->first();
-    $this->assertEquals('Import', $contact['source']);
+    $this->assertSame('Import', $contact['source']);
   }
 
   /**
@@ -721,7 +765,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addWhere('id', '=', $anthony)
       ->execute()
       ->first();
-    $this->assertEquals('Import', $contact['source']);
+    $this->assertSame('Import', $contact['source']);
 
     // Change the existing primary email to Bob & check that it will match the first
     // of two emails.
@@ -740,7 +784,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addWhere('id', '=', $anthony)
       ->execute()
       ->first();
-    $this->assertEquals('Import', $contact['middle_name']);
+    $this->assertSame('Import', $contact['middle_name']);
   }
 
   /**
@@ -753,15 +797,15 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['nick_name'] = 'Old Bill';
     $contactValues['external_identifier'] = 'android';
     $contactValues['street_address'] = 'Big Mansion';
-    $contactValues['phone'] = 12334;
+    $contactValues['phone'] = '12334';
     $mapper = $this->getFieldMappingFromInput($contactValues);
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, $mapper);
     $address = $this->callAPISuccessGetSingle('Address', ['street_address' => 'Big Mansion']);
-    $this->assertEquals(1, $address['location_type_id']);
-    $this->assertEquals(1, $address['is_primary']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $address['location_type_id']);
+    $this->assertSame('1', $address['is_primary']);
 
     $phone = $this->callAPISuccessGetSingle('Phone', ['phone' => '12334']);
-    $this->assertEquals(1, $phone['location_type_id']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $phone['location_type_id']);
 
     $this->callAPISuccessGetSingle('Email', ['email' => 'bill.gates@microsoft.com']);
 
@@ -798,7 +842,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contact1 = $this->callAPISuccess('Contact', 'create', $contact1Params);
     $this->callAPISuccess('Address', 'create', [
       'contact_id' => $contact1['id'],
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'street_address' => 'Big Mansion',
     ]);
 
@@ -808,11 +852,11 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'street_address' => 'Big Mansion',
     ];
 
-    // We want to import with a location_type_id of 4.
-    $fieldMapping = $this->getFieldMappingFromInput($contactValues, 4);
+    // We want to import with the 'Other' location type.
+    $fieldMapping = $this->getFieldMappingFromInput($contactValues, $this->getLocationTypeID('Other'));
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_SKIP, CRM_Import_Parser::DUPLICATE, $fieldMapping, NULL, $ruleGroupID);
     $address = $this->callAPISuccessGetSingle('Address', ['street_address' => 'Big Mansion']);
-    $this->assertEquals(1, $address['location_type_id']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $address['location_type_id']);
     $contact = $this->callAPISuccessGetSingle('Contact', $contact1Params);
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id']]);
   }
@@ -832,7 +876,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['custom_' . $ids['custom_field_id']] = 'Update';
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $address = $this->callAPISuccessGetSingle('Address', ['street_address' => 'Big Mansion', 'return' => 'custom_' . $ids['custom_field_id']]);
-    $this->assertEquals('Update', $address['custom_' . $ids['custom_field_id']]);
+    $this->assertSame('Update', $address['custom_' . $ids['custom_field_id']]);
   }
 
   public function testAddressWithID() {
@@ -884,9 +928,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $values = array_values($contactValues);
     $parser->import($values);
     $contact = Contact::get(FALSE)->addWhere('last_name', '=', 'Gates')->addSelect('email_greeting_id', 'postal_greeting_id', 'addressee_id')->execute()->first();
-    $this->assertEquals(2, $contact['email_greeting_id']);
-    $this->assertEquals(3, $contact['postal_greeting_id']);
-    $this->assertEquals(1, $contact['addressee_id']);
+    $this->assertSame(2, $contact['email_greeting_id']);
+    $this->assertSame(3, $contact['postal_greeting_id']);
+    $this->assertSame(1, $contact['addressee_id']);
 
     Contact::delete()->addWhere('id', '=', $contact['id'])->setUseTrash(TRUE)->execute();
 
@@ -896,9 +940,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $values[4] = 1;
     $parser->import($values);
     $contact = Contact::get(FALSE)->addWhere('last_name', '=', 'Gates')->addSelect('email_greeting_id', 'postal_greeting_id', 'addressee_id')->execute()->first();
-    $this->assertEquals(2, $contact['email_greeting_id']);
-    $this->assertEquals(3, $contact['postal_greeting_id']);
-    $this->assertEquals(1, $contact['addressee_id']);
+    $this->assertSame(2, $contact['email_greeting_id']);
+    $this->assertSame(3, $contact['postal_greeting_id']);
+    $this->assertSame(1, $contact['addressee_id']);
 
   }
 
@@ -936,7 +980,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $importer->import($contactValues);
 
     $contact = $this->callAPISuccessGetSingle('Contact', ['first_name' => 'Bill', 'prefix_id' => 'new_one', 'suffix_id' => 'III']);
-    $this->assertEquals('special Bill Gates III', $contact['display_name']);
+    $this->assertSame('special Bill Gates III', $contact['display_name']);
   }
 
   /**
@@ -955,7 +999,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     ];
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $contact = $this->callAPISuccessGetSingle('Contact', array_merge($contactValues, ['return' => $this->getCustomFieldName('select')]));
-    $this->assertEquals('Y', $contact[$this->getCustomFieldName('select')]);
+    $this->assertSame('Y', $contact[$this->getCustomFieldName('select')]);
   }
 
   /**
@@ -974,7 +1018,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     ];
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $contact = $this->callAPISuccessGetSingle('Contact', array_merge($contactValues, ['return' => $this->getCustomFieldName('select')]));
-    $this->assertEquals('Y', $contact[$this->getCustomFieldName('select')]);
+    $this->assertSame('Y', $contact[$this->getCustomFieldName('select')]);
   }
 
   /**
@@ -988,19 +1032,19 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'option_values' => [
         [
           'label' => 'Red',
-          'value' => '1',
+          'id' => '1',
           'weight' => 1,
           'is_active' => 1,
         ],
         [
           'label' => 'Yellow',
-          'value' => '2',
+          'id' => '2',
           'weight' => 2,
           'is_active' => 1,
         ],
         [
           'label' => 'Blue',
-          'value' => '3',
+          'id' => '3',
           'weight' => 3,
           'is_active' => 1,
         ],
@@ -1047,9 +1091,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['deceased_date'] = '2010-12-17';
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID);
     $contact = $this->callAPISuccessGetSingle('Contact', $contactValues);
-    $this->assertEquals('1910-12-17', $contact['birth_date']);
-    $this->assertEquals('2010-12-17', $contact['deceased_date']);
-    $this->assertEquals(1, $contact['is_deceased']);
+    $this->assertSame('1910-12-17', $contact['birth_date']);
+    $this->assertSame('2010-12-17', $contact['deceased_date']);
+    $this->assertSame('1', $contact['is_deceased']);
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id']]);
   }
 
@@ -1064,33 +1108,33 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['external_identifier'] = 'android';
 
     $contactValues['street_address'] = 'Big Mansion';
-    $contactValues['phone'] = 12334;
+    $contactValues['phone'] = '12334';
 
     $fieldMapping = $this->getFieldMappingFromInput($contactValues);
     $contactValues['street_address_2'] = 'Teeny Mansion';
-    $fieldMapping[] = ['name' => 'street_address', 'location_type_id' => 3];
+    $fieldMapping[] = ['name' => 'street_address', 'location_type_id' => $this->getLocationTypeID('Main')];
     $contactValues['phone_2'] = 4444;
-    $fieldMapping[] = ['name' => 'phone', 'location_type_id' => 3, 'phone_type_id' => 1];
+    $fieldMapping[] = ['name' => 'phone', 'location_type_id' => $this->getLocationTypeID('Main'), 'phone_type_id' => 1];
 
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, $fieldMapping);
     $contact = $this->callAPISuccessGetSingle('Contact', ['external_identifier' => 'android']);
     $address = $this->callAPISuccess('Address', 'get', ['contact_id' => $contact['id'], 'sequential' => 1]);
 
-    $this->assertEquals(3, $address['values'][0]['location_type_id']);
-    $this->assertEquals(0, $address['values'][0]['is_primary']);
-    $this->assertEquals('Teeny Mansion', $address['values'][0]['street_address']);
+    $this->assertEquals($this->getLocationTypeID('Main'), $address['values'][0]['location_type_id']);
+    $this->assertSame('0', $address['values'][0]['is_primary']);
+    $this->assertSame('Teeny Mansion', $address['values'][0]['street_address']);
 
-    $this->assertEquals(1, $address['values'][1]['location_type_id']);
-    $this->assertEquals(1, $address['values'][1]['is_primary']);
-    $this->assertEquals('Big Mansion', $address['values'][1]['street_address']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $address['values'][1]['location_type_id']);
+    $this->assertSame('1', $address['values'][1]['is_primary']);
+    $this->assertSame('Big Mansion', $address['values'][1]['street_address']);
 
     $phone = $this->callAPISuccess('Phone', 'get', ['contact_id' => $contact['id'], 'sequential' => 1]);
-    $this->assertEquals(1, $phone['values'][0]['location_type_id']);
-    $this->assertEquals(1, $phone['values'][0]['is_primary']);
-    $this->assertEquals(12334, $phone['values'][0]['phone']);
-    $this->assertEquals(3, $phone['values'][1]['location_type_id']);
-    $this->assertEquals(0, $phone['values'][1]['is_primary']);
-    $this->assertEquals(4444, $phone['values'][1]['phone']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $phone['values'][0]['location_type_id']);
+    $this->assertSame('1', $phone['values'][0]['is_primary']);
+    $this->assertSame('12334', $phone['values'][0]['phone']);
+    $this->assertEquals($this->getLocationTypeID('Main'), $phone['values'][1]['location_type_id']);
+    $this->assertSame('0', $phone['values'][1]['is_primary']);
+    $this->assertSame('4444', $phone['values'][1]['phone']);
 
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id']]);
   }
@@ -1103,7 +1147,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   public function testImportTwoPhonesDifferentTypes(): void {
     $processor = new CRM_Import_ImportProcessor();
     $processor->setUserJobID($this->getUserJobID([
-      'mapper' => [['first_name'], ['last_name'], ['email'], ['phone', 1, 2], ['phone', 1, 1]],
+      'mapper' => [['first_name'], ['last_name'], ['email'], ['phone', $this->getLocationTypeID('Home'), 2], ['phone', $this->getLocationTypeID('Home'), 1]],
       'onDuplicate' => CRM_Import_Parser::DUPLICATE_UPDATE,
     ]));
     $processor->setMappingFields(
@@ -1111,8 +1155,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
         ['name' => 'first_name'],
         ['name' => 'last_name'],
         ['name' => 'email'],
-        ['name' => 'phone', 'location_type_id' => 1, 'phone_type_id' => 2],
-        ['name' => 'phone', 'location_type_id' => 1, 'phone_type_id' => 1],
+        ['name' => 'phone', 'location_type_id' => $this->getLocationTypeID('Home'), 'phone_type_id' => 2],
+        ['name' => 'phone', 'location_type_id' => $this->getLocationTypeID('Home'), 'phone_type_id' => 1],
       ]
     );
     $importer = $processor->getImporterObject();
@@ -1133,9 +1177,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['nick_name'] = 'Old Bill';
     $contactValues['external_identifier'] = 'android';
     $contactValues['street_address'] = 'Big Mansion';
-    $contactValues['phone'] = 12334;
+    $contactValues['phone'] = '12334';
 
-    $fieldMapping = $this->getFieldMappingFromInput($contactValues, 3);
+    $fieldMapping = $this->getFieldMappingFromInput($contactValues, $this->getLocationTypeID('Main'));
 
     $contactValues['street_address_2'] = 'Teeny Mansion';
     $fieldMapping[] = ['name' => 'street_address', 'location_type_id' => 'Primary'];
@@ -1146,21 +1190,21 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contact = $this->callAPISuccessGetSingle('Contact', ['external_identifier' => 'android']);
     $address = $this->callAPISuccess('Address', 'get', ['contact_id' => $contact['id'], 'sequential' => 1])['values'];
 
-    $this->assertEquals(1, $address[1]['location_type_id']);
-    $this->assertEquals(1, $address[1]['is_primary']);
-    $this->assertEquals('Teeny Mansion', $address[1]['street_address']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $address[1]['location_type_id']);
+    $this->assertSame('1', $address[1]['is_primary']);
+    $this->assertSame('Teeny Mansion', $address[1]['street_address']);
 
-    $this->assertEquals(3, $address[0]['location_type_id']);
-    $this->assertEquals(0, $address[0]['is_primary']);
-    $this->assertEquals('Big Mansion', $address[0]['street_address']);
+    $this->assertEquals($this->getLocationTypeID('Main'), $address[0]['location_type_id']);
+    $this->assertSame('0', $address[0]['is_primary']);
+    $this->assertSame('Big Mansion', $address[0]['street_address']);
 
     $phone = $this->callAPISuccess('Phone', 'get', ['contact_id' => $contact['id'], 'sequential' => 1, 'options' => ['sort' => 'is_primary DESC']])['values'];
-    $this->assertEquals(3, $phone[1]['location_type_id']);
-    $this->assertEquals(0, $phone[1]['is_primary']);
-    $this->assertEquals(12334, $phone[1]['phone']);
-    $this->assertEquals(1, $phone[0]['location_type_id']);
-    $this->assertEquals(1, $phone[0]['is_primary']);
-    $this->assertEquals(4444, $phone[0]['phone']);
+    $this->assertEquals($this->getLocationTypeID('Main'), $phone[1]['location_type_id']);
+    $this->assertSame('0', $phone[1]['is_primary']);
+    $this->assertSame('12334', $phone[1]['phone']);
+    $this->assertEquals($this->getLocationTypeID('Home'), $phone[0]['location_type_id']);
+    $this->assertSame('1', $phone[0]['is_primary']);
+    $this->assertSame('4444', $phone[0]['phone']);
 
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id']]);
   }
@@ -1178,17 +1222,17 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['street_address'] = 'Big Mansion';
     $contactValues['city'] = 'Big City';
     $contactID = $this->callAPISuccessGetValue('Contact', ['external_identifier' => 'android', 'return' => 'id']);
-    $originalAddress = $this->callAPISuccess('Address', 'create', ['location_type_id' => 2, 'street_address' => 'small house', 'contact_id' => $contactID]);
-    $originalPhone = $this->callAPISuccess('phone', 'create', ['location_type_id' => 2, 'phone' => '1234', 'contact_id' => $contactID, 'phone_type_id' => 1]);
+    $originalAddress = $this->callAPISuccess('Address', 'create', ['location_type_id' => $this->getLocationTypeID('Work'), 'street_address' => 'small house', 'contact_id' => $contactID]);
+    $originalPhone = $this->callAPISuccess('phone', 'create', ['location_type_id' => $this->getLocationTypeID('Work'), 'phone' => '1234', 'contact_id' => $contactID, 'phone_type_id' => 1]);
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, []);
     $phone = $this->callAPISuccessGetSingle('Phone', ['phone' => '98765']);
-    $this->assertEquals(2, $phone['location_type_id']);
+    $this->assertEquals($this->getLocationTypeID('Work'), $phone['location_type_id']);
     $this->assertEquals($originalPhone['id'], $phone['id']);
     $this->callAPISuccess('Email', 'getsingle', ['contact_id' => $contactID]);
     $address = $this->callAPISuccessGetSingle('Address', ['street_address' => 'Big Mansion']);
-    $this->assertEquals(2, $address['location_type_id']);
+    $this->assertEquals($this->getLocationTypeID('Work'), $address['location_type_id']);
     $this->assertEquals($originalAddress['id'], $address['id']);
-    $this->assertEquals('Big City', $address['city']);
+    $this->assertSame('Big City', $address['city']);
     $this->callAPISuccessGetSingle('Contact', $contactValues);
   }
 
@@ -1205,6 +1249,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @param array $submittedValues
    */
   public function testValidation(string $csv, array $mapper, string $expectedError = '', array $submittedValues = []): void {
+    $mapper = $this->convertMapperNamesToIDs($mapper);
     try {
       $this->validateCSV($csv, $mapper, $submittedValues);
     }
@@ -1231,22 +1276,22 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ],
       'individual_related_required_met' => [
         'csv' => 'individual_valid_with_related_email.csv',
-        'mapper' => [['first_name'], ['last_name'], ['1_a_b', 'email']],
+        'mapper' => [['first_name'], ['last_name'], ['Child of_a_b', 'email']],
         'expected_error' => '',
       ],
       'individual_related_required_not_met' => [
         'csv' => 'individual_invalid_with_related_phone.csv',
-        'mapper' => [['first_name'], ['last_name'], ['1_a_b', 'phone', 1, 2]],
+        'mapper' => [['first_name'], ['last_name'], ['Child of_a_b', 'phone', 1, 2]],
         'expected_error' => '(Child of) Missing required fields: First Name and Last Name OR Email OR External Identifier',
       ],
       'individual_bad_email' => [
         'csv' => 'individual_invalid_email.csv',
-        'mapper' => [['email', 1], ['first_name'], ['last_name']],
+        'mapper' => [['email', 'Home'], ['first_name'], ['last_name']],
         'expected_error' => 'Invalid value for field(s) : Email',
       ],
       'individual_related_bad_email' => [
         'csv' => 'individual_invalid_related_email.csv',
-        'mapper' => [['1_a_b', 'email', 1], ['first_name'], ['last_name']],
+        'mapper' => [['Child of_a_b', 'email', 1], ['first_name'], ['last_name']],
         'expected_error' => 'Invalid value for field(s) : (Child of) Email',
       ],
       'individual_invalid_external_identifier_only' => [
@@ -1265,14 +1310,14 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'organization_email_no_organization_name' => [
         // Email is only enough in upgrade mode.
         'csv' => 'organization_email_no_organization_name.csv',
-        'mapper' => [['email'], ['phone', 1, 1]],
+        'mapper' => [['email'], ['phone', 'Home', 1]],
         'expected_error' => 'Missing required fields: Organization Name',
         'submitted_values' => ['onDuplicate' => CRM_Import_Parser::DUPLICATE_SKIP, 'contactType' => 'Organization'],
       ],
       'organization_email_no_organization_name_update_mode' => [
         // Email is enough in upgrade mode (at least to pass validate).
         'csv' => 'organization_email_no_organization_name.csv',
-        'mapper' => [['email'], ['phone', 1, 1]],
+        'mapper' => [['email'], ['phone', 'Home', 1]],
         'expected_error' => '',
         'submitted_values' => ['onDuplicate' => CRM_Import_Parser::DUPLICATE_UPDATE, 'contactType' => 'Organization'],
       ],
@@ -1288,6 +1333,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @throws \League\Csv\CannotInsertRecord
    */
   public function testImport($csv, $mapper, $expectedOutcomes = [], $submittedValues = [], $apiLookup = []): void {
+    $mapper = $this->convertMapperNamesToIDs($mapper);
     $this->importCSV($csv, $mapper, $submittedValues);
     $dataSource = new CRM_Import_DataSource_CSV(UserJob::get(FALSE)->setSelect(['id'])->execute()->first()['id']);
     foreach ($expectedOutcomes as $outcome => $count) {
@@ -1317,18 +1363,90 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that Note's id and entity fields are not offered for contact import.
+   */
+  public function testImportableFieldsExcludeNoteEntityFields(): void {
+    $fields = CRM_Contact_BAO_Contact::importableFields('Individual');
+    // Contact and Note both key their id field as 'id' - check Note's has not replaced Contact's.
+    $this->assertSame('civicrm_contact', $fields['id']['table_name']);
+    $this->assertArrayNotHasKey('entity_table', $fields);
+    $this->assertArrayNotHasKey('entity_id', $fields);
+  }
+
+  /**
+   * Test that a note's subject and date are imported along with the note.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportNoteWithSubjectAndDate(): void {
+    $this->importCSV('individual_with_note_subject_date.csv', [['first_name'], ['last_name'], ['note'], ['subject'], ['note_date']]);
+    $contactID = Contact::get(FALSE)
+      ->addWhere('last_name', '=', 'Jones')
+      ->execute()->single()['id'];
+    $note = Note::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_contact')
+      ->addWhere('entity_id', '=', $contactID)
+      ->execute()->single();
+    $this->assertSame('Kinda dull', $note['note']);
+    $this->assertSame('First impressions', $note['subject']);
+    $this->assertSame('2024-05-06 00:00:00', $note['note_date']);
+  }
+
+  /**
    * @throws \CRM_Core_Exception
    */
   public function testImportContactToGroup(): void {
-    $this->individualCreate();
+    $contactID = $this->individualCreate();
+    // The csv references the contact by id, so it is written once the contact exists.
+    file_put_contents(__DIR__ . '/../Form/data/contact_id_only.csv', "Contact ID\n$contactID\n");
     $this->importCSV('contact_id_only.csv', [['id']], [
       'newGroupName' => 'My New Group',
     ]);
     $dataSource = new CRM_Import_DataSource_CSV(UserJob::get(FALSE)->setSelect(['id'])->execute()->first()['id']);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $group = Group::get()->addWhere('title', '=', 'My New Group')->execute()->first();
     $this->assertCount(1, GroupContact::get()->addWhere('group_id', '=', $group['id'])->execute());
+  }
+
+  /**
+   * A PHP error while importing one row marks that row as failed and the other rows are imported.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportRowErrorDoesNotAbortImport(): void {
+    $this->hookClass->setHook('civicrm_import', function($object, $usage, &$objectRef, &$params) {
+      if (Contact::get(FALSE)->addWhere('id', '=', $params['contactID'])->execute()->single()['first_name'] === 'Sarah') {
+        throw new TypeError('Ruh-roh');
+      }
+    });
+    $this->importCSV('individual_related_create.csv', [
+      ['first_name'], ['last_name'], ['do_not_import'], ['do_not_import'], ['do_not_import'],
+    ]);
+    $dataSource = $this->getDataSource();
+    $statuses = [];
+    while ($row = $dataSource->getRow()) {
+      $statuses[] = [$row['_status'], $row['_status_message']];
+    }
+    $this->assertSame('IMPORTED', $statuses[0][0]);
+    $this->assertEquals(['ERROR', 'Ruh-roh'], $statuses[1]);
+    $this->assertSame('IMPORTED', $statuses[2][0]);
+    $this->assertSame('IMPORTED', $statuses[3][0]);
+    $this->assertSame(4, Contact::get()->addWhere('last_name', '=', 'Smith')->selectRowCount()->execute()->count());
+  }
+
+  /**
+   * A database error while importing a row is not recorded as a row error, so the queue can retry the batch.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportRowDatabaseErrorFailsBatch(): void {
+    $this->hookClass->setHook('civicrm_import', function() {
+      throw new DBQueryException('Lost connection to MySQL server during query');
+    });
+    [$dataSource, $parser] = $this->getDataSourceAndParser('individual_valid_basic.csv', [['first_name'], ['email'], ['source'], ['do_not_import']], []);
+    $this->expectException(DBQueryException::class);
+    $parser->importRow($dataSource->getRow());
   }
 
   /**
@@ -1351,7 +1469,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ],
       'individual_unicode.csv' => [
         'csv' => 'individual_unicode.csv',
-        'mapper' => [['first_name'], ['last_name'], ['url', 1], ['country', 1]],
+        'mapper' => [['first_name'], ['last_name'], ['url', 1], ['country', 'Home']],
         'expected_outcomes' => [CRM_Import_Parser::VALID => 1],
       ],
       'individual_invalid_sub_type' => [
@@ -1395,9 +1513,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ['first_name'],
       ['last_name'],
       ['gender_id'],
-      ['1_a_b', 'first_name'],
-      ['1_a_b', 'last_name'],
-      ['1_a_b', 'gender_id'],
+      [$this->getRelationshipTypeID('Child of') . '_a_b', 'first_name'],
+      [$this->getRelationshipTypeID('Child of') . '_a_b', 'last_name'],
+      [$this->getRelationshipTypeID('Child of') . '_a_b', 'gender_id'],
       ['do_not_import'],
     ];
     $csv = 'individual_genders.csv';
@@ -1408,7 +1526,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addWhere('first_name', '=', 'Madame')
       ->addSelect('gender_id:name')->execute();
     foreach ($contacts as $contact) {
-      $this->assertEquals('Female', $contact['gender_id:name']);
+      $this->assertSame('Female', $contact['gender_id:name']);
     }
     $this->assertCount(8, $contacts);
   }
@@ -1479,15 +1597,15 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contacts = $this->getImportedContacts();
     foreach ($contacts as $contact) {
       $this->assertEquals($countyID, $contact['address_primary.county_id']);
-      $this->assertEquals('Australia', $contact['address_primary.country_id.name']);
-      $this->assertEquals('New South Wales', $contact['address_primary.state_province_id.name']);
+      $this->assertSame('Australia', $contact['address_primary.country_id.name']);
+      $this->assertSame('New South Wales', $contact['address_primary.state_province_id.name']);
     }
     $this->assertCount(2, $contacts);
     $dataSource = $this->getDataSource();
     $dataSource->setOffset(4);
     $dataSource->setLimit(1);
     $row = $dataSource->getRow();
-    $this->assertEquals(1, $row['_related_contact_matched']);
+    $this->assertSame('1', $row['_related_contact_matched']);
   }
 
   /**
@@ -1509,8 +1627,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ['birth_date'],
       ['deceased_date'],
       [$this->getCustomFieldName('contact_date')],
-      [$this->getCustomFieldName('address_date'), 1],
-      ['street_address', 1],
+      [$this->getCustomFieldName('address_date'), $this->getLocationTypeID('Home')],
+      ['street_address', $this->getLocationTypeID('Home')],
       ['do_not_import'],
       ['do_not_import'],
     ];
@@ -1530,7 +1648,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
           $this->assertTrue($contact[$field]);
         }
         else {
-          $this->assertEquals('2008-09-01', substr($contact[$field], 0, 10), $field);
+          $this->assertSame('2008-09-01', substr($contact[$field], 0, 10), $field);
         }
       }
     }
@@ -1547,9 +1665,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $this->importCSV('individual_boolean.csv', [
       ['first_name'],
       ['last_name'],
-      ['street_address', 1],
+      ['street_address', $this->getLocationTypeID('Home')],
       ['do_not_email'],
-      [$this->getCustomFieldName('address_boolean'), 1],
+      [$this->getCustomFieldName('address_boolean'), $this->getLocationTypeID('Home')],
       [$this->getCustomFieldName('contact_boolean')],
     ]);
     $contacts = Address::get()->addWhere('contact_id.first_name', 'IN', ['Joe', 'Betty'])->setSelect([
@@ -1595,7 +1713,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addOrderBy('id')
       ->execute();
     $this->assertCount(1, $history, print_r($history, TRUE));
-    $this->assertEquals('Removed', $history->first()['status']);
+    $this->assertSame('Removed', $history->first()['status']);
   }
 
   /**
@@ -1639,7 +1757,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       ->addWhere('contact_id.external_identifier', 'IN', ['yes', 'no', 'unset'])
       ->addSelect('*', 'contact_id.external_identifier')
       ->execute()->indexBy('contact_id.external_identifier');
-    $this->assertEquals('Added', $history['no']['status']);
+    $this->assertSame('Added', $history['no']['status']);
     $this->assertCount(1, $history, print_r($history, TRUE));
   }
 
@@ -1655,9 +1773,9 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $mapper = [
       ['first_name'],
       ['last_name'],
-      ['5_a_b', 'organization_name'],
+      [$this->getRelationshipTypeID('Employee of') . '_a_b', 'organization_name'],
       ['contact_sub_type'],
-      ['5_a_b', 'contact_sub_type'],
+      [$this->getRelationshipTypeID('Employee of') . '_a_b', 'contact_sub_type'],
       // mapField Form expects all fields to be mapped.
       ['do_not_import'],
       ['do_not_import'],
@@ -1771,7 +1889,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contacts = $this->getImportedContacts();
     $this->assertCount(4, $contacts);
     $this->assertCount(1, $contacts['Susie Jones']['phone']);
-    $this->assertEquals('123', $contacts['Susie Jones']['phone'][0]['phone_ext']);
+    $this->assertSame('123', $contacts['Susie Jones']['phone'][0]['phone_ext']);
     $this->assertCount(2, $contacts['Mum Jones']['phone']);
     $this->assertCount(1, $contacts['sis@example.com']['phone']);
     $this->assertCount(0, $contacts['Soccer Superstars']['phone']);
@@ -1780,7 +1898,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $this->assertCount(0, $contacts['sis@example.com']['website']);
     $this->assertCount(2, $contacts['Soccer Superstars']['website']);
     $this->assertCount(1, $contacts['Susie Jones']['email']);
-    $this->assertEquals('Regards', $contacts['Susie Jones']['email'][0]['signature_text']);
+    $this->assertSame('Regards', $contacts['Susie Jones']['email'][0]['signature_text']);
     $this->assertCount(1, $contacts['Mum Jones']['email']);
     $this->assertCount(1, $contacts['sis@example.com']['email']);
     $this->assertCount(1, $contacts['Soccer Superstars']['email']);
@@ -1913,7 +2031,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $countries = CRM_Core_PseudoConstant::country(FALSE, FALSE);
     $this->callAPISuccess('Setting', 'create', ['countryLimit' => [array_search('United States', $countries, TRUE), array_search('Guyana', $countries, TRUE), array_search('Netherlands', $countries, TRUE)]]);
     $this->callAPISuccess('Setting', 'create', ['provinceLimit' => [array_search('United States', $countries, TRUE), array_search('Guyana', $countries, TRUE), array_search('Netherlands', $countries, TRUE)]]);
-    [$contactValues] = $this->setUpBaseContact();
+    [$contactValues, $contact] = $this->setUpBaseContact();
 
     // Set up the field mapping  - this looks like an array per mapping as saved in
     // civicrm_mapping_field - eg ['name' => 'street_address', 'location_type_id' => 1],
@@ -1926,12 +2044,12 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       'street_address' => 'PO Box 2716',
       'city' => 'Midway',
       'state_province' => 'UT',
-      'postal_code' => 84049,
+      'postal_code' => '84049',
       'country' => 'United States',
     ];
 
-    $homeLocationTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', 'Home');
-    $workLocationTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', 'Work');
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
+    $workLocationTypeID = $this->getLocationTypeID('Work');
     foreach ($addressValues as $field => $value) {
       $contactValues['home_' . $field] = $value;
       $contactValues['work_' . $field] = $value;
@@ -1942,8 +2060,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contactValues['work_country'] = '';
 
     $this->runImport($contactValues, CRM_Import_Parser::DUPLICATE_UPDATE, CRM_Import_Parser::VALID, $fieldMapping);
-    $addresses = $this->callAPISuccess('Address', 'get', ['contact_id' => ['>' => 2], 'sequential' => 1]);
-    $this->assertEquals(2, $addresses['count']);
+    $addresses = $this->callAPISuccess('Address', 'get', ['contact_id' => $contact['id'], 'sequential' => 1]);
+    $this->assertSame(2, $addresses['count']);
     $this->assertEquals(array_search('United States', $countries, TRUE), $addresses['values'][0]['country_id']);
     $this->assertEquals(array_search('United States', $countries, TRUE), $addresses['values'][1]['country_id']);
   }
@@ -1977,8 +2095,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contact = $this->callAPISuccessGetSingle('Contact', ['last_name' => 'Texter']);
 
     $this->assertEquals([4, 1], $contact['preferred_communication_method'], 'Import multiple preferred communication methods using labels.');
-    $this->assertEquals(1, $contact['gender_id'], 'Import gender with label.');
-    $this->assertEquals('da_DK', $contact['preferred_language'], 'Import preferred language with label.');
+    $this->assertSame('1', $contact['gender_id'], 'Import gender with label.');
+    $this->assertSame('da_DK', $contact['preferred_language'], 'Import preferred language with label.');
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id']]);
 
     $importer = $processor->getImporterObject();
@@ -1987,8 +2105,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $contact = $this->callAPISuccessGetSingle('Contact', ['last_name' => 'Texter']);
 
     $this->assertEquals([4, 1], $contact['preferred_communication_method'], 'Import multiple preferred communication methods using values.');
-    $this->assertEquals(1, $contact['gender_id'], 'Import gender with id.');
-    $this->assertEquals('da_DK', $contact['preferred_language'], 'Import preferred language with value.');
+    $this->assertSame('1', $contact['gender_id'], 'Import gender with id.');
+    $this->assertSame('da_DK', $contact['preferred_language'], 'Import preferred language with value.');
   }
 
   /**
@@ -2187,14 +2305,15 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   public function testMapFields(): void {
+    $homeID = $this->getLocationTypeID('Home');
     $parser = new CRM_Contact_Import_Parser_Contact();
     $parser->setUserJobID($this->getUserJobID([
       'mapper' => [
         ['first_name'],
-        ['phone', 1, 1],
-        ['5_a_b', 'url', 1],
-        ['im', 1, 1],
-        ['5_a_b', 'phone', 1, 1],
+        ['phone', $homeID, 1],
+        [$this->getRelationshipTypeID('Employee of') . '_a_b', 'url', 1],
+        ['im', $homeID, 1],
+        [$this->getRelationshipTypeID('Employee of') . '_a_b', 'phone', $homeID, 1],
       ],
     ]));
     $parser->init();
@@ -2204,14 +2323,14 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $this->assertEquals([
       'first_name' => 'Bob',
       'phone' => [
-        '1_1' => [
+        "{$homeID}_1" => [
           'phone' => '123',
-          'location_type_id' => 1,
+          'location_type_id' => $homeID,
           'phone_type_id' => 1,
         ],
       ],
       'relationship' => [
-        '5_a_b' => [
+        $this->getRelationshipTypeID('Employee of') . '_a_b' => [
           'contact_type' => 'Organization',
           'contact_sub_type' => NULL,
           'website' => [
@@ -2221,18 +2340,18 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
             ],
           ],
           'phone' => [
-            '1_1' => [
+            "{$homeID}_1" => [
               'phone' => '456',
-              'location_type_id' => 1,
+              'location_type_id' => $homeID,
               'phone_type_id' => 1,
             ],
           ],
         ],
       ],
       'im' => [
-        '1_1' => [
+        "{$homeID}_1" => [
           'name' => 'my-handle',
-          'location_type_id' => 1,
+          'location_type_id' => $homeID,
           'provider_id' => 1,
         ],
       ],
@@ -2263,7 +2382,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $mapper = [
       ['first_name'],
       ['last_name'],
-      ['1_a_b', 'email'],
+      [$this->getRelationshipTypeID('Child of') . '_a_b', 'email'],
     ];
     $values = ['Alok', 'Patel', 'tim.cook@apple.com', 1];
 
@@ -2348,8 +2467,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $mapper = [
       ['first_name'],
       ['last_name'],
-      ['geo_code_1', 1],
-      ['geo_code_2', 1],
+      ['geo_code_1', $this->getLocationTypeID('Home')],
+      ['geo_code_2', $this->getLocationTypeID('Home')],
     ];
     $csv = 'individual_geocode.csv';
     $this->validateMultiRowCsv($csv, $mapper, 'GeoCode2');
@@ -2509,8 +2628,8 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $mapper = [
       ['first_name'],
       ['last_name'],
-      ['5_a_b', 'external_identifier'],
-      ['5_a_b', 'organization_name'],
+      [$this->getRelationshipTypeID('Employee of') . '_a_b', 'external_identifier'],
+      [$this->getRelationshipTypeID('Employee of') . '_a_b', 'organization_name'],
     ];
 
     $values = array_values($contactImportValues);

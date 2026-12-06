@@ -74,7 +74,7 @@ class Admin {
       'joins' => self::getJoins($schema),
       'pseudoFields' => AbstractRunAction::getPseudoFields(),
       'operators' => \CRM_Utils_Array::makeNonAssociative(self::getOperators()),
-      'permissions' => \CRM_Core_Permission::getPermissionList(['civicrm', 'cms', 'userRole']),
+      'permissions' => \CRM_Core_Permission::getPermissionList(['group', 'IN', ['civicrm', 'cms', 'userRole']]),
       'functions' => self::getSqlFunctions(),
       'displayTypes' => Display::getDisplayTypes(['id', 'name', 'label', 'description', 'icon', 'grouping']),
       'styles' => \CRM_Utils_Array::makeNonAssociative(self::getStyles()),
@@ -157,7 +157,7 @@ class Admin {
   public static function getSchema(): array {
     $schema = [];
     $entities = Entity::get()
-      ->addSelect('name', 'title', 'title_plural', 'bridge_title', 'type', 'primary_key', 'description', 'label_field', 'parent_field', 'search_fields', 'icon', 'dao', 'bridge', 'ui_join_filters', 'searchable', 'order_by')
+      ->addSelect('name', 'title', 'title_plural', 'bridge_title', 'type', 'primary_key', 'description', 'label_field', 'parent_field', 'search_fields', 'icon', 'dao', 'bridge', 'ui_join_filters', 'searchable', 'order_by', 'facade_of')
       ->addWhere('searchable', '!=', 'none')
       ->addOrderBy('title_plural')
       ->setChain([
@@ -174,7 +174,7 @@ class Admin {
         }
         try {
           $getFields = civicrm_api4($entity['name'], 'getFields', [
-            'select' => ['name', 'title', 'label', 'description', 'type', 'options', 'input_type', 'input_attrs', 'data_type', 'serialize', 'entity', 'fk_entity', 'readonly', 'operators', 'suffixes', 'nullable'],
+            'select' => ['name', 'title', 'label', 'description', 'type', 'options', 'input_type', 'input_attrs', 'data_type', 'serialize', 'entity', 'fk_entity', 'fk_column', 'dfk_entities', 'readonly', 'operators', 'suffixes', 'nullable'],
             'where' => [['deprecated', '=', FALSE], ['name', 'NOT IN', ['api_key', 'hash']]],
             'orderBy' => ['label' => 'ASC'],
           ])->indexBy('name');
@@ -265,17 +265,17 @@ class Admin {
         foreach (array_reverse($entity['fields'] ?? [], TRUE) as $index => $field) {
           if (!empty($field['fk_entity']) && !$field['options'] && !$field['suffixes'] && !empty($schema[$field['fk_entity']]['search_fields'])) {
             $labelFields = array_unique(array_merge($schema[$field['fk_entity']]['search_fields'], (array) ($schema[$field['fk_entity']]['label_field'] ?? [])));
+            $isCustom = strpos($field['name'], '.');
+            // Custom fields: append "Contact ID" etc. to original field label
+            if ($isCustom) {
+              $idField = array_column($schema[$field['fk_entity']]['fields'], NULL, 'name')['id'];
+              $entity['fields'][$index]['label'] .= ' ' . $idField['title'];
+            }
+            // DAO fields: use title instead of label since it represents the id (title usually ends in ID but label does not)
+            else {
+              $entity['fields'][$index]['label'] = $field['title'];
+            }
             foreach ($labelFields as $labelField) {
-              $isCustom = strpos($field['name'], '.');
-              // Custom fields: append "Contact ID" etc. to original field label
-              if ($isCustom) {
-                $idField = array_column($schema[$field['fk_entity']]['fields'], NULL, 'name')['id'];
-                $entity['fields'][$index]['label'] .= ' ' . $idField['title'];
-              }
-              // DAO fields: use title instead of label since it represents the id (title usually ends in ID but label does not)
-              else {
-                $entity['fields'][$index]['label'] = $field['title'];
-              }
               // Add the label field from the other entity to this entity's list of fields
               $newField = \CRM_Utils_Array::findAll($schema[$field['fk_entity']]['fields'], ['name' => $labelField])[0] ?? NULL;
               if ($newField) {
@@ -461,50 +461,82 @@ class Admin {
         // FIXME: See comment above: this loop should be able to handle every entity.
         // Above block could be removed and the first part of this conditional
         // `($field['type'] === 'Custom' || $isVirtualEntity)` can be removed.
-        if (($field['type'] === 'Custom' || $isVirtualEntity) && $field['fk_entity'] && in_array($field['input_type'], ['EntityRef', 'File'], TRUE)) {
-          $entityRefJoins = self::getEntityRefJoins($entity, $field);
-          foreach ($entityRefJoins as $joinEntity => $joinInfo) {
-            $joins[$joinEntity][] = $joinInfo;
+        if (($field['type'] === 'Custom' || $isVirtualEntity) && ($field['fk_entity'] || !empty($field['dfk_entities'])) && in_array($field['input_type'], ['EntityRef', 'File'], TRUE)) {
+          $dynamicCol = $field['input_attrs']['control_field'] ?? NULL;
+          $targets = $field['dfk_entities'] ?? ($field['fk_entity'] ? ['' => $field['fk_entity']] : []);
+          foreach ($targets as $dynamicValue => $targetEntity) {
+            if (!$targetEntity || !isset($allowedEntities[$targetEntity])) {
+              continue;
+            }
+            $entityRefJoins = self::getEntityRefJoins($entity, $field, $targetEntity, $dynamicCol ? $dynamicValue : NULL, $dynamicCol);
+            foreach ($entityRefJoins as $joinEntity => $joinInfo) {
+              $joins[$joinEntity][] = $joinInfo;
+            }
           }
         }
       }
     }
-    // Add contact joins to the contactType pseudo-entities
-    foreach (\CRM_Contact_BAO_ContactType::basicTypes() as $contactType) {
-      $joins += [$contactType => []];
-      $joins[$contactType] = array_merge($joins[$contactType], $joins['Contact']);
+    // Facades (e.g. Individual) share the joins of their parent entity (e.g. Contact)
+    foreach ($allowedEntities as $entity) {
+      if (!empty($entity['facade_of']) && isset($joins[$entity['facade_of']])) {
+        $joins += [$entity['name'] => []];
+        $joins[$entity['name']] = array_merge($joins[$entity['name']], $joins[$entity['facade_of']]);
+      }
     }
+
+    \Civi::dispatcher()->dispatch('civi.searchkit.joins', \Civi\Core\Event\GenericHookEvent::create([
+      'joins' => &$joins,
+    ]));
     return $joins;
   }
 
   /**
-   * Get joins for entity reference custom fields, and the entity_id field in
+   * Get joins for non-DAO entities, e.g. entityReference custom fields, and the entity_id field in
    * multi-record custom groups.
    *
+   * Note: This duplicates some of the logic in the main loop of self::getJoins, but the idea is to eventually
+   * consolidate the 2 functions, so we are bringing this one up to parity with the other.
+   *
+   * @param array $entity
+   * @param array $field
+   * @param string|null $targetEntity
+   * @param string|null $dynamicValue
+   * @param string|null $dynamicCol
    * @return array[]
    */
-  public static function getEntityRefJoins(array $entity, array $field): array {
+  public static function getEntityRefJoins(array $entity, array $field, ?string $targetEntity = NULL, ?string $dynamicValue = NULL, ?string $dynamicCol = NULL): array {
+    $targetEntity = $targetEntity ?? $field['fk_entity'];
+    if (!$targetEntity) {
+      return [];
+    }
     $exploded = explode('.', $field['name']);
     $bareFieldName = array_reverse($exploded)[0];
-    $alias = "{$entity['name']}_{$field['fk_entity']}_$bareFieldName";
-    $joins[$entity['name']] = [
-      'label' => $entity['title'] . ' ' . $field['label'],
-      'description' => $field['description'],
-      'entity' => $field['fk_entity'],
-      'conditions' => self::getJoinConditions($field['name'], $alias . '.id'),
-      'defaults' => [],
-      'alias' => $alias,
-      'multi' => FALSE,
-    ];
-    // Do reverse join if not the same entity
-    if ($entity['name'] !== $field['fk_entity']) {
-      $alias = "{$field['fk_entity']}_{$entity['name']}_$bareFieldName";
-      $joins[$field['fk_entity']] = [
-        'label' => $entity['title_plural'],
-        'description' => $entity['description'] ?? '',
-        'entity' => $entity['name'],
-        'conditions' => self::getJoinConditions('id', "$alias.{$field['name']}"),
+    $targetKey = $field['fk_column'] ?? 'id';
+    $alias = "{$entity['name']}_{$targetEntity}_$bareFieldName";
+    $joins = [];
+    // For LineItem we have contribution_id and entity_id=contribution_id when entity_table=civicrm_contribution
+    // They are the same and it is confusing to have two joins in the SearchKit UI.
+    // Aliases: LineItem_Contribution_contribution_id and LineItem_Contribution_entity_id
+    if ($alias !== 'LineItem_Contribution_entity_id') {
+      $joins[$entity['name']] = [
+        'label' => $entity['title'] . ' ' . ($dynamicCol ? \Civi\Api4\Utils\CoreUtil::getInfoItem($targetEntity, 'title') : $field['label']),
+        'description' => $dynamicCol ? '' : $field['description'],
+        'entity' => $targetEntity,
+        'conditions' => self::getJoinConditions($field['name'], $alias . '.' . $targetKey, $dynamicValue, $dynamicCol),
         'defaults' => [],
+        'alias' => $alias,
+        'multi' => FALSE,
+      ];
+    }
+    // Do reverse join if not the same entity
+    if ($entity['name'] !== $targetEntity) {
+      $alias = "{$targetEntity}_{$entity['name']}_$bareFieldName";
+      $joins[$targetEntity] = [
+        'label' => ($dynamicCol ? \Civi\Api4\Utils\CoreUtil::getInfoItem($targetEntity, 'title') . ' ' : '') . $entity['title_plural'],
+        'description' => $dynamicCol ? '' : ($entity['description'] ?? ''),
+        'entity' => $entity['name'],
+        'conditions' => self::getJoinConditions($targetKey, "$alias.{$field['name']}", $dynamicValue, $dynamicCol ? $alias . '.' . $dynamicCol : NULL),
+        'defaults' => self::getJoinDefaults($alias, $entity),
         'alias' => $alias,
         'multi' => TRUE,
       ];

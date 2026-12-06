@@ -11,6 +11,7 @@
 namespace Civi\FlexMailer\Listener;
 
 use Civi\Core\Service\AutoService;
+use Civi\Core\Service\IsActiveTrait;
 use Civi\FlexMailer\Event\ComposeBatchEvent;
 
 /**
@@ -35,7 +36,7 @@ class BounceTracker extends AutoService {
 
     foreach ($e->getTasks() as $task) {
       /** @var \Civi\FlexMailer\FlexMailerTask $task */
-      list($verp) = $mailing->getVerpAndUrlsAndHeaders(
+      [$verp] = $mailing->getVerpAndUrlsAndHeaders(
         $e->getJob()->id, $task->getEventQueueId(), $task->getHash());
 
       if (!$task->getMailParam('Return-Path')) {

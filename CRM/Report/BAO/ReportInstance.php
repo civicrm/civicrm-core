@@ -1,12 +1,13 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
 /*
- +--------------------------------------------------------------------+
- | Copyright CiviCRM LLC. All rights reserved.                        |
- |                                                                    |
- | This work is published under the GNU AGPLv3 license with some      |
- | permitted exceptions and without any warranty. For full license    |
- | and copyright information, see https://civicrm.org/licensing       |
- +--------------------------------------------------------------------+
++--------------------------------------------------------------------+
+| Copyright CiviCRM LLC. All rights reserved.                        |
+|                                                                    |
+| This work is published under the GNU AGPLv3 license with some      |
+| permitted exceptions and without any warranty. For full license    |
+| and copyright information, see https://civicrm.org/licensing       |
++--------------------------------------------------------------------+
  */
 
 use Civi\Core\Event\PreEvent;
@@ -16,7 +17,16 @@ use Civi\Core\Event\PreEvent;
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implements Civi\Core\HookInterface {
+class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance {
+  use CRM_Core_OwnershipAccessTrait;
+
+  protected static function getOwnerContactIdField(): array {
+    return ['owner_id', 'created_id'];
+  }
+
+  protected static function checkOwnerAdminPermission(?int $userID = NULL): bool {
+    return CRM_Core_Permission::check('administer private reports', $userID);
+  }
 
   /**
    * Function ought to be deprecated in favor of self::writeRecord() once the fixmes are addressed.
@@ -68,28 +78,6 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
       $params['footer'] = $params['report_footer'];
     }
 
-    // Build permission array for nav & dashlet
-    $permission = [];
-    $permissionOperator = 'AND';
-    if (!empty($params['permission']) && $params['permission'] !== \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION) {
-      $permission[] = $params['permission'];
-    }
-    // Merge in synthetic user role permissions
-    if (!empty($params['grouprole'])) {
-      foreach ($params['grouprole'] as $roleName) {
-        $permission[] = "has user role $roleName";
-      }
-      // This isn't perfect. Reports can have 1 permission and multiple roles.
-      // The roles are supposed to be joined with OR, and then joined to the permission with AND.
-      // But the schema for dashlets & navigation can't do all of that.
-      // This is correct in all cases except for when both a permission and multiple roles are selected.
-      // In that case it will be a little too permissive by joining the permission to the roles with OR
-      // instead of AND, but the report at runtime should still bounce the user if they don't have access.
-      if (count($params['grouprole']) > 1) {
-        $permissionOperator = 'OR';
-      }
-    }
-
     // build navigation parameters
     if (!empty($params['is_navigation'])) {
       if (!array_key_exists('navigation', $params)) {
@@ -97,8 +85,7 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
       }
       $navigationParams =& $params['navigation'];
 
-      $navigationParams['permission'] = $permission;
-      $navigationParams['permission_operator'] = $permissionOperator;
+      $navigationParams['permission_operator'] = 'AND';
       $navigationParams['label'] = $params['title'];
       $navigationParams['name'] = $params['title'];
 
@@ -123,8 +110,7 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
       $dashletParams = [
         'label' => $params['title'],
         'is_active' => 1,
-        'permission' => $permission,
-        'permission_operator' => $permissionOperator,
+        'permission_operator' => 'AND',
       ];
     }
 
@@ -137,6 +123,7 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
       if (empty($params['id']) && !empty($navigationParams['id'])) {
         unset($navigationParams['id']);
       }
+      $navigationParams['permission'] = "@report:$instance->id";
       $navigationParams['url'] = "civicrm/report/instance/{$instance->id}" . ($viewMode == 'view' ? '?reset=1&force=1' : '?reset=1&output=criteria');
       $navigation = CRM_Core_BAO_Navigation::add($navigationParams);
 
@@ -166,6 +153,7 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
       if (!empty($params['cache_minutes']) && CRM_Utils_Rule::positiveInteger($params['cache_minutes'])) {
         $dashletParams['cache_minutes'] = $params['cache_minutes'];
       }
+      $dashletParams['permission'] = "@report:$instance->id";
       $dashletParams['name'] = "report/{$instance->id}";
       $dashletParams['url'] = "civicrm/report/instance/{$instance->id}?reset=1&section={$section}{$chart}&context=dashlet" . $limitResult;
       $dashletParams['fullscreen_url'] = "civicrm/report/instance/{$instance->id}?reset=1&section={$section}{$chart}&context=dashletFullscreen" . $limitResult;
@@ -178,25 +166,13 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
   }
 
   /**
-   * Delete the instance of the Report.
-   *
-   * @param int $id
-   * @deprecated
-   * @return mixed
-   */
-  public static function del($id = NULL) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    self::deleteRecord(['id' => $id]);
-    return 1;
-  }
-
-  /**
    * Event fired prior to modifying a ReportInstance.
    *
    * @param \Civi\Core\Event\PreEvent $event
    *
    * @throws \CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(PreEvent $event): void {
     if ($event->action === 'delete' && $event->id) {
       // When deleting a report, also delete from navigation menu
@@ -240,14 +216,13 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
    *
    * @return TRUE if contact owns the report, FALSE if not
    */
-  public static function contactIsOwner($instance_id) {
-    $session = CRM_Core_Session::singleton();
-    $contact_id = $session->get('userID');
-    $owner_id = CRM_Core_DAO::getFieldValue('CRM_Report_DAO_ReportInstance', $instance_id, 'owner_id', 'id');
-    if ($contact_id === $owner_id) {
-      return TRUE;
+  public static function contactIsOwner(int $instance_id): bool {
+    $contact_id = CRM_Core_Session::getLoggedInContactID();
+    if (is_null($contact_id)) {
+      return FALSE;
     }
-    return FALSE;
+    $owner_id = CRM_Report_DAO_ReportInstance::getDbVal('owner_id', $instance_id);
+    return $contact_id === $owner_id;
   }
 
   /**
@@ -347,7 +322,7 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance implem
           'confirm_refresh_fields' => json_encode([
             'title' => [
               'selector' => '.crm-report-instanceForm-form-block-title',
-              'prepend' => ts('(Copy) '),
+              'prepend' => ts('(Copy)') . ' ',
             ],
             'description' => [
               'selector' => '.crm-report-instanceForm-form-block-description',

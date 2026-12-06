@@ -1,5 +1,5 @@
 // https://civicrm.org/licensing
-(function(angular, $, _) {
+(function(angular, $) {
   "use strict";
   let afGuiFieldId = 0;
   angular.module('afGuiEditor').component('afGuiField', {
@@ -33,7 +33,8 @@
       this.$onInit = function() {
         ctrl.hasDefaultValue = !!getSet('afform_default');
         setFieldDefn();
-        ctrl.inputTypes = _.transform(_.cloneDeep(afGui.meta.inputTypes), function(inputTypes, type) {
+        ctrl.inputTypes = structuredClone(afGui.meta.inputTypes);
+        ctrl.inputTypes.forEach((type) => {
           type.enabled = inputTypeCanBe(type.name);
           // Change labels for EntityRef fields
           if (ctrl.getDefn().input_type === 'EntityRef') {
@@ -48,14 +49,13 @@
               type.label = ts('Select Form %1', {1: entity.label});
             }
           }
-          inputTypes.push(type);
         });
         // Quick-add links for autocompletes
         this.quickAddLinks = [];
-        let allowedEntity = (ctrl.getFkEntity() || {}).entity;
-        let allowedEntities = (allowedEntity === 'Contact') ? ['Individual', 'Household', 'Organization'] : [allowedEntity];
+        const allowedEntity = (ctrl.getFkEntity() || {}).entity;
         (CRM.config.quickAdd || []).forEach((link) => {
-          if (allowedEntities.includes(link.entity)) {
+          // A reference to an entity (e.g. Contact) also accepts its facades (e.g. Individual)
+          if (allowedEntity && [link.entity, afGui.resolveFacade(link.entity)].includes(allowedEntity)) {
             this.quickAddLinks.push({
               id: link.path,
               icon: link.icon,
@@ -66,7 +66,7 @@
         this.searchOperators = CRM.afAdmin.search_operators;
         // If field has limited operators, set appropriately
         if (ctrl.fieldDefn.operators && ctrl.fieldDefn.operators.length) {
-          this.searchOperators = _.pick(this.searchOperators, ctrl.fieldDefn.operators);
+          this.searchOperators = Object.fromEntries(Object.entries(this.searchOperators).filter(([op]) => ctrl.fieldDefn.operators.includes(op)));
         }
         this.isMultiFieldFilter = ctrl.node.name?.includes(',');
       };
@@ -76,11 +76,9 @@
         return ctrl.editor.meta.entities[fkEntity];
       };
 
-      this.isSearch = function() {
-        return ctrl.editor.getFormType() === 'search';
-      };
+      this.isSearch = () => this.editor.getFormType() === 'search';
 
-      this.canBeRange = function() {
+      this.canBeRange = () => {
         // Range search only makes sense for search display forms
         return this.isSearch() &&
           // Hack for postal code which is not stored as a number but can act like one
@@ -88,10 +86,17 @@
             // Multiselects cannot use range search
             !ctrl.getDefn().input_attrs.multiple &&
             // DataType & inputType must make sense for a range
-            _.includes(['Date', 'Timestamp', 'Integer', 'Float', 'Money'], ctrl.getDefn().data_type) &&
-            _.includes(['Date', 'Number', 'Select'], $scope.getProp('input_type'))
+            ['Date', 'Timestamp', 'Integer', 'Float', 'Money'].includes(ctrl.getDefn().data_type) &&
+            ['Date', 'Number', 'Select'].includes($scope.getProp('input_type'))
         ));
       };
+
+      this.canBeFacet = () => this.isSearch() && !this.isMultiFieldFilter &&
+        ['CheckBox', 'Radio', 'Select'].includes($scope.getProp('input_type')) &&
+        !['Date', 'Timestamp'].includes(this.getDefn().data_type) &&
+        !$scope.getProp('search_operator') &&
+        !$scope.getProp('expose_operator') &&
+        !$scope.getProp('search_range');
 
       const defaultStyles = [{value: '', label: ts('Default')}];
       const inputStylesByType = {};
@@ -152,13 +157,13 @@
           // Calc fields are specific to a search display, not part of the schema
           if (!defn && ctrl.container.getSearchDisplay()) {
             const searchDisplay = ctrl.container.getSearchDisplay();
-            defn = _.findWhere(searchDisplay.calc_fields, {name: fieldName});
+            defn = searchDisplay.calc_fields.find((field) => field.name === fieldName);
           }
         } else if (ctrl.node.defn?.input_type) {
           // Extra (non-entity) field: seed from the inputType's extra_defn
           const inputType = afGui.meta.inputTypes.find((t) => t.name === ctrl.node.defn.input_type);
           if (inputType?.extra_defn) {
-            defn = _.cloneDeep(inputType.extra_defn);
+            defn = structuredClone(inputType.extra_defn);
           }
         }
         defn = defn || {
@@ -166,8 +171,8 @@
           required: false
         };
         // Clone to prevent mutating shared metadata objects
-        defn = _.cloneDeep(defn);
-        if (_.isEmpty(defn.input_attrs)) {
+        defn = structuredClone(defn);
+        if (!defn.input_attrs || !Object.keys(defn.input_attrs).length) {
           defn.input_attrs = {};
         }
         const suffix = this.getSuffix();
@@ -230,9 +235,8 @@
         if (ctrl.getDefn().input_type === 'EntityRef') {
           // Build a list of all entities in this form that can be referenced by this field.
           const fkEntity = ctrl.getDefn().fk_entity;
-          const allowedTypes = fkEntity === 'Contact' ? ['Individual', 'Household', 'Organization'] : [fkEntity];
           const newOptions = ctrl.editor.getEntities()
-            .filter((entity) => allowedTypes.includes(entity.type))
+            .filter((entity) => [entity.type, afGui.resolveFacade(entity.type)].includes(fkEntity))
             .map((entity) => ({id: entity.name, label: entity.label}));
           // Store it in a stable variable for the sake of ng-repeat
           if (!angular.equals(newOptions, entityRefOptions)) {
@@ -240,7 +244,7 @@
           }
           return entityRefOptions;
         }
-        if (_.includes(['Date', 'Timestamp'], $scope.getProp('data_type'))) {
+        if (['Date', 'Timestamp'].includes($scope.getProp('data_type'))) {
           ctrl.node.defn = ctrl.node.defn || {};
           return $scope.getProp('search_range') ? CRM.afGuiEditor.dateRanges : CRM.afGuiEditor.dateRanges.slice(1);
         }
@@ -422,11 +426,14 @@
       };
 
       function setFieldDefn() {
+        const baseDefn = ctrl.getDefn();
         // Deeply merge defn to include nested settings e.g. `input_attrs.time`.
-        ctrl.fieldDefn = angular.merge({}, ctrl.getDefn(), ctrl.node.defn);
+        ctrl.fieldDefn = angular.merge({}, baseDefn, ctrl.node.defn);
+        // The most this field can store, if it declares a limit of its own.
+        ctrl.maxlengthLimit = baseDefn?.input_attrs?.maxlength;
         // Undo deep merge of options array.
         if (ctrl.node.defn && ctrl.node.defn.options) {
-          ctrl.fieldDefn.options = JSON.parse(JSON.stringify(ctrl.node.defn.options));
+          ctrl.fieldDefn.options = structuredClone(ctrl.node.defn.options);
         }
       }
 
@@ -496,15 +503,17 @@
         return Math.abs(this.defaultDateOffset()) !== 1;
       };
 
-      this.toggleMultiFieldFilter = function() {
+      this.toggleMultiFieldFilter = () => {
         this.isMultiFieldFilter = !this.isMultiFieldFilter;
         if (!this.isMultiFieldFilter) {
+          // reset name
           this.node.name = this.getFieldName();
         }
+        this.validateDefn();
       };
 
       this.getSearchFilterFields = function() {
-        return afGui.getSearchDisplayFields(ctrl.container.getSearchDisplay(), _.noop, [ctrl.getFieldName()]);
+        return afGui.getSearchDisplayFields(ctrl.container.getSearchDisplay(), () => {}, [ctrl.getFieldName()]);
       };
 
       this.showLabel = () => {
@@ -526,8 +535,8 @@
             ctrl.node.defn = ctrl.node.defn || {};
             ctrl.node.defn.afform_default = [];
           }
-          if (_.includes(ctrl.node.defn.afform_default, val)) {
-            const newVal = _.without(ctrl.node.defn.afform_default, val);
+          if (ctrl.node.defn.afform_default.includes(val)) {
+            const newVal = ctrl.node.defn.afform_default.filter((v) => v !== val);
             getSet('afform_default', newVal.length ? newVal : undefined);
             ctrl.hasDefaultValue = !!newVal.length;
           } else {
@@ -564,18 +573,27 @@
         return getSet('expose_operator') ? '_EXPOSE_' : getSet('search_operator');
       };
 
-      // Generic getter/setter for definition props
-      $scope.getSet = function(propName) {
-        return _.wrap(propName, getSet);
-      };
+      // A field's maxlength comes from its database column, so a form can ask for less but not more.
+      // Applied when reading too, so a layout already asking for more shows the limit that applies.
+      function capMaxlength(val) {
+        return (ctrl.maxlengthLimit && val > ctrl.maxlengthLimit) ? ctrl.maxlengthLimit : val;
+      }
 
-      // Getter/setter callback
+      // Generic getter/setter for definition props
+      // TODO: make this.getSet canonical
+      $scope.getSet = (propName) => (...args) => getSet(propName, ...args);
+
+      this.getSet = getSet;
+
       function getSet(propName, val) {
         if (arguments.length > 1) {
           const path = propName.split('.'),
             item = path.pop(),
             localDefn = drillDown(ctrl.node, ['defn'].concat(path)),
             fieldDefn = drillDown(ctrl.getDefn(), path);
+          if (propName === 'input_attrs.maxlength') {
+            val = capMaxlength(val);
+          }
           // Set the value if different than the field defn, otherwise unset it
           if (typeof val !== 'undefined' && (val !== fieldDefn[item] && !(!val && !fieldDefn[item]))) {
             localDefn[item] = val;
@@ -583,29 +601,16 @@
             delete localDefn[item];
             clearOut(ctrl.node, ['defn'].concat(path));
           }
-          // When changing input_type
-          if (propName === 'input_type') {
-            if (ctrl.node.defn && ctrl.node.defn.search_range && !ctrl.canBeRange()) {
-              delete ctrl.node.defn.search_range;
-              clearOut(ctrl.node, ['defn']);
-            }
-            if (ctrl.node.defn && ctrl.node.defn.input_attrs && 'multiple' in ctrl.node.defn.input_attrs && !ctrl.canBeMultiple()) {
-              delete ctrl.node.defn.input_attrs.multiple;
-              clearOut(ctrl.node, ['defn', 'input_attrs']);
-            }
-            // Boolean checkbox has no options
-            if ((val === 'CheckBox' || val === 'Toggle') && ctrl.getDefn().data_type === 'Boolean' && ctrl.node.defn) {
-              delete ctrl.node.defn.options;
-            }
-          }
+          // run validation to ensure new defn is consistent
+          validateDefn();
           setFieldDefn();
 
           // When changing the multiple property, force-reset the default value widget
-          if (ctrl.hasDefaultValue && _.includes(['input_type', 'input_attrs.multiple'], propName)) {
+          if (ctrl.hasDefaultValue && ['input_type', 'input_attrs.multiple'].includes(propName)) {
             ctrl.hasDefaultValue = false;
             if (!ctrl.isMultiSelect() && Array.isArray(getSet('afform_default'))) {
               ctrl.node.defn.afform_default = ctrl.node.defn.afform_default[0];
-            } else if (ctrl.isMultiSelect() && _.isString(getSet('afform_default')) && ctrl.node.defn.afform_default.length) {
+            } else if (ctrl.isMultiSelect() && typeof getSet('afform_default') === 'string' && ctrl.node.defn.afform_default.length) {
               ctrl.node.defn.afform_default = ctrl.node.defn.afform_default.split(',');
             }
             $timeout(() => {
@@ -614,9 +619,38 @@
           }
           return val;
         }
-        return $scope.getProp(propName) || '';
+        const value = $scope.getProp(propName) || '';
+        return propName === 'input_attrs.maxlength' ? capMaxlength(value) : value;
       }
-      this.getSet = getSet;
+
+      /**
+       * Ensure consistency of defn
+       *
+       * NOTE: this should be idempotent to avoid loops
+       */
+      const validateDefn = () => {
+        if (!this.node.defn) {
+          return;
+        }
+        if (this.node.defn.search_range && !this.canBeRange()) {
+          delete this.node.defn.search_range;
+          clearOut(this.node, ['defn']);
+        }
+        if (this.node.defn.show_counts && !this.canBeFacet()) {
+          delete ctrl.node.defn.show_counts;
+          clearOut(this.node, ['defn']);
+        }
+        if (this.node.defn.input_attrs && 'multiple' in this.node.defn.input_attrs && !this.canBeMultiple()) {
+          delete this.node.defn.input_attrs.multiple;
+          clearOut(this.node, ['defn', 'input_attrs']);
+        }
+        if (this.isSingleCheckboxOrToggle()) {
+        // Boolean checkbox has no options
+          delete this.node.defn.options;
+        }
+      };
+
+      this.isSingleCheckboxOrToggle = () => ['CheckBox',  'Toggle'].includes($scope.getProp('input_type')) && this.getDefn().data_type === 'Boolean';
 
       this.setEditingOptions = function(val) {
         $scope.editingOptions = val;
@@ -667,13 +701,14 @@
 
       // Returns true only if value is [], {}, '', null, or undefined.
       function isEmpty(val) {
-        return typeof val !== 'boolean' && typeof val !== 'number' && _.isEmpty(val);
+        return val === null || val === undefined || val === '' ||
+          (typeof val === 'object' && !Object.keys(val).length);
       }
 
       // Recursively clears out empty arrays and objects
       function clearOut(parent, path) {
         let item;
-        while (path.length && _.every(drillDown(parent, path), isEmpty)) {
+        while (path.length && Object.values(drillDown(parent, path)).every(isEmpty)) {
           item = path.pop();
           delete drillDown(parent, path)[item];
         }
@@ -681,4 +716,4 @@
     }
   });
 
-})(angular, CRM.$, CRM._);
+})(angular, CRM.$);

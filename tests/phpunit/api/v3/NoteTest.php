@@ -14,6 +14,7 @@
  * @group headless
  */
 class api_v3_NoteTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   protected $_contactID;
   protected $_params;
@@ -160,7 +161,7 @@ class api_v3_NoteTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
 
     $result = $this->callAPISuccess('note', 'create', $this->_params);
-    $this->assertEquals($result['values'][$result['id']]['note'], 'Hello!!! m testing Note');
+    $this->assertSame('Hello!!! m testing Note', $result['values'][$result['id']]['note']);
     $this->assertEquals(date('Y-m-d', strtotime($this->_createdDate)), date('Y-m-d', strtotime($result['values'][$result['id']]['created_date'])));
     $this->assertEquals(date('Y-m-d', strtotime($this->_createdDate)), date('Y-m-d', strtotime($result['values'][$result['id']]['note_date'])));
     $this->assertEquals(date('Y-m-d', strtotime($this->_params['modified_date'])), date('Y-m-d', strtotime($result['values'][$result['id']]['modified_date'])));
@@ -187,8 +188,8 @@ class api_v3_NoteTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Note', 'Create', $params);
     $this->assertAPISuccess($result);
-    $this->assertEquals($result['values'][0]['note'], "Hello!!! ' testing Note");
-    $this->assertEquals($result['values'][0]['subject'], "With a '");
+    $this->assertSame("Hello!!! ' testing Note", $result['values'][0]['note']);
+    $this->assertSame("With a '", $result['values'][0]['subject']);
     $this->assertArrayHasKey('id', $result);
   }
 
@@ -257,11 +258,11 @@ class api_v3_NoteTest extends CiviUnitTestCase {
     $note = $this->callAPISuccess('Note', 'Get', []);
     $this->assertEquals($note['id'], $this->_noteID);
     $this->assertEquals($note['values'][$this->_noteID]['entity_id'], $this->_contactID);
-    $this->assertEquals($note['values'][$this->_noteID]['entity_table'], 'civicrm_contact');
+    $this->assertSame('civicrm_contact', $note['values'][$this->_noteID]['entity_table']);
     $this->assertEquals($note['values'][$this->_noteID]['note_date'], $params['note_date']);
     $this->assertEquals(date('Y-m-d', strtotime($note['values'][$this->_noteID]['created_date'])), date('Y-m-d'));
-    $this->assertEquals('Hello World', $note['values'][$this->_noteID]['subject']);
-    $this->assertEquals('Note1', $note['values'][$this->_noteID]['note']);
+    $this->assertSame('Hello World', $note['values'][$this->_noteID]['subject']);
+    $this->assertSame('Note1', $note['values'][$this->_noteID]['note']);
   }
 
   /**
@@ -318,8 +319,8 @@ class api_v3_NoteTest extends CiviUnitTestCase {
       'entity_id' => $org['id'],
       'entity_table' => "civicrm_contact",
     ]);
-    $this->assertEquals('Org123', $result['entity_id.organization_name']);
-    $this->assertEquals('Hello join', $result['note']);
+    $this->assertSame('Org123', $result['entity_id.organization_name']);
+    $this->assertSame('Hello join', $result['note']);
     // This should return no results by restricting contact_type
     $result = $this->callAPISuccess('Note', 'get', [
       'return' => ['entity_id.organization_name'],
@@ -327,7 +328,62 @@ class api_v3_NoteTest extends CiviUnitTestCase {
       'entity_table' => 'civicrm_contact',
       'entity_id.contact_type' => 'Individual',
     ]);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
+  }
+
+  /**
+   * Test that a non-admin cannot steal another contact's note using APIv3.
+   */
+  public function testCannotStealNoteWithCheckPermissions(): void {
+    $userContact = $this->individualCreate(['first_name' => 'User'], 'user');
+    $otherContact = $this->individualCreate(['first_name' => 'Other'], 'other');
+    $otherNote = $this->createTestEntity('Note', [
+      'entity_table' => 'civicrm_contact',
+      'entity_id' => $otherContact,
+      'note' => 'Victim Secret',
+    ]);
+
+    \CRM_Core_Session::singleton()->set('userID', $userContact);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit my contact',
+      'view my contact',
+    ];
+
+    $this->callAPIFailure('Note', 'create', [
+      'id' => $otherNote['id'],
+      'entity_table' => 'civicrm_contact',
+      'entity_id' => $userContact,
+      'check_permissions' => 1,
+    ]);
+  }
+
+  /**
+   * Test that a non-admin cannot change the contact_id (author) of an existing note.
+   */
+  public function testCannotChangeNoteAuthorWithCheckPermissions(): void {
+    $authorContact = $this->individualCreate(['first_name' => 'Author'], 'author');
+    $userContact = $this->individualCreate(['first_name' => 'User'], 'user');
+
+    $note = $this->createTestEntity('Note', [
+      'entity_table' => 'civicrm_contact',
+      'entity_id' => $userContact,
+      'contact_id' => $authorContact,
+      'note' => 'Original Author Note',
+    ]);
+
+    \CRM_Core_Session::singleton()->set('userID', $userContact);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit my contact',
+      'view my contact',
+    ];
+
+    $this->callAPIFailure('Note', 'create', [
+      'id' => $note['id'],
+      'contact_id' => $userContact,
+      'check_permissions' => 1,
+    ]);
   }
 
 }

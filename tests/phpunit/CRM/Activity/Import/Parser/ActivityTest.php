@@ -39,7 +39,7 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   public function setUp():void {
     parent::setUp();
     $this->createLoggedInUser();
-    $this->callAPISuccess('Extension', 'install', ['keys' => 'civiimport']);
+    \Civi\Api4\Extension::enable(FALSE)->addWhere('key', '=', 'civiimport')->execute();
   }
 
   /**
@@ -68,6 +68,22 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
     ];
     $this->importValues($values);
     $this->callAPISuccessGetSingle('Activity', [$this->getCustomFieldName('checkbox') => 'L']);
+  }
+
+  /**
+   * Test the contact id fields are offered whichever contact type is selected.
+   *
+   * The mapping UI looks the selected contact type up as a key of the field's
+   * contact_type.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6984
+   */
+  public function testContactIDFieldsSupportAllContactTypes(): void {
+    $fields = $this->createImportObject([])->getImportableFieldsMetadata();
+    $expected = ['Individual' => 'Individual', 'Organization' => 'Organization', 'Household' => 'Household'];
+    foreach (['SourceContact', 'TargetContact', 'AssigneeContact'] as $activityContactType) {
+      $this->assertSame($expected, $fields[$activityContactType . '.id']['contact_type']);
+    }
   }
 
   /**
@@ -116,11 +132,11 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
 
     $row = $dataSource->getRow();
     if ($expectedOutcome === 1) {
-      $this->assertEquals('IMPORTED', $row['_status']);
+      $this->assertSame('IMPORTED', $row['_status']);
       return CRM_Import_Parser::VALID;
     }
     if ($expectedOutcome === 4) {
-      $this->assertEquals('ERROR', $row['_status'], $row['_status_message']);
+      $this->assertSame('ERROR', $row['_status'], $row['_status_message']);
       return $row['_status_message'];
     }
   }
@@ -352,7 +368,7 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
     ], [], 'create', ['TargetContact' => ['dedupe_rule' => ['unique_email_match'], 'contact_type' => NULL]]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status'], $row['_status_message']);
+    $this->assertSame('IMPORTED', $row['_status'], $row['_status_message']);
     $this->callAPISuccessGetSingle('Activity', ['priority_id' => 'Urgent']);
   }
 
@@ -380,7 +396,7 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
     ]);
     $dataSource = new CRM_Import_DataSource_CSV($this->userJobID);
     $row = $dataSource->getRow();
-    $this->assertEquals('IMPORTED', $row['_status']);
+    $this->assertSame('IMPORTED', $row['_status']);
     $activity = $this->callAPISuccessGetSingle('Activity', ['priority_id' => 'Urgent']);
     $activityContacts = ActivityContact::get(FALSE)
       ->addWhere('activity_id', '=', $activity['id'])
@@ -434,13 +450,10 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Activity_Import_Form_DataSource
-   * @noinspection PhpUnnecessaryLocalVariableInspection
+   * @return \Civi\Test\FormWrapper
    */
-  protected function getDataSourceForm(array $submittedValues): CRM_Activity_Import_Form_DataSource {
-    /** @var \CRM_Activity_Import_Form_DataSource $form */
-    $form = $this->getFormObject('CRM_Activity_Import_Form_DataSource', $submittedValues);
-    return $form;
+  protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Activity_Import_Form_DataSource', $submittedValues);
   }
 
   /**
@@ -450,13 +463,10 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Activity_Import_Form_MapField
-   * @noinspection PhpUnnecessaryLocalVariableInspection
+   * @return \Civi\Test\FormWrapper
    */
-  protected function getMapFieldForm(array $submittedValues): CRM_Activity_Import_Form_MapField {
-    /** @var \CRM_Activity_Import_Form_MapField $form */
-    $form = $this->getFormObject('CRM_Activity_Import_Form_MapField', $submittedValues);
-    return $form;
+  protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Activity_Import_Form_MapField', $submittedValues, ['id' => $this->userJobID]);
   }
 
   /**
@@ -466,13 +476,10 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    *
    * @param array $submittedValues
    *
-   * @return \CRM_Activity_Import_Form_Preview
-   * @noinspection PhpUnnecessaryLocalVariableInspection
+   * @return \Civi\Test\FormWrapper
    */
-  protected function getPreviewForm(array $submittedValues): CRM_Activity_Import_Form_Preview {
-    /** @var CRM_Activity_Import_Form_Preview $form */
-    $form = $this->getFormObject('CRM_Activity_Import_Form_Preview', $submittedValues);
-    return $form;
+  protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
+    return $this->getTestForm('CRM_Activity_Import_Form_Preview', $submittedValues, ['id' => $this->userJobID]);
   }
 
 }

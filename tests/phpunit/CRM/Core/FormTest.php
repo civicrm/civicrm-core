@@ -91,11 +91,10 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
 
     $priceSetId = $this->callAPISuccess('PriceSet', 'create', [
       'is_active' => 1,
-      // extends contribution
-      'extends' => 2,
+      'extends' => 'CiviContribute',
       'is_quick_config' => 0,
       // donation
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'name' => 'priciest',
       'title' => 'Priciest Price Set',
     ])['id'];
@@ -115,6 +114,18 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
   }
 
   /**
+   * Purified defaults should not decode entities that were already encoded.
+   */
+  public function testSetPurifiedDefaultsPreservesEncodedEntities(): void {
+    $form = $this->getTestForm(CRM_Core_Form_TestDefaultValues::class, [])
+      ->processForm(\Civi\Test\FormWrapper::BUILT);
+    $defaults = $form->getDefaultValues();
+
+    $this->assertSame(CRM_Core_Form_TestDefaultValues::ENCODED, $defaults['encoded']);
+    $this->assertSame(CRM_Core_Form_TestDefaultValues::PLAIN, $defaults['plain']);
+  }
+
+  /**
    * Test the getAuthenticatedUser function.
    *
    * It should return a checksum validated user, falling back to the logged in user.
@@ -129,11 +140,26 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
 
     $_REQUEST['cs'] = 'abc';
     $form = $this->getFormObject('CRM_Core_Form');
-    $this->assertEquals(0, $form->getAuthenticatedContactID());
+    $this->assertSame(0, $form->getAuthenticatedContactID());
 
     $form = $this->getFormObject('CRM_Core_Form');
     $this->createLoggedInUser();
     $this->assertEquals($this->ids['Contact']['logged_in'], $form->getAuthenticatedContactID());
+  }
+
+}
+
+class CRM_Core_Form_TestDefaultValues extends CRM_Core_Form {
+
+  public const ENCODED = '<span title="Tom &amp; Jerry &quot;Show&quot;">x</span>';
+
+  public const PLAIN = '<span title="Tom & Jerry Show">x</span>';
+
+  public function setDefaultValues() {
+    return [
+      'encoded' => self::ENCODED,
+      'plain' => self::PLAIN,
+    ];
   }
 
 }

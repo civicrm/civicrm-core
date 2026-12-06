@@ -96,6 +96,10 @@ class CRM_Utils_File {
    * Delete a directory given a path name, delete children directories
    * and files if needed
    *
+   * Symlinks found inside $target are removed, never followed. If $target is
+   * itself a symlink to a directory, it is removed when $rmdir is TRUE and left
+   * alone otherwise.
+   *
    * @param string $target
    *   The path name.
    * @param bool $rmdir
@@ -578,8 +582,9 @@ class CRM_Utils_File {
 HTACCESS;
       $file = $dir . '.htaccess';
       if ($overwrite || !file_exists($file)) {
-        if (file_put_contents($file, $htaccess) === FALSE) {
-          CRM_Core_Error::movedSiteError($file);
+        $writeResult = file_put_contents($file, $htaccess);
+        if ($writeResult === FALSE) {
+          throw new \CRM_Core_Exception("Error writing {$file}");
         }
       }
     }
@@ -710,7 +715,7 @@ HTACCESS;
       $directory = strtr($directory, '\\', '/');
       $basePath = strtr($basePath, '\\', '/');
     }
-    if (substr($directory, 0, strlen($basePath)) == $basePath) {
+    if (str_starts_with($directory, $basePath)) {
       return substr($directory, strlen($basePath));
     }
     else {
@@ -1122,7 +1127,7 @@ HTACCESS;
     if ($fileName) {
       $check = ($fileName === basename($fileName));
       if ($check) {
-        if (substr($fileName, 0, 1) == '/' || substr($fileName, 0, 1) == '.' || substr($fileName, 0, 1) == DIRECTORY_SEPARATOR) {
+        if (str_starts_with($fileName, '/') || str_starts_with($fileName, '.') || substr($fileName, 0, 1) == DIRECTORY_SEPARATOR) {
           $check = FALSE;
         }
       }
@@ -1132,13 +1137,15 @@ HTACCESS;
   }
 
   /**
-   * Get the extensions that this MimeTpe is for
-   * @param string $mimeType the mime-type we want extensions for
+   * Get the extensions that this MimeType is for
+   * @param string|null $mimeType the mime-type we want extensions for
    * @return array
    */
-  public static function getAcceptableExtensionsForMimeType($mimeType = []) {
-    $mimeRepostory = new \MimeTyper\Repository\ExtendedRepository();
-    return $mimeRepostory->findExtensions($mimeType);
+  public static function getAcceptableExtensionsForMimeType(?string $mimeType = NULL): array {
+    if (!$mimeType) {
+      return [];
+    }
+    return \Symfony\Component\Mime\MimeTypes::getDefault()->getExtensions($mimeType);
   }
 
   /**
@@ -1175,7 +1182,8 @@ HTACCESS;
    *   In php8 the return value from is_dir() is always bool but in php7 it can be null.
    */
   public static function isDir(?string $dir) {
-    if ($dir === NULL) {
+    // php 8.6+ is_dir() throws a ValueError for paths containing null bytes.
+    if ($dir === NULL || str_contains($dir, "\0")) {
       return FALSE;
     }
     set_error_handler(function($errno, $errstr) {

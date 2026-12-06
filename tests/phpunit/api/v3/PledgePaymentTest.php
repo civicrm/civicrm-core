@@ -16,11 +16,14 @@
  * @group headless
  */
 class api_v3_PledgePaymentTest extends CiviUnitTestCase {
+  use \Civi\Test\ACLPermissionTrait;
+
+  protected $_apiversion = 3;
 
   protected $_individualId;
   protected $_pledgeID;
   protected $_contributionID;
-  protected $_financialTypeId = 1;
+  protected $_financialTypeId;
   protected $_entity = 'PledgePayment';
 
   /**
@@ -28,6 +31,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
    */
   public function setUp(): void {
     parent::setUp();
+    $this->_financialTypeId = $this->getFinancialTypeID('Donation');
     $this->_individualId = $this->individualCreate();
     $this->_pledgeID = $this->pledgeCreate(['contact_id' => $this->_individualId]);
     $this->_contributionID = $this->contributionCreate(['contact_id' => $this->_individualId]);
@@ -44,7 +48,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
   public function testGetPledgePayment(): void {
     $params = [];
     $result = $this->callAPISuccess('PledgePayment', 'get', $params);
-    $this->assertEquals(5, $result['count']);
+    $this->assertSame(5, $result['count']);
   }
 
   /**
@@ -58,7 +62,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'status_id' => 1,
     ]);
     $result = $this->callAPISuccess('PledgePayment', 'get', ['contribution_id' => $this->_contributionID]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
   }
 
   /**
@@ -79,18 +83,18 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'id' => $this->_pledgeID,
       'return' => 'pledge_status',
     ]);
-    $this->assertEquals('Pending Label**', $checkStatus['pledge_status']);
+    $this->assertSame('Pending Label**', $checkStatus['pledge_status']);
 
     //Execute process_pledge job log.
-    $result = $this->callAPISuccess('Job', 'process_pledge', []);
-    $this->assertEquals("Checking if status update is needed for Pledge Id: $this->_pledgeID (current status is Pending)\n\r- status updated to: Overdue\n\r1 records updated.", $result['values']);
+    $result = $this->callApiV3Success('Job', 'process_pledge', []);
+    $this->assertSame("Checking if status update is needed for Pledge Id: $this->_pledgeID (current status is Pending)\n\r- status updated to: Overdue\n\r1 records updated.", $result['values']);
 
     //Status should be 'Overdue' after processing.
     $statusAfterProcessing = $this->callAPISuccess('Pledge', 'getsingle', [
       'id' => $this->_pledgeID,
       'return' => 'pledge_status',
     ]);
-    $this->assertEquals('Overdue', $statusAfterProcessing['pledge_status']);
+    $this->assertSame('Overdue', $statusAfterProcessing['pledge_status']);
   }
 
   /**
@@ -102,7 +106,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'id' => $this->_pledgeID,
       'return' => 'pledge_status',
     ]);
-    $this->assertEquals('Pending Label**', $checkStatus['pledge_status']);
+    $this->assertSame('Pending Label**', $checkStatus['pledge_status']);
 
     //Make first payment.
     $paymentParams = [
@@ -118,7 +122,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'id' => $this->_pledgeID,
       'return' => 'pledge_status',
     ]);
-    $this->assertEquals('In Progress', $checkStatus['pledge_status']);
+    $this->assertSame('In Progress', $checkStatus['pledge_status']);
 
     //Cancel the Pledge.
     $paymentStatusTypes = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'name');
@@ -130,14 +134,14 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
 
     //Status should be calculated as Cancelled.
     $pledgeStatus = CRM_Pledge_BAO_PledgePayment::calculatePledgeStatus($this->_pledgeID);
-    $this->assertEquals('Cancelled', $paymentStatusTypes[$pledgeStatus]);
+    $this->assertSame('Cancelled', $paymentStatusTypes[$pledgeStatus]);
 
     //Already completed payments should not be cancelled.
     $checkPaymentStatus = $this->callAPISuccess('PledgePayment', 'getsingle', [
       'id' => $firstPayment['id'],
       'return' => 'status_id',
     ]);
-    $this->assertEquals('Completed', CRM_Core_PseudoConstant::getName('CRM_Pledge_BAO_Pledge', 'status_id', $checkPaymentStatus['status_id']));
+    $this->assertSame('Completed', CRM_Core_PseudoConstant::getName('CRM_Pledge_BAO_Pledge', 'status_id', $checkPaymentStatus['status_id']));
   }
 
   /**
@@ -155,7 +159,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
     ];
 
     $result = $this->callAPISuccess('PledgePayment', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
   }
 
   /**
@@ -164,7 +168,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
   public function testCreatePledgePayment(): void {
     //check that 5 pledge payments exist at the start
     $beforeAdd = $this->callAPISuccess('PledgePayment', 'get', []);
-    $this->assertEquals(5, $beforeAdd['count']);
+    $this->assertSame(5, $beforeAdd['count']);
 
     //test the pledge_payment_create function
     $params = [
@@ -178,13 +182,14 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
 
     //check existing updated not new one created - 'create' means add contribution_id in this context
     $afterAdd = $this->callAPISuccess('PledgePayment', 'get', []);
-    $this->assertEquals(5, $afterAdd['count']);
+    $this->assertSame(5, $afterAdd['count']);
 
     //get the created payment & check it out
     $getParams['id'] = $result['id'];
     $getIndPayment = $this->callAPISuccess('PledgePayment', 'get', $getParams);
-    $this->assertEquals(1, $getIndPayment['count']);
-    $this->assertEquals(20, $getIndPayment['values'][$result['id']]['actual_amount']);
+    $this->assertSame(1, $getIndPayment['count']);
+    $this->assertSame('20.00', $getIndPayment['values'][$result['id']]['actual_amount']);
+    $this->assertSame('USD', $getIndPayment['values'][$result['id']]['currency']);
 
     //create a second pledge payment - need a contribution first &can't use the CiviUnitTest case function as invoice is hard-coded
     $contributionParams = [
@@ -199,7 +204,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
     //make sure original is untouched & has not been updated
     $this->assertGreaterThan($result['id'], $resultCont2['id']);
     $getIndPaymentAgain = $this->callAPISuccess('PledgePayment', 'get', $getParams);
-    $this->assertEquals(1, $getIndPaymentAgain['count']);
+    $this->assertSame(1, $getIndPaymentAgain['count']);
     $this->assertEquals($this->_contributionID, $getIndPaymentAgain['values'][$result['id']]['contribution_id']);
   }
 
@@ -235,7 +240,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'pledge_id' => $this->_pledgeID,
     ]);
     // the last one above should result in an error
-    $this->assertEquals(5, $result['count']);
+    $this->assertSame(5, $result['count']);
 
     $params['option.create_new'] = 1;
     $params['scheduled_amount'] = 20;
@@ -245,7 +250,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'pledge_id' => $this->_pledgeID,
     ]);
 
-    $this->assertEquals(6, $result['count']);
+    $this->assertSame(6, $result['count']);
   }
 
   /**
@@ -259,7 +264,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'scheduled_date' => 'first day 2015',
       'pledge_amount' => 100.00,
       'pledge_status_id' => '2',
-      'pledge_financial_type_id' => '1',
+      'pledge_financial_type_id' => $this->getFinancialTypeID('Donation'),
       'pledge_original_installment_amount' => 20,
       'frequency_interval' => 5,
       'frequency_unit' => 'year',
@@ -271,8 +276,8 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
     $contributionID = $this->contributionCreate([
       'contact_id' => $this->_individualId,
       'financial_type_id' => $this->_financialTypeId,
-      'invoice_id' => 45,
-      'trxn_id' => 45,
+      'invoice_id' => '45',
+      'trxn_id' => '45',
     ]);
     $pledge = $this->callAPISuccess('Pledge', 'Create', $pledgeParams);
 
@@ -290,7 +295,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
     $afterAdd = $this->callAPISuccess('PledgePayment', 'get', [
       'contribution_id' => $contributionID,
     ]);
-    $this->assertEquals(1, $afterAdd['count']);
+    $this->assertSame(1, $afterAdd['count']);
   }
 
   /**
@@ -333,6 +338,57 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
   public function testGetFields(): void {
     $result = $this->callAPISuccess('PledgePayment', 'GetFields', []);
     $this->assertIsArray($result);
+  }
+
+  /**
+   * Test row-level ACL for PledgePayment under contact-level ACLs.
+   */
+  public function testPledgePaymentRowAcl(): void {
+    // 1. Create contacts: contact 0 (disallowed) and contact 1 (allowed)
+    $disallowedContactId = $this->individualCreate();
+    $allowedContactId = $this->individualCreate();
+
+    // 2. Setup ACL: only allowedContactId is permitted
+    $this->allowedContactId = $allowedContactId;
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'view debug output',
+      'access CiviPledge',
+      'access CiviContribute',
+    ];
+    $this->hookClass->setHook('civicrm_aclWhereClause', [$this, 'aclWhereOnlyOne']);
+
+    // Create Pledges
+    $disallowedPledgeId = $this->pledgeCreate([
+      'contact_id' => $disallowedContactId,
+      'amount' => 100,
+      'installments' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'start_date' => 'now',
+    ]);
+    $allowedPledgeId = $this->pledgeCreate([
+      'contact_id' => $allowedContactId,
+      'amount' => 100,
+      'installments' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'start_date' => 'now',
+    ]);
+
+    // Retrieve PledgePayments under ACL
+    $pledgePayments = $this->callAPISuccess('PledgePayment', 'get', [
+      'check_permissions' => TRUE,
+    ]);
+    $pledgePaymentIds = array_keys($pledgePayments['values']);
+
+    // Get the PledgePayments created by pledgeCreate
+    $disallowedPledgePayment = $this->callAPISuccess('PledgePayment', 'get', ['pledge_id' => $disallowedPledgeId]);
+    $disallowedPledgePaymentId = key($disallowedPledgePayment['values']);
+
+    $allowedPledgePayment = $this->callAPISuccess('PledgePayment', 'get', ['pledge_id' => $allowedPledgeId]);
+    $allowedPledgePaymentId = key($allowedPledgePayment['values']);
+
+    $this->assertNotContains($disallowedPledgePaymentId, $pledgePaymentIds);
+    $this->assertContains($allowedPledgePaymentId, $pledgePaymentIds);
   }
 
 }

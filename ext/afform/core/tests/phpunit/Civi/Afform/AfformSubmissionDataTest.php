@@ -2,6 +2,8 @@
 namespace Civi\Afform;
 
 use Civi\Api4\Afform;
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\AfformSubmission;
 use Civi\Api4\AfformSubmissionData;
 use Civi\Test\Api4TestTrait;
 use Civi\Test\HeadlessInterface;
@@ -29,7 +31,7 @@ class AfformSubmissionDataTest extends \PHPUnit\Framework\TestCase implements He
 
   public function tearDown(): void {
     Afform::revert(FALSE)
-      ->addWhere('name', '=', $this->formName)
+      ->addWhere('name', 'IN', [$this->formName, $this->formName . '_own'])
       ->execute();
     parent::tearDown();
   }
@@ -102,13 +104,13 @@ EOHTML;
     $this->assertArrayHasKey('Individual1.0.Email.0.id', $fields);
 
     // Metadata assertions
-    $this->assertEquals(1, $fields['Individual1.0.preferred_communication_method']['serialize']);
-    $this->assertEquals(1, $fields['Individual1.0.contact_sub_type']['serialize']);
-    $this->assertEquals('Integer', $fields['Individual1.0.gender_id']['data_type']);
+    $this->assertSame(1, $fields['Individual1.0.preferred_communication_method']['serialize']);
+    $this->assertSame(1, $fields['Individual1.0.contact_sub_type']['serialize']);
+    $this->assertSame('Integer', $fields['Individual1.0.gender_id']['data_type']);
 
     // Extra fields (unindexed)
     $this->assertArrayHasKey('extra.extra_field_1', $fields);
-    $this->assertEquals('My Field :)', $fields['extra.extra_field_1']['label']);
+    $this->assertSame('My Field :)', $fields['extra.extra_field_1']['label']);
 
     // Test internal action entityFields()
     $action = \Civi\Api4\AfformSubmissionData::get(FALSE)
@@ -209,13 +211,13 @@ EOHTML;
     $record = $records[0];
 
     // By default, dynamic fields at index 0 should be populated
-    $this->assertEquals('John', $record['Individual1.0.first_name']);
-    $this->assertEquals('Doe', $record['Individual1.0.last_name']);
-    $this->assertEquals('2', $record['Individual1.0.gender_id']);
+    $this->assertSame('John', $record['Individual1.0.first_name']);
+    $this->assertSame('Doe', $record['Individual1.0.last_name']);
+    $this->assertSame('2', $record['Individual1.0.gender_id']);
     $this->assertEquals(['1', '2'], $record['Individual1.0.preferred_communication_method']);
     $this->assertEquals(['Student', 'Staff'], $record['Individual1.0.contact_sub_type:name']);
-    $this->assertEquals('john.doe1@example.com', $record['Individual1.0.Email.0.email']);
-    $this->assertEquals('Hello World', $record['extra.extra_field_1']);
+    $this->assertSame('john.doe1@example.com', $record['Individual1.0.Email.0.email']);
+    $this->assertSame('Hello World', $record['extra.extra_field_1']);
     $this->assertIsNumeric($record['Individual1.0.id']);
     $this->assertIsNumeric($record['Individual1.0.Email.0.id']);
 
@@ -316,7 +318,7 @@ EOHTML;
       ->addWhere('id', '=', $aliceSubmissionId)
       ->execute();
     $this->assertCount(1, $results);
-    $this->assertEquals('Alice', $results[0]['Individual1.0.first_name']);
+    $this->assertSame('Alice', $results[0]['Individual1.0.first_name']);
 
     // 2. Stage 2 filtering: filter on dynamic form field (first_name)
     $results = AfformSubmissionData::get(FALSE)
@@ -324,7 +326,7 @@ EOHTML;
       ->addWhere('Individual1.0.first_name', '=', 'Bob')
       ->execute();
     $this->assertCount(1, $results);
-    $this->assertEquals('Bob', $results[0]['Individual1.0.first_name']);
+    $this->assertSame('Bob', $results[0]['Individual1.0.first_name']);
 
     // 3. Combined filtering (both stages)
     $results = AfformSubmissionData::get(FALSE)
@@ -333,7 +335,7 @@ EOHTML;
       ->addWhere('Individual1.0.first_name', '=', 'Alice')
       ->execute();
     $this->assertCount(1, $results);
-    $this->assertEquals('Alice', $results[0]['Individual1.0.first_name']);
+    $this->assertSame('Alice', $results[0]['Individual1.0.first_name']);
 
     // Combined filtering that should return empty
     $results = AfformSubmissionData::get(FALSE)
@@ -342,6 +344,44 @@ EOHTML;
       ->addWhere('Individual1.0.first_name', '=', 'Bob')
       ->execute();
     $this->assertCount(0, $results);
+  }
+
+  /**
+   * A user who manages only their own forms reads only the submissions of those forms
+   */
+  public function testManageOwnAfformReadsOnlyOwnFormSubmissions(): void {
+    $ownerId = $this->createTestRecord('Individual', ['first_name' => 'Form', 'last_name' => 'Owner'])['id'];
+    \CRM_Core_Session::singleton()->set('userID', $ownerId);
+    $this->createTestForm();
+    $this->createLoggedInUser();
+    Afform::create(FALSE)
+      ->setValues(['name' => $this->formName . '_own', 'title' => 'Own form', 'layout' => '<af-form ctrl="afform"></af-form>'])
+      ->execute();
+    $foreignSubmissionId = $this->createTestRecord('AfformSubmission', [
+      'afform_name' => $this->formName,
+      'data' => ['Individual1' => [['fields' => ['first_name' => 'Foreign']]]],
+    ])['id'];
+    $ownSubmissionId = $this->createTestRecord('AfformSubmission', [
+      'afform_name' => $this->formName . '_own',
+      'data' => [],
+    ])['id'];
+    \CRM_Core_Config::singleton()->userPermissionTemp = new \CRM_Core_Permission_Temp();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'manage own afform'];
+
+    // Control: the ownership model applies to this user, who cannot edit the other user's form
+    try {
+      Afform::update()->addWhere('name', '=', $this->formName)->addValue('title', 'Changed')->execute();
+      $this->fail('Expected the update of a foreign form to be refused');
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertNotEmpty($e->getMessage());
+    }
+    $this->assertEquals([$ownSubmissionId], AfformSubmission::get()->addWhere('afform_name', '=', $this->formName . '_own')->execute()->column('id'));
+
+    $foreign = AfformSubmission::get()->addWhere('id', '=', $foreignSubmissionId)->execute();
+    $this->assertCount(0, $foreign, 'AfformSubmission.get returned a submission of a form owned by another user');
+    $foreignData = AfformSubmissionData::get()->setAfformName($this->formName)->execute();
+    $this->assertCount(0, $foreignData, 'AfformSubmissionData.get returned a submission of a form owned by another user');
   }
 
 }

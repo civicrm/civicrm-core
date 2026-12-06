@@ -50,7 +50,7 @@ abstract class CRM_Utils_Hook {
    *
    * @var CRM_Utils_Hook
    */
-  static private $_singleton;
+  private static $_singleton;
 
   /**
    * @var bool
@@ -415,15 +415,21 @@ abstract class CRM_Utils_Hook {
    *   - 'qs' (string|array): the link URL query parameters to be used by sprintf() with $values (like reset=1&cid=%%id%% when $values['id'] is the contact ID)
    *   - 'title' (string) (optional): the text that appears when hovering over the link
    *   - 'extra' (optional): additional attributes for the <a> tag (fillable from $values)
-   *   - 'bit' (optional): a binary number that will be filtered by $mask (sending nothing as $links['bit'] means the link will always display)
+   *   - 'bit' (int) (strongly recommended): the CRM_Core_Action constant for what the link does
+   *     (eg CRM_Core_Action::UPDATE). $mask filters on it, and other extensions identify the link
+   *     by it. A link without 'bit' ignores $mask and is shown to every user who can see the list.
    *   - 'ref' (optional, recommended): a CSS class to apply to the <a> tag.
    *   - 'class' (string): Optional list of CSS classes
-   *   - 'weight' (int): Weight is used to order the links. If not set 0 will be used but e-notices could occur. This was introduced in CiviCRM 5.63 so it will not have any impact on earlier versions of CiviCRM.
+   *   - 'weight' (int) (required): orders the links. A link without 'weight' triggers a PHP notice when sorted.
    *   - 'accessKey' (string) (optional): HTML access key. Single letter or empty string.
    *   - 'icon' (string) (optional): FontAwesome class name
    *
    *   Depending on the specific screen, some fields (e.g. `icon`) may be ignored.
    *   If you have any idea of a clearer rule, then please update the docs.
+   *
+   *   Links passed through CRM_Core_Action::formLink() or filterLinks() are numbered from 0, with
+   *   the original action key in 'bit'. To find an existing link, match 'bit' with `&` (defaulting
+   *   it to 0), not the key or the translated 'name'.
    * @param int|null $mask
    *   (optional) the bitmask to show/hide links.
    * @param array $values
@@ -956,6 +962,26 @@ abstract class CRM_Utils_Hook {
   }
 
   /**
+   * This hook lets extensions declare entities that can be tagged (their `tag_used_for`
+   * option value has `filter = 1`) but aren't rows in a physical table, so `EntityTag`
+   * can't reference them and a reverse "what's tagged X" lookup has nowhere to join.
+   *
+   * @param array $entities
+   *   Array keyed by the `tag_used_for` option value name (e.g. 'Afform'). Each entry is
+   *   a callable `function(int $tagId): array` returning the matching records - each an
+   *   array with at minimum an `id` key uniquely identifying that record within its entity.
+   *
+   * @return mixed
+   */
+  public static function alterNonDbTaggableEntities(&$entities) {
+    $null = NULL;
+    return self::singleton()->invoke(['entities'], $entities,
+      $null, $null, $null, $null, $null,
+      'civicrm_alterNonDbTaggableEntities'
+    );
+  }
+
+  /**
    * This hook is called when sending an email / printing labels to get the values for all the
    * tokens returned by the 'tokens' hook
    *
@@ -1218,38 +1244,6 @@ abstract class CRM_Utils_Hook {
     return self::singleton()->invoke(['contactID', 'content', 'contentPlacement'], $contactID, $content, $contentPlacement,
       $null, $null, $null,
       'civicrm_summary'
-    );
-  }
-
-  /**
-   * Use this hook to populate the list of contacts returned by Contact Reference custom fields.
-   * By default, Contact Reference fields will search on and return all CiviCRM contacts.
-   * If you want to limit the contacts returned to a specific group, or some other criteria
-   * - you can override that behavior by providing a SQL query that returns some subset of your contacts.
-   * The hook is called when the query is executed to get the list of contacts to display.
-   *
-   * @param mixed $query
-   *   - the query that will be executed (input and output parameter);.
-   *   It's important to realize that the ACL clause is built prior to this hook being fired,
-   *   so your query will ignore any ACL rules that may be defined.
-   *   Your query must return two columns:
-   *     the contact 'data' to display in the autocomplete dropdown (usually contact.sort_name - aliased as 'data')
-   *     the contact IDs
-   * @param string $queryText
-   *   The name string to execute the query against (this is the value being typed in by the user).
-   * @param string $context
-   *   The context in which this ajax call is being made (for example: 'customfield', 'caseview').
-   * @param int $id
-   *   The id of the object for which the call is being made.
-   *   For custom fields, it will be the custom field id
-   *
-   * @return mixed
-   */
-  public static function contactListQuery(&$query, $queryText, $context, $id) {
-    $null = NULL;
-    return self::singleton()->invoke(['query', 'queryText', 'context', 'id'], $query, $queryText, $context, $id,
-      $null, $null,
-      'civicrm_contactListQuery'
     );
   }
 
@@ -1831,6 +1825,29 @@ abstract class CRM_Utils_Hook {
     return self::singleton()->invoke(['moduleName', 'ufGroups'], $moduleName, $ufGroups,
       $null, $null, $null, $null,
       'civicrm_buildUFGroupsForModule'
+    );
+  }
+
+  /**
+   * This hook is called when enumerating the ways a profile can be exposed.
+   *
+   * Each type is offered as a checkbox on the profile settings form, and ticking or unticking it
+   * creates or deletes the matching `civicrm_uf_join` record. Listeners may also relabel a type
+   * that core provides.
+   *
+   * @param array $ufGroupTypes
+   *   Labels keyed by the `civicrm_uf_join.module` they record,
+   *   e.g. 'Profile' => ts('Standalone Form').
+   *
+   * @return null
+   *   The return value is ignored
+   * @see CRM_Core_SelectValues::ufGroupTypes()
+   */
+  public static function ufGroupTypes(&$ufGroupTypes) {
+    $null = NULL;
+    return self::singleton()->invoke(['ufGroupTypes'], $ufGroupTypes,
+      $null, $null, $null, $null, $null,
+      'civicrm_ufGroupTypes'
     );
   }
 
@@ -2693,6 +2710,8 @@ abstract class CRM_Utils_Hook {
    *      If omitted, default to "array('civicrm/a')" for backward compat.
    *      For a utility that should only be loaded on-demand, use "array()".
    *      For a utility that should be loaded in all pages use, "array('*')".
+   *    - deprecated: string|bool, optional deprecation message (or TRUE) to log a warning
+   *        when this module is loaded or required.
    *
    * ```
    * function mymod_civicrm_angularModules(&$angularModules) {
@@ -3016,19 +3035,27 @@ abstract class CRM_Utils_Hook {
    *   - Formula: hook_civicrm_initiators::{$context['for']}
    *   - Example: hook_civicrm_initiators::PaymentProcessor
    *
-   * @since 6.10
+   * @since 6.17
    * @param array $context
    *   Descriptor for the context/record wherein we want an API key. Some combination of:
    *   - for: string (REQUIRED), a symbol that identifies the kind of context, e.g.
-   *      - "PaymentProcessor" (v6.10+): Add or reset the API key for a PaymentProcessor
+   *      - "PaymentProcessor" (v6.17+): Add or reset the API key for a PaymentProcessor
+   *      - "MailSettings" (v6.21+): Add or reset the credentials for a Mail Account
    *   - payment_processor_type: string (OPTIONAL), a symbol like "Stripe" which identifies the type of payment-processor
    *   - payment_processor_id: int (OPTIONAL), unique id for the PaymentProcessor record
    *   - is_test: bool (OPTIONAL), whether this payproc is for testing
+   *   - mail_settings_id: int (OPTIONAL), unique id for the MailSettings record
    * @param array $available
    *   List of available actions. Each item has a symbolic-key, and it has the properties:
    *     - title: string
    *     - render: callable, the function which renders the initiator buttons
    *        Signature: function(CRM_Core_Region $region, array $context, array $initiator):
+   *     - is_connected: bool (OPTIONAL), whether this record is currently connected via this initiator
+   *     - status_message: string (OPTIONAL), describes the current connection, e.g. "Connected as foo@example.org"
+   *     - status_severity: string (OPTIONAL), one of 'success', 'warning', 'danger'
+   *     - manage_url: string (OPTIONAL), address of the screen which administers this connection
+   *     - managed_fields: string[] (OPTIONAL), form fields supplied by this connection at runtime.
+   *        The form hides these, and leaves their stored values untouched on save.
    * @param string|null $default
    *
    * @return mixed
@@ -3286,13 +3313,41 @@ abstract class CRM_Utils_Hook {
   }
 
   /**
-   * Extensions can define new formats for relative date filter "tokens".
-   * @param string $filter - the filter token, stored in civicrm_option_value
+   * @deprecated since 6.20 will be removed around 6.32. Use hook_civicrm_relativeDateSql instead.
+   *
+   * @param string $filter
    * @return array|false
    *   An array with two elements: $dates['from'] and $dates['to'], or FALSE if the hook isn't in use.
    */
   public static function relativeDate($filter) {
-    return self::singleton()->invoke(['filter'], $filter, self::$_nullObject, self::$_nullObject, self::$_nullObject, self::$_nullObject, self::$_nullObject, 'civicrm_relativeDate');
+    $result = self::singleton()->invoke(['filter'], $filter, self::$_nullObject, self::$_nullObject, self::$_nullObject, self::$_nullObject, self::$_nullObject, 'civicrm_relativeDate');
+    if (is_array($result) && !empty(array_filter($result))) {
+      CRM_Core_Error::deprecatedWarning('hook_civicrm_relativeDate is deprecated since 6.20 and will be removed around 6.32. Use hook_civicrm_relativeDateSql instead.');
+    }
+    return $result;
+  }
+
+  /**
+   * Evaluate custom relative date filter formats.
+   *
+   * Extensions can define new formats by adding values to the relative_date_filters,
+   * then implement this hook to transform them into 'from' and 'to' SQL expressions.
+   *
+   * @param string $relativeTerm
+   *   The relative term, e.g. 'this', 'previous', 'previous_2', 'ending_30', 'starting'.
+   * @param string|null $unit
+   *   The date unit, e.g. 'day', 'week', 'month', 'quarter', 'year', 'fiscal_year'.
+   * @param array $sql
+   *   Output SQL expressions ['from' => startExpression, 'to' => endExpression] passed by reference.
+   */
+  public static function relativeDateSql(string $relativeTerm, ?string $unit, array &$sql): void {
+    $null = NULL;
+    self::singleton()->invoke(
+      ['relativeTerm', 'unit', 'sql'],
+      $relativeTerm, $unit, $sql,
+      $null, $null, $null,
+      'civicrm_relativeDateSql'
+    );
   }
 
 }

@@ -382,7 +382,7 @@ FROM   {$this->_componentTable}
 
     foreach ($greetings as $key => $value) {
       $params = [];
-      $optionGroupId = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $key, 'id', 'name');
+      $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName($key);
 
       CRM_Core_DAO::commonRetrieveAll('CRM_Core_DAO_OptionValue', 'option_group_id', $optionGroupId,
         $params, ['label', 'filter']

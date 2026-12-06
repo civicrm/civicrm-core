@@ -256,7 +256,7 @@ class CRM_Core_ManagedEntities {
       try {
         $result = civicrm_api4($item['entity_type'], 'save', $params);
       }
-      catch (CRM_Core_Exception $e) {
+      catch (Throwable $e) {
         $this->onApiError($item['module'], $item['name'], 'save', $e->getMessage(), $e);
         return;
       }
@@ -374,7 +374,7 @@ class CRM_Core_ManagedEntities {
       try {
         civicrm_api4($item['entity_type'], 'update', $params);
       }
-      catch (CRM_Core_Exception $e) {
+      catch (Throwable $e) {
         $this->onApiError($item['module'], $item['name'], 'update', $e->getMessage(), $e);
         return;
       }
@@ -477,24 +477,29 @@ class CRM_Core_ManagedEntities {
 
     // Delete the entity and the managed record
     if ($doDelete) {
-      try {
-        // APIv4 delete
-        if (CRM_Core_BAO_Managed::isApi4ManagedType($item['entity_type'])) {
+      // APIv4 delete
+      if (CRM_Core_BAO_Managed::isApi4ManagedType($item['entity_type'])) {
+        try {
           civicrm_api4($item['entity_type'], 'delete', [
             'checkPermissions' => FALSE,
             'where' => [['id', '=', $item['entity_id']]],
           ]);
         }
-        // APIv3 delete
-        else {
+        catch (Throwable $e) {
+          $this->onApiError($item['module'], $item['name'], 'delete', $e->getMessage(), $e);
+        }
+      }
+      // APIv3 delete
+      else {
+        try {
           $check = civicrm_api3($item['entity_type'], 'get', ['id' => $item['entity_id']]);
           if ($check['count']) {
             civicrm_api3($item['entity_type'], 'delete', ['id' => $item['entity_id']]);
           }
         }
-      }
-      catch (CRM_Core_Exception $e) {
-        $this->onApiError($item['module'], $item['name'], 'delete', $e->getMessage(), $e);
+        catch (CRM_Core_Exception $e) {
+          $this->onApiError($item['module'], $item['name'], 'delete', $e->getMessage(), $e);
+        }
       }
       // Ensure managed record is deleted.
       // Note: in many cases CRM_Core_BAO_Managed::on_hook_civicrm_post() will take care of
@@ -628,17 +633,6 @@ class CRM_Core_ManagedEntities {
 
   protected function preprocessDeclarations(array $declarations): array {
     $this->validate($declarations);
-    // FIXME: Some well-meaning developer added this a long time ago to support associative arrays
-    // that use the array index as the declaration name. But it probably never worked, because by the time it gets to this point,
-    // lots of implementations of `hook_civicrm_managed()` would have run `$declarations = array_merge($declarations, [...])`
-    // which would have reset the indexes.
-    // Adding a noisy deprecation notice for now, then we should remove this block:
-    foreach ($declarations as $index => $declaration) {
-      if (empty($declaration['name'])) {
-        CRM_Core_Error::deprecatedWarning(sprintf('Managed entity "%s" declared by extension "%s" without a name.', $index, $declaration['module']));
-        $declarations[$index] += ['name' => $index];
-      }
-    }
     foreach ($declarations as $index => $declaration) {
       $declarations[$index]['checksum'] = $this->computeChecksum($declaration);
     }

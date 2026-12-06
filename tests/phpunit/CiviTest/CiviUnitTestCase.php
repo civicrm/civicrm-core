@@ -30,15 +30,20 @@ use Civi\Api4\Address;
 use Civi\Api4\CiviCase;
 use Civi\Api4\ContactType;
 use Civi\Api4\Contribution;
+use Civi\Api4\ContributionRecur;
 use Civi\Api4\CustomField;
 use Civi\Api4\CustomGroup;
 use Civi\Api4\DedupeRuleGroup;
 use Civi\Api4\DedupeRule;
+use Civi\Api4\EntityFinancialAccount;
+use Civi\Api4\EntityFinancialTrxn;
 use Civi\Api4\ExampleData;
 use Civi\Api4\FinancialAccount;
+use Civi\Api4\FinancialItem;
 use Civi\Api4\FinancialType;
 use Civi\Api4\LineItem;
 use Civi\Api4\MembershipType;
+use Civi\Api4\Order;
 use Civi\Api4\Phone;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
@@ -49,11 +54,13 @@ use Civi\Payment\System;
 use Civi\Api4\OptionValue;
 use Civi\Test\Api3TestTrait;
 use Civi\Test\ContactTestTrait;
+use Civi\Test\CustomDataCleanup;
 use Civi\Test\DbTestTrait;
 use Civi\Test\EventTestTrait;
 use Civi\Test\FormTrait;
 use Civi\Test\GenericAssertionsTrait;
 use Civi\Test\LocaleTestTrait;
+use Civi\Test\LookupHelperTrait;
 use Civi\Test\MailingTestTrait;
 use Civi\Test\PageTrait;
 use League\Csv\Reader;
@@ -91,6 +98,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   use ContactTestTrait;
   use MailingTestTrait;
   use LocaleTestTrait;
+  use LookupHelperTrait;
   use FormTrait;
   use PageTrait;
 
@@ -120,6 +128,12 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   private $tx;
 
   /**
+   * @var int[]|null
+   * @see \Civi\Test\CustomDataCleanup::snapshot()
+   */
+  private $customDataSnapshot;
+
+  /**
    * @var array
    */
   protected $originalSettings = [];
@@ -135,6 +149,13 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   protected $ids = [];
 
   /**
+   * Ids given to the rows loaded by loadXMLDataSet(), keyed by table and the id in the file.
+   *
+   * @var array
+   */
+  private $xmlDataSetIDs = [];
+
+  /**
    * Should financials be checked after the test but before tear down.
    *
    * Ideally all tests (or at least all that call any financial api calls ) should do this but there
@@ -143,6 +164,15 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @var bool
    */
   protected $isValidateFinancialsOnPostAssert = TRUE;
+
+  /**
+   * Should validateAllFinancialTrxns() run after the test but before tear down.
+   *
+   * Opt-in for now - there are too many existing failures to default this on.
+   *
+   * @var bool
+   */
+  protected $isValidateFinancialTrxnsOnPostAssert = FALSE;
 
   /**
    * Should location types be checked to ensure primary addresses are correctly assigned after each test.
@@ -262,7 +292,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $this->getTestForm('CRM_Case_Form_Case',
       array_merge([
         'activity_subject' => 'Case Subject',
-        'case_type_id' => 1,
+        'case_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Case_BAO_Case', 'case_type_id', 'housing_support'),
         'status_id' => 1,
         'case_type' => 'housing_support',
         'subject' => 'Case Subject',
@@ -385,7 +415,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
     $this->renameLabels();
     $this->ensureMySQLMode(['IGNORE_SPACE', 'ERROR_FOR_DIVISION_BY_ZERO', 'STRICT_TRANS_TABLES']);
-    putenv('CIVICRM_DEDUPE_OPTIMIZER=TRUE');
     $this->originalSettings = \Civi::settings()->exportValues();
 
     // There doesn't seem to be a better way to get the current error handler.
@@ -396,79 +425,102 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * Read everything from the datasets directory and insert into the db.
-   *
-   * @noinspection PhpUnhandledExceptionInspection*/
-  public function loadAllFixtures(): void {
-    $fixturesDir = __DIR__ . '/../../fixtures';
-
-    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 0;');
-
-    $jsonFiles = glob($fixturesDir . '/*.json');
-    foreach ($jsonFiles as $jsonFixture) {
-      $json = json_decode(file_get_contents($jsonFixture));
-      foreach ($json as $tableName => $vars) {
-        if ($tableName === 'civicrm_contact') {
-          CRM_Core_DAO::executeQuery('DELETE c FROM civicrm_contact c LEFT JOIN civicrm_domain d ON d.contact_id = c.id WHERE d.id IS NULL');
-        }
-        else {
-          CRM_Core_DAO::executeQuery("TRUNCATE $tableName");
-        }
-        foreach ($vars as $entity) {
-          $keys = $values = [];
-          foreach ($entity as $key => $value) {
-            $keys[] = $key;
-            $values[] = is_numeric($value) ? $value : "'{$value}'";
-          }
-          CRM_Core_DAO::executeQuery("
-            INSERT INTO $tableName (" . implode(',', $keys) . ') VALUES(' . implode(',', $values) . ')'
-          );
-        }
-
-      }
-    }
-
-    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 1;');
-  }
-
-  /**
    * Load the data that used to be handled by the discontinued dbunit class.
    *
    * This could do with further tidy up - the initial priority is simply to get rid of
    * the dbunity package which is no longer supported.
+   *
+   * The ids in the file are not used as they are: each table's ids are moved
+   * past its current auto-increment (as are the foreign keys that point at
+   * them), so the rows don't depend on or collide with other ids. Use
+   * getXMLDataSetID() to find the id a row was given.
    *
    * @param string $fileName
    */
   protected function loadXMLDataSet($fileName) {
     CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 0');
     $xml = json_decode(json_encode(simplexml_load_file($fileName)), TRUE);
+    $rows = [];
     foreach ($xml as $tableName => $element) {
-      if (!empty($element)) {
-        foreach ($element as $row) {
-          $keys = $values = [];
-          if (isset($row['@attributes'])) {
-            foreach ($row['@attributes'] as $key => $value) {
-              $keys[] = $key;
-              $values[] = is_numeric($value) ? $value : "'{$value}'";
-            }
-          }
-          elseif (!empty($row)) {
-            // cos we copied it & it is inconsistent....
-            foreach ($row as $key => $value) {
-              $keys[] = $key;
-              $values[] = is_numeric($value) ? $value : "'{$value}'";
-            }
-          }
-
-          if (!empty($values)) {
-            CRM_Core_DAO::executeQuery("
-            INSERT INTO $tableName (" . implode(',', $keys) . ') VALUES(' . implode(',', $values) . ')'
-            );
-          }
+      foreach ($element as $row) {
+        // cos we copied it & it is inconsistent....
+        $row = $row['@attributes'] ?? $row;
+        if (!empty($row)) {
+          $rows[] = [$tableName, $row];
         }
       }
     }
+    $shifts = [];
+    foreach (array_unique(array_column($rows, 0)) as $tableName) {
+      $nextID = CRM_Core_DAO::singleValueQuery('SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %1', [1 => [$tableName, 'String']]);
+      $shifts[$tableName] = max(0, (int) $nextID - 1);
+    }
+    foreach ($rows as [$tableName, $row]) {
+      $foreignKeys = $this->getXMLDataSetForeignKeys($tableName);
+      $keys = $values = [];
+      foreach ($row as $key => $value) {
+        $referencedTable = $key === 'id' ? $tableName : ($foreignKeys[$key] ?? NULL);
+        if ($key === 'entity_id' && isset($row['entity_table'])) {
+          $referencedTable = $row['entity_table'];
+        }
+        if ($referencedTable && isset($shifts[$referencedTable]) && is_numeric($value) && $value > 0) {
+          $value += $shifts[$referencedTable];
+          if ($key === 'id') {
+            $this->xmlDataSetIDs[$tableName][$row['id']] = (int) $value;
+          }
+        }
+        $keys[] = $key;
+        $values[] = is_numeric($value) ? $value : "'{$value}'";
+      }
+      CRM_Core_DAO::executeQuery("
+            INSERT INTO $tableName (" . implode(',', $keys) . ') VALUES(' . implode(',', $values) . ')'
+      );
+    }
     CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 1');
+  }
+
+  /**
+   * Get the id given to a row loaded by loadXMLDataSet().
+   *
+   * @param string $tableName
+   * @param int $id
+   *   The row's id in the XML file.
+   *
+   * @return int
+   */
+  protected function getXMLDataSetID(string $tableName, int $id): int {
+    return $this->xmlDataSetIDs[$tableName][$id];
+  }
+
+  /**
+   * Get the ids given to the rows of a table loaded by loadXMLDataSet().
+   *
+   * @param string $tableName
+   *
+   * @return int[]
+   *   The new ids, keyed by the ids in the XML file.
+   */
+  protected function getXMLDataSetIDs(string $tableName): array {
+    return $this->xmlDataSetIDs[$tableName];
+  }
+
+  /**
+   * Get the foreign key columns of a table, and the tables they reference.
+   *
+   * @param string $tableName
+   *
+   * @return array
+   *   e.g. ['contact_id' => 'civicrm_contact']
+   */
+  private function getXMLDataSetForeignKeys(string $tableName): array {
+    $foreignKeys = [];
+    $daoName = CRM_Core_DAO_AllCoreTables::getClassForTable($tableName);
+    foreach ($daoName ? $daoName::getSupportedFields() : [] as $field) {
+      if (!empty($field['FKClassName'])) {
+        $foreignKeys[$field['name']] = CRM_Core_DAO_AllCoreTables::getTableForClass($field['FKClassName']);
+      }
+    }
+    return $foreignKeys;
   }
 
   /**
@@ -506,17 +558,20 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    */
   public function createDomainContacts(): void {
     try {
-      $this->organizationCreate(['api.Email.create' => ['email' => 'fixme.domainemail@example.org']]);
-      $this->organizationCreate([
+      // The contacts are recreated with new ids, so the domains and the seeded
+      // financial accounts must be pointed at them.
+      $oldContactIDs = CRM_Core_DAO::executeQuery('SELECT id, contact_id FROM civicrm_domain WHERE id IN (1, 2)')->fetchMap('id', 'contact_id');
+      $newContactIDs[1] = $this->organizationCreate(['email' => 'fixme.domainemail@example.org']);
+      $newContactIDs[2] = $this->organizationCreate([
         'organization_name' => 'Second Domain',
         'api.Email.create' => ['email' => 'domainemail2@example.org'],
         'api.Address.create' => [
           'street_address' => '15 Main St',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'city' => 'Collinsville',
           'country_id' => 1228,
           'state_province_id' => 1003,
-          'postal_code' => 6022,
+          'postal_code' => '6022',
         ],
       ]);
       \Civi\Api4\SiteEmailAddress::save(FALSE)
@@ -528,6 +583,13 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
           'email' => 'info@EXAMPLE.ORG',
         ])
         ->setRecords([['domain_id' => 1], ['domain_id' => 2]])->execute();
+      foreach ($newContactIDs as $domainID => $contactID) {
+        CRM_Core_DAO::executeQuery('UPDATE civicrm_domain SET contact_id = %1 WHERE id = %2', [1 => [$contactID, 'Integer'], 2 => [$domainID, 'Integer']]);
+        if (!empty($oldContactIDs[$domainID])) {
+          CRM_Core_DAO::executeQuery('UPDATE civicrm_financial_account SET contact_id = %1 WHERE contact_id = %2', [1 => [$contactID, 'Integer'], 2 => [$oldContactIDs[$domainID], 'Integer']]);
+        }
+      }
+      unset(Civi::$statics['CRM_Core_BAO_Domain']['current']);
     }
     catch (CRM_Core_Exception $e) {
       $this->fail('failed to re-instate domain contacts ' . $e->getMessage());
@@ -547,10 +609,16 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     error_reporting(E_ALL & ~E_NOTICE);
     $this->resetHooks();
     CRM_Core_Session::singleton()->reset(1);
+    // QuickForm wizard state sits beside the CiviCRM key, under a qfKey whose random suffix can recur.
+    foreach (preg_grep('/_container$/', array_keys($_SESSION ?? [])) as $container) {
+      unset($_SESSION[$container]);
+    }
 
     if ($this->tx) {
       $this->tx->rollback()->commit();
       $this->tx = NULL;
+      CustomDataCleanup::cleanup($this->customDataSnapshot);
+      $this->customDataSnapshot = NULL;
 
       CRM_Core_Transaction::forceRollbackIfEnabled();
       Manager::singleton(TRUE);
@@ -559,7 +627,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       CRM_Core_Transaction::forceRollbackIfEnabled();
       Manager::singleton(TRUE);
 
-      $tablesToTruncate = ['civicrm_contact', 'civicrm_uf_match', 'civicrm_email', 'civicrm_address', 'civicrm_acl'];
+      $tablesToTruncate = ['civicrm_contact', 'civicrm_uf_match', 'civicrm_email', 'civicrm_address', 'civicrm_phone', 'civicrm_loc_block', 'civicrm_acl'];
       $this->quickCleanup($tablesToTruncate);
       $this->createDomainContacts();
     }
@@ -572,16 +640,18 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     if (!preg_match('/maria/i', $dbVer) || version_compare($dbVer, '10.5.2', '>=')) {
       // Supported by MySQL 5.7+ or MariaDB 10.5.2+. These provide some herd immunity.
       $releasedLocks = CRM_Core_DAO::singleValueQuery('SELECT RELEASE_ALL_LOCKS()');
-      $this->assertEquals(0, $releasedLocks, "The test should not leave any dangling locks. Found $releasedLocks");
+      $this->assertSame('0', $releasedLocks, "The test should not leave any dangling locks. Found $releasedLocks");
     }
 
+    // reset any custom directories
+    $this->customDirectories([]);
     // \CRM_Core_BAO_ConfigSetting::setEnabledComponents(\Civi::settings()->getDefault('enable_components'));
     \Civi::settings()->importValues($this->originalSettings);
 
     $this->cleanTempDirs();
     $this->unsetExtensionSystem();
     $this->assertEquals([], CRM_Core_DAO::$_nullArray);
-    $this->assertEquals(NULL, CRM_Core_DAO::$_nullObject);
+    $this->assertNull(CRM_Core_DAO::$_nullObject);
     // Setting large properties to NULL here ensures memory is released as each
     // test class is held in memory until the very end.
     $this->formController = NULL;
@@ -643,6 +713,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     }
     $this->validateAllPayments();
     $this->validateAllContributions();
+    if ($this->isValidateFinancialTrxnsOnPostAssert) {
+      $this->validateAllFinancialTrxns();
+    }
   }
 
   /**
@@ -704,7 +777,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'period_type' => 'rolling',
       'member_of_contact_id' => $memberOfOrganization,
       'domain_id' => 1,
-      'financial_type_id' => 2,
+      'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'is_active' => 1,
       'sequential' => 1,
       'visibility' => 'Public',
@@ -925,7 +998,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'name' => 'Dummy',
       'title' => 'Dummy',
       'payment_processor_type_id:name' => 'Dummy',
-      'financial_account_id' => 12,
+      'financial_account_id' => $this->getFinancialAccountID('Payment Processor Account'),
       'is_test' => TRUE,
       'is_active' => 1,
       'user_name' => '',
@@ -974,7 +1047,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'title' => 'Test Contribution Page',
       'financial_type_id:name' => 'Donation',
       'currency' => 'USD',
-      'financial_account_id' => 1,
       'is_active' => 1,
       'is_allow_other_amount' => 1,
       'min_amount' => 10,
@@ -1070,7 +1142,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'scheduled_date' => date('Ymd'),
       'amount' => 100.00,
       'status_id' => '2',
-      'financial_type_id' => '1',
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'original_installment_amount' => 20,
       'frequency_interval' => 5,
       'frequency_unit' => 'year',
@@ -1111,7 +1183,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'receive_date' => date('Ymd'),
       'total_amount' => 100.00,
       'fee_amount' => 5.00,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'payment_instrument_id' => 1,
       'non_deductible_amount' => 10.00,
       'source' => 'SSF',
@@ -1327,15 +1399,13 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    */
   protected function cleanUpAfterACLs() {
     CRM_Utils_Hook::singleton()->reset();
-    $tablesToTruncate = [
+    $this->quickCleanup([
       'civicrm_acl',
       'civicrm_acl_cache',
       'civicrm_acl_entity_role',
       'civicrm_acl_contact_cache',
-    ];
-    $this->quickCleanup($tablesToTruncate);
-    $config = CRM_Core_Config::singleton();
-    $config->userPermissionClass->permissions = NULL;
+    ]);
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
   }
 
   /**
@@ -1364,7 +1434,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    */
   public function uFFieldCreate($params = []) {
     $params = array_merge([
-      'uf_group_id' => 1,
+      'uf_group_id' => $this->getProfileID('name_and_address'),
       'field_name' => 'first_name',
       'is_active' => 1,
       'is_required' => 1,
@@ -1375,28 +1445,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'weight' => 1,
     ], $params);
     $this->callAPISuccess('uf_field', 'create', $params);
-  }
-
-  /**
-   * Add a UF Join Entry.
-   *
-   * @param array|null $params
-   *
-   * @return int
-   *   $id of created UF Join
-   */
-  public function ufjoinCreate(?array $params = NULL): int {
-    if ($params === NULL) {
-      $params = [
-        'is_active' => 1,
-        'module' => 'CiviEvent',
-        'entity_table' => 'civicrm_event',
-        'entity_id' => 3,
-        'weight' => 1,
-        'uf_group_id' => 1,
-      ];
-    }
-    return $this->callAPISuccess('UFJoin', 'create', $params);
   }
 
   /**
@@ -1461,6 +1509,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Create custom group.
    *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createCustomGroup().
+   *
    * @param array $params
    *
    * @return array
@@ -1483,6 +1534,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Existing function doesn't allow params to be over-ridden so need a new one
    * this one allows you to only pass in the params you want to change
    *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createCustomGroup().
+   *
    * @param array $params
    *
    * @return array|int
@@ -1502,6 +1556,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Create custom group with multi fields.
    *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createCustomGroup() with 'is_multiple' => TRUE.
+   *
    * @param array $params
    *
    * @return array|int
@@ -1517,6 +1574,10 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create custom group with multi fields.
+   *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createCustomGroup() with 'is_multiple' => TRUE,
+   *   and the trait's create*CustomField() helpers.
    *
    * @param array $params
    *
@@ -1559,6 +1620,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Create a custom group with a single text custom field.  See
    * participant:testCreateWithCustom for how to use this
    *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createCustomGroupWithFieldOfType().
+   *
    * @param string $function
    *   __FUNCTION__.
    * @param string $filename
@@ -1581,6 +1645,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Create a custom group with a single text custom field, multi-select widget, with a variety of option values including upper and lower case.
    * See api_v3_SyntaxConformanceTest:testCustomDataGet for how to use this
+   *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createCustomGroupWithFieldOfType().
    *
    * @param string $function
    *   __FUNCTION__.
@@ -1625,6 +1692,11 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Delete custom group.
    *
+   * @deprecated
+   *   Use \Civi\Api4\CustomGroup::delete(FALSE)->addWhere('id', '=', $customGroupID)->execute().
+   *   Cleanup at the end of a test is not needed if tearDown() calls
+   *   quickCleanup($tables, TRUE) or the test uses useTransaction().
+   *
    * @param int $customGroupID
    *
    * @return array|int
@@ -1637,30 +1709,43 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Create custom field.
    *
+   * @deprecated
+   *   Use the CRMTraits_Custom_CustomDataTrait create*CustomField() helpers,
+   *   e.g. createTextCustomField().
+   *
    * @param array $params
    *   (custom_group_id) is required.
    *
    * @return array
    */
   public function customFieldCreate($params) {
+    // Auto-pick appropriate html_type if not given
+    if (!isset($params['html_type'])) {
+      $dataType = $params['data_type'] ?? 'String';
+      $htmlTypes = Civi::entity('CustomField')->getOptions('html_type', ['data_type' => $dataType]);
+      $params['html_type'] = $htmlTypes[0]['id'];
+    }
     $params = array_merge([
       'label' => 'Custom Field',
       'data_type' => 'String',
-      'html_type' => 'Text',
       'is_searchable' => 1,
       'is_active' => 1,
       'default_value' => 'defaultValue',
     ], $params);
 
     $result = $this->callAPISuccess('custom_field', 'create', $params);
-    // these 2 functions are called with force to flush static caches
-    CRM_Core_BAO_CustomField::getTableColumnGroup($result['id'], 1);
+    // Call getEnabledComponents with force to flush static caches
     CRM_Core_Component::getEnabledComponents(1);
     return $result;
   }
 
   /**
    * Delete custom field.
+   *
+   * @deprecated
+   *   Use \Civi\Api4\CustomField::delete(FALSE)->addWhere('id', '=', $customFieldID)->execute().
+   *   Cleanup at the end of a test is not needed if tearDown() calls
+   *   quickCleanup($tables, TRUE) or the test uses useTransaction().
    *
    * @param int $customFieldID
    *
@@ -1681,6 +1766,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create custom field with Option Values.
+   *
+   * @deprecated
+   *   Use CRMTraits_Custom_CustomDataTrait::createSelectCustomField().
    *
    * @param array $customGroup
    * @param string $name
@@ -1744,15 +1832,17 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
     $tablesToTruncate = array_unique(array_merge($this->_tablesToTruncate, $tablesToTruncate));
 
-    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 0;');
+    // DELETE on these near-empty tables is far cheaper than TRUNCATE, which
+    // recreates each InnoDB table. Logging triggers are suppressed so the cleanup leaves no audit rows.
+    $loggingDisabled = CRM_Core_DAO::singleValueQuery('SELECT @civicrm_disable_logging');
+    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 0, @civicrm_disable_logging = 1');
     foreach ($tablesToTruncate as $table) {
-      $sql = "TRUNCATE TABLE $table";
-      CRM_Core_DAO::executeQuery($sql);
+      CRM_Core_DAO::executeQuery("DELETE FROM $table");
     }
-    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 1;');
+    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 1, @civicrm_disable_logging = ' . ($loggingDisabled === NULL ? 'NULL' : (int) $loggingDisabled));
 
-    // Truncate resets the autoincrements, so re-apply separation
-    \Civi\Test::schema()->setAutoIncrement();
+    // Reset the emptied tables' autoincrements to their separated offsets.
+    \Civi\Test::schema()->setAutoIncrement($tablesToTruncate);
   }
 
   /**
@@ -1834,9 +1924,16 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   public function restoreDefaultPriceSetConfig(): void {
     CRM_Core_DAO::executeQuery("DELETE FROM civicrm_price_set WHERE name NOT IN('default_contribution_amount', 'default_membership_type_amount')");
     CRM_Core_DAO::executeQuery('UPDATE civicrm_price_set SET is_quick_config = 1, is_active = 1');
-    CRM_Core_DAO::executeQuery("UPDATE civicrm_price_set SET id = 1 WHERE name ='default_contribution_amount'");
-    CRM_Core_DAO::executeQuery("INSERT INTO `civicrm_price_field` (`id`, `price_set_id`, `name`, `label`, `html_type`, `is_enter_qty`, `help_pre`, `help_post`, `weight`, `is_display_amounts`, `options_per_line`, `is_active`, `is_required`, `active_on`, `expire_on`, `javascript`, `visibility_id`) VALUES (1, 1, 'contribution_amount', 'Contribution Amount', 'Text', 0, NULL, NULL, 1, 1, 1, 1, 1, NULL, NULL, NULL, 1)");
-    CRM_Core_DAO::executeQuery("INSERT INTO `civicrm_price_field_value` (`id`, `price_field_id`, `name`, `label`, `description`, `amount`, `count`, `max_value`, `weight`, `membership_type_id`, `membership_num_terms`, `is_default`, `is_active`, `financial_type_id`, `non_deductible_amount`) VALUES (1, 1, 'contribution_amount', 'Contribution Amount', NULL, '1', NULL, NULL, 1, NULL, NULL, 0, 1, 1, 0.00)");
+    // Recreate the seeded field & value for the default contribution price set,
+    // without assuming the ids the seed data gave them.
+    $priceSetID = CRM_Core_DAO::singleValueQuery("SELECT id FROM civicrm_price_set WHERE name = 'default_contribution_amount'");
+    CRM_Core_DAO::executeQuery("INSERT INTO `civicrm_price_field` (`price_set_id`, `name`, `label`, `html_type`, `is_enter_qty`, `help_pre`, `help_post`, `weight`, `is_display_amounts`, `options_per_line`, `is_active`, `is_required`, `active_on`, `expire_on`, `javascript`, `visibility_id`) VALUES (%1, 'contribution_amount', 'Contribution Amount', 'Text', 0, NULL, NULL, 1, 1, 1, 1, 1, NULL, NULL, NULL, 1)", [1 => [$priceSetID, 'Integer']]);
+    $priceFieldID = CRM_Core_DAO::singleValueQuery('SELECT LAST_INSERT_ID()');
+    CRM_Core_DAO::executeQuery("INSERT INTO `civicrm_price_field_value` (`price_field_id`, `name`, `label`, `description`, `amount`, `count`, `max_value`, `weight`, `membership_type_id`, `membership_num_terms`, `is_default`, `is_active`, `financial_type_id`, `non_deductible_amount`) VALUES (%1, 'contribution_amount', 'Contribution Amount', NULL, '1', NULL, NULL, 1, NULL, NULL, 0, 1, %2, 0.00)", [
+      1 => [$priceFieldID, 'Integer'],
+      2 => [$this->getFinancialTypeID('Donation'), 'Integer'],
+    ]);
+    unset(Civi::$statics['CRM_Price_BAO_PriceSet']);
   }
 
   /**
@@ -1859,7 +1956,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
             'duration_unit' => 'year',
             'duration_interval' => 2,
             'period_type' => 'rolling',
-            'relationship_type_id' => 7,
+            'relationship_type_id' => $this->getRelationshipTypeID('Head of Household for'),
             'relationship_direction' => 'b_a',
             'visibility' => 'Public',
             'is_active' => 1,
@@ -1881,7 +1978,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
             'duration_unit' => 'lifetime',
             'duration_interval' => 1,
             'period_type' => 'rolling',
-            'relationship_type_id' => 7,
+            'relationship_type_id' => $this->getRelationshipTypeID('Head of Household for'),
             'relationship_direction' => 'b_a',
             'visibility' => 'Admin',
           ],
@@ -1889,8 +1986,8 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       )
       ->setDefaults([
         'domain_id' => 1,
-        'member_of_contact_id' => 1,
-        'financial_type_id' => 2,
+        'member_of_contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
+        'financial_type_id:name' => 'Member Dues',
       ]
     )->execute();
   }
@@ -1918,6 +2015,11 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @param string $errorText
    */
   public function getAndCheck(array $params, int $id, string $entity, int $delete = 1, string $errorText = ''): void {
+    if (strtolower($entity) === 'participant' && isset($params['status_id'])) {
+      // Returning 'status_id' from Participant.get gives the status of a related activity.
+      $params['participant_status_id'] = $params['status_id'];
+      unset($params['status_id']);
+    }
 
     $result = $this->callAPISuccessGetSingle($entity, [
       'id' => $id,
@@ -2024,31 +2126,18 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    *
    * @param array $customDirs
    *   With members:.
-   *   'php_path' Set to TRUE to use the default, FALSE or "" to disable support, or a string path to use another path
-   *   'template_path' Set to TRUE to use the default, FALSE or "" to disable support, or a string path to use another path
+   *   'php_path' Set to TRUE to use the default, FALSE or "" to disable support
+   *   'template_path' Set to TRUE to use the default, FALSE or "" to disable support
    */
   public function customDirectories($customDirs) {
-    $config = CRM_Core_Config::singleton();
+    $phpPath = !empty($customDirs['php_path']) ? (dirname(__DIR__) . '/custom_directories/php/') : NULL;
+    \Civi::settings()->updateConstant('customPHPPathDir', $phpPath);
 
-    if (empty($customDirs['php_path']) || $customDirs['php_path'] === FALSE) {
-      unset($config->customPHPPathDir);
-    }
-    elseif ($customDirs['php_path'] === TRUE) {
-      $config->customPHPPathDir = dirname(dirname(__FILE__)) . '/custom_directories/php/';
-    }
-    else {
-      $config->customPHPPathDir = $php_path;
-    }
+    $templatePath = !empty($customDirs['template_path']) ? (dirname(__DIR__) . '/custom_directories/templates/') : NULL;
+    \Civi::settings()->updateConstant('customTemplateDir', $templatePath);
 
-    if (empty($customDirs['template_path']) || $customDirs['template_path'] === FALSE) {
-      unset($config->customTemplateDir);
-    }
-    elseif ($customDirs['template_path'] === TRUE) {
-      $config->customTemplateDir = dirname(dirname(__FILE__)) . '/custom_directories/templates/';
-    }
-    else {
-      $config->customTemplateDir = $template_path;
-    }
+    // force reload of these core settings
+    CRM_Core_Config::singleton(TRUE, TRUE);
   }
 
   /**
@@ -2278,7 +2367,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $params = array_merge([
       'title' => $params['name'] ?? 'demo',
       'domain_id' => CRM_Core_Config::domainID(),
-      'payment_processor_type_id' => 'PayPal',
+      'payment_processor_type_id:name' => 'PayPal',
       'is_active' => 1,
       'is_default' => 0,
       'is_test' => 1,
@@ -2290,19 +2379,11 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'url_button' => 'https://www.paypal.com/en_US/i/btn/btn_xpressCheckout.gif',
       'class_name' => 'Payment_PayPalImpl',
       'billing_mode' => 3,
-      'financial_type_id' => 1,
-      'financial_account_id' => 12,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'financial_account_id' => $this->getFinancialAccountID('Payment Processor Account'),
       // Credit card = 1 so can pass 'by accident'.
       'payment_instrument_id:name' => 'Debit Card',
     ], $params);
-    if (!is_numeric($params['payment_processor_type_id'])) {
-      // really the api should handle this through getoptions but it's not exactly api call so lets just sort it
-      //here
-      $params['payment_processor_type_id'] = $this->callAPISuccess('payment_processor_type', 'getvalue', [
-        'name' => $params['payment_processor_type_id'],
-        'return' => 'id',
-      ], 'integer');
-    }
     $result = $this->createTestEntity('PaymentProcessor', $params, $identifier);
     return $result['id'];
   }
@@ -2326,42 +2407,63 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Set up initial recurring payment allowing subsequent IPN payments.
    *
    * @param array $recurParams (Optional)
-   * @param array $contributionParams (Optional)
+   * @param array $contributionParams (Optional) May include a 'line_items' key -
+   *   an array of apiv4 Order::create line items (see Order::addLineItem()).
+   *   If omitted a single line item for the full contribution amount is used.
    * @param string $identifier
    */
   public function setupRecurringPaymentProcessorTransaction(array $recurParams = [], array $contributionParams = [], string $identifier = 'default'): void {
     if (empty($this->ids['Campaign'][$identifier]) && CRM_Core_Component::isEnabled('CiviCampaign')) {
       $this->createTestEntity('Campaign', ['title' => 'get the money', 'name' => 'money'], $identifier)['id'];
     }
+    $lineItems = $contributionParams['line_items'] ?? NULL;
+    unset($contributionParams['line_items']);
     $contributionParams = array_merge([
       'total_amount' => '200',
       'invoice_id' => 'xyz',
-      'financial_type_id' => 'Donation',
+      'financial_type_id:name' => 'Donation',
       'contact_id' => $this->ids['Contact']['individual_0'],
       'contribution_page_id' => $this->ids['ContributionPage'][0] ?? NULL,
       'payment_processor_id' => $this->ids['PaymentProcessor']['test'],
       'receive_date' => '2019-07-25 07:34:23',
-      'skipCleanMoney' => TRUE,
       'amount_level' => 'expensive',
       'campaign_id' => $this->ids['Campaign'][$identifier] ?? NULL,
       'source' => 'Online Contribution: Page name',
     ], $contributionParams);
-    $contributionRecur = $this->callAPISuccess('contribution_recur', 'create', array_merge([
+    $recurParams = array_merge([
       'contact_id' => $this->ids['Contact']['individual_0'],
       'amount' => 1000,
-      'sequential' => 1,
       'installments' => 5,
       'frequency_unit' => 'Month',
       'frequency_interval' => 1,
-      'contribution_status_id' => 2,
+      'contribution_status_id:name' => 'Pending',
       'invoice_id' => $contributionParams['invoice_id'],
       'payment_processor_id' => $this->ids['PaymentProcessor']['test'],
       // processor provided ID - use contact ID as proxy.
       'processor_id' => $this->ids['Contact']['individual_0'],
-      'api.Order.create' => $contributionParams,
-    ], $recurParams))['values'][0];
-    $this->ids['ContributionRecur'][$identifier] = $contributionRecur['id'];
-    $this->ids['Contribution'][$identifier] = $this->ids['Contribution'][0] = $contributionRecur['api.Order.create']['id'];
+    ], $recurParams);
+
+    $contributionRecurID = ContributionRecur::create(FALSE)
+      ->setValues($recurParams)
+      ->execute()
+      ->single()['id'];
+
+    $order = Order::create(FALSE)
+      ->setContributionValues($contributionParams + ['contribution_recur_id' => $contributionRecurID]);
+    foreach ($lineItems ?? [
+      [
+        'line_total' => $contributionParams['total_amount'],
+        'unit_price' => $contributionParams['total_amount'],
+        'qty' => 1,
+        'financial_type_id:name' => $contributionParams['financial_type_id:name'],
+      ],
+    ] as $lineItem) {
+      $order->addLineItem($lineItem);
+    }
+    $contribution = $order->execute()->single();
+
+    $this->ids['ContributionRecur'][$identifier] = $contributionRecurID;
+    $this->ids['Contribution'][$identifier] = $this->ids['Contribution'][0] = $contribution['id'];
   }
 
   /**
@@ -2387,13 +2489,13 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       ->execute();
     $this->membershipTypeCreate($membershipParams);
     //create a contribution so our membership & contribution don't both have id = 1
-    if ($this->callAPISuccess('Contribution', 'getcount') === 0) {
+    if (Contribution::get(FALSE)->selectRowCount()->execute()->count() === 0) {
       $this->contributionCreate([
         'contact_id' => $this->ids['Contact']['individual_0'],
         'is_test' => 1,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'invoice_id' => 'abcd',
-        'trxn_id' => 345,
+        'trxn_id' => '345',
         'receive_date' => '2019-07-25 07:34:23',
       ]);
     }
@@ -2401,21 +2503,16 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $this->setupRecurringPaymentProcessorTransaction($recurParams, array_merge($contributionParams, [
       'line_items' => [
         [
-          'line_item' => [
-            [
-              'label' => 'General',
-              'qty' => 1,
-              'unit_price' => 200,
-              'line_total' => 200,
-              'financial_type_id' => 1,
-              'membership_type_id' => $this->ids['MembershipType']['test'],
-            ],
-          ],
-          'params' => [
-            'contact_id' => $this->ids['Contact']['individual_0'],
-            'membership_type_id' => $this->ids['MembershipType']['test'],
-            'source' => 'Payment',
-          ],
+          'label' => 'General',
+          'qty' => 1,
+          'unit_price' => 200,
+          'line_total' => 200,
+          'financial_type_id:name' => 'Donation',
+          'membership_type_id' => $this->ids['MembershipType']['test'],
+          'entity_id.source' => 'Payment',
+          // Don't let the (backdated) contribution receive_date leak into the
+          // membership's join_date - it should start 'today', as it did pre-v4-Order.
+          'entity_id.join_date' => date('Ymd'),
         ],
       ],
     ]));
@@ -2443,7 +2540,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * call this at the beginning of setUp().
    *
    * Note: Recall that TRUNCATE and ALTER will force-commit transactions, so
-   * this option does not work with, e.g., custom-data.
+   * this option does not work with, e.g., custom-data. Custom groups and
+   * fields created during the test are deleted in tearDown(), but other rows
+   * written before the implicit commit remain.
    *
    * WISHLIST: Monitor SQL queries in unit-tests and generate an exception
    * if TRUNCATE or ALTER is called while using a transaction.
@@ -2453,6 +2552,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    */
   public function useTransaction($nest = TRUE) {
     if (!$this->tx) {
+      $this->customDataSnapshot = CustomDataCleanup::snapshot();
       $this->tx = new CRM_Core_Transaction($nest);
       $this->tx->rollback();
     }
@@ -2493,7 +2593,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $paramsSet['title'] = 'Price Set';
     $paramsSet['name'] = 'price_set';
     $paramsSet['is_active'] = FALSE;
-    $paramsSet['extends'] = 1;
+    $paramsSet['extends:name'] = ['CiviEvent'];
     $paramsSet['min_amount'] = $minAmt;
 
     $priceSetID = PriceSet::create(FALSE)->setValues($paramsSet)->execute()->first()['id'];
@@ -2514,7 +2614,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'is_active' => ['1' => 1],
       'price_set_id' => $priceSetID,
       'is_enter_qty' => 1,
-      'financial_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_DAO_Contribution', 'financial_type_id', 'Event Fee'),
+      'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
     ];
     if ($type === 'Radio') {
       foreach ($options as $index => $option) {
@@ -2558,19 +2658,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * Add participant with contribution
-   *
-   * @return array
-   *
-   * @throws \CRM_Core_Exception
-   */
-  protected function createPartiallyPaidParticipantOrder(): array {
-    $orderParams = $this->getParticipantOrderParams(3);
-    $orderParams['api.Payment.create'] = ['total_amount' => 150];
-    return $this->callAPISuccess('Order', 'create', $orderParams);
-  }
-
-  /**
    * Create price set that includes one price field with two option values.
    *
    * @param string $component
@@ -2585,7 +2672,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $paramsSet['name'] = $identifier;
     $paramsSet['is_active'] = TRUE;
     $paramsSet['financial_type_id:name'] = 'Event Fee';
-    $paramsSet['extends'] = 1;
+    $paramsSet['extends:name'] = ['CiviEvent'];
     $priceSet = $this->createTestEntity('PriceSet', $paramsSet, $identifier);
     if ($componentID) {
       CRM_Price_BAO_PriceSet::addTo('civicrm_' . $component, $componentID, $priceSet['id']);
@@ -2695,8 +2782,19 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @param array $permissions
    */
   protected function setPermissions(array $permissions): void {
-    CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
     $this->flushFinancialTypeStatics();
+  }
+
+  /**
+   * Enable all components.
+   *
+   * Enabling components can replace the hook singleton, so $this->hookClass is
+   * refreshed to keep adhoc hooks set on it in effect.
+   */
+  protected function enableAllComponents(): void {
+    CRM_Core_BAO_ConfigSetting::enableAllComponents();
+    $this->hookClass = CRM_Utils_Hook::singleton();
   }
 
   /**
@@ -2724,7 +2822,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     ];
     if ($context !== 'online' && $context !== 'payLater') {
       $compareParams = [
-        'to_financial_account_id' => 6,
+        'to_financial_account_id' => $this->getFinancialAccountID('Deposit Bank Account'),
         'total_amount' => (float) ($params['total_amount'] ?? 100.00),
         'status_id' => 1,
       ];
@@ -2734,7 +2832,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     }
     elseif ($context === 'online') {
       $compareParams = [
-        'to_financial_account_id' => 12,
+        'to_financial_account_id' => $this->getFinancialAccountID('Payment Processor Account'),
         'total_amount' => (float) ($params['total_amount'] ?? 100.00),
         'status_id' => 1,
         'payment_instrument_id' => $params['payment_instrument_id'] ?? 1,
@@ -2742,7 +2840,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     }
     elseif ($context === 'payLater') {
       $compareParams = [
-        'to_financial_account_id' => 7,
+        'to_financial_account_id' => $this->getFinancialAccountID('Accounts Receivable'),
         'total_amount' => (float) ($params['total_amount'] ?? 100.00),
         'status_id' => 2,
       ];
@@ -2759,13 +2857,13 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $compareParams = [
       'amount' => (float) ($params['total_amount'] ?? 100.00),
       'status_id' => 1,
-      'financial_account_id' => $params['financial_account_id'] ?? 1,
+      'financial_account_id' => $params['financial_account_id'] ?? $this->getFinancialAccountID('Donation'),
     ];
     if ($context === 'payLater') {
       $compareParams = [
         'amount' => (float) ($params['total_amount'] ?? 100.00),
         'status_id' => 3,
-        'financial_account_id' => $params['financial_account_id'] ?? 1,
+        'financial_account_id' => $params['financial_account_id'] ?? $this->getFinancialAccountID('Donation'),
       ];
     }
     $this->assertDBCompareValues('CRM_Financial_DAO_FinancialItem', $fitemParams, $compareParams);
@@ -2779,8 +2877,8 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
         'id' => $maxTrxn['financial_trxn_id'],
       ];
       $compareParams = [
-        'to_financial_account_id' => 5,
-        'from_financial_account_id' => 6,
+        'to_financial_account_id' => $this->getFinancialAccountID('Banking Fees'),
+        'from_financial_account_id' => $this->getFinancialAccountID('Deposit Bank Account'),
         'total_amount' => 50,
         'status_id' => 1,
       ];
@@ -2793,7 +2891,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       $compareParams = [
         'amount' => 50.00,
         'status_id' => 1,
-        'financial_account_id' => 5,
+        'financial_account_id' => $this->getFinancialAccountID('Banking Fees'),
       ];
       $this->assertDBCompareValues('CRM_Financial_DAO_FinancialItem', $fitemParams, $compareParams);
     }
@@ -2802,17 +2900,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     // Be really careful not to remove or bypass this without ensuring stray rows do not re-appear
     // when calling completeTransaction or repeatTransaction.
     $this->callAPISuccessGetCount('FinancialItem', ['description' => 'Sales Tax', 'amount' => 0], 0);
-  }
-
-  /**
-   * Return financial type id on basis of name
-   *
-   * @param string $name Financial type m/c name
-   *
-   * @return int
-   */
-  public function getFinancialTypeID(string $name): int {
-    return CRM_Core_PseudoConstant::getKey('CRM_Contribute_DAO_Contribution', 'financial_type_id', $name);
   }
 
   /**
@@ -2878,10 +2965,13 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Enable Tax and Invoicing
    */
   protected function disableTaxAndInvoicing(): void {
-    $accounts = $this->callAPISuccess('EntityFinancialAccount', 'get', ['account_relationship' => 'Sales Tax Account is'])['values'];
+    $accounts = EntityFinancialAccount::get(FALSE)
+      ->addSelect('id', 'financial_account_id')
+      ->addWhere('account_relationship:name', '=', 'Sales Tax Account is')
+      ->execute();
     foreach ($accounts as $account) {
-      $this->callAPISuccess('EntityFinancialAccount', 'delete', ['id' => $account['id']]);
-      $this->callAPISuccess('FinancialAccount', 'delete', ['id' => $account['financial_account_id']]);
+      EntityFinancialAccount::delete(FALSE)->addWhere('id', '=', $account['id'])->execute();
+      FinancialAccount::delete(FALSE)->addWhere('id', '=', $account['financial_account_id'])->execute();
     }
 
     if (!empty(\Civi::$statics['CRM_Core_PseudoConstant']) && isset(\Civi::$statics['CRM_Core_PseudoConstant']['taxRates'])) {
@@ -2953,7 +3043,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       ], 'special')['id'];
       $contributionPageID = $this->createTestEntity('ContributionPage', [
         'title' => 'Test Contribution Page',
-        'financial_type_id' => 1,
+        'financial_type_id:name' => 'Donation',
         'currency' => 'NZD',
         'goal_amount' => 50,
         'is_pay_later' => 1,
@@ -2963,7 +3053,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       $priceSetID = $this->createTestEntity('PriceSet', [
         'is_quick_config' => 0,
         'extends' => CRM_Core_Component::getComponentID('CiviMember'),
-        'financial_type_id' => 1,
+        'financial_type_id:name' => 'Donation',
         'title' => 'my Page',
         'name' => 'member_not_quick_config',
       ])['id'];
@@ -3075,6 +3165,11 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Instantiate form object.
    *
    * We need to instantiate the form to run preprocess, which means we have to trick it about the request method.
+   *
+   * @deprecated prefer \Civi\Test\FormTrait::getTestForm(), which wraps this same
+   *   instantiation logic but also offers processForm()/addSubsequentForm() to
+   *   drive the form through its lifecycle without each test reimplementing
+   *   preProcess()/buildForm()/postProcess() calls by hand.
    *
    * @param string $class
    *   Name of form class.
@@ -3370,7 +3465,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     require_once 'CiviTest/CiviTestSMSProvider.php';
 
     // Option value params for CiviTestSMSProvider
-    $groupID = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'sms_provider_name', 'id', 'name');
+    $groupID = $this->getOptionGroupID('sms_provider_name');
     $params = [
       'option_group_id' => $groupID,
       'label' => 'unittestSMS',
@@ -3417,7 +3512,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $stream = fopen('php://memory', 'r+');
     fwrite($stream, $output);
     rewind($stream);
-    $this->assertEquals("\xEF\xBB\xBF", substr($output, 0, 3));
+    $this->assertSame("\xEF\xBB\xBF", substr($output, 0, 3));
     $csv = Reader::fromString($output);
     if ($isFirstRowHeaders) {
       $csv->setHeaderOffset(0);
@@ -3460,7 +3555,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
           'total_amount' => 300,
           'currency' => 'USD',
           'contact_id' => $contactID,
-          'financial_type_id' => 4,
+          'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
         ],
         'line_items' => [
           [
@@ -3469,7 +3564,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
             'entity_table' => 'civicrm_participant',
             'entity_id.event_id' => $this->getEventID('PaidEvent'),
             'entity_id.role_id' => 1,
-            'entity_id.status_id' => 14,
+            'entity_id.status_id' => $this->getParticipantStatusID('Pending refund'),
             'entity_id.fee_currency' => 'USD',
             'entity_id.contact_id' => $this->individualCreate(),
           ],
@@ -3480,7 +3575,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
             'entity_table' => 'civicrm_participant',
             'entity_id.event_id' => $this->getEventID('PaidEvent'),
             'entity_id.role_id' => 1,
-            'entity_id.status_id' => 14,
+            'entity_id.status_id' => $this->getParticipantStatusID('Pending refund'),
             'entity_id.fee_currency' => 'USD',
             'entity_id.contact_id' => $contactID,
           ],
@@ -3491,7 +3586,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'total_amount' => 300,
       'currency' => 'USD',
       'contact_id' => $contactID,
-      'financial_type_id' => 4,
+      'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
       'line_items' => [
         [
           'line_item' => [
@@ -3505,10 +3600,10 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
             ],
           ],
           'params' => [
-            'financial_type_id' => 4,
+            'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
             'event_id' => $this->getEventID('PaidEvent'),
             'role_id' => 1,
-            'status_id' => 14,
+            'status_id' => $this->getParticipantStatusID('Pending refund'),
             'fee_currency' => 'USD',
             'contact_id' => $this->individualCreate(),
           ],
@@ -3525,10 +3620,10 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
             ],
           ],
           'params' => [
-            'financial_type_id' => 4,
+            'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
             'event_id' => $this->getEventID('PaidEvent'),
             'role_id' => 1,
-            'status_id' => 14,
+            'status_id' => $this->getParticipantStatusID('Pending refund'),
             'fee_currency' => 'USD',
             'contact_id' => $contactID,
           ],
@@ -3620,6 +3715,109 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
+   * Validate financial trxns & financial items recorded against every contribution.
+   *
+   * For every contribution with a financial trxn:
+   * 1. Each trxn's total_amount must equal the sum of what it has allocated to
+   *    civicrm_financial_item.
+   * 2. The sum of its trxns with status_id Completed/Refunded/Chargeback and
+   *    is_payment = 1 must equal paid_amount - matching
+   *    ContributionGetSpecProvider::calculateAmountPaid()'s own definition.
+   * 3. At zero balance, each financial item's amount must equal the sum of its
+   *    is_payment = 1-linked allocations - matching Payment::getPayableItems()'s
+   *    "paid" calculation. Not asserted while partially paid, since which items
+   *    absorbed a partial payment is allocation-dependent.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  protected function validateAllFinancialTrxns(): void {
+    $paidStatusIDs = array_column(\Civi::entity('Contribution')->getOptions('contribution_status_id'), 'id', 'name');
+    $paidStatusIDs = [
+      (int) $paidStatusIDs['Completed'],
+      (int) $paidStatusIDs['Refunded'],
+      (int) $paidStatusIDs['Chargeback'],
+    ];
+
+    $contributionIDs = EntityFinancialTrxn::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_contribution')
+      ->addSelect('entity_id')
+      ->execute()->column('entity_id');
+    foreach (array_unique($contributionIDs) as $contributionID) {
+      $trxnLinks = EntityFinancialTrxn::get(FALSE)
+        ->addWhere('entity_table', '=', 'civicrm_contribution')
+        ->addWhere('entity_id', '=', $contributionID)
+        ->addSelect('financial_trxn_id', 'financial_trxn_id.total_amount', 'financial_trxn_id.is_payment', 'financial_trxn_id.status_id')
+        ->execute();
+
+      $paymentTotal = 0;
+      foreach ($trxnLinks as $trxnLink) {
+        $financialTrxnID = $trxnLink['financial_trxn_id'];
+        $totalAmount = (float) $trxnLink['financial_trxn_id.total_amount'];
+
+        $itemLinks = EntityFinancialTrxn::get(FALSE)
+          ->addWhere('entity_table', '=', 'civicrm_financial_item')
+          ->addWhere('financial_trxn_id', '=', $financialTrxnID)
+          ->addSelect('amount')
+          ->execute();
+        $itemTotal = 0;
+        foreach ($itemLinks as $itemLink) {
+          $itemTotal += $itemLink['amount'];
+        }
+        $this->assertEquals(
+          round($totalAmount, 2),
+          round($itemTotal, 2),
+          "FinancialTrxn $financialTrxnID (contribution $contributionID) total_amount does not match the sum of its allocated financial items ({$itemLinks->count()} found)."
+        );
+
+        if ($trxnLink['financial_trxn_id.is_payment'] && in_array((int) $trxnLink['financial_trxn_id.status_id'], $paidStatusIDs, TRUE)) {
+          $paymentTotal += $totalAmount;
+        }
+      }
+
+      $contribution = Contribution::get(FALSE)
+        ->addWhere('id', '=', $contributionID)
+        ->addSelect('paid_amount', 'balance_amount')
+        ->execute()->first();
+      $this->assertEquals(
+        round((float) ($contribution['paid_amount'] ?? 0), 2),
+        round($paymentTotal, 2),
+        "Contribution $contributionID: sum of is_payment trxns in Completed/Refunded/Chargeback status does not match paid_amount."
+      );
+
+      if (round((float) ($contribution['balance_amount'] ?? 0), 2) === 0.0) {
+        $lineItemIDs = LineItem::get(FALSE)
+          ->addWhere('contribution_id', '=', $contributionID)
+          ->addSelect('id')
+          ->execute()->column('id');
+        if (!empty($lineItemIDs)) {
+          $financialItems = FinancialItem::get(FALSE)
+            ->addWhere('entity_table', '=', 'civicrm_line_item')
+            ->addWhere('entity_id', 'IN', $lineItemIDs)
+            ->addSelect('id', 'amount')
+            ->execute();
+          foreach ($financialItems as $financialItem) {
+            $paidLinks = EntityFinancialTrxn::get(FALSE)
+              ->addWhere('entity_table', '=', 'civicrm_financial_item')
+              ->addWhere('entity_id', '=', $financialItem['id'])
+              ->addWhere('financial_trxn_id.is_payment', '=', TRUE)
+              ->addSelect('amount')
+              ->execute();
+            $paidTotal = 0;
+            foreach ($paidLinks as $paidLink) {
+              $paidTotal += $paidLink['amount'];
+            }
+            $this->assertEquals(
+              round((float) $financialItem['amount'], 2),
+              round($paidTotal, 2),
+              "FinancialItem {$financialItem['id']} (contribution $contributionID, zero balance) amount does not match the sum of its is_payment-linked allocations."
+            );
+          }
+        }
+      }
+    }
+  }
+
+  /**
    * @return array|int
    */
   protected function createRuleGroup($params = []): array {
@@ -3643,7 +3841,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   protected function basicCreateTest(int $version): void {
     $this->_apiversion = $version;
     $result = $this->callAPISuccess($this->_entity, 'create', $this->params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$result['id']]['id']);
     $this->getAndCheck($this->params, $result['id'], $this->_entity);
   }
@@ -3661,7 +3859,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $deleteParams = ['id' => $result['id']];
     $this->callAPISuccess($this->_entity, 'delete', $deleteParams);
     $checkDeleted = $this->callAPISuccess($this->_entity, 'get', []);
-    $this->assertEquals(0, $checkDeleted['count']);
+    $this->assertSame(0, $checkDeleted['count']);
   }
 
   /**
@@ -3695,7 +3893,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @noinspection PhpUnhandledExceptionInspection
    */
   public function assertLocationValidity(): void {
-    $this->assertEquals(0, CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM
+    $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM
 
 (SELECT a1.contact_id
 FROM civicrm_address a1
@@ -3850,15 +4048,16 @@ WHERE a1.is_primary = 0
    * Ensure the default price set & field exist for memberships.
    */
   protected function ensureMembershipPriceSetExists(): void {
-    CRM_Core_DAO::executeQuery("INSERT INTO civicrm_price_set (`id`, `name`, `title`, `extends`)
-      VALUES (2, 'default_membership_type_amount', 'Membership Amount', 3)
-      ON DUPLICATE KEY UPDATE `name` = 'default_membership_type_amount', title = 'Membership Amount';
-    ");
-    CRM_Core_DAO::executeQuery("INSERT INTO civicrm_price_field
-      (`id`, `name`, `price_set_id`, `label`, `html_type`)
-      VALUES (2, 1, 2, 'Membership Amount', 'Radio')
-      ON DUPLICATE KEY UPDATE `name` = '1', price_set_id = 1, label =  'Membership Amount', html_type = 'Radio'
-    ");
+    $priceSetID = CRM_Core_DAO::singleValueQuery("SELECT id FROM civicrm_price_set WHERE name = 'default_membership_type_amount'");
+    if (!$priceSetID) {
+      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_price_set (`name`, `title`, `extends`)
+        VALUES ('default_membership_type_amount', 'Membership Amount', 3)");
+      $priceSetID = CRM_Core_DAO::singleValueQuery('SELECT LAST_INSERT_ID()');
+    }
+    if (!CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_price_field WHERE price_set_id = %1', [1 => [$priceSetID, 'Integer']])) {
+      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_price_field (`name`, `price_set_id`, `label`, `html_type`)
+        VALUES ('1', %1, 'Membership Amount', 'Radio')", [1 => [$priceSetID, 'Integer']]);
+    }
   }
 
   /**
@@ -4009,6 +4208,42 @@ WHERE table_schema = DATABASE()");
       ->execute()->first()['data'];
     unset($data['id']);
     return $data;
+  }
+
+  /**
+   * Execute a callback. Capture and return any PHP errors (which match the given filter).
+   *
+   * @param int $errorMask
+   *   Ex: E_USER_DEPRECATED|E_DEPRECATED
+   * @param callable $callback
+   * @return string[]
+   */
+  public static function captureErrors(int $errorMask, callable $callback): array {
+    $deprecations = [];
+
+    $previousHandler = set_error_handler(
+      function (int $errno, string $errstr, string $errfile = '', int $errline = 0) use (&$deprecations, &$previousHandler, $errorMask) {
+        if ($errno & $errorMask) {
+          $deprecations[] = $errstr;
+          return TRUE;
+        }
+        elseif ($previousHandler !== NULL) {
+          return (bool) $previousHandler($errno, $errstr, $errfile, $errline);
+        }
+        else {
+          return FALSE;
+        }
+      }
+    );
+
+    try {
+      $callback();
+    }
+    finally {
+      restore_error_handler();
+    }
+
+    return $deprecations;
   }
 
 }

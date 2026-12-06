@@ -15,13 +15,15 @@ namespace Civi\Api4\Utils;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\API\Request;
 use Civi\Api4\Generic\AbstractAction;
+use Civi\Api4\Generic\Result;
 use Civi\Api4\Service\Schema\SchemaMap;
+use Civi\Schema\EntityRepository;
 use CRM_Core_DAO_AllCoreTables as AllCoreTables;
 
 class CoreUtil {
 
   public static function entityExists(string $entityName): bool {
-    return (bool) self::getInfoItem($entityName, 'name');
+    return isset(\Civi::service('action_object_provider')->getEntities()[$entityName]);
   }
 
   /**
@@ -38,10 +40,7 @@ class CoreUtil {
       $dao = \Civi\Api4\CustomValue::getInfo()['dao'];
     }
     else {
-      $dao = AllCoreTables::getDAONameForEntity($entityName);
-    }
-    if (!$dao && self::isContact($entityName)) {
-      $dao = 'CRM_Contact_DAO_Contact';
+      $dao = AllCoreTables::getDAONameForEntity(self::resolveFacade($entityName));
     }
     // Last resort (added for the sake of SqlView APIs which are not registered with AllCoreTables).
     // Again, all this could be avoided if we could just call self::getInfoItem.
@@ -78,10 +77,22 @@ class CoreUtil {
   }
 
   /**
-   * Returns TRUE if `entityName` is 'Contact', 'Individual', 'Organization' or 'Household'
+   * Returns TRUE if `entityName` is 'Contact' or one of its facades: 'Individual', 'Organization' or 'Household'
    */
   public static function isContact(string $entityName): bool {
-    return $entityName === 'Contact' || in_array($entityName, \CRM_Contact_BAO_ContactType::basicTypes(TRUE), TRUE);
+    return self::resolveFacade($entityName) === 'Contact';
+  }
+
+  /**
+   * Get the entity whose records a facade presents.
+   *
+   * @param string $entityName
+   *   e.g. 'Individual'
+   * @return string
+   *   e.g. 'Contact'. If $entityName is not a facade it is returned unchanged.
+   */
+  public static function resolveFacade(string $entityName): string {
+    return EntityRepository::getFacadeParent($entityName) ?? $entityName;
   }
 
   /**
@@ -165,7 +176,8 @@ class CoreUtil {
   public static function getApiNameFromTableName(string $tableName): ?string {
     $provider = \Civi::service('action_object_provider');
     foreach ($provider->getEntities() as $entityName => $info) {
-      if (($info['table_name'] ?? NULL) === $tableName) {
+      // A facade shares its parent's table
+      if (($info['table_name'] ?? NULL) === $tableName && empty($info['facade_of'])) {
         return $entityName;
       }
     }
@@ -191,6 +203,7 @@ class CoreUtil {
     $operators[] = 'NOT REGEXP';
     $operators[] = 'REGEXP BINARY';
     $operators[] = 'NOT REGEXP BINARY';
+    $operators[] = 'MATCHES';
     return $operators;
   }
 
@@ -230,14 +243,19 @@ class CoreUtil {
     }
     $customGroupExtends = array_column(\CRM_Core_BAO_CustomGroup::getCustomGroupExtendsOptions(), NULL, 'id');
     $extendsSubGroups = \CRM_Core_BAO_CustomGroup::getExtendsEntityColumnIdOptions();
-    if (array_key_exists($entityName, $customGroupExtends)) {
-      return [
-        'extends' => [$entityName],
-        'column' => 'id',
-        'grouping' => ($customGroupExtends[$entityName]['grouping'] ?: array_column(\CRM_Utils_Array::filter($extendsSubGroups, ['extends' => $entityName]), 'grouping', 'id')) ?: NULL,
-      ];
+    // Like contact types: a facade has the custom fields of its parent plus its own,
+    // and a parent also has the custom fields of its facades.
+    $facadeParent = EntityRepository::getFacadeParent($entityName);
+    $baseEntity = $facadeParent ?? $entityName;
+    if (!array_key_exists($baseEntity, $customGroupExtends)) {
+      return NULL;
     }
-    return NULL;
+    $extends = $facadeParent ? [$facadeParent, $entityName] : [$entityName, ...EntityRepository::getFacadesOf($entityName)];
+    return [
+      'extends' => array_values(array_intersect($extends, array_keys($customGroupExtends))),
+      'column' => 'id',
+      'grouping' => ($customGroupExtends[$baseEntity]['grouping'] ?: array_column(\CRM_Utils_Array::filter($extendsSubGroups, ['extends' => $baseEntity]), 'grouping', 'id')) ?: NULL,
+    ];
   }
 
   /**
@@ -437,33 +455,6 @@ class CoreUtil {
     return $formatted;
   }
 
-  public static function formatViewValue(string $entityName, string $fieldName, array $values, string $action = 'get') {
-    if (!isset($values[$fieldName]) || $values[$fieldName] === '') {
-      return '';
-    }
-    $params = [
-      'action' => $action,
-      'where' => [['name', '=', $fieldName]],
-      'loadOptions' => ['id', 'label'],
-      'checkPermissions' => FALSE,
-      'values' => $values,
-    ];
-    $fieldInfo = civicrm_api4($entityName, 'getFields', $params)->single();
-    $dataType = $fieldInfo['data_type'] ?? NULL;
-    if (!empty($fieldInfo['options'])) {
-      return FormattingUtil::replacePseudoconstant(array_column($fieldInfo['options'], 'label', 'id'), $values[$fieldName]);
-    }
-    elseif ($dataType === 'Boolean') {
-      return $values[$fieldName] ? ts('Yes') : ts('No');
-    }
-    elseif ($dataType === 'Date' || $dataType === 'Timestamp') {
-      $values[$fieldName] = \CRM_Utils_Date::customFormat($values[$fieldName]);
-    }
-    if (is_array($values[$fieldName])) {
-      $values[$fieldName] = implode(', ', $values[$fieldName]);
-    }
-  }
-
   /**
    * Gets info about all available sql functions
    * @return array
@@ -489,6 +480,7 @@ class CoreUtil {
               'params' => $className::getParams(),
               'category' => $className::getCategory(),
               'dataType' => $className::getDataType(),
+              'preservesEntityReference' => (new \ReflectionClass($className))->getDefaultProperties()['preservesEntityReference'],
               'options' => CoreUtil::formatOptionList($className::getOptions(), ['id', 'name', 'label']),
             ];
           }
@@ -533,6 +525,23 @@ class CoreUtil {
   public static function stripNamespace(string $className): string {
     $slashPos = strrpos($className, '\\');
     return $slashPos === FALSE ? $className : substr($className, $slashPos + 1);
+  }
+
+  public static function getAllowedEntityActions(string $entityName): array {
+    $uid = (int) \CRM_Core_Session::getLoggedInContactID();
+    if (!isset(\Civi::$statics[__METHOD__][$entityName][$uid])) {
+      if (!self::entityExists($entityName)) {
+        \Civi::$statics[__METHOD__][$entityName][$uid] = [];
+      }
+      else {
+        $permissions = new Result();
+        // Bypass the api wrapper, we don't want lack of permission for 'getActions' action to get in the way
+        Request::create($entityName, 'getActions', ['version' => 4, 'checkPermissions' => TRUE])
+          ->_run($permissions);
+        \Civi::$statics[__METHOD__][$entityName][$uid] = $permissions->column('name');
+      }
+    }
+    return \Civi::$statics[__METHOD__][$entityName][$uid];
   }
 
 }

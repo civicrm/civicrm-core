@@ -145,7 +145,7 @@ class CRM_Contact_Form_Search_Custom_ActivitySearch extends CRM_Contact_Form_Sea
    *
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $includeContactIDs
    * @param bool $justIDs
    *
@@ -308,7 +308,7 @@ ORDER BY contact_a.sort_name';
     $subject = $this->_formValues['activity_subject'];
 
     if (!empty($this->_formValues['contact_type'])) {
-      $clauses[] = "contact_a.contact_type LIKE '%{$this->_formValues['contact_type']}%'";
+      $clauses[] = "contact_a.contact_type LIKE '%" . CRM_Utils_Type::escape($this->_formValues['contact_type'], 'String') . "%'";
     }
 
     if (!empty($subject)) {
@@ -318,19 +318,19 @@ ORDER BY contact_a.sort_name';
     }
 
     if (!empty($this->_formValues['activity_status_id'])) {
-      $clauses[] = "activity.status_id = {$this->_formValues['activity_status_id']}";
+      $clauses[] = "activity.status_id = " . CRM_Utils_Type::escape($this->_formValues['activity_status_id'], 'Positive');
     }
 
     if (!empty($this->_formValues['activity_type_id'])) {
-      $clauses[] = "activity.activity_type_id = {$this->_formValues['activity_type_id']}";
+      $clauses[] = "activity.activity_type_id = " . CRM_Utils_Type::escape($this->_formValues['activity_type_id'], 'Positive');
     }
 
     if (!empty($this->_formValues['start_date'])) {
-      $clauses[] = "activity.activity_date_time >= '{$this->_formValues['start_date']} 00:00:00'";
+      $clauses[] = "activity.activity_date_time >= '" . CRM_Utils_Type::escape($this->_formValues['start_date'], 'String') . " 00:00:00'";
     }
 
     if (!empty($this->_formValues['end_date'])) {
-      $clauses[] = "activity.activity_date_time <= '{$this->_formValues['end_date']} 23:59:59'";
+      $clauses[] = "activity.activity_date_time <= '" . CRM_Utils_Type::escape($this->_formValues['end_date'], 'String') . " 23:59:59'";
     }
 
     if ($includeContactIDs) {
@@ -374,7 +374,7 @@ ORDER BY contact_a.sort_name';
   /**
    * @param int $offset
    * @param int $rowcount
-   * @param null $sort
+   * @param string|CRM_Utils_Sort|null $sort
    * @param bool $returnSQL Not used; included for consistency with parent; SQL is always returned
    *
    * @return string
@@ -401,7 +401,7 @@ ORDER BY contact_a.sort_name';
    * @param string $tableAlias
    */
   public function buildACLClause($tableAlias = 'contact') {
-    list($this->_aclFrom, $this->_aclWhere) = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
+    [$this->_aclFrom, $this->_aclWhere] = CRM_Contact_BAO_Contact_Permission::cacheClause($tableAlias);
   }
 
   /**
@@ -421,7 +421,11 @@ ORDER BY contact_a.sort_name';
     ];
     foreach ($formValues as $element => $value) {
       if (in_array($element, $dateFields) && !empty($value)) {
-        $formValues[$element] = date('Y-m-d', strtotime($value));
+        $time = strtotime($value);
+        if ($time === FALSE) {
+          throw new CRM_Core_Exception("Invalid date in $element");
+        }
+        $formValues[$element] = date('Y-m-d', $time);
       }
     }
 

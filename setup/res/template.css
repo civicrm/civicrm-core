@@ -39,7 +39,7 @@ body {
   animation-delay: 0.25s;
 }
 
-@-webkit-keyframes slide {
+@keyframes slide {
   100% {
     left: 0;
     color: #000;
@@ -160,7 +160,7 @@ body {
 }
 .civicrm-setup-body .comp-box:hover {
   background: #ddd;
-  cursor: hand;
+  cursor: pointer;
 }
 .civicrm-setup-body .comp-box > span {
   width: 100%;
@@ -190,7 +190,7 @@ body {
 }
 .civicrm-setup-body .optin-box:hover {
   background: #ddd;
-  cursor: hand;
+  cursor: pointer;
 }
 .civicrm-setup-body .optin-box > span {
   width: 100%;
@@ -243,7 +243,6 @@ body {
   color: white;
   border: 0 none;
   cursor: pointer;
-  -webkit-border-radius: 5px;
   border-radius: 5px;
   font-size: 20px;
 }
@@ -287,7 +286,7 @@ body {
     overflow-x: auto;
     white-space: nowrap;
     width: 95%;
-    margin: 10px 2% 10px 2%;
+    margin: 10px 2%;
   }
 }
 

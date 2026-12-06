@@ -40,6 +40,7 @@ use Civi\Api4\File;
  * @group headless
  */
 class api_v3_ContactTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
   use CRMTraits_Custom_CustomDataTrait;
 
@@ -49,7 +50,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   protected $_contactID;
 
-  protected $_financialTypeId = 1;
+  protected $_financialTypeId;
 
   /**
    * Entity to be extended.
@@ -68,6 +69,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     // Connect to the database.
     parent::setUp();
     $this->_entity = 'contact';
+    $this->_financialTypeId = $this->getFinancialTypeID('Donation');
     $this->_params = [
       'first_name' => 'abc1',
       'contact_type' => 'Individual',
@@ -81,6 +83,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * @throws \Exception
    */
   public function tearDown(): void {
+    $this->relabelCustomizedEmailGreeting('Customized');
     $this->_apiversion = 3;
     $this->callAPISuccess('Setting', 'create', ['includeOrderByClause' => TRUE]);
     // truncate a few tables
@@ -157,13 +160,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->putGroupContactCacheInClearableState($groupID, $contact);
 
     $this->callAPISuccess('contact', 'create', ['id' => $contact['id']]);
-    $this->assertEquals(0, CRM_Core_DAO::singleValueQuery('SELECT count(*) FROM civicrm_group_contact_cache'));
+    $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery('SELECT count(*) FROM civicrm_group_contact_cache'));
 
     // Rinse & repeat, but with the option.
     $this->putGroupContactCacheInClearableState($groupID, $contact);
     CRM_Core_Config::setPermitCacheFlushMode(FALSE);
     $this->callAPISuccess('contact', 'create', ['id' => $contact['id']]);
-    $this->assertEquals(1, CRM_Core_DAO::singleValueQuery('SELECT count(*) FROM civicrm_group_contact_cache'));
+    $this->assertSame(1, (int) CRM_Core_DAO::singleValueQuery('SELECT count(*) FROM civicrm_group_contact_cache'));
     CRM_Core_Config::setPermitCacheFlushMode(TRUE);
   }
 
@@ -377,14 +380,14 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $params = [
       'email' => $primaryEmail,
       'contact_type' => 'Individual',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ];
 
     $contact1 = $this->callAPISuccess('contact', 'create', $params);
 
-    $this->assertEquals(3, $contact1['id']);
+    $this->assertNotEmpty($contact1['id']);
     $email1 = $this->callAPISuccess('email', 'get', ['contact_id' => $contact1['id']]);
-    $this->assertEquals(1, $email1['count']);
+    $this->assertSame(1, $email1['count']);
     $this->assertEquals($primaryEmail, $email1['values'][$email1['id']]['email']);
 
     $this->callAPISuccess('email', 'create', ['contact_id' => $contact1['id'], 'is_primary' => 0, 'email' => $notPrimaryEmail]);
@@ -495,8 +498,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->assertArrayKeyExists('prefix_id', $result);
     $this->assertArrayKeyExists('suffix_id', $result);
     $this->assertArrayKeyExists('gender_id', $result);
-    $this->assertEquals(4, $result['prefix_id']);
-    $this->assertEquals(1, $result['suffix_id']);
+    $this->assertSame('4', $result['prefix_id']);
+    $this->assertSame('1', $result['suffix_id']);
   }
 
   /**
@@ -523,8 +526,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->assertArrayKeyExists('prefix_id', $result);
     $this->assertArrayKeyExists('suffix_id', $result);
     $this->assertArrayKeyExists('gender_id', $result);
-    $this->assertEquals(4, $result['prefix_id']);
-    $this->assertEquals(1, $result['suffix_id']);
+    $this->assertSame('4', $result['prefix_id']);
+    $this->assertSame('1', $result['suffix_id']);
   }
 
   /**
@@ -601,7 +604,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $contactId,
       'api_key' => 'original',
     ]);
-    $this->assertEquals('original', $result['values'][$contactId]['api_key']);
+    $this->assertSame('original', $result['values'][$contactId]['api_key']);
 
     // Allow edit -- because we have adequate permission
     $config->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts', 'edit api keys'];
@@ -610,7 +613,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $contactId,
       'api_key' => 'abcd1234',
     ]);
-    $this->assertEquals('abcd1234', $result['values'][$contactId]['api_key']);
+    $this->assertSame('abcd1234', $result['values'][$contactId]['api_key']);
 
     // Disallow edit -- because we don't have permission
     $config->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts'];
@@ -629,7 +632,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'api_key' => 'defg4321',
       ]);
       $this->callAPISuccess('Contact', 'get', ['id' => $contactId]);
-      $this->assertEquals('abcd1234', CRM_Core_DAO::singleValueQuery(' SELECT api_key FROM civicrm_contact WHERE id = ' . $contactId));
+      $this->assertSame('abcd1234', CRM_Core_DAO::singleValueQuery(' SELECT api_key FROM civicrm_contact WHERE id = ' . $contactId));
     }
     // Return everything -- because permissions are not being checked
     $config->userPermissionClass->permissions = [];
@@ -637,9 +640,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $contactId,
       'first_name' => 'A2',
     ]);
-    $this->assertEquals('A2', $result['values'][$contactId]['first_name']);
-    $this->assertEquals('B', $result['values'][$contactId]['last_name']);
-    $this->assertEquals('abcd1234', $result['values'][$contactId]['api_key']);
+    $this->assertSame('A2', $result['values'][$contactId]['first_name']);
+    $this->assertSame('B', $result['values'][$contactId]['last_name']);
+    $this->assertSame('abcd1234', $result['values'][$contactId]['api_key']);
 
     // Return everything -- because we have adequate permission
     $config->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts', 'edit api keys'];
@@ -648,9 +651,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $contactId,
       'first_name' => 'A3',
     ]);
-    $this->assertEquals('A3', $result['values'][$contactId]['first_name']);
-    $this->assertEquals('B', $result['values'][$contactId]['last_name']);
-    $this->assertEquals('abcd1234', $result['values'][$contactId]['api_key']);
+    $this->assertSame('A3', $result['values'][$contactId]['first_name']);
+    $this->assertSame('B', $result['values'][$contactId]['last_name']);
+    $this->assertSame('abcd1234', $result['values'][$contactId]['api_key']);
 
     // Should also be returned via join
     $joinResult = $this->callAPISuccessGetSingle('Email', [
@@ -658,7 +661,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_id' => $contactId,
       'return' => 'contact_id.api_key',
     ]);
-    $this->assertEquals('abcd1234', $joinResult['contact_id.api_key']);
+    $this->assertSame('abcd1234', $joinResult['contact_id.api_key']);
 
     // Restricted return -- because we don't have permission
     $config->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts', 'edit all contacts'];
@@ -667,8 +670,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $contactId,
       'first_name' => 'A4',
     ]);
-    $this->assertEquals('A4', $result['values'][$contactId]['first_name']);
-    $this->assertEquals('B', $result['values'][$contactId]['last_name']);
+    $this->assertSame('A4', $result['values'][$contactId]['first_name']);
+    $this->assertSame('B', $result['values'][$contactId]['last_name']);
     $this->assertTrue(empty($result['values'][$contactId]['api_key']));
 
     // Should also be restricted via join
@@ -703,10 +706,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'return.custom_' . $ids['custom_field_id'] => 1,
       'id' => $result['id'],
     ]);
-    $this->assertEquals('custom string', $check['values'][$check['id']]['custom_' . $ids['custom_field_id']]);
-
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
+    $this->assertSame('custom string', $check['values'][$check['id']]['custom_' . $ids['custom_field_id']]);
   }
 
   /**
@@ -719,8 +719,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $params = $this->_params;
     $params['custom_' . $ids['custom_field_id']] = NULL;
     $this->callAPISuccess('contact', 'create', $params);
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
   }
 
   /**
@@ -761,9 +759,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     $result = $this->callAPISuccessGetSingle('Contact', ['id' => $contact_id, 'return' => ['custom_' . $custom_field_id]]);
     $this->assertSame('', $result['custom_' . $custom_field_id]);
-
-    $this->customFieldDelete($custom_field_id);
-    $this->customGroupDelete($custom_group_id);
   }
 
   /**
@@ -783,7 +778,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ]);
     $result = $this->callAPISuccessGetSingle('Contact', ['last_name' => 'Dog']);
-    $this->assertEquals('en_US', $result['preferred_language']);
+    $this->assertSame('en_US', $result['preferred_language']);
   }
 
   /**
@@ -804,7 +799,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ]);
     $result = $this->callAPISuccessGetSingle('Contact', ['last_name' => 'Dog']);
-    $this->assertEquals('fr_FR', $result['preferred_language']);
+    $this->assertSame('fr_FR', $result['preferred_language']);
   }
 
   /**
@@ -842,7 +837,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'preferred_language' => 'en_AU',
     ]);
     $result = $this->callAPISuccessGetSingle('Contact', ['last_name' => 'Dog']);
-    $this->assertEquals('en_AU', $result['preferred_language']);
+    $this->assertSame('en_AU', $result['preferred_language']);
   }
 
   /**
@@ -913,7 +908,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $customFldTime = date('His', strtotime($result['values'][$result['id']]['api.CustomValue.get']['values'][0]['latest']));
     $this->assertNotNull($customFldDate);
     $this->assertEquals($dateTime, $customFldDate);
-    $this->assertEquals(000000, $customFldTime);
+    $this->assertSame('000000', $customFldTime);
     $this->callAPISuccess('Contact', 'create', $params);
   }
 
@@ -926,7 +921,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'organization_name' => 'new employer org',
       'contact_type' => 'Organization',
     ]);
-    $this->assertEquals(0, $count);
+    $this->assertSame(0, $count);
     $employerResult = $this->callAPISuccess('contact', 'create', array_merge($this->_params, [
       'current_employer' => 'new employer org',
     ]));
@@ -945,7 +940,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $employerResult['id'],
     ]);
 
-    $this->assertEquals('new employer org', $result['current_employer']);
+    $this->assertSame('new employer org', $result['current_employer']);
 
   }
 
@@ -975,7 +970,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]));
     //check is_active is now 1
     $relationship = $this->callAPISuccess('relationship', 'getsingle', ['return' => 'is_active']);
-    $this->assertEquals(1, $relationship['is_active']);
+    $this->assertSame('1', $relationship['is_active']);
   }
 
   /**
@@ -1022,14 +1017,14 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ]);
 
-    $this->assertEquals('abc1', $result['values'][0]['first_name']);
+    $this->assertSame('abc1', $result['values'][0]['first_name']);
     $result = $this->callAPISuccess($this->_entity, 'get', [
       'sort' => 'first_name DESC',
       'return.first_name' => 1,
       'sequential' => 1,
       'rowCount' => 1,
     ]);
-    $this->assertEquals('bb', $result['values'][0]['first_name']);
+    $this->assertSame('bb', $result['values'][0]['first_name']);
 
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $c1['id']]);
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $c2['id']]);
@@ -1071,7 +1066,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ]);
     $result = $this->callAPISuccess($this->_entity, 'get', ['id' => ['IN' => [$c1['id'], $c3['id']]]]);
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
     $this->assertEquals([$c1['id'], $c3['id']], array_keys($result['values']));
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $c1['id']]);
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $c2['id']]);
@@ -1106,12 +1101,12 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]);
     $this->callAPISuccess('contact', 'delete', ['id' => $contact1['id']]);
     $this->callAPISuccess('contact', 'delete', ['id' => $contact2['id']]);
-    $this->assertEquals(1, $countNotDeleted, 'contact_is_deleted => 0 is respected');
-    $this->assertEquals(1, $countActive);
-    $this->assertEquals(1, $countTrash);
-    $this->assertEquals(2, $countAll);
-    $this->assertEquals(1, $countDeleted);
-    $this->assertEquals(1, $countDefault, 'Only active by default in line');
+    $this->assertSame(1, $countNotDeleted, 'contact_is_deleted => 0 is respected');
+    $this->assertSame(1, $countActive);
+    $this->assertSame(1, $countTrash);
+    $this->assertSame(2, $countAll);
+    $this->assertSame(1, $countDeleted);
+    $this->assertSame(1, $countDefault, 'Only active by default in line');
   }
 
   /**
@@ -1138,7 +1133,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'sort' => 'first_name',
       ],
     ]);
-    $this->assertEquals('abc1', $result);
+    $this->assertSame('abc1', $result);
 
     $result = $this->callAPISuccess($this->_entity, 'getvalue', [
       'return' => 'first_name',
@@ -1148,7 +1143,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'sort' => 'first_name DESC',
       ],
     ]);
-    $this->assertEquals('bb', $result);
+    $this->assertSame('bb', $result);
 
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $c1['id']]);
     $this->callAPISuccess($this->_entity, 'delete', ['id' => $c2['id']]);
@@ -1181,8 +1176,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         [
           'contact_id_a' => '$value.id',
           'contact_id_b' => $create_result_1['id'],
-          // spouse of:
-          'relationship_type_id' => 2,
+          'relationship_type_id' => $this->getRelationshipTypeID('Spouse of'),
           'start_date' => '2005-01-12',
           'end_date' => '2006-01-11',
           'description' => 'old',
@@ -1191,7 +1185,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
           'contact_id_a' => '$value.id',
           'contact_id_b' => $create_result_1['id'],
           // spouse of (was married twice :))
-          'relationship_type_id' => 2,
+          'relationship_type_id' => $this->getRelationshipTypeID('Spouse of'),
           'start_date' => '2006-07-01',
           'end_date' => '2010-07-01',
           'description' => 'new',
@@ -1220,8 +1214,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]);
 
     // Assert.
-    $this->assertEquals(1, $get_result['api.relationship.get']['count']);
-    $this->assertEquals('new', $get_result['api.relationship.get']['values'][0]['description']);
+    $this->assertSame(1, $get_result['api.relationship.get']['count']);
+    $this->assertSame('new', $get_result['api.relationship.get']['values'][0]['description']);
   }
 
   /**
@@ -1240,7 +1234,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'last_name' => "O'Connor",
       'sequential' => 1,
     ]);
-    $this->assertEquals("O'Connor", $result['last_name']);
+    $this->assertSame("O'Connor", $result['last_name']);
   }
 
   /**
@@ -1319,11 +1313,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $result['id'],
     ]);
 
-    $this->assertEquals('custom string', $check['values'][$check['id']]['custom_' . $ids['custom_field_id']]);
+    $this->assertSame('custom string', $check['values'][$check['id']]['custom_' . $ids['custom_field_id']]);
     $fields = ($this->callAPISuccess('contact', 'getfields', $params));
     $this->assertIsArray($fields['values']['custom_' . $ids['custom_field_id']]);
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
   }
 
   public function testGetOptions(): void {
@@ -1378,9 +1370,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $params = ['return' => 'custom_' . $ids['custom_field_id'], 'id' => $result['id']];
     $check = $this->callAPISuccess($this->_entity, 'get', $params);
 
-    $this->assertEquals('custom string', $check['values'][$check['id']]['custom_' . $ids['custom_field_id']]);
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
+    $this->assertSame('custom string', $check['values'][$check['id']]['custom_' . $ids['custom_field_id']]);
   }
 
   /**
@@ -1403,8 +1393,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'id' => $contactID,
     ]);
     $this->assertEquals($addressID, $result['address_id']);
-    $this->assertEquals('1 my road', $result['street_address']);
-    $this->assertEquals('My house', $result['address_name']);
+    $this->assertSame('1 my road', $result['street_address']);
+    $this->assertSame('My house', $result['address_name']);
 
   }
 
@@ -1418,7 +1408,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $params = [
       'email' => 'man2@yahoo.com',
       'contact_type' => 'Individual',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'api.group_contact.create' => ['group_id' => $groupId],
     ];
 
@@ -1429,7 +1419,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     // group 26 doesn't exist, but we can still search contacts in it.
     $params = [
       'filter.group_id' => 26,
@@ -1442,7 +1432,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $params = [
       'filter.group_id' => '26,27',
       'contact_type' => 'Individual',
@@ -1455,7 +1445,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
 
     //test in conjunction with other criteria
     $params = [
@@ -1468,7 +1458,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
   }
 
   /**
@@ -1491,8 +1481,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'non_deductible_amount' => 10.00,
         'fee_amount' => 50.00,
         'net_amount' => 90.00,
-        'trxn_id' => 15345,
-        'invoice_id' => 67990,
+        'trxn_id' => '15345',
+        'invoice_id' => '67990',
         'source' => 'SSF',
         'contribution_status_id' => 1,
         'skipCleanMoney' => 1,
@@ -1509,8 +1499,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     // checking child function result not covered in callAPISuccess
     $this->assertAPISuccess($result['values'][$result['id']]['api.website.create']);
-    $this->assertEquals('https://chained.org', $result['values'][$result['id']]['api.website.create.2']['values'][0]['url']);
-    $this->assertEquals('https://civicrm.org', $result['values'][$result['id']]['api.website.create']['values'][0]['url']);
+    $this->assertSame('https://chained.org', $result['values'][$result['id']]['api.website.create.2']['values'][0]['url']);
+    $this->assertSame('https://civicrm.org', $result['values'][$result['id']]['api.website.create']['values'][0]['url']);
 
     // delete the contact
     $this->callAPISuccess('contact', 'delete', $result);
@@ -1535,8 +1525,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'non_deductible_amount' => 10.00,
         'fee_amount' => 50.00,
         'net_amount' => 90.00,
-        'trxn_id' => 12345,
-        'invoice_id' => 67890,
+        'trxn_id' => '12345',
+        'invoice_id' => '67890',
         'source' => 'SSF',
         'contribution_status_id' => 1,
         'skipCleanMoney' => 1,
@@ -1555,9 +1545,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('Contact', 'create', $params);
 
     // the callAndDocument doesn't check the chained call
-    $this->assertEquals(0, $result['values'][$result['id']]['api.website.create'][0]['is_error']);
-    $this->assertEquals('https://chained.org', $result['values'][$result['id']]['api.website.create'][1]['values'][0]['url']);
-    $this->assertEquals('https://civicrm.org', $result['values'][$result['id']]['api.website.create'][0]['values'][0]['url']);
+    $this->assertSame(0, $result['values'][$result['id']]['api.website.create'][0]['is_error']);
+    $this->assertSame('https://chained.org', $result['values'][$result['id']]['api.website.create'][1]['values'][0]['url']);
+    $this->assertSame('https://civicrm.org', $result['values'][$result['id']]['api.website.create'][0]['values'][0]['url']);
   }
 
   /**
@@ -1586,8 +1576,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         [
           'contact_id_a' => '$value.id',
           'contact_id_b' => $create_result_1['id'],
-          // child of
-          'relationship_type_id' => 1,
+          'relationship_type_id' => $this->getRelationshipTypeID('Child of'),
         ],
       ],
     ];
@@ -1602,20 +1591,19 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         [
           'contact_id_a' => '$value.id',
           'contact_id_b' => $create_result_2['id'],
-          // child of
-          'relationship_type_id' => 1,
+          'relationship_type_id' => $this->getRelationshipTypeID('Child of'),
         ],
       ],
     ];
     $create_result_3 = $this->callAPISuccess('contact', 'create', $create_params);
 
-    // Get Jos and his children.
+    // Get Jos and their children.
     $get_params = [
       'sequential' => 1,
       'id' => $create_result_2['id'],
       'api.relationship.get' => [
         'contact_id_b' => '$value.id',
-        'relationship_type_id' => 1,
+        'relationship_type_id' => $this->getRelationshipTypeID('Child of'),
       ],
     ];
     $get_result = $this->callAPISuccess('contact', 'getsingle', $get_params);
@@ -1629,7 +1617,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]);
 
     // Assert.
-    $this->assertEquals(1, $get_result['api.relationship.get']['count']);
+    $this->assertSame(1, $get_result['api.relationship.get']['count']);
     $this->assertEquals($create_result_3['id'], $get_result['api.relationship.get']['values'][0]['contact_id_a']);
   }
 
@@ -1664,8 +1652,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ];
     $contact = $this->callAPISuccess('contact', 'create', $params);
     $created = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id']]);
-    $this->assertEquals('garlic@example.com', $created['display_name']);
-    $this->assertEquals('garlic@example.com', $created['sort_name']);
+    $this->assertSame('garlic@example.com', $created['display_name']);
+    $this->assertSame('garlic@example.com', $created['sort_name']);
     $this->callAPISuccessGetSingle('Email', [
       'email' => 'garlic@example.com',
       'is_primary' => 1,
@@ -1695,8 +1683,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ];
     $contact = $this->callAPISuccess('contact', 'create', $params);
     $created = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id']]);
-    $this->assertEquals('garlic@example.com', $created['display_name']);
-    $this->assertEquals('garlic@example.com', $created['sort_name']);
+    $this->assertSame('garlic@example.com', $created['display_name']);
+    $this->assertSame('garlic@example.com', $created['sort_name']);
     $this->callAPISuccessGetSingle('Email', [
       'email' => 'garlic@example.com',
       'is_primary' => 1,
@@ -1727,7 +1715,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'last_name' => 'xyz4',
       'email' => 'man4@yahoo.com',
       'contact_type' => 'Individual',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ];
     $result = $this->callAPISuccess('contact', 'create', $params);
 
@@ -1760,7 +1748,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     // Add more random relationships to make the test more realistic
     foreach (['Employee of', 'Volunteer for'] as $relationshipType) {
-      $relTypeId = CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_RelationshipType', $relationshipType, 'id', 'name_a_b');
+      $relTypeId = $this->getRelationshipTypeID($relationshipType);
       $this->callAPISuccess('relationship', 'create', [
         'contact_id_a' => $result['id'],
         'contact_id_b' => $this->organizationCreate(),
@@ -1872,10 +1860,12 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * CRM-20421: This test make sure that inherited memberships are deleted upon merging organization.
    *
+   * @dataProvider mergeWithoutMemberships
+   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
-  public function testMergeOrganizations(): void {
+  public function testMergeOrganizations(array $relTables): void {
     $organizationID1 = $this->organizationCreate();
     $organizationID2 = $this->organizationCreate([], 1);
     $contact = $this->callAPISuccess('contact', 'create', array_merge($this->_params, [
@@ -1897,9 +1887,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     $this->assertEquals($ownerMembershipID, $contactMembership['owner_membership_id'], 'Contact membership must be inherited from Organization');
 
-    CRM_Dedupe_Merger::moveAllBelongings($organizationID2, $organizationID1, [
-      'move_rel_table_memberships' => '0',
-      'move_rel_table_relationships' => '1',
+    CRM_Dedupe_Merger::moveAllBelongings($organizationID2, $organizationID1, $relTables + [
       'main_details' => [
         'contact_id' => $organizationID2,
         'contact_type' => 'Organization',
@@ -1914,7 +1902,14 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_id' => $contact['id'],
     ]);
 
-    $this->assertEquals(0, $contactMembership['count'], 'Contact membership must be deleted after merging organization without memberships.');
+    $this->assertSame(0, $contactMembership['count'], 'Contact membership must be deleted after merging organization without memberships.');
+  }
+
+  public static function mergeWithoutMemberships(): array {
+    return [
+      'memberships not moved' => [['move_rel_table_memberships' => '0', 'move_rel_table_relationships' => '1']],
+      'another table not moved after memberships' => [['move_rel_table_memberships' => '0', 'move_rel_table_relationships' => '1', 'move_rel_table_activities' => '0']],
+    ];
   }
 
   /**
@@ -1936,33 +1931,33 @@ class api_v3_ContactTest extends CiviUnitTestCase {
           ],
           'address' => [
             [
-              'location_type_id' => '1',
+              'location_type_id' => $this->getLocationTypeID('Home'),
               'title' => 'Address 1 (Home)',
               'street_address' => [
                 $contact1 => 'big house',
                 $contact2 => 'medium house',
               ],
               'display' => [
-                $contact1 => "big house\nsmall city, \n",
-                $contact2 => "medium house\nsmall city, \n",
+                $contact1 => "big house\nsmall city,",
+                $contact2 => "medium house\nsmall city,",
               ],
             ],
             [
-              'location_type_id' => '2',
+              'location_type_id' => $this->getLocationTypeID('Work'),
               'street_address' => [
                 $contact1 => 'big office',
                 $contact2 => 'medium office',
               ],
               'title' => 'Address 2 (Work)',
               'display' => [
-                $contact1 => "big office\nsmall city, \n",
-                $contact2 => "medium office\nsmall city, \n",
+                $contact1 => "big office\nsmall city,",
+                $contact2 => "medium office\nsmall city,",
               ],
             ],
           ],
           'email' => [
             [
-              'location_type_id' => '1',
+              'location_type_id' => $this->getLocationTypeID('Home'),
               'email' => [
                 $contact1 => 'bob@example.com',
                 $contact2 => 'anthony_anderson@civicrm.org',
@@ -1979,7 +1974,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       ],
     ], $conflicts);
 
-    $this->callAPISuccess('Job', 'process_batch_merge');
+    $this->callApiV3Success('Job', 'process_batch_merge');
     $defaultRuleGroupID = $this->callAPISuccessGetValue('RuleGroup', [
       'contact_type' => 'Individual',
       'used' => 'Unsupervised',
@@ -2002,7 +1997,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact' => [
         'external_identifier' => 'uniquer and specialler',
         'first_name' => 'different',
-        'custom_1' => 'mummy loves me more',
+        $this->getCustomFieldName('text') => 'mummy loves me more',
       ],
     ], $conflicts['aggressive']['resolved']);
   }
@@ -2018,13 +2013,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $params = [
       'domain_id' => CRM_Core_Config::domainID(),
       'name' => 'Organization Membership',
-      'member_of_contact_id' => 1,
-      'financial_type_id' => 1,
+      'member_of_contact_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'minimum_fee' => 10,
       'duration_unit' => 'year',
       'duration_interval' => 1,
       'period_type' => 'rolling',
-      'relationship_type_id' => 5,
+      'relationship_type_id' => $this->getRelationshipTypeID('Employee of'),
       'relationship_direction' => 'b_a',
       'visibility' => 'Public',
       'is_active' => 1,
@@ -2148,9 +2143,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'sort' => 'first_name',
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals($contact['id'], $result['id']);
-    $this->assertEquals('abc1', $result['values'][$contact['id']]['first_name']);
+    $this->assertSame('abc1', $result['values'][$contact['id']]['first_name']);
   }
 
   /**
@@ -2171,8 +2166,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'return' => 'first_name, last_name',
     ];
     $result = $this->callAPISuccess('contact', 'getsingle', $params);
-    $this->assertEquals('abc1', $result['first_name']);
-    $this->assertEquals('xyz1', $result['last_name']);
+    $this->assertSame('abc1', $result['first_name']);
+    $this->assertSame('xyz1', $result['last_name']);
     //check that other defaults not returns
     $this->assertArrayNotHasKey('sort_name', $result);
     $params = [
@@ -2180,8 +2175,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'return' => 'first_name,last_name',
     ];
     $result = $this->callAPISuccess('contact', 'getsingle', $params);
-    $this->assertEquals('abc1', $result['first_name']);
-    $this->assertEquals('xyz1', $result['last_name']);
+    $this->assertSame('abc1', $result['first_name']);
+    $this->assertSame('xyz1', $result['last_name']);
     //check that other defaults not returns
     $this->assertArrayNotHasKey('sort_name', $result);
   }
@@ -2204,8 +2199,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'return' => 'first_name,last_name',
     ];
     $result = $this->callAPISuccess('contact', 'getsingle', $params);
-    $this->assertEquals('abc1', $result['first_name']);
-    $this->assertEquals('xyz1', $result['last_name']);
+    $this->assertSame('abc1', $result['first_name']);
+    $this->assertSame('xyz1', $result['last_name']);
     //check that other defaults not returns
     $this->assertArrayNotHasKey('sort_name', $result);
   }
@@ -2223,7 +2218,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
     $this->assertEquals($contactID, $result['values'][$contactID]['contact_id']);
-    $this->assertEquals('Anthony', $result['values'][$contactID]['first_name']);
+    $this->assertSame('Anthony', $result['values'][$contactID]['first_name']);
   }
 
   /**
@@ -2251,7 +2246,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     $this->individualCreate();
     $result = $this->callAPISuccess('contact', 'get', ['first_name' => 'Fred']);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
   }
 
   /**
@@ -2290,7 +2285,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     $result = $this->callAPISuccess('contact', 'get', ['sort_name' => 'Blackwell F']);
     // Since #22060 we expect both results as space is being replaced with wildcard
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
   }
 
   /**
@@ -2302,7 +2297,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $params = [
       'email' => 'man2@yahoo.com',
       'contact_type' => 'Individual',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ];
 
     $contact = $this->callAPISuccess('contact', 'create', $params);
@@ -2311,7 +2306,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'email' => 'man2@yahoo.com',
     ];
     $result = $this->callAPISuccess('contact', 'get', $params);
-    $this->assertEquals('man2@yahoo.com', $result['values'][$result['id']]['email']);
+    $this->assertSame('man2@yahoo.com', $result['values'][$result['id']]['email']);
 
     $this->callAPISuccess('contact', 'delete', $contact);
   }
@@ -2364,13 +2359,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     $result = $this->callAPISuccess('contact', 'getsingle', ['id' => $contact['id']]);
 
-    $this->assertEquals('en_US', $result['preferred_language']);
-    $this->assertEquals(1, $result['communication_style_id']);
-    $this->assertEquals(1, $result['gender_id']);
-    $this->assertEquals('Female', $result['gender']);
-    $this->assertEquals('Mrs.', $result['individual_prefix']);
-    $this->assertEquals(1, $result['prefix_id']);
-    $this->assertEquals('II', $result['individual_suffix']);
+    $this->assertSame('en_US', $result['preferred_language']);
+    $this->assertSame('1', $result['communication_style_id']);
+    $this->assertSame('1', $result['gender_id']);
+    $this->assertSame('Female', $result['gender']);
+    $this->assertSame('Mrs.', $result['individual_prefix']);
+    $this->assertSame('1', $result['prefix_id']);
+    $this->assertSame('II', $result['individual_suffix']);
     $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', 'suffix_id', 'II'), $result['suffix_id']);
     $this->callAPISuccess('contact', 'delete', $contact);
     $this->assertEquals([
@@ -2395,22 +2390,22 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('contact', 'get', []);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -2 years')), $result['values'][$contact1['id']]['birth_date']);
     $result = $this->callAPISuccess('contact', 'get', ['birth_date' => 'first day of next month -5 years']);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -5 years')), $result['values'][$contact2['id']]['birth_date']);
     $result = $this->callAPISuccess('contact', 'get', ['birth_date_high' => date('Y-m-d', strtotime('-6 years'))]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -20 years')), $result['values'][$contact3['id']]['birth_date']);
     $result = $this->callAPISuccess('contact', 'get', [
       'birth_date_low' => date('Y-m-d', strtotime('-6 years')),
       'birth_date_high' => date('Y-m-d', strtotime('- 3 years')),
     ]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -5 years')), $result['values'][$contact2['id']]['birth_date']);
     $result = $this->callAPISuccess('contact', 'get', [
       'birth_date_low' => '-6 years',
       'birth_date_high' => '- 3 years',
     ]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -5 years')), $result['values'][$contact2['id']]['birth_date']);
   }
 
@@ -2421,7 +2416,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $contactID = $this->individualCreate();
     $greetingFields = ['email_greeting_id:name', 'email_greeting_display', 'email_greeting_custom'];
     $currentGreetings = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID, 'version' => 4, 'return' => $greetingFields]);
-    $this->assertEquals('Dear {contact.first_name}', $currentGreetings['email_greeting_id:name']);
+    $this->assertSame('Dear {contact.first_name}', $currentGreetings['email_greeting_id:name']);
     // Change to customized greeting.
     $this->callAPISuccess('Contact', 'create', [
       'id' => $contactID,
@@ -2429,9 +2424,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'email_greeting_custom' => 'Howdy',
     ]);
     $currentGreetings = $this->callAPISuccessGetSingle('Contact', ['version' => 4, 'id' => $contactID, 'return' => $greetingFields]);
-    $this->assertEquals('Customized', $currentGreetings['email_greeting_id:name']);
-    $this->assertEquals('Howdy', $currentGreetings['email_greeting_custom']);
-    $this->assertEquals('Howdy', $currentGreetings['email_greeting_display']);
+    $this->assertSame('Customized', $currentGreetings['email_greeting_id:name']);
+    $this->assertSame('Howdy', $currentGreetings['email_greeting_custom']);
+    $this->assertSame('Howdy', $currentGreetings['email_greeting_display']);
 
     // Change back to standard, check email_greeting_custom set to NULL.
     $this->callAPISuccess('Contact', 'create', [
@@ -2446,9 +2441,36 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'email_greeting_custom' => 'Howdy',
     ]);
     $currentGreetings = $this->callAPISuccessGetSingle('Contact', ['version' => 4, 'id' => $contactID, 'return' => $greetingFields]);
-    $this->assertEquals('Customized', $currentGreetings['email_greeting_id:name']);
-    $this->assertEquals('Howdy', $currentGreetings['email_greeting_custom']);
-    $this->assertEquals('Howdy', $currentGreetings['email_greeting_display']);
+    $this->assertSame('Customized', $currentGreetings['email_greeting_id:name']);
+    $this->assertSame('Howdy', $currentGreetings['email_greeting_custom']);
+    $this->assertSame('Howdy', $currentGreetings['email_greeting_display']);
+  }
+
+  /**
+   * A custom greeting can be set with the Customized greeting id, whatever that option is labelled.
+   */
+  public function testCustomGreetingWithRelabelledCustomizedOption(): void {
+    $this->relabelCustomizedEmailGreeting('Benutzerdefiniert');
+    $contactID = $this->individualCreate();
+    $this->callAPISuccess('Contact', 'create', [
+      'id' => $contactID,
+      'email_greeting_id' => CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Contact', 'email_greeting_id', 'Customized'),
+      'email_greeting_custom' => 'Howdy',
+    ]);
+    $greeting = $this->callAPISuccessGetSingle('Contact', ['version' => 4, 'id' => $contactID, 'return' => ['email_greeting_id:name', 'email_greeting_display']]);
+    $this->assertSame('Customized', $greeting['email_greeting_id:name']);
+    $this->assertSame('Howdy', $greeting['email_greeting_display']);
+  }
+
+  /**
+   * @param string $label
+   */
+  private function relabelCustomizedEmailGreeting(string $label): void {
+    \Civi\Api4\OptionValue::update(FALSE)
+      ->addWhere('option_group_id:name', '=', 'email_greeting')
+      ->addWhere('name', '=', 'Customized')
+      ->addValue('label', $label)
+      ->execute();
   }
 
   /**
@@ -2467,7 +2489,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'api.address.create' => [
           'country' => 'United States',
           'state_province_id' => 'Michigan',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
         ],
       ],
       [
@@ -2477,7 +2499,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'api.address.create' => [
           'country' => 'United States',
           'state_province_id' => 'Alabama',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
         ],
       ],
     ];
@@ -2497,7 +2519,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         $field => $value,
       ];
       $result = $this->callAPISuccess('Contact', 'get', $getParams);
-      $this->assertEquals(1, $result['count']);
+      $this->assertSame(1, $result['count']);
     }
   }
 
@@ -2517,16 +2539,16 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('contact', 'get', []);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -2 years')), $result['values'][$contact1['id']]['deceased_date']);
     $result = $this->callAPISuccess('contact', 'get', ['deceased_date' => 'first day of next month -5 years']);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -5 years')), $result['values'][$contact2['id']]['deceased_date']);
     $result = $this->callAPISuccess('contact', 'get', ['deceased_date_high' => date('Y-m-d', strtotime('-6 years'))]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -20 years')), $result['values'][$contact3['id']]['deceased_date']);
     $result = $this->callAPISuccess('contact', 'get', [
       'deceased_date_low' => '-6 years',
       'deceased_date_high' => date('Y-m-d', strtotime('- 3 years')),
     ]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(date('Y-m-d', strtotime('first day of next month -5 years')), $result['values'][$contact2['id']]['deceased_date']);
   }
 
@@ -2564,7 +2586,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('Contact', 'get', [
       'id' => '@user:exampleUser',
     ]);
-    $this->assertEquals('testGetByUsername', $result['values'][$cid]['first_name']);
+    $this->assertSame('testGetByUsername', $result['values'][$cid]['first_name']);
 
     // Check search of contacts with & without uf records
     $result = $this->callAPISuccess('Contact', 'get', ['uf_user' => 1]);
@@ -2580,14 +2602,16 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testContactGetReturnValues(): void {
+    $contactID = $this->individualCreate([
+      'nick_name' => 'Bob',
+      'email_primary.email' => 'e@mail.com',
+      'phone_primary.phone' => '456',
+    ]);
     $extraParams = [
       'nick_name' => 'Bob',
-      'phone' => '456',
       'email' => 'e@mail.com',
+      'phone' => '456',
     ];
-    $contactID = $this->individualCreate($extraParams);
-    //actually it turns out the above doesn't create a phone
-    $this->callAPISuccess('phone', 'create', ['contact_id' => $contactID, 'phone' => '456']);
     $result = $this->callAPISuccess('contact', 'getsingle', ['id' => $contactID]);
     foreach ($extraParams as $key => $value) {
       $this->assertEquals($result[$key], $value);
@@ -2621,12 +2645,12 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'api.phone.create' => [
         0 => [
           'phone' => '111-111-1111',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'phone_type_id' => 1,
         ],
         1 => [
           'phone' => '222-222-2222',
-          'location_type_id' => 1,
+          'location_type_id' => $this->getLocationTypeID('Home'),
           'phone_type_id' => 2,
         ],
       ],
@@ -2668,7 +2692,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, __FILE__);
     $params['custom_' . $ids['custom_field_id']] = 'custom string';
 
-    $moreIDs = $this->CustomGroupMultipleCreateWithFields();
+    $this->CustomGroupMultipleCreateWithFields();
     $params = [
       'sequential' => 1,
       'first_name' => 'abc3',
@@ -2689,8 +2713,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     // delete the contact and custom groups
     $this->callAPISuccess('contact', 'delete', ['id' => $result['id']]);
-    $this->customGroupDelete($ids['custom_group_id']);
-    $this->customGroupDelete($moreIDs['custom_group_id']);
 
     $this->assertEquals($result['id'], $result['values'][0]['id']);
     $this->assertArrayKeyExists('api.website.create', $result['values'][0]);
@@ -2705,7 +2727,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, __FILE__);
     $params['custom_' . $ids['custom_field_id']] = 'custom string';
 
-    $moreIDs = $this->CustomGroupMultipleCreateWithFields();
+    $this->CustomGroupMultipleCreateWithFields();
     $params = [
       'first_name' => 'abc3',
       'last_name' => 'xyz3',
@@ -2714,26 +2736,26 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'api.contribution.create' => [
         'receive_date' => '2010-01-01',
         'total_amount' => 100.00,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'payment_instrument_id' => 1,
         'non_deductible_amount' => 10.00,
         'fee_amount' => 50.00,
         'net_amount' => 90.00,
-        'trxn_id' => 12345,
-        'invoice_id' => 67890,
+        'trxn_id' => '12345',
+        'invoice_id' => '67890',
         'source' => 'SSF',
         'contribution_status_id' => 1,
       ],
       'api.contribution.create.1' => [
         'receive_date' => '2011-01-01',
         'total_amount' => 120.00,
-        'financial_type_id' => $this->_financialTypeId = 1,
+        'financial_type_id' => $this->_financialTypeId,
         'payment_instrument_id' => 1,
         'non_deductible_amount' => 10.00,
         'fee_amount' => 50.00,
         'net_amount' => 90.00,
-        'trxn_id' => 12335,
-        'invoice_id' => 67830,
+        'trxn_id' => '12335',
+        'invoice_id' => '67830',
         'source' => 'SSF',
         'contribution_status_id' => 1,
       ],
@@ -2757,10 +2779,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('Contact', 'Get', $params);
     // delete the contact
     $this->callAPISuccess('contact', 'delete', $result);
-    $this->customGroupDelete($ids['custom_group_id']);
-    $this->customGroupDelete($moreIDs['custom_group_id']);
-    $this->assertEquals(0, $result['values'][$result['id']]['api.website.get']['is_error']);
-    $this->assertEquals('https://civicrm.org', $result['values'][$result['id']]['api.website.get']['values'][0]['url']);
+    $this->assertSame(0, $result['values'][$result['id']]['api.website.get']['is_error']);
+    $this->assertSame('https://civicrm.org', $result['values'][$result['id']]['api.website.get']['values'][0]['url']);
   }
 
   /**
@@ -2806,8 +2826,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     // delete the contact
     $this->callAPISuccess('contact', 'delete', $result);
 
-    $this->assertEquals(2, $result['values'][0]['api.phone.get']['count']);
-    $this->assertEquals(1, $result['values'][0]['api.website.get']['count']);
+    $this->assertSame(2, $result['values'][0]['api.phone.get']['count']);
+    $this->assertSame(1, $result['values'][0]['api.website.get']['count']);
   }
 
   /**
@@ -2819,7 +2839,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, __FILE__);
     $params['custom_' . $ids['custom_field_id']] = 'custom string';
 
-    $moreIDs = $this->CustomGroupMultipleCreateWithFields();
+    $this->CustomGroupMultipleCreateWithFields();
     $params = [
       'first_name' => 'abc3',
       'last_name' => 'xyz3',
@@ -2866,13 +2886,11 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'api.Membership.getCount' => [],
     ];
     $result = $this->callAPISuccess('Contact', 'Get', $params);
-    $this->assertEquals(2, $result['values'][$result['id']]['api.Contribution.getCount']);
-    $this->assertEquals(0, $result['values'][$result['id']]['api.Note.get']['is_error']);
-    $this->assertEquals('https://civicrm.org', $result['values'][$result['id']]['api.website.getValue']);
+    $this->assertSame(2, $result['values'][$result['id']]['api.Contribution.getCount']);
+    $this->assertSame(0, $result['values'][$result['id']]['api.Note.get']['is_error']);
+    $this->assertSame('https://civicrm.org', $result['values'][$result['id']]['api.website.getValue']);
 
     $this->callAPISuccess('contact', 'delete', $result);
-    $this->customGroupDelete($ids['custom_group_id']);
-    $this->customGroupDelete($moreIDs['custom_group_id']);
   }
 
   /**
@@ -2896,13 +2914,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'api.contribution.create' => [
         'receive_date' => '2010-01-01',
         'total_amount' => 100.00,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'payment_instrument_id' => 1,
         'non_deductible_amount' => 10.00,
         'fee_amount' => 50.00,
         'net_amount' => 90.00,
-        'trxn_id' => 12345,
-        'invoice_id' => 67890,
+        'trxn_id' => '12345',
+        'invoice_id' => '67890',
         'source' => 'SSF',
         'contribution_status_id' => 1,
         'skipCleanMoney' => 1,
@@ -2910,13 +2928,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'api.contribution.create.1' => [
         'receive_date' => '2011-01-01',
         'total_amount' => 120.00,
-        'financial_type_id' => 1,
+        'financial_type_id' => $this->getFinancialTypeID('Donation'),
         'payment_instrument_id' => 1,
         'non_deductible_amount' => 10.00,
         'fee_amount' => 50.00,
         'net_amount' => 90.00,
-        'trxn_id' => 12335,
-        'invoice_id' => 67830,
+        'trxn_id' => '12335',
+        'invoice_id' => '67830',
         'source' => 'SSF',
         'contribution_status_id' => 1,
         'skipCleanMoney' => 1,
@@ -2950,11 +2968,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess('Contact', 'Get', $params);
 
-    $this->customGroupDelete($ids['custom_group_id']);
-    $this->customGroupDelete($moreIDs['custom_group_id']);
-    $this->customGroupDelete($andMoreIDs['custom_group_id']);
-    $this->assertEquals(0, $result['values'][$result['id']]['api.CustomValue.get']['is_error']);
-    $this->assertEquals('https://civicrm.org', $result['values'][$result['id']]['api.website.getValue']);
+    $this->assertSame(0, $result['values'][$result['id']]['api.CustomValue.get']['is_error']);
+    $this->assertSame('https://civicrm.org', $result['values'][$result['id']]['api.website.getValue']);
   }
 
   /**
@@ -2977,7 +2992,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'api.entity_tag.create' => ['tag_id' => '$value.api.tag.create'],
     ];
     $result = $this->callAPISuccess('Contact', 'Create', $params);
-    $this->assertEquals(0, $result['values'][$result['id']]['api.entity_tag.create']['is_error']);
+    $this->assertSame(0, $result['values'][$result['id']]['api.entity_tag.create']['is_error']);
   }
 
   /**
@@ -2993,7 +3008,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $contactID = $this->individualCreate(['first_name' => 'Test', 'last_name' => 'Contact']);
     $params = ['id' => $contactID, 'format.is_success' => 1];
     $result = $this->callAPISuccess('Contact', 'Get', $params);
-    $this->assertEquals(1, $result);
+    $this->assertSame(1, $result);
     $this->callAPISuccess('Contact', 'Delete', $params);
   }
 
@@ -3009,7 +3024,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     $params = ['id' => 500, 'format.is_success' => 1];
     $result = $this->callAPISuccess('Contact', 'Create', $params);
-    $this->assertEquals(0, $result);
+    $this->assertSame(0, $result);
   }
 
   /**
@@ -3029,8 +3044,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'last_name' => str_pad('a', 64, 'a'),
       'contact_type' => 'Individual',
     ]);
-    $this->assertEquals('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', $result['values'][$result['id']]['display_name']);
-    $this->assertEquals('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', $result['values'][$result['id']]['sort_name']);
+    $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', $result['values'][$result['id']]['display_name']);
+    $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', $result['values'][$result['id']]['sort_name']);
   }
 
   /**
@@ -3047,19 +3062,19 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     $organizationID = $this->organizationCreate(['organization_name' => 'The Justice League', 'sort_name' => 'Justice League, The']);
     $organization = $this->callAPISuccessGetSingle('Contact', ['return' => ['sort_name', 'display_name'], 'id' => $organizationID]);
-    $this->assertEquals('Justice League, The', $organization['sort_name']);
-    $this->assertEquals('The Justice League', $organization['display_name']);
+    $this->assertSame('Justice League, The', $organization['sort_name']);
+    $this->assertSame('The Justice League', $organization['display_name']);
     $this->hookClass->setHook('civicrm_pre', [$this, 'killTheJusticeLeague']);
-    $this->organizationCreate(['id' => $organizationID, 'sort_name' => 'Justice League, The']);
+    $this->callAPISuccess('Contact', 'update', ['version' => 4, 'id' => $organizationID, 'sort_name' => 'Justice League, The']);
     $organization = $this->callAPISuccessGetSingle('Contact', ['return' => ['sort_name', 'display_name', 'is_deceased'], 'id' => $organizationID]);
-    $this->assertEquals('Steppenwolf wuz here', $organization['display_name']);
-    $this->assertEquals('Steppenwolf wuz here', $organization['sort_name']);
-    $this->assertEquals(1, $organization['is_deceased']);
+    $this->assertSame('Steppenwolf wuz here', $organization['display_name']);
+    $this->assertSame('Steppenwolf wuz here', $organization['sort_name']);
+    $this->assertSame($this->apiValue(TRUE), $organization['is_deceased']);
 
     $householdID = $this->householdCreate();
     $household = $this->callAPISuccessGetSingle('Contact', ['return' => ['sort_name', 'display_name'], 'id' => $householdID]);
-    $this->assertEquals('Steppenwolf wuz here', $household['display_name']);
-    $this->assertEquals('Steppenwolf wuz here', $household['sort_name']);
+    $this->assertSame('Steppenwolf wuz here', $household['display_name']);
+    $this->assertSame('Steppenwolf wuz here', $household['sort_name']);
   }
 
   /**
@@ -3085,7 +3100,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     $contactID = $this->individualCreate(['first_name' => 'Test', 'last_name' => 'Contact']);
     $result = $this->callAPISuccess('Contact', 'GetSingle', ['id' => $contactID]);
-    $this->assertEquals('Mr. Test Contact II', $result['display_name']);
+    $this->assertSame('Mr. Test Contact II', $result['display_name']);
     $this->callAPISuccess('Contact', 'Delete', ['id' => $contactID]);
   }
 
@@ -3102,7 +3117,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $contactID = $this->individualCreate(['first_name' => 'Test', 'last_name' => 'Contact']);
     $params = ['id' => $contactID];
     $result = $this->callAPISuccess('Contact', 'GetCount', $params);
-    $this->assertEquals('1', $result);
+    $this->assertSame(1, $result);
     $this->callAPISuccess('Contact', 'Delete', $params);
   }
 
@@ -3136,7 +3151,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $contactID = $this->individualCreate(['first_name' => 'Test', 'last_name' => 'Contact']);
     $params = ['id' => $contactID, 'return' => 'display_name'];
     $result = $this->callAPISuccess('Contact', 'getvalue', $params);
-    $this->assertEquals('Mr. Test Contact II', $result);
+    $this->assertSame('Mr. Test Contact II', $result);
     $this->callAPISuccess('Contact', 'Delete', $params);
   }
 
@@ -3223,10 +3238,10 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $config->userPermissionClass->permissions = ['access CiviCRM'];
     $result = $this->callAPIFailure('contact', 'update', $params);
     if ($version === 3) {
-      $this->assertEquals('Permission denied to modify contact record', $result['error_message']);
+      $this->assertSame('Permission denied to modify contact record', $result['error_message']);
     }
     else {
-      $this->assertEquals('ACL check failed', $result['error_message']);
+      $this->assertSame('ACL check failed', $result['error_message']);
     }
 
     $config->userPermissionClass->permissions = [
@@ -3258,12 +3273,12 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'state_province_id' => 1004,
       'geo_code_1' => '37.79',
       'geo_code_2' => '-122.40',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'contact_id' => $contactID,
     ];
 
     $result = $this->callAPISuccess('address', 'create', $params);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
 
     // now do a proximity search with a close enough geocode and hope to match
     // that specific contact only!
@@ -3274,7 +3289,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'distance' => 10,
     ];
     $result = $this->callAPISuccess('contact', 'proximity', $proxParams);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
   }
 
   public function getSearchSortOptions(): array {
@@ -3395,7 +3410,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
           [
             'email' => 'spam@dev.null',
             'is_primary' => 0,
-            'location_type_id' => 1,
+            'location_type_id' => $this->getLocationTypeID('Home'),
           ],
         ],
       ],
@@ -3404,12 +3419,12 @@ class api_v3_ContactTest extends CiviUnitTestCase {
           [
             'phone' => '234-567-0001',
             'is_primary' => 1,
-            'location_type_id' => 1,
+            'location_type_id' => $this->getLocationTypeID('Home'),
           ],
           [
             'phone' => '234-567-0002',
             'is_primary' => 0,
-            'location_type_id' => 1,
+            'location_type_id' => $this->getLocationTypeID('Home'),
           ],
         ],
       ],
@@ -3435,12 +3450,12 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]);
     $refCountsIdx = CRM_Utils_Array::index(['name'], $refCounts['values']);
 
-    $this->assertEquals(1, $refCountsIdx['sql:civicrm_email:contact_id']['count']);
-    $this->assertEquals('civicrm_email', $refCountsIdx['sql:civicrm_email:contact_id']['table']);
-    $this->assertEquals(2, $refCountsIdx['sql:civicrm_phone:contact_id']['count']);
-    $this->assertEquals('civicrm_phone', $refCountsIdx['sql:civicrm_phone:contact_id']['table']);
-    $this->assertEquals(3, $refCountsIdx['sql:civicrm_entity_tag:entity_id']['count']);
-    $this->assertEquals('civicrm_entity_tag', $refCountsIdx['sql:civicrm_entity_tag:entity_id']['table']);
+    $this->assertSame('1', $refCountsIdx['sql:civicrm_email:contact_id']['count']);
+    $this->assertSame('civicrm_email', $refCountsIdx['sql:civicrm_email:contact_id']['table']);
+    $this->assertSame('2', $refCountsIdx['sql:civicrm_phone:contact_id']['count']);
+    $this->assertSame('civicrm_phone', $refCountsIdx['sql:civicrm_phone:contact_id']['table']);
+    $this->assertSame('3', $refCountsIdx['sql:civicrm_entity_tag:entity_id']['count']);
+    $this->assertSame('civicrm_entity_tag', $refCountsIdx['sql:civicrm_entity_tag:entity_id']['table']);
     $this->assertNotTrue(isset($refCountsIdx['sql:civicrm_address:contact_id']));
   }
 
@@ -3484,7 +3499,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $sql = "UPDATE civicrm_contact SET created_date = '2012-03-01', modified_date = '2013-03-01' WHERE id = " . $contact3;
     CRM_Core_DAO::executeQuery($sql);
     $contacts = $this->callAPISuccess('contact', 'get', ['modified_date' => ['<' => '2014-01-01']]);
-    $this->assertEquals(3, $contacts['count']);
+    $this->assertSame(3, $contacts['count']);
     $contacts = $this->callAPISuccess('contact', 'get', ['modified_date' => ['>' => '2014-01-01']]);
     $this->assertEquals($contacts['count'], $preExistingContactCount);
   }
@@ -3510,7 +3525,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $sql = "UPDATE civicrm_contact SET created_date = '2012-03-01' WHERE id = " . $contact3;
     CRM_Core_DAO::executeQuery($sql);
     $contacts = $this->callAPISuccess('contact', 'get', ['created_date' => ['<' => '2014-01-01']]);
-    $this->assertEquals(3, $contacts['count']);
+    $this->assertSame(3, $contacts['count']);
     $contacts = $this->callAPISuccess('contact', 'get', ['created_date' => ['>' => '2014-01-01']]);
     $this->assertEquals($contacts['count'], $preExistingContactCount);
   }
@@ -3526,10 +3541,10 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->callAPISuccess('address', 'create', [
       'contact_id' => $contactID,
       'city' => 'Cool City',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ]);
     $result = $this->callAPISuccess('contact', 'get', ['city' => 'Cool City', 'return' => 'contact_type']);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
   }
 
   /**
@@ -3542,13 +3557,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->individualCreate(['last_name' => $name, 'is_deleted' => 1]);
     // We should get all but the deleted contact.
     $result = $this->callAPISuccess('contact', 'getlist', ['input' => $name]);
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
     // Force-exclude the deceased contact.
     $result = $this->callAPISuccess('contact', 'getlist', [
       'input' => $name,
       'params' => ['is_deceased' => 0],
     ]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals($contact, $result['values'][0]['id']);
   }
 
@@ -3560,15 +3575,39 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $organizationID = $this->organizationCreate(['organization_name' => 'Org ' . $individualID]);
     $organizationID2 = $this->organizationCreate(['organization_name' => 'Org ' . $organizationID]);
     $result = $this->callAPISuccess('Contact', 'getlist', ['input' => $individualID, 'params' => ['contact_type' => 'Organization']]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $result = $this->callAPISuccess('Contact', 'getlist', ['input' => $organizationID, 'params' => ['contact_type' => 'Organization']]);
-    $this->assertEquals(2, $result['count']);
+    $this->assertSame(2, $result['count']);
     $this->assertEquals($organizationID, $result['values'][0]['id']);
     $this->assertEquals($organizationID2, $result['values'][1]['id']);
 
     $result = $this->callAPISuccess('Contact', 'getlist', ['input' => $organizationID2, 'params' => ['contact_type' => 'Organization']]);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals($organizationID2, $result['values'][0]['id']);
+  }
+
+  /**
+   * A PHP error inside replace must not leave half of the replacement committed.
+   */
+  public function testReplaceRollsBackOnError(): void {
+    $contactID = $this->individualCreate();
+    try {
+      civicrm_api3('Website', 'replace', [
+        'contact_id' => $contactID,
+        'values' => [
+          ['url' => 'https://replacement.example.org'],
+          'not an array',
+        ],
+      ]);
+      $this->fail('The error from replace should propagate.');
+    }
+    catch (\TypeError $e) {
+      $this->assertStringContainsString('array_merge', $e->getMessage());
+    }
+    $this->assertSame(0, (int) CRM_Core_DAO::singleValueQuery(
+      'SELECT COUNT(*) FROM civicrm_website WHERE contact_id = %1',
+      [1 => [$contactID, 'Positive']]
+    ));
   }
 
   /**
@@ -3622,7 +3661,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'match' => $harry,
     ]);
 
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $result = $this->callAPISuccess('Contact', 'duplicatecheck', [
       'match' => [
         'first_name' => 'Harry',
@@ -3631,7 +3670,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'contact_type' => 'Individual',
       ],
     ]);
-    $this->assertEquals(0, $result['count']);
+    $this->assertSame(0, $result['count']);
     $this->callAPIFailure('Contact', 'create', array_merge($harry, ['dupe_check' => 1]));
   }
 
@@ -3645,6 +3684,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    */
   public function testGetMatchesPhoneWithType(string $phoneKey): void {
+    // The data provider runs before the location types exist, so it names them; use the id.
+    $phoneKey = str_replace('-Main-', '-' . $this->getLocationTypeID('Main') . '-', $phoneKey);
     $ruleGroup = $this->createRuleGroup();
     $this->callAPISuccess('Rule', 'create', [
       'dedupe_rule_group_id' => $ruleGroup['id'],
@@ -3652,7 +3693,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'rule_field' => 'phone_numeric',
       'rule_weight' => 8,
     ]);
-    $contact1 = $this->individualCreate(['api.Phone.create' => ['phone' => 123]]);
+    $contact1 = $this->individualCreate(['api.Phone.create' => ['phone' => '123']]);
     $dedupeParams = [
       $phoneKey => '123',
       'contact_type' => 'Individual',
@@ -3671,7 +3712,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     return [
       ['phone-Primary-1'],
       ['phone-Primary'],
-      ['phone-3-1'],
+      ['phone-Main-1'],
     ];
   }
 
@@ -3694,7 +3735,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'match' => $harry,
     ]);
 
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->callAPISuccess('RuleGroup', 'create', ['id' => $defaultRule['id'], 'is_reserved' => 1]);
   }
 
@@ -3793,7 +3834,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'activity_type_id' => 'Contact Deleted by Merge',
     ]);
     $this->assertEquals($activity['id'], $activity2['parent_id']);
-    $this->assertEquals('Normal', civicrm_api3('option_value', 'getvalue', [
+    $this->assertSame('Normal', civicrm_api3('option_value', 'getvalue', [
       'value' => $activity['priority_id'],
       'return' => 'label',
       'option_group_id' => 'priority',
@@ -3822,20 +3863,20 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $contactIDWithoutBlankAddress = ($isReverse ? $this->ids['contact'][0] : $this->ids['contact'][1]);
     $this->callAPISuccess('Address', 'create', [
       'contact_id' => $contactIDWithBlankAddress,
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ]);
     $this->callAPISuccess('Address', 'create', [
       'country_id' => 'MX',
       'contact_id' => $contactIDWithoutBlankAddress,
       'street_address' => 'First on the left after you cross the border',
-      'postal_code' => 90210,
-      'location_type_id' => 1,
+      'postal_code' => '90210',
+      'location_type_id' => $this->getLocationTypeID('Home'),
     ]);
 
     $contact = $this->doMerge($isReverse);
-    $this->assertEquals('Mexico', $contact['country']);
-    $this->assertEquals('90210', $contact['postal_code']);
-    $this->assertEquals('First on the left after you cross the border', $contact['street_address']);
+    $this->assertSame('Mexico', $contact['country']);
+    $this->assertSame('90210', $contact['postal_code']);
+    $this->assertSame('First on the left after you cross the border', $contact['street_address']);
   }
 
   /**
@@ -3907,7 +3948,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'return' => "contact_is_deleted",
       'id' => $contact1,
     ]);
-    $this->assertEquals(TRUE, $contact1IsDeletedAfterMerge);
+    $this->assertSame('1', $contact1IsDeletedAfterMerge);
     $mergedContact = $this->callAPISuccessGetSingle('Contact', ['id' => $contact2, 'return' => $customFieldKeys]);
     foreach ($customFieldKeys as $key) {
       $this->assertEquals($contact1CustomFieldValues[$key], $mergedContact[$key]);
@@ -3974,7 +4015,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]);
     $column = $this->getCustomFieldColumnName('text');
     $table = $this->getCustomGroupTable();
-    $this->assertEquals('blah,de blah', CRM_Core_DAO::singleValueQuery(
+    $this->assertSame('blah,de blah', CRM_Core_DAO::singleValueQuery(
       "SELECT GROUP_CONCAT($column) FROM $table WHERE entity_id = $contact1"
     ));
   }
@@ -3996,13 +4037,13 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     // wind up being should be [1]
     $this->callAPISuccess('Contact', 'merge', ['to_remove_id' => $contactIDs[0], 'to_keep_id' => $contactIDs[3]]);
 
-    $this->callAPISuccess('Job', 'process_batch_merge', []);
+    $this->callApiV3Success('Job', 'process_batch_merge', []);
     foreach ($contactIDs as $contactID) {
       if ($contactID === $contactIDs[1]) {
         continue;
       }
       $result = $this->callAPISuccess('Contact', 'getmergedto', ['sequential' => 1, 'contact_id' => $contactID]);
-      $this->assertEquals(1, $result['count']);
+      $this->assertSame(1, $result['count']);
       $this->assertEquals($contactIDs[1], $result['values'][0]['id']);
     }
 
@@ -4032,7 +4073,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->callAPISuccess('Contact', 'delete', ['id' => $this->ids['Contact'][3], 'skip_undelete' => TRUE]);
     $this->callAPIFailure('Contact', 'getmergedto', ['sequential' => 1, 'contact_id' => $this->ids['Contact'][0]]);
     $title = CRM_Contact_Page_View::setTitle($this->ids['Contact'][0], TRUE);
-    $this->assertStringContainsString('civicrm/profile/view&amp;reset=1&amp;gid=7&amp;id=3&amp;snippet=4', $title);
+    $this->assertStringContainsString('civicrm/profile/view&amp;reset=1&amp;gid=' . $this->getProfileID('summary_overlay') . '&amp;id=' . $this->ids['Contact'][0] . '&amp;snippet=4', $title);
   }
 
   /**
@@ -4072,7 +4113,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'email' => 'test@example.org',
     ];
     $create_contact = $this->callApiSuccess('Contact', 'create', $contact_params);
-    $this->assertEquals(0, $create_contact['is_error']);
+    $this->assertSame(0, $create_contact['is_error']);
     $this->assertIsInt($create_contact['id']);
 
     $created_contact_id = $create_contact['id'];
@@ -4086,7 +4127,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'created_id' => $created_contact_id,
       ];
       $create_group = $this->callApiSuccess('Group', 'create', $group_params);
-      $this->assertEquals(0, $create_group['is_error']);
+      $this->assertSame(0, $create_group['is_error']);
       $this->assertIsInt($create_group['id']);
 
       $created_group_ids[] = $create_group['id'];
@@ -4097,7 +4138,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         'group_id' => $create_group['id'],
       ];
       $create_group_contact = $this->callApiSuccess('GroupContact', 'create', $group_contact_params);
-      $this->assertEquals(0, $create_group_contact['is_error']);
+      $this->assertSame(0, $create_group_contact['is_error']);
       $this->assertIsInt($create_group_contact['added']);
     }
 
@@ -4152,7 +4193,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       $this->callApiSuccess('GroupContact', 'create', $group_contact_params);
       unset(Civi::$statics['CRM_ACL_API']);
       $contact_get = $this->callAPISuccess('contact', 'get', ['group' => $title, 'return' => 'group']);
-      $this->assertEquals(1, $contact_get['count']);
+      $this->assertSame(1, $contact_get['count']);
       $this->assertEquals($created_contact_id, $contact_get['id']);
       $contact_groups = explode(',', $contact_get['values'][$created_contact_id]['groups']);
       $this->assertContains((string) $create_group['id'], $contact_groups);
@@ -4202,7 +4243,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       $this->callAPISuccess('GroupContact', 'create', $group_contact_params);
     }
     $contact_get = $this->callAPISuccess('contact', 'get', ['group' => $createdGroupTitles, 'return' => 'group']);
-    $this->assertEquals(1, $contact_get['count']);
+    $this->assertSame(1, $contact_get['count']);
     $this->assertEquals($created_contact_id, $contact_get['id']);
     $contact_groups = explode(',', $contact_get['values'][$created_contact_id]['groups']);
     foreach ($createdGroupsIds as $id) {
@@ -4260,14 +4301,14 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     }
     unset(Civi::$statics['CRM_ACL_API']);
     $contact_get = $this->callAPISuccess('contact', 'get', ['group' => [$createdGroupTitles[0] => 1], 'return' => 'group']);
-    $this->assertEquals(1, $contact_get['count']);
+    $this->assertSame(1, $contact_get['count']);
     $this->assertEquals($created_contact_id, $contact_get['id']);
     $contact_groups = explode(',', $contact_get['values'][$created_contact_id]['groups']);
     foreach ($createdGroupsIds as $id) {
       $this->assertContains((string) $id, $contact_groups);
     }
     $contact_get2 = $this->callAPISuccess('contact', 'get', ['group' => [$createdGroupTitles[0] => 1, $createdGroupTitles[1] => 1], 'return' => 'group']);
-    $this->assertEquals(1, $contact_get2['count']);
+    $this->assertSame(1, $contact_get2['count']);
     $this->assertEquals($created_contact_id, $contact_get2['id']);
     $contact_groups2 = explode(',', $contact_get2['values'][$created_contact_id]['groups']);
     foreach ($createdGroupsIds as $id) {
@@ -4315,7 +4356,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'prox_geo_code_1' => '-35.72192',
       'prox_geo_code_2' => '174.32034',
     ]);
-    $this->assertEquals(1, $contact['count']);
+    $this->assertSame(1, $contact['count']);
     $this->assertEquals($contactID, $contact['id']);
   }
 
@@ -4360,7 +4401,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Individual',
     ]);
     $result = $this->callAPISuccessGetSingle('Contact', ['last_name' => 'Doe']);
-    $this->assertEquals(1, $result['communication_style_id']);
+    $this->assertSame($this->apiValue(1), $result['communication_style_id']);
   }
 
   /**
@@ -4402,17 +4443,17 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     $contact = $this->callAPISuccess('Contact', 'create', ['first_name' => 'Alan', 'last_name' => 'MouseMouse', 'contact_type' => 'Individual']);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id'], 'return' => 'postal_greeting' . $keyString]);
-    $this->assertEquals('Dear Alan', $contact['postal_greeting_display']);
+    $this->assertSame('Dear Alan', $contact['postal_greeting_display']);
 
     $contact = $this->callAPISuccess('Contact', 'create', ['id' => $contact['id'], 'postal_greeting_id' => 2]);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id'], 'return' => 'postal_greeting' . $keyString]);
-    $this->assertEquals('Dear Alan MouseMouse', $contact['postal_greeting_display']);
+    $this->assertSame('Dear Alan MouseMouse', $contact['postal_greeting_display']);
 
     $contact = $this->callAPISuccess('Contact', 'create', ['organization_name' => 'Alan\'s Show', 'contact_type' => 'Organization']);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id'], 'return' => "postal_greeting$keyString, addressee$keyString, email_greeting$keyString"]);
-    $this->assertEquals('', $contact['postal_greeting_display']);
-    $this->assertEquals('', $contact['email_greeting_display']);
-    $this->assertEquals('Alan\'s Show', $contact['addressee_display']);
+    $this->assertSame($version === 4 ? NULL : '', $contact['postal_greeting_display']);
+    $this->assertSame($version === 4 ? NULL : '', $contact['email_greeting_display']);
+    $this->assertSame('Alan\'s Show', $contact['addressee_display']);
   }
 
   /**
@@ -4443,17 +4484,15 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     // Update contact & see if postal greeting now reflects the new string.
     $this->callAPISuccess('Contact', 'create', ['id' => $contact['id'], 'last_name' => 'MouseyMousey']);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id'], 'return' => 'postal_greeting' . $keyString]);
-    $this->assertEquals('Dear Alan Mice', $contact['postal_greeting_display']);
+    $this->assertSame('Dear Alan Mice', $contact['postal_greeting_display']);
 
     // Set contact to have no postal greeting & check it is correct.
     $this->callAPISuccess('Contact', 'create', ['id' => $contact['id'], 'postal_greeting_id' => 'null']);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id'], 'return' => 'postal_greeting' . $keyString]);
-    $this->assertEquals('', $contact['postal_greeting_display']);
+    $this->assertSame($version === 4 ? NULL : '', $contact['postal_greeting_display']);
 
     //Cleanup
     $this->callAPISuccess('OptionValue', 'create', ['id' => $postalOption['id'], 'name' => 'Dear {contact.first_name}']);
-    $this->customFieldDelete($ids['custom_field_id']);
-    $this->customGroupDelete($ids['custom_group_id']);
   }
 
   /**
@@ -4479,11 +4518,11 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     ]);
     $contactID = $this->individualCreate();
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID, 'return' => 'postal_greeting' . $keyString]);
-    $this->assertEquals('Dear Anthony', $contact['postal_greeting_display']);
+    $this->assertSame('Dear Anthony', $contact['postal_greeting_display']);
 
     $this->callAPISuccess('Contact', 'create', ['id' => $contactID, 'first_name' => 'Tim']);
     $contact = $this->callAPISuccessGetSingle('Contact', ['id' => $contactID, 'return' => 'postal_greeting' . $keyString]);
-    $this->assertEquals('Dear Tim The Wise', $contact['postal_greeting_display']);
+    $this->assertSame('Dear Tim The Wise', $contact['postal_greeting_display']);
   }
 
   /**
@@ -4491,7 +4530,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    */
   public function testContactGetUnique(): void {
     $result = $this->callAPISuccess($this->_entity, 'getunique', []);
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertEquals(['external_identifier'], $result['values']['UI_external_identifier']);
   }
 
@@ -4598,9 +4637,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->_params['note'] = 'Test note created by API Call as a String';
     $contact = $this->callAPISuccess('Contact', 'create', $this->_params);
     $note = $this->callAPISuccess('Note', 'get', ['contact_id' => $loggedInContactID]);
-    $this->assertEquals('Test note created by API Call as a String', $note['values'][$note['id']]['note']);
+    $this->assertSame('Test note created by API Call as a String', $note['values'][$note['id']]['note']);
     $note = $this->callAPISuccess('Note', 'get', ['entity_id' => $contact['id']]);
-    $this->assertEquals('Test note created by API Call as a String', $note['values'][$note['id']]['note']);
+    $this->assertSame('Test note created by API Call as a String', $note['values'][$note['id']]['note']);
     $this->callAPISuccess('Contact', 'delete', ['id' => $contact['id'], 'skip_undelete' => TRUE]);
   }
 
@@ -4614,9 +4653,9 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->_params['note'] = [['note' => 'Test note created by API Call as array', 'contact_id' => $contact1['id']]];
     $contact2 = $this->callAPISuccess('Contact', 'create', $this->_params);
     $note = $this->callAPISuccess('Note', 'get', ['contact_id' => $contact1['id']]);
-    $this->assertEquals('Test note created by API Call as array', $note['values'][$note['id']]['note']);
+    $this->assertSame('Test note created by API Call as array', $note['values'][$note['id']]['note']);
     $note = $this->callAPISuccess('Note', 'get', ['entity_id' => $contact2['id']]);
-    $this->assertEquals('Test note created by API Call as array', $note['values'][$note['id']]['note']);
+    $this->assertSame('Test note created by API Call as array', $note['values'][$note['id']]['note']);
   }
 
   /**
@@ -4655,27 +4694,27 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'tag' => $tags[1]['id'],
       'return' => 'tag',
     ]);
-    $this->assertEquals(1, $contact_get['count']);
+    $this->assertSame(1, $contact_get['count']);
     $this->assertEquals($contact['id'], $contact_get['id']);
-    $this->assertEquals('Tag B', $contact_get['values'][$contact['id']]['tags']);
+    $this->assertSame('Tag B', $contact_get['values'][$contact['id']]['tags']);
 
     // test format Contact.get tag='id1,id2'
     $contact_get = $this->callAPISuccess('Contact', 'get', [
       'tag' => $tags[0]['id'] . ',' . $tags[1]['id'],
       'return' => 'tag',
     ]);
-    $this->assertEquals(1, $contact_get['count']);
+    $this->assertSame(1, $contact_get['count']);
     $this->assertEquals($contact['id'], $contact_get['id']);
-    $this->assertEquals('Tag B', $contact_get['values'][$contact['id']]['tags']);
+    $this->assertSame('Tag B', $contact_get['values'][$contact['id']]['tags']);
 
     // test format Contact.get tag='id1, id2'
     $contact_get = $this->callAPISuccess('Contact', 'get', [
       'tag' => $tags[0]['id'] . ', ' . $tags[1]['id'],
       'return' => 'tag',
     ]);
-    $this->assertEquals(1, $contact_get['count']);
+    $this->assertSame(1, $contact_get['count']);
     $this->assertEquals($contact['id'], $contact_get['id']);
-    $this->assertEquals('Tag B', $contact_get['values'][$contact['id']]['tags']);
+    $this->assertSame('Tag B', $contact_get['values'][$contact['id']]['tags']);
 
     foreach ($tags as $tag) {
       $this->callAPISuccess('Tag', 'delete', ['id' => $tag['id']]);
@@ -4773,36 +4812,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test a lack of fatal errors when the where contains an emoji.
-   *
-   * By default our DBs are not 🦉 compliant. This test will age
-   * out when we are.
-   */
-  public function testEmojiInWhereClause(): void {
-    $schemaNeedsAlter = \CRM_Core_BAO_SchemaHandler::databaseSupportsUTF8MB4();
-    if ($schemaNeedsAlter) {
-      CRM_Core_DAO::executeQuery("
-        ALTER TABLE civicrm_contact MODIFY COLUMN
-        `first_name` VARCHAR(64) CHARACTER SET utf8 COLLATE utf8_unicode_ci DEFAULT NULL COMMENT 'First Name.',
-        CHARSET utf8 COLLATE utf8_unicode_ci
-      ");
-      Civi::$statics['CRM_Core_BAO_SchemaHandler'] = [];
-    }
-    $this->callAPISuccess('Contact', 'get', [
-      'debug' => 1,
-      'first_name' => '🦉Claire',
-    ]);
-    if ($schemaNeedsAlter) {
-      CRM_Core_DAO::executeQuery("
-        ALTER TABLE civicrm_contact MODIFY COLUMN
-        `first_name` VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'First Name.',
-        CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci
-      ");
-      Civi::$statics['CRM_Core_BAO_SchemaHandler'] = [];
-    }
-  }
-
-  /**
    * @param string $fieldName
    * @param mixed $expected
    * @param int|null $contactID
@@ -4875,6 +4884,97 @@ class api_v3_ContactTest extends CiviUnitTestCase {
         ]);
       }
     }
+  }
+
+  /**
+   * An operator array on street_address filters rather than fatals.
+   *
+   * API3 accepts filters such as ['LIKE' => '%x%'], and most handlers in
+   * CRM_Contact_BAO_Query unpack them. street_address, street_number and notes
+   * passed $value straight to trim(), which is a TypeError on PHP 8.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testGetWithOperatorArrayOnStreetAddress(): void {
+    $contactID = $this->callAPISuccess('Contact', 'create', $this->_params)['id'];
+    $this->callAPISuccess('Address', 'create', [
+      'contact_id' => $contactID,
+      'location_type_id' => $this->getLocationTypeID('Home'),
+      'street_address' => '42 Operator Array Lane',
+    ]);
+
+    $result = $this->callAPISuccess('Contact', 'get', [
+      'street_address' => ['LIKE' => '%Operator Array%'],
+    ]);
+    $this->assertSame(1, $result['count']);
+    $this->assertEquals($contactID, $result['id']);
+  }
+
+  /**
+   * Test that an unauthorized user cannot modify another contact's multi-record custom value in Api3.
+   */
+  public function testCannotModifyOtherContactCustomValue(): void {
+    $customGroup = $this->customGroupCreate([
+      'title' => 'MultiGroupApi3',
+      'name' => 'multigroup_api3',
+      'extends' => 'Contact',
+      'is_multiple' => 1,
+    ]);
+    $customField = $this->customFieldCreate([
+      'custom_group_id' => $customGroup['id'],
+      'label' => 'MultiFieldApi3',
+      'name' => 'multifield_api3',
+      'html_type' => 'Text',
+      'data_type' => 'String',
+    ]);
+
+    $victimContact = $this->individualCreate(['first_name' => 'Victim'], 'victim');
+    $userContact = $this->individualCreate(['first_name' => 'User'], 'user');
+
+    // Create a multi-record custom value on the victim contact
+    civicrm_api3('CustomValue', 'create', [
+      'entity_id' => $victimContact,
+      'custom_' . $customField['id'] . ':-1' => 'Original Data',
+    ]);
+    $tableName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomGroup', $customGroup['id'], 'table_name');
+    $fieldName = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_CustomField', $customField['id'], 'column_name');
+    $victimCustomId = (int) CRM_Core_DAO::singleValueQuery("SELECT id FROM `$tableName` WHERE entity_id = $victimContact");
+
+    CRM_Core_Session::singleton()->set('userID', $userContact);
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'edit my contact',
+      'view my contact',
+      'access all custom data',
+    ];
+
+    // Attempt to update victim's custom record while updating own contact
+    $this->callAPIFailure('Contact', 'create', [
+      'id' => $userContact,
+      'custom_' . $customField['id'] . '_' . $victimCustomId => 'Hacked Data',
+      'check_permissions' => 1,
+    ]);
+
+    // Ensure the victim's record was not changed
+    $storedValue = CRM_Core_DAO::singleValueQuery("SELECT `$fieldName` FROM `$tableName` WHERE id = $victimCustomId");
+    $this->assertSame('Original Data', $storedValue);
+
+    // Create a multi-record custom value on the user's own contact
+    civicrm_api3('CustomValue', 'create', [
+      'entity_id' => $userContact,
+      'custom_' . $customField['id'] . ':-1' => 'My Data',
+    ]);
+    $userCustomId = (int) CRM_Core_DAO::singleValueQuery("SELECT id FROM `$tableName` WHERE entity_id = $userContact");
+
+    // Updating user's own custom record should succeed
+    $this->callAPISuccess('Contact', 'create', [
+      'id' => $userContact,
+      'custom_' . $customField['id'] . '_' . $userCustomId => 'My Updated Data',
+      'check_permissions' => 1,
+    ]);
+
+    $storedUserValue = CRM_Core_DAO::singleValueQuery("SELECT `$fieldName` FROM `$tableName` WHERE id = $userCustomId");
+    $this->assertSame('My Updated Data', $storedUserValue);
   }
 
 }

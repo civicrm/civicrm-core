@@ -38,12 +38,12 @@ class api_v3_LocBlockTest extends CiviUnitTestCase {
     ]);
     $phone = $this->callAPISuccess('phone', 'create', [
       'contact_id' => 'null',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'phone' => '1234567',
     ]);
     $address = $this->callAPISuccess('address', 'create', [
       'contact_id' => 'null',
-      'location_type_id' => 1,
+      'location_type_id' => $this->getLocationTypeID('Home'),
       'street_address' => '1234567',
     ]);
     $params = [
@@ -53,7 +53,7 @@ class api_v3_LocBlockTest extends CiviUnitTestCase {
     ];
     $result = $this->callAPISuccess($this->_entity, 'create', $params);
     $id = $result['id'];
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
     $this->assertNotNull($result['values'][$id]['id']);
     $this->getAndCheck($params, $id, $this->_entity);
   }
@@ -64,25 +64,25 @@ class api_v3_LocBlockTest extends CiviUnitTestCase {
   public function testCreateLocBlockEntities(): void {
     $params = [
       'email' => [
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'email' => 'test2@loc.block',
       ],
       'phone' => [
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'phone' => '987654321',
       ],
       'phone_2' => [
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'phone' => '456-7890',
       ],
       'address' => [
-        'location_type_id' => 1,
+        'location_type_id' => $this->getLocationTypeID('Home'),
         'street_address' => '987654321',
       ],
     ];
     $result = $this->callAPISuccess($this->_entity, 'create', $params);
     $id = $result['id'];
-    $this->assertEquals(1, $result['count']);
+    $this->assertSame(1, $result['count']);
 
     // Now check our results using the return param 'all'.
     $getParams = [

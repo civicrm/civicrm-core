@@ -16,6 +16,7 @@
  */
 
 use Civi\Api4\Membership;
+use Civi\Api4\Relationship;
 
 /**
  * This class generates form components for Payment-Instrument
@@ -100,6 +101,9 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
   public function relAction($action, $owner) {
     switch ($action) {
       case 'delete':
+        if (!CRM_Core_Permission::check('delete in CiviMember')) {
+          CRM_Core_Error::statusBounce(ts('Insufficient permissions to delete membership records'));
+        }
         $id = CRM_Utils_Request::retrieve('mid', 'Positive', $this);
         $relatedContactId = CRM_Utils_Request::retrieve('cid', 'Positive', $this);
         $relatedDisplayName = CRM_Contact_BAO_Contact::displayName($relatedContactId);
@@ -109,6 +113,9 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
         break;
 
       case 'create':
+        if (!CRM_Core_Permission::check('edit memberships')) {
+          CRM_Core_Error::statusBounce(ts('Insuffient permission to create memebrship record'));
+        }
         $params = [
           'contact_id' => CRM_Utils_Request::retrieve('rid', 'Positive', $this),
           'membership_type_id' => $owner['membership_type_id'],
@@ -123,7 +130,7 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
           'skipStatusCal' => TRUE,
           'createActivity' => TRUE,
         ];
-        CRM_Member_BAO_Membership::create($params);
+        Membership::save(FALSE)->addRecord($params)->execute();
         $relatedDisplayName = CRM_Contact_BAO_Contact::displayName($params['contact_id']);
         CRM_Core_Session::setStatus(ts('Related membership for %1 has been created.', [1 => $relatedDisplayName]),
           ts('Membership Added'), 'success');
@@ -221,30 +228,12 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
         );
 
         // To display relationship type in view membership page
-        $sql = "
-SELECT relationship_type_id,
-  CASE
-  WHEN  contact_id_a = {$values['owner_contact_id']} AND contact_id_b = {$values['contact_id']} THEN 'b_a'
-  WHEN  contact_id_b = {$values['owner_contact_id']} AND contact_id_a = {$values['contact_id']} THEN 'a_b'
-END AS 'relType'
-  FROM civicrm_relationship
- WHERE relationship_type_id IN (" . implode(',', $membershipType['relationship_type_id']) . ")";
-        $dao = CRM_Core_DAO::executeQuery($sql);
-        $values['relationship'] = NULL;
-        while ($dao->fetch()) {
-          $typeId = $dao->relationship_type_id;
-          $direction = $dao->relType;
-          if ($direction && $typeId) {
-            if ($values['relationship']) {
-              $values['relationship'] .= ',';
-            }
-            $values['relationship'] .= CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_RelationshipType',
-              $typeId,
-              "name_$direction",
-              'id'
-            );
-          }
-        }
+        $values['relationship'] = implode(', ', $this->getRelationshipTypeLabels(
+          $values['owner_contact_id'],
+          $values['contact_id'],
+          // $membershipType['relationship_type_id'] contains NULL or a list of integer strings.
+          $membershipType['relationship_type_id'] ?? []
+        ));
       }
 
       $this->assign('has_related', FALSE);
@@ -343,7 +332,7 @@ SELECT r.id, c.id as cid, c.display_name as name, c.job_title as comment,
             $this->assign('related_text', ts('%1 available', [1 => $relatedRemaining]));
           }
           else {
-            $this->assign('related_text', ts('Unlimited', [1 => $relatedRemaining]));
+            $this->assign('related_text', ts('Unlimited'));
           }
         }
       }
@@ -425,6 +414,43 @@ SELECT r.id, c.id as cid, c.display_name as name, c.job_title as comment,
         'isDefault' => TRUE,
       ],
     ]);
+  }
+
+  /**
+   * @param int $ownerContactId
+   * @param int $contactId
+   * @param list<int|numeric-string> $relationshipTypeIds
+   *
+   * @return list<string>
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function getRelationshipTypeLabels(int $ownerContactId, int $contactId, array $relationshipTypeIds): array {
+    if ([] === $relationshipTypeIds) {
+      return [];
+    }
+
+    $relationshipTypeLabels = [];
+
+    $relationships = Relationship::get(FALSE)
+      ->addSelect('contact_id_a', 'relationship_type_id.label_a_b', 'relationship_type_id.label_b_a')
+      ->addClause('OR',
+        ['AND', [['contact_id_a', '=', $ownerContactId], ['contact_id_b', '=', $contactId]]],
+        ['AND', [['contact_id_b', '=', $ownerContactId], ['contact_id_a', '=', $contactId]]],
+      )
+      ->addWhere('relationship_type_id', 'IN', $relationshipTypeIds)
+      ->execute();
+
+    foreach ($relationships as $relationship) {
+      if ($relationship['contact_id_a'] === $contactId) {
+        $relationshipTypeLabels[] = $relationship['relationship_type_id.label_a_b'];
+      }
+      else {
+        $relationshipTypeLabels[] = $relationship['relationship_type_id.label_b_a'];
+      }
+    }
+
+    return $relationshipTypeLabels;
   }
 
 }

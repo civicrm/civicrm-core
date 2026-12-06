@@ -69,7 +69,7 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
     $anonymousPCP = CRM_Utils_Request::retrieve('ap', 'Boolean', $this);
     if ($anonymousPCP) {
       $loginURL = $config->userSystem->getLoginURL();
-      $anonMessage = ts('Once you\'ve received your new account welcome email, you can <a href=%1>click here</a> to login and promote your campaign page.', [1 => $loginURL]);
+      $anonMessage = ts("Once you've received your new account welcome email, you can <a href=%1>click here</a> to login and promote your campaign page.", [1 => $loginURL]);
       CRM_Core_Session::setStatus($anonMessage, ts('Success'), 'success');
       CRM_Utils_System::redirect(CRM_Utils_System::url($urlBase,
           "reset=1&id=" . $pcpInfo['page_id'],
@@ -136,25 +136,11 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
     if ($owner['viewAdminLinks']) {
       $link = CRM_PCP_BAO_PCP::pcpLinks($pcpInfo['id']);
 
-      $hints = [
-        CRM_Core_Action::UPDATE => ts('Change the content and appearance of your page'),
-        CRM_Core_Action::DETACH => ts('Send emails inviting your friends to support your campaign!'),
-        CRM_Core_Action::VIEW => ts('Copy this link to share directly with your network!'),
-        CRM_Core_Action::BROWSE => ts('Update your personal contact information'),
-        CRM_Core_Action::DISABLE => ts('De-activate the page (you can re-activate it later)'),
-        CRM_Core_Action::ENABLE => ts('Activate the page (you can de-activate it later)'),
-        CRM_Core_Action::DELETE => ts('Remove the page (this cannot be undone!)'),
-      ];
-
       $replace = [
         'id' => $this->_id,
         'block' => $pcpBlock->id,
         'pageComponent' => $this->_component,
       ];
-
-      if (!function_exists('tellafriend_civicrm_config') || !$pcpBlock->is_tellfriend_enabled || ($pcpInfo['status_id'] ?? NULL) != $approvedId) {
-        unset($link['all'][CRM_Core_Action::DETACH]);
-      }
 
       switch ($pcpInfo['is_active']) {
         case 1:
@@ -167,7 +153,6 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
       }
 
       $this->assign('links', $link['all']);
-      $this->assign('hints', $hints);
       $this->assign('replace', $replace);
     }
 
@@ -275,7 +260,7 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
     // we do not want to display recently viewed items, so turn off
     $this->assign('displayRecent', FALSE);
 
-    $single = $permission = FALSE;
+    $single = FALSE;
     switch ($action) {
       case CRM_Core_Action::BROWSE:
         $subForm = 'PCPAccount';
@@ -290,15 +275,7 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
         break;
     }
 
-    $userID = $session->get('userID');
-    //make sure the user has "administer CiviCRM" permission
-    //OR has created the PCP
-    if (CRM_Core_Permission::check('administer CiviCRM') ||
-      ($userID && (CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $this->_id, 'contact_id') == $userID))
-    ) {
-      $permission = TRUE;
-    }
-    if ($single && $permission) {
+    if ($single && CRM_PCP_BAO_PCP::checkEditPermission($this->_id)) {
       $controller = new CRM_Core_Controller_Simple($form, $subForm, $action);
       $controller->set('id', $this->_id);
       $controller->set('single', TRUE);
@@ -312,10 +289,10 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
   /**
    * @return string
    */
-  public function getTemplateFileName() {
+  public function getTemplateFileName(): string {
     if ($this->_id) {
       $templateFile = "CRM/PCP/Page/{$this->_id}/PCPInfo.tpl";
-      $template = &CRM_Core_Page::getTemplate();
+      $template = CRM_Core_Page::getTemplate();
       if ($template->template_exists($templateFile)) {
         return $templateFile;
       }

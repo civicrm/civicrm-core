@@ -256,7 +256,7 @@ abstract class CRM_Utils_System_DrupalBase extends CRM_Utils_System_Base {
       ])
     ) {
       return $this->url('user/' . $uid);
-    };
+    }
   }
 
   /**
@@ -286,10 +286,28 @@ abstract class CRM_Utils_System_DrupalBase extends CRM_Utils_System_Base {
   }
 
   /**
-   * @inheritDoc
+   * Copied from D7's `drupal_flush_all_caches()`, but
+   * omits the bits that are irrelevant or dangerous, namely `registry_rebuild()`
+   * which can corrupt D7's database {registry} if called from outside Drupal.
    */
   public function flush() {
-    drupal_flush_all_caches();
+    if (function_exists('_drupal_flush_css_js')) {
+      _drupal_flush_css_js();
+      drupal_clear_css_cache();
+      drupal_clear_js_cache();
+    }
+    if (function_exists('entity_info_cache_clear')) {
+      entity_info_cache_clear();
+    }
+    if (function_exists('cache_clear_all')) {
+      // Don't clear cache_form - in-progress form submissions may break.
+      // Ordered so clearing the page cache will always be the last action.
+      $core = ['cache', 'cache_path', 'cache_filter', 'cache_bootstrap', 'cache_page'];
+      $tables = array_merge(module_invoke_all('flush_caches'), $core);
+      foreach ($tables as $table) {
+        cache_clear_all('*', $table, TRUE);
+      }
+    }
   }
 
   /**
@@ -707,7 +725,7 @@ abstract class CRM_Utils_System_DrupalBase extends CRM_Utils_System_Base {
     $path = CRM_Utils_System::currentPath() ?? '';
 
     // Get the menu for above URL.
-    $item = CRM_Core_Menu::get($path);
+    $item = \Civi::router()->get($path);
     // In case the URL is not a civicrm page (a drupal page) we set the FE theme to TRUE - covering the corner case
     return (empty($item) || !empty($item['is_public']));
   }
@@ -778,29 +796,6 @@ abstract class CRM_Utils_System_DrupalBase extends CRM_Utils_System_Base {
       return TRUE;
     }
     return FALSE;
-  }
-
-  /**
-   * @inheritdoc
-   */
-  public function getEmailFieldName(CRM_Core_Form $form, array $fields):string {
-    $emailName = '';
-    $billingLocationTypeID = CRM_Core_BAO_LocationType::getBilling();
-    if (array_key_exists("email-{$billingLocationTypeID}", $fields)) {
-      // this is a transaction related page
-      $emailName = 'email-' . $billingLocationTypeID;
-    }
-    else {
-      // find the email field in a profile page
-      foreach ($fields as $name => $dontCare) {
-        if (str_starts_with($name, 'email')) {
-          $emailName = $name;
-          break;
-        }
-      }
-    }
-
-    return $emailName;
   }
 
   /**

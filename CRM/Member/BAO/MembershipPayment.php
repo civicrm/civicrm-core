@@ -76,18 +76,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
   }
 
   /**
-   * Delete membership Payments.
-   *
-   * @param int $id
-   * @deprecated
-   * @return bool
-   */
-  public static function del($id) {
-    CRM_Core_Error::deprecatedFunctionWarning('deleteRecord');
-    return (bool) self::deleteRecord(['id' => $id]);
-  }
-
-  /**
    * Log a deprecated warning that there is a contribution with MembershipPayment records and missing LineItems
    *
    * @param int $contributionID
@@ -111,8 +99,7 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    * @internal
    */
   public static function getLatestContributionIDFromLineitemAndFallbackToMembershipPayment(int $membershipID) {
-    if (!class_exists('\Civi\Api4\LineItem')) {
-      // civi_contribute is not enabled
+    if (!CRM_Core_Component::isEnabled('CiviContribute')) {
       return NULL;
     }
     $latestMembershipLineItem = LineItem::get(FALSE)
@@ -176,24 +163,25 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    * @param int $membershipId
    * @param bool $preserveContrib
    *
-   * @return object
-   *   $membershipPayment deleted membership payment object
+   * @return void
+   * @throws \CRM_Core_Exception
    * @internal
    */
-  public static function deleteMembershipPayment(int $membershipId, bool $preserveContrib = FALSE) {
+  public static function deleteMembershipPayment(int $membershipId, bool $preserveContrib = FALSE): void {
     $membershipPayment = new CRM_Member_DAO_MembershipPayment();
     $membershipPayment->membership_id = $membershipId;
     $membershipPayment->find();
+    $deleteContributions = [];
 
     while ($membershipPayment->fetch()) {
-      if (!$preserveContrib) {
-        CRM_Contribute_BAO_Contribution::deleteContribution($membershipPayment->contribution_id);
+      self::deleteRecord(['id' => $membershipPayment->id]);
+      if (!$preserveContrib && $membershipPayment->contribution_id) {
+        $deleteContributions[] = ['id' => $membershipPayment->contribution_id];
       }
-      CRM_Utils_Hook::pre('delete', 'MembershipPayment', $membershipPayment->id, $membershipPayment);
-      $membershipPayment->delete();
-      CRM_Utils_Hook::post('delete', 'MembershipPayment', $membershipPayment->id, $membershipPayment);
     }
-    return $membershipPayment;
+    if ($deleteContributions) {
+      CRM_Contribute_BAO_Contribution::deleteRecords($deleteContributions);
+    }
   }
 
   /**
@@ -234,6 +222,18 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
     ])) {
       self::legacyMembershipPaymentCreate($membershipID, $contributionID, $isSkipLineItem);
     }
+  }
+
+  /**
+   * @param string|null $entityName
+   * @param int|null $userId
+   * @param array $conditions
+   * @inheritDoc
+   */
+  public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
+    $clauses['contribution_id'] = CRM_Utils_SQL::mergeSubquery('Contribution');
+    CRM_Utils_Hook::selectWhereClause($this, $clauses, $userId, $conditions);
+    return $clauses;
   }
 
 }

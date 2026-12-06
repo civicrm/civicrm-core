@@ -2,41 +2,25 @@
 
 namespace Civi\Checkout;
 
-use Civi\Afform\Event\AfformSubmitEvent;
+use Civi\Core\Attribute\CiviEventListener;
+use Civi\Afform\Event\AfformBaseEvent;
+use Civi\Afform\Event\AfformSubmittedEvent;
 use Civi\Afform\Event\AfformValidateEvent;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoService;
 use CRM_Contribute_ExtensionUtil as E;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Handle afform integration with Checkout
  *
  * @service civi.checkout.afform
  */
-class Afform extends AutoService implements EventSubscriberInterface {
+class Afform extends AutoService {
 
   public const NO_PAYMENT_PROCESSING = '_none_';
 
   public function isActive(): bool {
     return !!\Civi::settings()->get('contribute_enable_afform_contributions');
-  }
-
-  /**
-   * @return array
-   */
-  public static function getSubscribedEvents(): array {
-    return [
-      // add CheckoutOption modules as dependencies of afCheckout
-      'hook_civicrm_angularModules' => ['onAlterAngularModules', -1010],
-      // provide CheckoutBlock element to FormBuilder
-      'civi.afform.input_types' => ['onAfformInputTypes'],
-      // run validation hook from selected CheckoutOption
-      'civi.afform.validate' => ['validatePaymentFields', 0],
-      // trigger Checkout on submission
-     //  this runs *after* the Contribution is saved at 0
-      'civi.afform.submit' => ['startCheckout', -100],
-    ];
   }
 
   /**
@@ -47,6 +31,7 @@ class Afform extends AutoService implements EventSubscriberInterface {
    * @return void
    * @throws \CRM_Core_Exception
    */
+  #[CiviEventListener(event: 'civi.afform.validate')]
   public function validatePaymentFields(AfformValidateEvent $event) {
     if (!$this->isActive()) {
       return;
@@ -84,25 +69,28 @@ class Afform extends AutoService implements EventSubscriberInterface {
    * Check if Payment Processor is configured. If it is, start CheckoutSession
    * and add response to the afform response
    */
-  public function startCheckout(AfformSubmitEvent $event) {
+  #[CiviEventListener(event: 'civi.afform.submitted')]
+  public function startCheckout(AfformSubmittedEvent $event) {
     if (!$this->isActive()) {
       return;
     }
 
-    if ($event->getEntityType() !== 'Contribution') {
+    $entityName = array_find_key($event->getFormDataModel()->getEntities(), fn($entity) => $entity['type'] === 'Contribution');
+    if (!$entityName) {
       return;
     }
 
-    // get contribution record
-    $contribution = $event->getRecords()[0]['fields'];
+    $contribution = $event->getRecords($entityName)[0]['fields'] ?? [];
 
     // check for payment processor value: if set this will trigger checkout, if not we will ignore
     $checkoutOption = $contribution['checkout_option'] ?? NULL;
     if (!$checkoutOption) {
       return;
     }
-    // get contribution ID (the record should already have been saved in CreateContribution)
-    $contributionId = $event->getEntityId(0);
+    $contributionId = $event->getEntityIds($entityName)[0]['id'] ?? NULL;
+    if (!$contributionId) {
+      throw new \CRM_Core_Exception('Afform checkout: the contribution was not saved');
+    }
 
     $checkoutSession = new CheckoutSession($contributionId, $checkoutOption);
 
@@ -141,14 +129,14 @@ class Afform extends AutoService implements EventSubscriberInterface {
    *   this - this could cause errors if SSL is not configured - we should warn about
    *   this at a higher level (system check?)
    */
-  private function setOnwardUrlsAndMessages(CheckoutSession $checkout, AfformSubmitEvent $event): void {
+  private function setOnwardUrlsAndMessages(CheckoutSession $checkout, AfformBaseEvent $event): void {
     $afform = $event->getAfform();
 
     $checkout->setTitle($afform['title']);
 
     $confirmationUrl = ($afform['confirmation_type'] === 'redirect_to_url') ? $afform['redirect'] : NULL;
     if ($confirmationUrl) {
-      $confirmationUrl = $event->getApiRequest()->replaceTokens($confirmationUrl);
+      $confirmationUrl = $event->getApiRequest()->replaceTokens($confirmationUrl, 'url');
 
       $confirmationUrl = (string) \Civi::url($confirmationUrl)
         ->setPreferFormat('absolute')
@@ -166,6 +154,7 @@ class Afform extends AutoService implements EventSubscriberInterface {
     }
   }
 
+  #[CiviEventListener(event: 'hook_civicrm_angularModules', priority: -1010)]
   public function onAlterAngularModules(GenericHookEvent $e): void {
     if (!$this->isActive()) {
       // if afform contributions is disabled we de-register afCheckout
@@ -197,6 +186,7 @@ class Afform extends AutoService implements EventSubscriberInterface {
     }
   }
 
+  #[CiviEventListener(event: 'civi.afform.input_types')]
   public function onAfformInputTypes(GenericHookEvent $e) {
     if (!$this->isActive()) {
       return;

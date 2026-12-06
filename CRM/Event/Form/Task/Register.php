@@ -14,7 +14,6 @@
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
-use Civi\Api4\Participant;
 
 /**
  * This class provides the register functionality from a search context.
@@ -52,6 +51,7 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
         break;
 
       case 'builder':
+        // Legacy Search Builder only (deprecated, see CRM_Contact_Form_Search_Builder) - SearchKit is the replacement.
         $urlString = 'civicrm/contact/search/builder';
         $this->_action = CRM_Core_Action::PROFILE;
         break;
@@ -160,32 +160,24 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
     if ($this->getPriceSetID()) {
       $this->getOrder()->setPriceSelectionFromUnfilteredInput($this->getSubmittedValues());
     }
-    $statusMsg = $this->submit($params);
-    CRM_Core_Session::setStatus($statusMsg, ts('Saved'), 'success');
-  }
 
-  /**
-   * Get status message
-   *
-   * @param array $params
-   * @param int $numberSent
-   * @param int $numberNotSent
-   * @param string $updateStatusMsg
-   *
-   * @return string
-   */
-  protected function getStatusMsg(array $params, int $numberSent, int $numberNotSent, string $updateStatusMsg): string {
-    $statusMsg = '';
-    if ($this->_action & CRM_Core_Action::ADD) {
-      $statusMsg = ts('Total Participant(s) added to event: %1.', [1 => count($this->_contactIds)]);
-      if ($numberNotSent > 0) {
-        $statusMsg .= ' ' . ts('Email has NOT been sent to %1 contact(s) - communication preferences specify DO NOT EMAIL OR valid Email is NOT present. ', [1 => $numberNotSent]);
-      }
-      elseif (isset($params['send_receipt'])) {
-        $statusMsg .= ' ' . ts('A confirmation email has been sent to ALL participants');
+    $numberNotSent = 0;
+
+    foreach ($this->getContactIDs() as $contactID) {
+      $mailResult = $this->processParticipant($contactID);
+      if (!$mailResult) {
+        $numberNotSent++;
       }
     }
-    return $statusMsg;
+
+    $statusMsg = ts('Total Participant(s) added to event: %1.', [1 => count($this->_contactIds)]);
+    if (isset($params['send_receipt']) && $numberNotSent > 0) {
+      $statusMsg .= ' ' . ts('Email has NOT been sent to %1 contact(s) - communication preferences specify DO NOT EMAIL OR valid Email is NOT present.', [1 => $numberNotSent]);
+    }
+    elseif (isset($params['send_receipt'])) {
+      $statusMsg .= ' ' . ts('A confirmation email has been sent to ALL participants');
+    }
+    CRM_Core_Session::setStatus($statusMsg, ts('Saved'), 'success');
   }
 
   /**
@@ -235,33 +227,12 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
   }
 
   /**
-   * Get any existing participant records for the given contact ID.
-   *
-   * @internal this function is expected to change. It should only be called from tested
-   * core functions. If other core forms need this function we should move it to the EventFormTrait,
-   * which holds functions shared between core forms.
-   *
-   * The expectation is that at some point an api will be available for getDuplicates functionality
-   * that would be used by this function, and by the import code. It would also be called
-   * by the Participant.validate api once it emerges.
-   *
-   * @param int $contactID
+   * Override parent to explicitly do nothing.
    *
    * @return array
-   * @throws \CRM_Core_Exception
    */
-  private function getExistingParticipantRecords(int $contactID): array {
-    $participants = Participant::get(FALSE)
-      ->addWhere('contact_id', '=', $contactID)
-      ->addWhere('event_id', '=', $this->getEventID())
-      ->addWhere('is_test', '=', FALSE)
-      // @todo - consider also adding this filter - it is used elsewhere
-      // and everything points to it being omitted by accident rather than
-      // on purpose on this form.
-      // if added, then add to the data provider for testRegisterDuplicateParticipant
-      // ->addWhere('participant_status_id.name', '!=', 'Cancelled')
-      ->execute();
-    return (array) $participants;
+  protected function doPayment(): array {
+    return [];
   }
 
 }

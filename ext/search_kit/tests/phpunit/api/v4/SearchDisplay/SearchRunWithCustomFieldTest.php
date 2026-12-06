@@ -111,6 +111,75 @@ class SearchRunWithCustomFieldTest extends Api4TestBase {
     $this->assertStringContainsString('example.com', $result[1]['columns'][1]['img']['src']);
   }
 
+  public function testRunWithCustomFileLink() {
+    $this->createTestRecord('CustomGroup', [
+      'title' => 'TestFileGroup',
+      'extends' => 'Individual',
+    ]);
+
+    $this->createTestRecord('CustomField', [
+      'label' => 'MyCustomFile',
+      'custom_group_id.name' => 'TestFileGroup',
+      'html_type' => 'File',
+      'data_type' => 'File',
+    ]);
+
+    $lastName = uniqid(__FUNCTION__);
+
+    $file = $this->createTestRecord('File', [
+      'mime_type' => 'application/pdf',
+      'file_name' => "$lastName.pdf",
+    ]);
+
+    $contact = $this->createTestRecord('Contact', [
+      'contact_type' => 'Individual',
+      'first_name' => 'File',
+      'last_name' => $lastName,
+      'TestFileGroup.MyCustomFile' => $file['id'],
+    ]);
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'return' => 'page:1',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'TestFileGroup.MyCustomFile'],
+          'where' => [['id', '=', $contact['id']]],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => '',
+        'settings' => [
+          'limit' => 20,
+          'columns' => [
+            [
+              'key' => 'id',
+              'label' => 'Contact ID',
+              'type' => 'field',
+            ],
+            [
+              'key' => 'TestFileGroup.MyCustomFile',
+              'label' => 'File',
+              'type' => 'field',
+              'link' => [
+                'path' => '[TestFileGroup.MyCustomFile]&download=0',
+                'target' => '_blank',
+              ],
+            ],
+          ],
+        ],
+      ],
+    ];
+
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $url = $result[0]['columns'][1]['links'][0]['url'] ?? NULL;
+    $this->assertNotNull($url);
+    $this->assertStringEndsWith('&download=0', $url, "URL was: $url");
+  }
+
   public function testMultiValuedFields():void {
     $this->createTestRecord('CustomGroup', [
       'extends' => 'Contact',
@@ -173,9 +242,9 @@ class SearchRunWithCustomFieldTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'run', $params);
 
     $this->assertEquals(['zero', 'two', 'three'], $result[0]['data']['my_test.my_field:label']);
-    $this->assertEquals("$lastName zero, two, three", $result[0]['columns'][1]['val']);
+    $this->assertSame("$lastName zero, two, three", $result[0]['columns'][1]['val']);
     $this->assertEquals(['zero'], $result[1]['data']['my_test.my_field:label']);
-    $this->assertEquals("$lastName zero", $result[1]['columns'][1]['val']);
+    $this->assertSame("$lastName zero", $result[1]['columns'][1]['val']);
   }
 
   public function testEntityReferenceJoins() {
@@ -198,8 +267,8 @@ class SearchRunWithCustomFieldTest extends Api4TestBase {
       ->addWhere('id', '=', $uncleId)
       ->execute()
       ->first();
-    $this->assertEquals('Donald', $contact['first_name']);
-    $this->assertEquals('Dewey', $contact['EntityRefFields.favorite_nephew.first_name']);
+    $this->assertSame('Donald', $contact['first_name']);
+    $this->assertSame('Dewey', $contact['EntityRefFields.favorite_nephew.first_name']);
 
     $params = [
       'checkPermissions' => FALSE,
@@ -225,7 +294,7 @@ class SearchRunWithCustomFieldTest extends Api4TestBase {
       ],
     ];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertEquals('Dewey', $result[0]['columns'][0]['val']);
+    $this->assertSame('Dewey', $result[0]['columns'][0]['val']);
   }
 
   public function testJoinWithCustomFieldEndingIn_() {
@@ -308,7 +377,7 @@ class SearchRunWithCustomFieldTest extends Api4TestBase {
     $result = civicrm_api4('SearchDisplay', 'run', $params);
 
     $this->assertArrayHasKey('GROUP_CONCAT_Contact_ActivityContact_Activity_01_testactivity2_testactivity__label', $result[0]['data']);
-    $this->assertEquals('Yes', $result[0]['data']['GROUP_CONCAT_Contact_ActivityContact_Activity_01_testactivity2_testactivity__label'][0]);
+    $this->assertSame('Yes', $result[0]['data']['GROUP_CONCAT_Contact_ActivityContact_Activity_01_testactivity2_testactivity__label'][0]);
   }
 
 }

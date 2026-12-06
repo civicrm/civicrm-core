@@ -745,16 +745,16 @@ class CRM_Contact_BAO_Query {
       // @todo remove these & handle using metadata - only obscure fields
       // that are hack-added should need to be excluded from the main loop.
       if (
-        (substr($name, 0, 12) === 'participant_') ||
-        (substr($name, 0, 7) === 'pledge_') ||
-        (substr($name, 0, 5) === 'case_')
+        (str_starts_with($name, 'participant_')) ||
+        (str_starts_with($name, 'pledge_')) ||
+        (str_starts_with($name, 'case_'))
       ) {
         continue;
       }
 
       // redirect to activity select clause
       if (
-        (substr($name, 0, 9) === 'activity_') ||
+        (str_starts_with($name, 'activity_')) ||
         ($name === 'parent_id')
       ) {
         CRM_Activity_BAO_Query::select($this);
@@ -1096,7 +1096,7 @@ class CRM_Contact_BAO_Query {
         $index++;
         $elementName = $elementCmpName = $elementFullName;
 
-        if (substr($elementCmpName, 0, 5) == 'phone') {
+        if (str_starts_with($elementCmpName, 'phone')) {
           $elementCmpName = 'phone';
         }
 
@@ -1213,7 +1213,7 @@ class CRM_Contact_BAO_Query {
             }
 
             $this->_element["{$tName}_id"] = 1;
-            if (substr($tName, -15) == '-state_province') {
+            if (str_ends_with($tName, '-state_province')) {
               // FIXME: hack to fix CRM-1900
               $a = Civi::settings()->get('address_format');
 
@@ -1234,7 +1234,7 @@ class CRM_Contact_BAO_Query {
               }
             }
             else {
-              if (substr($elementFullName, 0, 2) == 'im') {
+              if (str_starts_with($elementFullName, 'im')) {
                 $provider = "{$name}-{$elementFullName}-provider_id";
                 $this->_select[$provider] = "`$tName`.provider_id as `{$name}-{$elementFullName}-provider_id`";
                 $this->_element[$provider] = 1;
@@ -1663,10 +1663,10 @@ class CRM_Contact_BAO_Query {
           }
         }
       }
-      elseif (substr($id, 0, 7) === 'custom_'
+      elseif (str_starts_with($id, 'custom_')
         &&  (
-          substr($id, -5, 5) === '_from'
-          || substr($id, -3, 3) === '_to'
+          str_ends_with($id, '_from')
+          || str_ends_with($id, '_to')
         )
       ) {
         self::convertCustomRelativeFields($formValues, $params, $values, $id);
@@ -1749,16 +1749,16 @@ class CRM_Contact_BAO_Query {
     }
 
     if (in_array($id, $skipWhere) ||
-      substr($id, 0, 4) == '_qf_' ||
-      substr($id, 0, 7) == 'hidden_'
+      str_starts_with($id, '_qf_') ||
+      str_starts_with($id, 'hidden_')
     ) {
       return $result;
     }
 
     if ($apiEntity &&
-      (substr($id, 0, strlen($apiEntity)) != $apiEntity) &&
-      (substr($id, 0, 10) != 'financial_' && substr($id, 0, 8) != 'payment_') &&
-      (substr($id, 0, 7) != 'custom_')
+      (!str_starts_with($id, $apiEntity)) &&
+      (!str_starts_with($id, 'financial_') && !str_starts_with($id, 'payment_')) &&
+      (!str_starts_with($id, 'custom_'))
     ) {
       $id = $apiEntity . '_' . $id;
     }
@@ -1809,16 +1809,16 @@ class CRM_Contact_BAO_Query {
     // do not process custom fields or prefixed contact ids or component params
     if (CRM_Core_BAO_CustomField::getKeyID($values[0]) ||
       (substr($values[0], 0, CRM_Core_Form::CB_PREFIX_LEN) == CRM_Core_Form::CB_PREFIX) ||
-      (substr($values[0], 0, 13) === 'contribution_') ||
-      (substr($values[0], 0, 6) === 'event_') ||
-      (substr($values[0], 0, 12) === 'participant_') ||
-      (substr($values[0], 0, 7) === 'member_') ||
-      (substr($values[0], 0, 6) === 'grant_') ||
-      (substr($values[0], 0, 7) === 'pledge_') ||
-      (substr($values[0], 0, 5) === 'case_') ||
-      (substr($values[0], 0, 10) === 'financial_') ||
-      (substr($values[0], 0, 8) === 'payment_') ||
-      (substr($values[0], 0, 11) === 'membership_')
+      (str_starts_with($values[0], 'contribution_')) ||
+      (str_starts_with($values[0], 'event_')) ||
+      (str_starts_with($values[0], 'participant_')) ||
+      (str_starts_with($values[0], 'member_')) ||
+      (str_starts_with($values[0], 'grant_')) ||
+      (str_starts_with($values[0], 'pledge_')) ||
+      (str_starts_with($values[0], 'case_')) ||
+      (str_starts_with($values[0], 'financial_')) ||
+      (str_starts_with($values[0], 'payment_')) ||
+      (str_starts_with($values[0], 'membership_'))
       // temporary fix for regression https://lab.civicrm.org/dev/core/issues/1551
       //  ideally the metadata would allow  this field to be parsed below & the special handling would not
       // be needed.
@@ -2186,7 +2186,7 @@ class CRM_Contact_BAO_Query {
       $field['title'] .= " ($lType)";
     }
 
-    if (substr($name, 0, 14) === 'state_province') {
+    if (str_starts_with($name, 'state_province')) {
       if (isset($locType[1]) && is_numeric($locType[1])) {
         $setTables = FALSE;
         $aName = "{$lType}-address";
@@ -2215,8 +2215,8 @@ class CRM_Contact_BAO_Query {
         self::$_openedPanes[ts('Demographics')] = TRUE;
       }
     }
-    elseif (substr($name, 0, 7) === 'country' || substr($name, 0, 6) === 'county') {
-      $name = (substr($name, 0, 7) === 'country') ? "country_id" : "county_id";
+    elseif (str_starts_with($name, 'country') || str_starts_with($name, 'county')) {
+      $name = (str_starts_with($name, 'country')) ? "country_id" : "county_id";
       if (isset($locType[1]) && is_numeric($locType[1])) {
         $setTables = FALSE;
         $aName = "{$lType}-address";
@@ -2283,7 +2283,7 @@ class CRM_Contact_BAO_Query {
       $this->_where[$grouping][] = $ceWhereClause;
       $this->_qill[$grouping][] = "$field[title] $op \"$value\"";
     }
-    elseif (substr($name, 0, 4) === 'url-') {
+    elseif (str_starts_with($name, 'url-')) {
       $tName = 'civicrm_website';
       $this->_whereTables[$tName] = $this->_tables[$tName] = "\nLEFT JOIN civicrm_website ON ( civicrm_website.contact_id = contact_a.id )";
       $value = CRM_Core_DAO::escapeString($value);
@@ -2653,7 +2653,7 @@ class CRM_Contact_BAO_Query {
 
       if ($value != 1) {
         // if there is already a join statement in value, use value itself
-        if (strpos($value, 'JOIN')) {
+        if (str_contains($value, 'JOIN')) {
           $from .= " $value ";
         }
         else {
@@ -2966,7 +2966,7 @@ class CRM_Contact_BAO_Query {
     if (!empty($clause)) {
       $this->_where[$grouping][] = "( " . implode(' OR ', $clause) . " )";
     }
-    $this->_qill[$grouping][] = ts('Contact Subtype %1 ', [1 => $qillOperators[$op]]) . implode(' ' . ts('or') . ' ', array_keys($clause));
+    $this->_qill[$grouping][] = ts('Contact Subtype %1 %2', [1 => $qillOperators[$op], 2 => implode(' ' . ts('or') . ' ', array_keys($clause))]);
   }
 
   /**
@@ -3244,36 +3244,40 @@ WHERE  $smartGroupClause
     // for entities other than contact
     if ($useAllTagTypes && $useAllTagTypes[2]) {
       $this->_tables[$etTable] = $this->_whereTables[$etTable]
-        = " LEFT JOIN civicrm_entity_tag {$etTable} ON ( {$etTable}.entity_id = contact_a.id)
+        = " LEFT JOIN civicrm_entity_tag {$etTable} ON ( {$etTable}.entity_id = contact_a.id AND {$etTable}.entity_table = 'civicrm_contact')
             LEFT JOIN civicrm_tag {$tTable} ON ( {$etTable}.tag_id = {$tTable}.id  )";
 
       // search tag in cases
+      $caseContactTable = '`civicrm_case_contact-' . uniqid() . '`';
+      $caseTable = '`civicrm_case-' . uniqid() . '`';
       $etCaseTable = '`civicrm_entity_case_tag-' . uniqid() . '`';
       $tCaseTable = '`civicrm_case_tag-' . uniqid() . '`';
       $this->_tables[$etCaseTable] = $this->_whereTables[$etCaseTable]
-        = " LEFT JOIN civicrm_case_contact ON civicrm_case_contact.contact_id = contact_a.id
-            LEFT JOIN civicrm_case
-            ON (civicrm_case_contact.case_id = civicrm_case.id
-                AND civicrm_case.is_deleted = 0 )
-            LEFT JOIN civicrm_entity_tag {$etCaseTable} ON ( {$etCaseTable}.entity_table = 'civicrm_case' AND {$etCaseTable}.entity_id = civicrm_case.id )
+        = " LEFT JOIN civicrm_case_contact {$caseContactTable} ON {$caseContactTable}.contact_id = contact_a.id
+            LEFT JOIN civicrm_case {$caseTable}
+            ON ({$caseContactTable}.case_id = {$caseTable}.id
+                AND {$caseTable}.is_deleted = 0 )
+            LEFT JOIN civicrm_entity_tag {$etCaseTable} ON ( {$etCaseTable}.entity_table = 'civicrm_case' AND {$etCaseTable}.entity_id = {$caseTable}.id )
             LEFT JOIN civicrm_tag {$tCaseTable} ON ( {$etCaseTable}.tag_id = {$tCaseTable}.id  )";
       // search tag in activities
+      $actContactTable = '`civicrm_activity_contact-' . uniqid() . '`';
+      $actTable = '`civicrm_activity-' . uniqid() . '`';
       $etActTable = '`civicrm_entity_act_tag-' . uniqid() . '`';
       $tActTable = '`civicrm_act_tag-' . uniqid() . '`';
       $activityContacts = CRM_Activity_BAO_ActivityContact::buildOptions('record_type_id', 'validate');
       $targetID = CRM_Utils_Array::key('Activity Targets', $activityContacts);
 
       $this->_tables[$etActTable] = $this->_whereTables[$etActTable]
-        = " LEFT JOIN civicrm_activity_contact
-            ON ( civicrm_activity_contact.contact_id = contact_a.id AND civicrm_activity_contact.record_type_id = {$targetID} )
-            LEFT JOIN civicrm_activity
-            ON ( civicrm_activity.id = civicrm_activity_contact.activity_id
-            AND civicrm_activity.is_deleted = 0 )
-            LEFT JOIN civicrm_entity_tag as {$etActTable} ON ( {$etActTable}.entity_table = 'civicrm_activity' AND {$etActTable}.entity_id = civicrm_activity.id )
+        = " LEFT JOIN civicrm_activity_contact {$actContactTable}
+            ON ( {$actContactTable}.contact_id = contact_a.id AND {$actContactTable}.record_type_id = {$targetID} )
+            LEFT JOIN civicrm_activity {$actTable}
+            ON ( {$actTable}.id = {$actContactTable}.activity_id
+            AND {$actTable}.is_deleted = 0 )
+            LEFT JOIN civicrm_entity_tag as {$etActTable} ON ( {$etActTable}.entity_table = 'civicrm_activity' AND {$etActTable}.entity_id = {$actTable}.id )
             LEFT JOIN civicrm_tag {$tActTable} ON ( {$etActTable}.tag_id = {$tActTable}.id  )";
 
       $this->_where[$grouping][] = "({$tTable}.name $op '" . $escapedValue . "' OR {$tCaseTable}.name $op '" . $escapedValue . "' OR {$tActTable}.name $op '" . $escapedValue . "')";
-      $this->_qill[$grouping][] = ts('Tag %1 %2', [1 => $tagTypesText[2], 2 => $op]) . ' ' . $value;
+      $this->_qill[$grouping][] = ts('Tag %1 %2', [1 => $tagTypesText[2] ?? '', 2 => $op]) . ' ' . $value;
     }
     else {
       $etTable = '`civicrm_entity_tag-' . uniqid() . "`";
@@ -3338,25 +3342,29 @@ WHERE  $smartGroupClause
         = " LEFT JOIN civicrm_entity_tag {$etTable} ON ( {$etTable}.entity_id = contact_a.id  AND {$etTable}.entity_table = 'civicrm_contact') ";
 
       // search tag in cases
+      $caseContactTable = "`civicrm_case_contact-" . uniqid() . "`";
+      $caseTable = "`civicrm_case-" . uniqid() . "`";
       $etCaseTable = "`civicrm_entity_case_tag-" . uniqid() . "`";
       $activityContacts = CRM_Activity_BAO_ActivityContact::buildOptions('record_type_id', 'validate');
       $targetID = CRM_Utils_Array::key('Activity Targets', $activityContacts);
 
       $this->_tables[$etCaseTable] = $this->_whereTables[$etCaseTable]
-        = " LEFT JOIN civicrm_case_contact ON civicrm_case_contact.contact_id = contact_a.id
-            LEFT JOIN civicrm_case
-            ON (civicrm_case_contact.case_id = civicrm_case.id
-                AND civicrm_case.is_deleted = 0 )
-            LEFT JOIN civicrm_entity_tag {$etCaseTable} ON ( {$etCaseTable}.entity_table = 'civicrm_case' AND {$etCaseTable}.entity_id = civicrm_case.id ) ";
+        = " LEFT JOIN civicrm_case_contact {$caseContactTable} ON {$caseContactTable}.contact_id = contact_a.id
+            LEFT JOIN civicrm_case {$caseTable}
+            ON ({$caseContactTable}.case_id = {$caseTable}.id
+                AND {$caseTable}.is_deleted = 0 )
+            LEFT JOIN civicrm_entity_tag {$etCaseTable} ON ( {$etCaseTable}.entity_table = 'civicrm_case' AND {$etCaseTable}.entity_id = {$caseTable}.id ) ";
       // search tag in activities
+      $actContactTable = "`civicrm_activity_contact-" . uniqid() . "`";
+      $actTable = "`civicrm_activity-" . uniqid() . "`";
       $etActTable = "`civicrm_entity_act_tag-" . uniqid() . "`";
       $this->_tables[$etActTable] = $this->_whereTables[$etActTable]
-        = " LEFT JOIN civicrm_activity_contact
-            ON ( civicrm_activity_contact.contact_id = contact_a.id AND civicrm_activity_contact.record_type_id = {$targetID} )
-            LEFT JOIN civicrm_activity
-            ON ( civicrm_activity.id = civicrm_activity_contact.activity_id
-            AND civicrm_activity.is_deleted = 0 )
-            LEFT JOIN civicrm_entity_tag as {$etActTable} ON ( {$etActTable}.entity_table = 'civicrm_activity' AND {$etActTable}.entity_id = civicrm_activity.id ) ";
+        = " LEFT JOIN civicrm_activity_contact {$actContactTable}
+            ON ( {$actContactTable}.contact_id = contact_a.id AND {$actContactTable}.record_type_id = {$targetID} )
+            LEFT JOIN civicrm_activity {$actTable}
+            ON ( {$actTable}.id = {$actContactTable}.activity_id
+            AND {$actTable}.is_deleted = 0 )
+            LEFT JOIN civicrm_entity_tag as {$etActTable} ON ( {$etActTable}.entity_table = 'civicrm_activity' AND {$etActTable}.entity_id = {$actTable}.id ) ";
 
       // CRM-10338
       if (in_array($op, ['IS NULL', 'IS NOT NULL', 'IS EMPTY', 'IS NOT EMPTY'])) {
@@ -3397,6 +3405,11 @@ WHERE  $smartGroupClause
    */
   public function notes(&$values) {
     [$name, $op, $value, $grouping, $wildcard] = $values;
+
+    if (is_array($value) && in_array(key($value), CRM_Core_DAO::acceptedSQLOperators(), TRUE)) {
+      $op = key($value);
+      $value = $value[$op];
+    }
 
     $noteOptionValues = $this->getWhereValues('note_option', $grouping);
     $noteOption = $noteOptionValues['2'] ?? '6';
@@ -3581,8 +3594,8 @@ WHERE  $smartGroupClause
     // Is this ever hit now? Ideally ensure always an array & handle above.
     $n = trim($value);
     if ($n) {
-      if (substr($n, 0, 1) == '"' &&
-        substr($n, -1, 1) == '"'
+      if (str_starts_with($n, '"') &&
+        str_ends_with($n, '"')
       ) {
         $n = substr($n, 1, -1);
         $value = CRM_Core_DAO::escapeString($n);
@@ -3649,6 +3662,11 @@ WHERE  $smartGroupClause
   public function street_address(&$values) {
     [$name, $op, $value, $grouping] = $values;
 
+    if (is_array($value) && in_array(key($value), CRM_Core_DAO::acceptedSQLOperators(), TRUE)) {
+      $op = key($value);
+      $value = $value[$op];
+    }
+
     if (!$op) {
       $op = 'LIKE';
     }
@@ -3681,6 +3699,11 @@ WHERE  $smartGroupClause
    */
   public function street_number(&$values) {
     [$name, $op, $value, $grouping, $wildcard] = $values;
+
+    if (is_array($value) && in_array(key($value), CRM_Core_DAO::acceptedSQLOperators(), TRUE)) {
+      $op = key($value);
+      $value = $value[$op];
+    }
 
     if (!$op) {
       $op = '=';
@@ -3716,7 +3739,7 @@ WHERE  $smartGroupClause
     $name = trim($value);
     $cond = " contact_a.sort_name LIKE '" . CRM_Core_DAO::escapeWildCardString($name) . "%'";
     $this->_where[$grouping][] = $cond;
-    $this->_qill[$grouping][] = ts('Showing only Contacts starting with: \'%1\'', [1 => $name]);
+    $this->_qill[$grouping][] = ts("Showing only Contacts starting with: '%1'", [1 => $name]);
   }
 
   /**
@@ -3779,11 +3802,11 @@ WHERE  $smartGroupClause
     }
     elseif ($name == 'postal_code_low') {
       $this->_where[$grouping][] = " ( $field >= '$val' ) ";
-      $this->_qill[$grouping][] = ts('Postal code greater than or equal to \'%1\'', [1 => $value]);
+      $this->_qill[$grouping][] = ts("Postal code greater than or equal to '%1'", [1 => $value]);
     }
     elseif ($name == 'postal_code_high') {
       $this->_where[$grouping][] = " ( $field <= '$val' ) ";
-      $this->_qill[$grouping][] = ts('Postal code less than or equal to \'%1\'', [1 => $value]);
+      $this->_qill[$grouping][] = ts("Postal code less than or equal to '%1'", [1 => $value]);
     }
   }
 
@@ -3793,20 +3816,26 @@ WHERE  $smartGroupClause
    * @param array $values
    * @param null $status
    *
-   * @return string
+   * @return string|null
    */
   public function locationType(&$values, $status = NULL) {
     [$name, $op, $value, $grouping, $wildcard] = $values;
 
     if (is_array($value)) {
-      $this->_where[$grouping][] = 'civicrm_address.location_type_id IN (' . implode(',', $value) . ')';
+      $locationTypeIDs = CRM_Core_BAO_Query::cleanIDs($value);
+      if (!$locationTypeIDs) {
+        return NULL;
+      }
+      $this->_where[$grouping][] = 'civicrm_address.location_type_id IN (' . implode(',', $locationTypeIDs) . ')';
       $this->_tables['civicrm_address'] = 1;
       $this->_whereTables['civicrm_address'] = 1;
 
       $locationType = CRM_Core_DAO_Address::buildOptions('location_type_id');
       $names = [];
-      foreach ($value as $id) {
-        $names[] = $locationType[$id];
+      foreach ($locationTypeIDs as $id) {
+        if (isset($locationType[$id])) {
+          $names[] = $locationType[$id];
+        }
       }
 
       $this->_primaryLocation = FALSE;
@@ -4157,12 +4186,16 @@ WHERE  $smartGroupClause
     $targetName = $this->getWhereValues('relation_target_name', $grouping);
     $relStatus = $this->getWhereValues('relation_status', $grouping);
     $targetGroup = $this->getWhereValues('relation_target_group', $grouping);
+    if ($targetGroup) {
+      $targetGroup[2] = CRM_Core_BAO_Query::cleanIDs($targetGroup[2]);
+      $targetGroup = $targetGroup[2] ? $targetGroup : NULL;
+    }
 
     $nameClause = $name = NULL;
     if ($targetName) {
       $name = trim($targetName[2]);
-      if (substr($name, 0, 1) == '"' &&
-        substr($name, -1, 1) == '"'
+      if (str_starts_with($name, '"') &&
+        str_ends_with($name, '"')
       ) {
         $name = substr($name, 1, -1);
         $name = CRM_Core_DAO::escapeString($name);
@@ -4179,6 +4212,9 @@ WHERE  $smartGroupClause
       $relationType[2] = (array) $relationType[2];
       foreach ($relationType[2] as $relType) {
         $rel = explode('_', $relType);
+        if (!CRM_Utils_Rule::positiveInteger($rel[0])) {
+          continue;
+        }
         self::$_relType = $rel[1];
         $params = ['id' => $rel[0]];
         $typeValues = [];
@@ -4188,7 +4224,7 @@ WHERE  $smartGroupClause
             // if we don't know which end of the relationship we are dealing with we'll create a temp table
             self::$_relType = 'reciprocal';
           }
-          $relTypesIds[] = $rel[0];
+          $relTypesIds[] = (int) $rel[0];
           $relTypes[] = $relType;
         }
       }
@@ -4237,8 +4273,7 @@ WHERE  $smartGroupClause
       //add contacts from static groups
       $this->_tables['civicrm_relationship_group_contact'] = $this->_whereTables['civicrm_relationship_group_contact']
         = " LEFT JOIN civicrm_group_contact civicrm_relationship_group_contact ON civicrm_relationship_group_contact.contact_id = {$groupJoinTable}.{$groupJoinColumn} AND civicrm_relationship_group_contact.status = 'Added'";
-      $groupWhere[] = "( civicrm_relationship_group_contact.group_id IN  (" .
-        implode(",", $targetGroup[2]) . ") ) ";
+      $groupWhere[] = '( civicrm_relationship_group_contact.group_id IN (' . implode(',', $targetGroup[2]) . ') ) ';
 
       //add contacts from saved searches
       $ssWhere = $this->addGroupContactCache($targetGroup[2], "civicrm_relationship_group_contact_cache", $groupJoinTable, $op, $groupJoinColumn);
@@ -4352,6 +4387,8 @@ civicrm_relationship.start_date > {$today}
         // this form value was scalar in previous versions of Civi
         $relPermission[2] = [$relPermission[2]];
       }
+      // 0 (no permission) is a valid choice, so the values are validated rather than cleaned.
+      $relPermission[2] = CRM_Utils_Type::escapeAll($relPermission[2], 'Integer');
       $where[$grouping][] = "(civicrm_relationship.is_permission_a_b IN (" . implode(",", $relPermission[2]) . "))";
 
       $allRelationshipPermissions = CRM_Contact_BAO_Relationship::buildOptions('is_permission_a_b');
@@ -4577,7 +4614,7 @@ civicrm_relationship.start_date > {$today}
    * @param array $params
    * @param array $returnProperties
    * @param null $fields
-   * @param string $sort
+   * @param string|null $sort
    * @param int $offset
    * @param int $row_count
    * @param bool $smartGroupCache
@@ -4701,13 +4738,13 @@ civicrm_relationship.start_date > {$today}
    * @return string
    */
   public static function getCustomFieldName($parameterName) {
-    if (substr($parameterName, -5, 5) == '_from') {
+    if (str_ends_with($parameterName, '_from')) {
       return substr($parameterName, 0, strpos($parameterName, '_from'));
     }
-    if (substr($parameterName, -9, 9) == '_relative') {
+    if (str_ends_with($parameterName, '_relative')) {
       return substr($parameterName, 0, strpos($parameterName, '_relative'));
     }
-    if (substr($parameterName, -3, 3) == '_to') {
+    if (str_ends_with($parameterName, '_to')) {
       return substr($parameterName, 0, strpos($parameterName, '_to'));
     }
   }
@@ -4734,7 +4771,7 @@ civicrm_relationship.start_date > {$today}
     }
     $customFieldName = self::getCustomFieldName($fieldName);
 
-    if (substr($fieldName, -9, 9) == '_relative') {
+    if (str_ends_with($fieldName, '_relative')) {
       [$from, $to] = CRM_Utils_Date::getFromTo($values, NULL, NULL);
     }
     else {
@@ -4949,7 +4986,7 @@ civicrm_relationship.start_date > {$today}
    *   The offset for the query.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string|CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    *   The order by string.
    * @param bool $count
    *   Is this a count only query ?.
@@ -5368,7 +5405,7 @@ civicrm_relationship.start_date > {$today}
         $date = "('" . implode("','", $value) . "')";
         $format = implode(', ', $format);
       }
-      elseif ($value && (!strstr($op, 'NULL') && !strstr($op, 'EMPTY'))) {
+      elseif ($value && (!str_contains($op, 'NULL') && !str_contains($op, 'EMPTY'))) {
         $date = CRM_Utils_Date::processDate($value, NULL, FALSE, $dateFormat);
         if (!$appendTimeStamp) {
           $date = substr($date, 0, 8);
@@ -5391,6 +5428,24 @@ civicrm_relationship.start_date > {$today}
     // Ensure the tables are set, but don't whomp anything.
     $this->_tables[$tableName] ??= 1;
     $this->_whereTables[$tableName] ??= 1;
+  }
+
+  /**
+   * Get a number range value for use in SQL.
+   *
+   * Number ranges are monetary amounts, which may be entered in the
+   * site's money format (e.g. '50,5' with a decimal comma).
+   *
+   * @param string|int|float $value
+   *
+   * @return float
+   * @throws \CRM_Core_Exception
+   */
+  private function getNumberRangeSqlValue($value): float {
+    if (!CRM_Utils_Rule::numeric($value)) {
+      $value = CRM_Utils_Rule::cleanMoney($value);
+    }
+    return CRM_Utils_Type::escape($value, 'Float');
   }
 
   /**
@@ -5442,10 +5497,12 @@ civicrm_relationship.start_date > {$today}
         }
       }
 
+      $sqlValue = $this->getNumberRangeSqlValue($value);
       if ($secondOP) {
+        $sqlSecondValue = $this->getNumberRangeSqlValue($secondValue);
         $this->_where[$grouping][] = "
-( {$tableName}.{$dbFieldName} $firstOP {$value} ) AND
-( {$tableName}.{$dbFieldName} $secondOP {$secondValue} )
+( {$tableName}.{$dbFieldName} $firstOP {$sqlValue} ) AND
+( {$tableName}.{$dbFieldName} $secondOP {$sqlSecondValue} )
 ";
         $displayValue = $options ? $options[$value] : $value;
         $secondDisplayValue = $options ? $options[$secondValue] : $secondValue;
@@ -5454,7 +5511,7 @@ civicrm_relationship.start_date > {$today}
           = "$fieldTitle - $firstPhrase \"$displayValue\" " . ts('AND') . " $secondPhrase \"$secondDisplayValue\"";
       }
       else {
-        $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $firstOP {$value}";
+        $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $firstOP {$sqlValue}";
         $displayValue = $options ? $options[$value] : $value;
         $this->_qill[$grouping][] = "$fieldTitle - $firstPhrase \"$displayValue\"";
       }
@@ -5467,7 +5524,7 @@ civicrm_relationship.start_date > {$today}
       $op = '=';
       $phrase = '=';
 
-      $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $op {$value}";
+      $this->_where[$grouping][] = "{$tableName}.{$dbFieldName} $op " . $this->getNumberRangeSqlValue($value);
 
       $this->_tables[$tableName] = $this->_whereTables[$tableName] = 1;
       $displayValue = $options ? $options[$value] : $value;
@@ -5624,6 +5681,7 @@ civicrm_relationship.start_date > {$today}
         return ($dataType === 'Date') ? " $field IS NOT NULL " : " (NULLIF($field, '') IS NOT NULL) ";
 
       case 'RLIKE':
+        $value = $isAlreadyEscaped ? $value : CRM_Core_DAO::escapeString($value);
         return " CAST({$field} AS BINARY) RLIKE BINARY '{$value}' ";
 
       case 'IN':
@@ -5800,8 +5858,7 @@ AND   displayRelType.is_active = 1
       $qcache['relTypeLabel'] = $relationshipTypeLabel;
       $_rTempCache[$arg_sig]['queries'][$this->_displayRelationshipType] = $qcache;
     }
-    $qillMessage = ts('Contacts with a Relationship Type of: ');
-    $iqill = $qillMessage . "'" . $qcache['relTypeLabel'] . "'";
+    $iqill = ts("Contacts with a Relationship Type of: '%1'", [1 => $qcache['relTypeLabel']]);
     if (!is_array($this->_qill[0]) || !in_array($iqill, $this->_qill[0])) {
       $this->_qill[0][] = $iqill;
     }
@@ -5853,7 +5910,7 @@ AND   displayRelType.is_active = 1
    */
   public static function componentPresent(&$returnProperties, $prefix) {
     foreach ($returnProperties as $name => $dontCare) {
-      if (substr($name, 0, strlen($prefix)) == $prefix) {
+      if (str_starts_with($name, $prefix)) {
         return TRUE;
       }
     }
@@ -5943,7 +6000,7 @@ AND   displayRelType.is_active = 1
    */
   public static function parseSearchBuilderString($string, $dataType = 'Integer') {
     $string = trim($string);
-    if (substr($string, 0, 1) != '(' || substr($string, -1, 1) != ')') {
+    if (!str_starts_with($string, '(') || !str_ends_with($string, ')')) {
       return FALSE;
     }
 
@@ -6096,7 +6153,8 @@ AND   displayRelType.is_active = 1
 
   /**
    * Include pseudo fields LEFT JOIN.
-   * @param string|array $sort can be a object or string
+   * @param string|CRM_Utils_Sort|null $sort
+   *   The order by string, or a sort object.
    *
    * @return array|NULL
    */
@@ -6277,10 +6335,10 @@ AND   displayRelType.is_active = 1
    */
   public static function getWildCardedValue($wildcard, $op, $value) {
     if ($wildcard && $op === 'LIKE') {
-      if (CRM_Core_Config::singleton()->includeWildCardInName && (substr($value, 0, 1) != '%')) {
+      if (CRM_Core_Config::singleton()->includeWildCardInName && (!str_starts_with($value, '%'))) {
         $value = "%$value";
       }
-      if (substr($value, -1, 1) != '%') {
+      if (!str_ends_with($value, '%')) {
         $value = "$value%";
       }
     }
@@ -6315,7 +6373,7 @@ AND   displayRelType.is_active = 1
         }
         elseif (!in_array($element, $nullableFields)) {
           // if wildcard is already present return searchString as it is OR append and/or prepend with wildcard
-          $isWilcard = strstr($value, '%') ? FALSE : CRM_Core_Config::singleton()->includeWildCardInName;
+          $isWilcard = str_contains($value, '%') ? FALSE : CRM_Core_Config::singleton()->includeWildCardInName;
           $formValues[$element] = ['LIKE' => self::getWildCardedValue($isWilcard, 'LIKE', $value)];
         }
       }
@@ -6331,7 +6389,7 @@ AND   displayRelType.is_active = 1
    * At time of writing, this code is deeply flawed and should be rewritten. For the moment,
    * it's been extracted to a standalone function.
    *
-   * @param string|CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    *   The order by string.
    * @param string|null $sortOrder
    *   ASC or DESC
@@ -6371,7 +6429,7 @@ AND   displayRelType.is_active = 1
 
           // always add contact_a.id to the ORDER clause
           // so the order is deterministic
-          if (!str_contains('contact_a.id', $orderBy)) {
+          if (!str_contains($orderBy, 'contact_a.id')) {
             $orderBy .= ", contact_a.id";
           }
         }
@@ -6396,7 +6454,7 @@ AND   displayRelType.is_active = 1
       // This is a hacky add-in for primary address joins. Feel free to iterate as it is unit tested.
       // @todo much more cleanup on location handling in addHierarchical elements. Potentially
       // add keys to $this->fields to represent the actual keys for locations.
-      if (empty($fieldSpec) && substr($field, 0, 2) === '1-') {
+      if (empty($fieldSpec) && str_starts_with($field, '1-')) {
         $fieldSpec = $this->getMetadataForField(substr($field, 2));
         $this->addAddressTable('1-' . str_replace('civicrm_', '', $fieldSpec['table_name']), 'is_primary = 1');
       }
@@ -6545,6 +6603,14 @@ AND   displayRelType.is_active = 1
     // Is this still required - the above goes off the unique name. Test with things like
     // communication_preferences & prefix_id.
     if (!empty($this->_returnProperties[$field['name']])) {
+      // When a different field is keyed by this non-unique name, that field owns the
+      // return property. A same-named column on another table (e.g.
+      // civicrm_grant.financial_type_id, unique name grant_financial_type_id) must not
+      // match it, or it overwrites the intended select clause with the wrong table.
+      // See dev/core#5344.
+      if ($fieldName !== $field['name'] && isset($this->_fields[$field['name']])) {
+        return FALSE;
+      }
       return TRUE;
     }
     return FALSE;
@@ -6702,7 +6768,7 @@ AND   displayRelType.is_active = 1
    *   The offset for the query.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string|CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    *   The order by string.
    * @param bool $count
    *   Is this a count only query ?.
@@ -6740,7 +6806,7 @@ AND   displayRelType.is_active = 1
    *   The offset for the query.
    * @param int $rowCount
    *   The number of rows to return.
-   * @param string|CRM_Utils_Sort $sort
+   * @param string|CRM_Utils_Sort|null $sort
    *   The order by string.
    * @param bool $count
    *   Is this a count only query ?.
@@ -6978,7 +7044,7 @@ AND   displayRelType.is_active = 1
    * @return bool
    */
   protected function isARelativeDateField($fieldName) {
-    if (substr($fieldName, -9, 9) !== '_relative') {
+    if (!str_ends_with($fieldName, '_relative')) {
       return FALSE;
     }
     $realField = substr($fieldName, 0, strlen($fieldName) - 9);
@@ -7024,10 +7090,14 @@ AND   displayRelType.is_active = 1
    * @return bool
    */
   protected function isADateRangeField($fieldName) {
-    if (substr($fieldName, -4, 4) !== '_low' && substr($fieldName, -5, 5) !== '_high') {
+    if (!str_ends_with($fieldName, '_low') && !str_ends_with($fieldName, '_high')) {
       return FALSE;
     }
-    return !empty($this->getFieldSpec($fieldName));
+    $fieldSpec = $this->getFieldSpec($fieldName);
+    if (empty($fieldSpec)) {
+      return FALSE;
+    }
+    return in_array($fieldSpec['type'] ?? NULL, [CRM_Utils_Type::T_DATE, CRM_Utils_Type::T_DATE + CRM_Utils_Type::T_TIME, CRM_Utils_Type::T_TIMESTAMP], TRUE);
   }
 
   /**
@@ -7063,6 +7133,11 @@ AND   displayRelType.is_active = 1
       // Hack this to fix regression https://lab.civicrm.org/dev/core/issues/1592
       // Not sure the  'right' fix.
       $this->_where[$grouping] = [self::getRelationshipActivePeriodClauses($dates[0], $dates[1], TRUE)];
+      return;
+    }
+
+    if ($fieldName === 'event') {
+      $this->_where[$grouping][] = CRM_Event_BAO_Query::getEventActiveOnClause($dates[0], $dates[1]);
       return;
     }
 
@@ -7222,15 +7297,17 @@ AND   displayRelType.is_active = 1
    */
   protected function getQillForRelativeDateRange($from, $to, string $fieldTitle, string $relativeRange): string {
     if (!$from) {
-      return ts('%1 is ', [1 => $fieldTitle]) . $relativeRange . ' (' . ts('to %1', [1 => CRM_Utils_Date::customFormat($to)]) . ')';
+      return ts('%1 is %2 (to %3)', [1 => $fieldTitle, 2 => $relativeRange, 3 => CRM_Utils_Date::customFormat($to)]);
     }
     if (!$to) {
-      return ts('%1 is ', [1 => $fieldTitle]) . $relativeRange . ' (' . ts('from %1', [1 => CRM_Utils_Date::customFormat($from)]) . ')';
+      return ts('%1 is %2 (from %3)', [1 => $fieldTitle, 2 => $relativeRange, 3 => CRM_Utils_Date::customFormat($from)]);
     }
-    return ts('%1 is ', [1 => $fieldTitle]) . $relativeRange . ' (' . ts('between %1 and %2', [
-      1 => CRM_Utils_Date::customFormat($from),
-      2 => CRM_Utils_Date::customFormat($to),
-    ]) . ')';
+    return ts('%1 is %2 (between %3 and %4)', [
+      1 => $fieldTitle,
+      2 => $relativeRange,
+      3 => CRM_Utils_Date::customFormat($from),
+      4 => CRM_Utils_Date::customFormat($to),
+    ]);
   }
 
 }

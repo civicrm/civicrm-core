@@ -243,7 +243,7 @@ function civicrm_api3_create_success($values = 1, $params = [], $entity = NULL, 
     // We've made metadata an array but only supporting 'fields' atm.
     if (in_array('fields', (array) $params['options']['metadata']) && $action !== 'getfields') {
       $fields = civicrm_api3($entity, 'getfields', [
-        'action' => substr($action, 0, 3) == 'get' ? 'get' : 'create',
+        'action' => str_starts_with($action, 'get') ? 'get' : 'create',
       ]);
       $result['metadata']['fields'] = $fields['values'];
     }
@@ -382,10 +382,7 @@ function _civicrm_api3_get_BAO($name) {
   if (!$dao) {
     return NULL;
   }
-  $bao = str_replace("DAO", "BAO", $dao);
-  $file = strtr($bao, '_', '/') . '.php';
-  // Check if this entity actually has a BAO. Fall back on the DAO if not.
-  return stream_resolve_include_path($file) ? $bao : $dao;
+  return CRM_Core_DAO_AllCoreTables::getBAOClassName($dao);
 }
 
 /**
@@ -534,7 +531,7 @@ function _civicrm_api3_get_using_query_object($entity, $params, $additional_opti
     $returnProperties = NULL;
   }
 
-  if (substr(($sort ?? ''), 0, 2) == 'id') {
+  if (str_starts_with(($sort ?? ''), 'id')) {
     $sort = $lowercase_entity . "_" . $sort;
   }
 
@@ -844,7 +841,7 @@ function _civicrm_api3_get_options_from_params($params, $queryObject = FALSE, $e
     'version', 'prettyprint', 'check_permissions', 'sequential',
   ];
   foreach ($params as $n => $v) {
-    if (substr($n, 0, 7) === 'return.') {
+    if (str_starts_with($n, 'return.')) {
       $legacyreturnProperties[substr($n, 7)] = $v;
     }
     elseif ($n === 'id') {
@@ -1063,6 +1060,7 @@ function _civicrm_api3_custom_format_params($params, &$values, $extends, $entity
     // provides transitional support.
     return;
   }
+  $entityId ??= $params['id'] ?? NULL;
   $values['custom'] = [];
   $checkCheckBoxField = FALSE;
   $entity = $extends;
@@ -1080,6 +1078,18 @@ function _civicrm_api3_custom_format_params($params, &$values, $extends, $entity
   foreach ($params as $key => $value) {
     [$customFieldID, $customValueID] = CRM_Core_BAO_CustomField::getKeyID($key, TRUE);
     if ($customFieldID && (!is_null($value))) {
+      if (!empty($params['check_permissions']) && $customValueID > 0) {
+        $tableName = CRM_Core_BAO_CustomField::getTableColumnGroup($customFieldID)[0] ?? NULL;
+        if ($tableName) {
+          $storedEntityId = CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM `$tableName` WHERE id = %1", [
+            1 => [(int) $customValueID, 'Integer'],
+          ]);
+          if ($storedEntityId && (int) $storedEntityId !== (int) $entityId) {
+            throw new \Civi\API\Exception\UnauthorizedException('Permission denied to modify custom field');
+          }
+        }
+      }
+
       if ($checkCheckBoxField && isset($fields['custom_' . $customFieldID]) && $fields['custom_' . $customFieldID]['html_type'] == 'CheckBox') {
         formatCheckBoxField($value, 'custom_' . $customFieldID, $entity);
       }
@@ -1355,7 +1365,8 @@ function _civicrm_api3_basic_create_fallback($bao_name, $params) {
 /**
  * Function to do a 'standard' api del.
  *
- * When the api is only doing a $bao::del then use this if api::del doesn't exist it will try DAO delete method.
+ * Deletes via the APIv4 delete action where the entity has one, so v3 and v4
+ * share a single delete path.
  *
  * @param string|CRM_Core_DAO $bao_name
  * @param array $params
@@ -1369,7 +1380,23 @@ function _civicrm_api3_basic_create_fallback($bao_name, $params) {
  */
 function _civicrm_api3_basic_delete($bao_name, &$params) {
   civicrm_api3_verify_mandatory($params, NULL, ['id']);
-  _civicrm_api3_check_edit_permissions($bao_name, ['id' => $params['id']]);
+  _civicrm_api3_check_edit_permissions($bao_name, $params);
+  $entityName = CRM_Core_DAO_AllCoreTables::getEntityNameForClass($bao_name);
+  $apiClass = $entityName ? \Civi\Api4\Utils\CoreUtil::getApiClass($entityName) : NULL;
+  if ($apiClass && method_exists($apiClass, 'delete')) {
+    // The caller's check_permissions must reach APIv4: record access checks and
+    // hook_civicrm_pre listeners (eg. contact-owned entities, financialacls) only
+    // enforce access when it is set.
+    $deleted = civicrm_api4($entityName, 'delete', [
+      'checkPermissions' => !empty($params['check_permissions']),
+      'where' => [[\Civi\Api4\Utils\CoreUtil::getIdFieldName($entityName), '=', $params['id']]],
+    ]);
+    if (!$deleted->count()) {
+      throw new CRM_Core_Exception('Could not delete entity id ' . $params['id']);
+    }
+    return civicrm_api3_create_success();
+  }
+  CRM_Core_Error::deprecatedWarning("APIv3 delete for $bao_name is not backed by an APIv4 entity. Register the entity so it has an APIv4 delete action.");
   if (method_exists($bao_name, 'del') && !\Civi\Api4\Utils\ReflectionUtils::isMethodDeprecated($bao_name, 'del')) {
     $args = [&$params['id']];
     $dao = new $bao_name();
@@ -1863,6 +1890,10 @@ function _civicrm_api3_generic_replace($entity, $params) {
     $transaction->rollback();
     return civicrm_api3_create_error($e->getMessage());
   }
+  catch (\Throwable $e) {
+    $transaction->rollback();
+    throw $e;
+  }
 }
 
 /**
@@ -2237,7 +2268,7 @@ function _civicrm_api3_validate_html(&$params, &$fieldName, $fieldInfo) {
  * @throws Exception
  */
 function _civicrm_api3_validate_string(&$params, &$fieldName, &$fieldInfo, $entity, $action) {
-  $isGet = substr($action ?? '', 0, 3) === 'get';
+  $isGet = str_starts_with($action ?? '', 'get');
   [$fieldValue, $op] = _civicrm_api3_field_value_check($params, $fieldName, 'String');
   if (str_contains(($op ?? ''), 'NULL') || str_contains(($op ?? ''), 'EMPTY') || CRM_Utils_System::isNull($fieldValue)) {
     return;
@@ -2641,10 +2672,23 @@ function _civicrm_api3_check_edit_permissions($bao_name, $params) {
     'CRM_Core_BAO_Website',
     'CRM_Core_BAO_OpenID',
   ];
-  if (!empty($params['check_permissions']) && in_array($bao_name, $contactEntities)) {
-    $cid = !empty($params['contact_id']) ? $params['contact_id'] : CRM_Core_DAO::getFieldValue($bao_name, $params['id'], 'contact_id');
-    if (!CRM_Contact_BAO_Contact_Permission::allow($cid, CRM_Core_Permission::EDIT)) {
-      throw new \Civi\API\Exception\UnauthorizedException('Permission denied to modify contact record');
+  $bao_name = CRM_Core_DAO_AllCoreTables::getBAOClassName($bao_name) ?: $bao_name;
+  if (!empty($params['check_permissions'])) {
+    if ($bao_name === 'CRM_Contact_BAO_Contact' && !empty($params['id'])) {
+      if (!CRM_Contact_BAO_Contact_Permission::allow($params['id'], CRM_Core_Permission::EDIT)) {
+        throw new \Civi\API\Exception\UnauthorizedException('Permission denied to modify contact record');
+      }
+    }
+    elseif (in_array($bao_name, $contactEntities)) {
+      // For an existing record only the id is trusted: resolve the owning contact
+      // from the database so a submitted contact_id cannot assert access to a
+      // record the caller does not own. A submitted contact_id applies only when
+      // there is no existing record (a create).
+      $cid = empty($params['id']) ? NULL : CRM_Core_DAO::getFieldValue($bao_name, $params['id'], 'contact_id');
+      $cid = $cid ?: ($params['contact_id'] ?? NULL);
+      if (!CRM_Contact_BAO_Contact_Permission::allow($cid, CRM_Core_Permission::EDIT)) {
+        throw new \Civi\API\Exception\UnauthorizedException('Permission denied to modify contact record');
+      }
     }
   }
 }

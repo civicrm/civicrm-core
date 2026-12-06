@@ -27,7 +27,13 @@
 <li ng-if="$ctrl.fieldDefn.input_type === 'Text' || $ctrl.fieldDefn.input_type === 'TextArea'">
   <form ng-click="$event.stopPropagation()" class="af-gui-field-select-in-dropdown">
     <label for="{{:: $ctrl.getFieldName() }}-maxlength">{{:: ts('Max Length:') }}</label>
-    <input id="{{:: $ctrl.getFieldName() }}-maxlength" type="number" min="1" step="1" class="form-control" ng-model="getSet('input_attrs.maxlength')" ng-model-options="{getterSetter: true}">
+    <input id="{{:: $ctrl.getFieldName() }}-maxlength" type="number" min="1" step="1" class="form-control" ng-model="getSet('input_attrs.maxlength')" ng-model-options="{getterSetter: true}" title="{{ $ctrl.maxlengthLimit ? ts('This field stores at most %1 characters', {1: $ctrl.maxlengthLimit}) : '' }}">
+  </form>
+</li>
+<li ng-if="$ctrl.fieldDefn.input_type === 'Text' || $ctrl.fieldDefn.input_type === 'TextArea'">
+  <form ng-click="$event.stopPropagation()" class="af-gui-field-select-in-dropdown">
+    <label for="{{:: $ctrl.getFieldName() }}-minlength">{{:: ts('Min Length:') }}</label>
+    <input id="{{:: $ctrl.getFieldName() }}-minlength" type="number" min="1" step="1" class="form-control" ng-model="getSet('input_attrs.minlength')" ng-model-options="{getterSetter: true}">
   </form>
 </li>
 <li ng-if="$ctrl.isMultiSelect() || $ctrl.fieldDefn.input_type === 'Number' || ($ctrl.fieldDefn.input_type === 'Range' && !hasOptions())">
@@ -217,6 +223,12 @@
   <a href ng-click="editOptions()" title="{{:: ts('Customize the option list for this field') }}">
     <i class="crm-i fa-{{ !$ctrl.node.defn.options ? '' : 'check-' }}circle-o" role="img" aria-hidden="true"></i>
     {{:: ts('Customize options') }}
+  </a>
+</li>
+<li ng-if="$ctrl.canBeFacet()">
+  <a href ng-click="toggleAttr('show_counts'); $event.stopPropagation(); $event.target.blur();" title="{{:: ts('Show option counts') }}">
+    <i class="crm-i fa-{{ getProp('show_counts') ? 'check-' : '' }}square-o" role="img" aria-hidden="true"></i>
+    {{:: ts('Show option counts') }}
   </a>
 </li>
 

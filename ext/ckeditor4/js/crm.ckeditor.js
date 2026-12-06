@@ -1,6 +1,6 @@
 // https://civicrm.org/licensing
 /* global CKEDITOR */
-(function($, _) {
+(function($) {
 
   function getInstance(item) {
     var name = $(item).attr("name"),
@@ -33,7 +33,7 @@
       editor.on('insertText', function() {
         $(item).trigger("keypress");
       });
-      _.each(['key', 'pasteState'], function(evName) {
+      ['key', 'pasteState'].forEach((evName) => {
         editor.on(evName, function(evt) {
           if (debounce) clearTimeout(debounce);
           debounce = setTimeout(function() {
@@ -48,6 +48,7 @@
       // Hide CiviCRM menubar when editor is fullscreen
       editor.on('maximize', function (e) {
         $('#civicrm-menu').toggle(e.data === 2);
+        $('#wpadminbar').toggle(e.data === 2);
       });
       $(editor.element.$).trigger('crmWysiwygCreate', ['ckeditor', editor]);
       deferred.resolve();
@@ -145,4 +146,4 @@
     }
   };
 
-})(CRM.$, CRM._);
+})(CRM.$);

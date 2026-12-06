@@ -132,7 +132,12 @@ class Test {
       }, 'reset')
       ->callback(function ($ctx) {
         \Civi\Test::schema()->setAutoIncrement();
-      });
+      }, 'autoIncrement')
+      ->callback(function ($ctx) {
+        // FTS indices aren't create as part of regular schema -- because they are configurable (setting-dependent).
+        // Make sure that the actual SQL indices are sync'd up with the default settings.
+        \Civi\Schema\FullTextSearch::createOrDrop();
+      }, 'fts');
     $builder->install(['org.civicrm.search_kit', 'org.civicrm.afform', 'authx']);
     return $builder;
   }
@@ -176,7 +181,6 @@ class Test {
       $civiRoot = str_replace(DIRECTORY_SEPARATOR, '/', dirname(__DIR__));
       $codeGen = new \CRM_Core_CodeGen_Main("$civiRoot/CRM/Core/DAO", "$civiRoot/sql", $civiRoot, "$civiRoot/templates", NULL, "UnitTests", NULL, "$civiRoot/xml/schema/Schema.xml", NULL);
       $codeGen->setVerbose(FALSE);
-      $codeGen->init();
       self::$singletons['codeGen'] = $codeGen;
     }
     return self::$singletons['codeGen'];

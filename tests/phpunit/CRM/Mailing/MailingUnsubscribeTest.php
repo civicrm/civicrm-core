@@ -6,6 +6,7 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 
+use Civi\Api4\MailSettings;
 
 /**
  * Class CRM_Mailing_MailingUnsubscribeTest
@@ -20,7 +21,7 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
     parent::setUp();
     $this->useTransaction();
     // Need to set this to prevent error when calling Job process_mailing
-    $this->callAPISuccess('mail_settings', 'get', ['api.mail_settings.create' => ['domain' => 'chaos.org']]);
+    MailSettings::update(FALSE)->addValue('domain', 'chaos.org')->addWhere('id', '>', 0)->execute();
     $this->indivId = $this->individualCreate(['last_name' => 'Testy']);
   }
 
@@ -153,6 +154,56 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
   }
 
   /**
+   * Sent to a static group and a smart group, contact in both.
+   * Should remove from both groups
+   */
+  public function testUnsubscribeFromStaticAndSmartGroup() : void {
+    $this->setUpGroups('static');
+    $this->addIndivToGroups('static');
+    $this->setUpSmartGroup('smart');
+    $this->sendAndUnsubscribe('static', 'smart');
+    $this->checkGroupContactStatus(['static' => 'Removed']);
+    $this->checkNotInSmartGroup('smart');
+  }
+
+  /**
+   * Sent to a static group and a smart group, contact in both.
+   * The unsubscribe form should offer both groups
+   */
+  public function testUnsubscribeFormOffersStaticAndSmartGroup() : void {
+    $this->setUpGroups('static');
+    $this->addIndivToGroups('static');
+    $this->setUpSmartGroup('smart');
+    $queue_info = $this->sendMailing('static', 'smart');
+    $offered = CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_mailing(NULL, $queue_info['id'], $queue_info['hash'], TRUE);
+    $this->assertEqualsCanonicalizing([$this->groupIds['static'], $this->groupIds['smart']], array_keys($offered));
+  }
+
+  /**
+   * Resubscribing must only remove the group unsubscribe, never an opt-out
+   * recorded for the same queue entry.
+   */
+  public function testResubscribeKeepsOrgUnsubscribe() : void {
+    $this->setUpGroups('group1');
+    $this->addIndivToGroups('group1');
+    $queue = $this->sendMailing('group1');
+    CRM_Mailing_Event_BAO_MailingEventUnsubscribe::writeRecord([
+      'event_queue_id' => $queue['id'],
+      'org_unsubscribe' => 1,
+      'time_stamp' => date('YmdHis'),
+    ]);
+    CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_mailing(NULL, $queue['id'], $queue['hash']);
+
+    CRM_Mailing_Event_BAO_MailingEventResubscribe::resub_to_mailing(NULL, $queue['id'], $queue['hash']);
+
+    $remaining = CRM_Core_DAO::executeQuery(
+      'SELECT org_unsubscribe FROM civicrm_mailing_event_unsubscribe WHERE event_queue_id = %1',
+      [1 => [$queue['id'], 'Positive']]
+    )->fetchMap('org_unsubscribe', 'org_unsubscribe');
+    $this->assertEquals([1 => 1], $remaining);
+  }
+
+  /**
    *
    * Helper functions
    *
@@ -187,18 +238,26 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
 
   private function addIndivToGroups(...$groups) {
     foreach ($groups as $group) {
-      $this->callAPISuccess('GroupContact', 'create', ['contact_id' => $this->indivId, 'group_id' => $this->groupIds[$group]]);
+      $this->createTestEntity('GroupContact', ['contact_id' => $this->indivId, 'group_id' => $this->groupIds[$group]], $group);
     }
   }
 
   private function sendAndUnsubscribe(...$sentTo) : void {
+    $queue_info = $this->sendMailing(...$sentTo);
+    CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_mailing(NULL, $queue_info['id'], $queue_info['hash']);
+  }
+
+  /**
+   * Send a mailing to the given groups and return the contact's queue id and hash.
+   */
+  private function sendMailing(...$sentTo) : array {
     foreach ($sentTo as $group) {
       $sentToIds[] = $this->groupIds[$group];
     }
     // Create the mailing
     $mailingId = $this->callAPISuccess('Mailing', 'create', [
       'name' => 'mailing name',
-      'created_id' => 1,
+      'created_id' => CRM_Core_BAO_Domain::getDomain()->contact_id,
       'groups' => ['include' => $sentToIds],
       'scheduled_date' => 'now',
       'subject' => 'My really interesting subject',
@@ -206,7 +265,7 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
     ])['id'];
 
     // .. and send it
-    $ret = $this->callAPISuccess('job', 'process_mailing', ['runInNonProductionEnvironment' => TRUE]);
+    $ret = $this->callApiV3Success('Job', 'process_mailing', ['runInNonProductionEnvironment' => TRUE]);
 
     // Check the mailing has the right groupIds
     $mailinggroupIds = \Civi\Api4\MailingGroup::get(FALSE)
@@ -222,9 +281,7 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
       ->addWhere('contact_id', '=', $this->indivId)
       ->execute()
       ->single();
-
-    // Do the unsubscribe
-    CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_mailing(NULL, $queue_info['id'], $queue_info['hash']);
+    return $queue_info;
   }
 
   private function checkNotInSmartGroup($key) : void {

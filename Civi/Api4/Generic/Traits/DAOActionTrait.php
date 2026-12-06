@@ -108,6 +108,18 @@ trait DAOActionTrait {
   }
 
   /**
+   * Add the values set by the entity's `where` info item (e.g. `contact_type` for 'Individual') to a new record.
+   *
+   * They are added before the record is validated, so that required-field checks and validation and access
+   * rules see the values which will be written.
+   *
+   * @param array $record
+   */
+  protected function addPresetValues(array &$record): void {
+    $record = (CoreUtil::getInfoItem($this->getEntityName(), 'where') ?? []) + $record;
+  }
+
+  /**
    * Fill field defaults which were declared by the api.
    *
    * Note: default values from core are ignored because the BAO or database layer will supply them.
@@ -246,7 +258,7 @@ trait DAOActionTrait {
   protected function resolveFKValues(array &$record): void {
     // Resolve domain id first
     uksort($record, function($a, $b) {
-      return substr($a, 0, 9) == 'domain_id' ? -1 : 1;
+      return str_starts_with($a, 'domain_id') ? -1 : 1;
     });
     foreach ($record as $key => $value) {
       if (!$value || substr_count($key, '.') !== 1) {
@@ -273,6 +285,24 @@ trait DAOActionTrait {
         continue;
       }
       $fkEntity = \Civi::entity($fkEntityName);
+      // Ensure specified field is unique
+      $uniqueIndex = FALSE;
+      // TODO: 'name' is grandfathered in but we should remove this exception and add missing indices
+      if ($fkField === 'name') {
+        $uniqueIndex = TRUE;
+      }
+      else {
+        $indices = $fkEntity->getMeta('indices') ?: [];
+        foreach ($indices as $index) {
+          // Index should only include the field and maybe domain_id
+          if (!empty($index['unique']) && !array_diff(array_keys($index['fields']), [$fkField, 'domain_id'])) {
+            $uniqueIndex = TRUE;
+          }
+        }
+      }
+      if (!$uniqueIndex) {
+        throw new \CRM_Core_Exception('No unique index on ' . $field['fk_entity'] . '.' . $fkField);
+      }
       // Constrain search to the domain of the current entity
       $domainConstraint = NULL;
       if ($fkEntity->getField('domain_id')) {

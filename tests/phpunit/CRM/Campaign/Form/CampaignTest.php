@@ -1,9 +1,19 @@
 <?php
 
+use Civi\Api4\Campaign;
+
 class CRM_Campaign_Form_CampaignTest extends CiviUnitTestCase {
 
+  protected $_apiversion = 4;
+
+  public function setUp(): void {
+    parent::setUp();
+    $this->enableCiviCampaign();
+  }
+
   public function tearDown(): void {
-    $this->quickCleanup(['civicrm_campaign']);
+    $this->quickCleanup(['civicrm_campaign', 'civicrm_campaign_group', 'civicrm_group']);
+    CRM_Core_BAO_ConfigSetting::disableComponent('CiviCampaign');
     parent::tearDown();
   }
 
@@ -40,8 +50,30 @@ class CRM_Campaign_Form_CampaignTest extends CiviUnitTestCase {
     $form->_action = CRM_Core_Action::ADD;
     $values = $this->getCorrectFormFields($thousandSeparator);
     $result = CRM_Campaign_Form_Campaign::Submit($values, $form);
-    $campaign = $this->callAPISuccess('campaign', 'get', ['id' => $result['id']]);
-    $this->assertEquals('10000.00', $campaign['values'][$campaign['id']]['goal_revenue']);
+    $goalRevenue = Campaign::get(FALSE)
+      ->addSelect('goal_revenue')
+      ->addWhere('id', '=', $result['id'])
+      ->execute()->single()['goal_revenue'];
+    $this->assertSame(10000.0, $goalRevenue);
+  }
+
+  /**
+   * Adding a campaign must not remove the groups of existing campaigns.
+   */
+  public function testSubmitAddKeepsGroupsOfOtherCampaigns(): void {
+    $this->createLoggedInUser();
+    $values = $this->getCorrectFormFields(',');
+    $values['includeGroups'] = [$this->groupCreate()];
+    $existing = CRM_Campaign_Form_Campaign::submit($values, new CRM_Campaign_Form_Campaign());
+
+    $values['title'] = 'Second Campaign';
+    $values['includeGroups'] = [];
+    CRM_Campaign_Form_Campaign::submit($values, new CRM_Campaign_Form_Campaign());
+
+    $this->assertSame(1, (int) CRM_Core_DAO::singleValueQuery(
+      'SELECT COUNT(*) FROM civicrm_campaign_group WHERE campaign_id = %1',
+      [1 => [$existing['id'], 'Positive']]
+    ));
   }
 
   /**

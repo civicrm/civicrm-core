@@ -73,7 +73,7 @@ class ContactCustomJoinTest extends Api4TestBase {
       'other.other' => 'other',
       'D - Identification_20.D - Identification_20' => 10,
     ])['id'];
-    $this->assertEquals(10, Contact::get()->addSelect('*')
+    $this->assertSame('10', Contact::get()->addSelect('*')
       ->addSelect('D - Identification_20.D - Identification_20')
       ->addWhere('id', '=', $contactID)
       ->execute()->single()['D - Identification_20.D - Identification_20']);
@@ -175,7 +175,7 @@ class ContactCustomJoinTest extends Api4TestBase {
       'name' => 'Org',
       'label' => 'Org',
       'custom_group_id.name' => 'Activity_fields',
-      'html_type' => 'EntityRef',
+      'html_type' => 'Autocomplete-Select',
       'data_type' => 'EntityReference',
       'fk_entity' => 'Organization',
     ]);

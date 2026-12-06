@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Core\Attribute\CiviEventListener;
+
 /**
  *
  * @package CRM
@@ -117,6 +119,11 @@ class CRM_Core_Permission {
    *   true if contact has permission(s), else false
    */
   public static function check($permissions, $contactId = NULL) {
+    // if no contact id is passed, use the logged in contact id
+    if (empty($contactId) && php_sapi_name() == "cli") {
+      $contactId = CRM_Core_Session::singleton()->getLoggedInContactID();
+    }
+
     $permissions = (array) $permissions;
     $userId = CRM_Core_BAO_UFMatch::getUFId($contactId);
 
@@ -125,14 +132,16 @@ class CRM_Core_Permission {
 
     foreach ($permissions as $permission) {
       if (is_array($permission)) {
+        $orGranted = FALSE;
         foreach ($permission as $orPerm) {
           if (self::check($orPerm, $contactId)) {
-            //one of our 'or' permissions has succeeded - stop checking this permission
-            return TRUE;
+            $orGranted = TRUE;
+            break;
           }
         }
-        //none of our our conditions was met
-        return FALSE;
+        if (!$orGranted) {
+          return FALSE;
+        }
       }
       else {
         // This is an individual permission
@@ -193,6 +202,7 @@ class CRM_Core_Permission {
     return $config->userPermissionClass->checkGroupRole($array);
   }
 
+  #[CiviEventListener(event: 'hook_civicrm_permission_check', priority: 1000)]
   public static function checkConstPermissions(\Civi\Core\Event\GenericHookEvent $e) {
     if ($e->permission === CRM_Core_Permission::ANY_AUTHENTICATED_CONTACT) {
       // For typical web-requests, we're just asking if there is a "logged in contact ID".
@@ -695,7 +705,7 @@ class CRM_Core_Permission {
    * @return array
    */
   public static function getCorePermissions() {
-    $prefix = ts('CiviCRM') . ': ';
+    $prefix = ts('CiviCRM:') . ' ';
     $permissions = [
       'add contacts' => [
         'label' => $prefix . ts('add contacts'),
@@ -1228,10 +1238,7 @@ class CRM_Core_Permission {
     // Campaign permissions
     $permissions['campaign'] = [
       'get' => ['access CiviCRM'],
-      'default' => [
-        // nested array = OR
-        ['administer CiviCampaign', 'manage campaign'],
-      ],
+      'default' => ['manage campaign'],
     ];
     $permissions['survey'] = $permissions['campaign'];
 
@@ -1268,6 +1275,7 @@ class CRM_Core_Permission {
     $permissions['financial_account']['get'] = $permissions['contribution']['get'];
     $permissions['financial_trxn']['get'] = $permissions['contribution']['get'];
     $permissions['contribution_soft'] = $permissions['contribution'];
+    $permissions['contribution_product'] = $permissions['contribution'];
 
     // Payment permissions
     $permissions['payment'] = [
@@ -1414,7 +1422,6 @@ class CRM_Core_Permission {
       ],
       'delete' => [
         'access CiviCRM',
-        $civiMailBasePerms,
         'delete in CiviMail',
       ],
       'submit' => [
@@ -1442,7 +1449,6 @@ class CRM_Core_Permission {
       ],
       'delete' => [
         'access CiviCRM',
-        'access CiviMail',
         'delete in CiviMail',
       ],
       'submit' => [
@@ -1463,12 +1469,10 @@ class CRM_Core_Permission {
       ],
       'delete' => [
         'access CiviCRM',
-        'access CiviMember',
         'delete in CiviMember',
       ],
       'default' => [
         'access CiviCRM',
-        'access CiviMember',
         'edit memberships',
       ],
     ];
@@ -1477,14 +1481,12 @@ class CRM_Core_Permission {
     $permissions['membership_payment'] = [
       'create' => [
         'access CiviCRM',
-        'access CiviMember',
         'edit memberships',
         'access CiviContribute',
         'edit contributions',
       ],
       'delete' => [
         'access CiviCRM',
-        'access CiviMember',
         'delete in CiviMember',
         'access CiviContribute',
         'delete in CiviContribute',
@@ -1569,12 +1571,10 @@ class CRM_Core_Permission {
     $permissions['pledge'] = [
       'create' => [
         'access CiviCRM',
-        'access CiviPledge',
         'edit pledges',
       ],
       'delete' => [
         'access CiviCRM',
-        'access CiviPledge',
         'delete in CiviPledge',
       ],
       'get' => [
@@ -1583,7 +1583,6 @@ class CRM_Core_Permission {
       ],
       'update' => [
         'access CiviCRM',
-        'access CiviPledge',
         'edit pledges',
       ],
     ];
@@ -1601,14 +1600,12 @@ class CRM_Core_Permission {
     $permissions['pledge_payment'] = [
       'create' => [
         'access CiviCRM',
-        'access CiviPledge',
         'edit pledges',
         'access CiviContribute',
         'edit contributions',
       ],
       'delete' => [
         'access CiviCRM',
-        'access CiviPledge',
         'delete in CiviPledge',
         'access CiviContribute',
         'delete in CiviContribute',
@@ -1620,7 +1617,6 @@ class CRM_Core_Permission {
       ],
       'update' => [
         'access CiviCRM',
-        'access CiviPledge',
         'edit pledges',
         'access CiviContribute',
         'edit contributions',
@@ -1711,6 +1707,8 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'create' => [['edit message templates', 'edit user-driven message templates', 'edit system workflow message templates']],
       'update' => [['edit message templates', 'edit user-driven message templates', 'edit system workflow message templates']],
+      // Only system workflow templates have a packaged original to revert to
+      'revert' => [['edit message templates', 'edit system workflow message templates']],
     ];
 
     $permissions['report_template']['update'] = 'save Report Criteria';
@@ -1914,13 +1912,15 @@ class CRM_Core_Permission {
   /**
    * Formats permissions into a nested list for Select2
    *
-   * @param array $groups Permission Types
+   * @internal - signature may change
+   *
+   * @param array $condition Api4 WHERE expression
    *
    * @return array[]
    */
-  public static function getPermissionList(array $groups): array {
+  public static function getPermissionList(array $condition): array {
     $perms = \Civi\Api4\Permission::get(FALSE)
-      ->addWhere('group', 'IN', $groups)
+      ->setWhere([$condition])
       ->addWhere('is_active', '=', 1)
       ->setOrderBy(['title' => 'ASC'])
       ->execute();

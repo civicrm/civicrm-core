@@ -11,6 +11,7 @@
 
 use Civi\Api4\Contribution;
 use Civi\Api4\EntityFinancialAccount;
+use Civi\Api4\OptionValue;
 
 /**
  * Class CRM_Event_BAO_AdditionalPaymentTest
@@ -88,7 +89,7 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
         'currency' => 'USD',
         'receipt_date' => 'today',
         'contact_id' => $this->contactID,
-        'financial_type_id' => 4,
+        'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
         'payment_instrument_id' => 4,
         'contribution_status_id' => 'Pending',
         'receive_date' => 'today',
@@ -121,14 +122,14 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
         ->execute()
         ->first();
 
-      $this->assertEquals(100, $contribution['total_amount']);
+      $this->assertSame(100.0, $contribution['total_amount']);
       $this->assertEquals($actualPaidAmt, $contribution['paid_amount'], 'Amount paid is not correct');
       $this->assertEquals(100 - $actualPaidAmt, $contribution['balance_amount'], 'Balance is not correct');
       if ($actualPaidAmt > 0) {
-        $this->assertEquals('Partially paid', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
+        $this->assertSame('Partially paid', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
       }
       else {
-        $this->assertEquals('Pending Label**', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
+        $this->assertSame('Pending Label**', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
       }
     }
     catch (CRM_Core_Exception $e) {
@@ -170,7 +171,7 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
       'currency' => 'USD',
       'trxn_date' => '2017-04-11 13:05:11',
       'payment_processor_id' => 0,
-      'payment_instrument_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', 'Check'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'check_number' => '#123',
     ]);
     $form->preProcess();
@@ -183,12 +184,15 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
       ->execute()
       ->first();
 
-    $this->assertEquals(100, $contribution['total_amount']);
-    $this->assertEquals(100, $contribution['paid_amount'], 'Amount paid is not correct');
-    $this->assertEquals(0, $contribution['balance_amount'], 'Balance is not correct');
-    $this->assertEquals('Completed', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
+    $this->assertSame(100.0, $contribution['total_amount']);
+    $this->assertSame(100.0, $contribution['paid_amount'], 'Amount paid is not correct');
+    $this->assertSame(0.0, $contribution['balance_amount'], 'Balance is not correct');
+    $this->assertSame('Completed', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
 
-    $this->callAPISuccess('OptionValue', 'delete', ['id' => $paymentInstrumentID]);
+    OptionValue::delete(FALSE)
+      ->addWhere('option_group_id:name', '=', 'payment_instrument')
+      ->addWhere('value', '=', $paymentInstrumentID)
+      ->execute();
   }
 
   /**
@@ -220,7 +224,7 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
     ];
     EntityFinancialAccount::create()->setValues($financialAccountParams)->execute();
 
-    return CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'payment_instrument_id', $params['label']);
+    return $this->getPaymentInstrumentID($params['label']);
   }
 
   /**
@@ -235,13 +239,13 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
 
     $amtPaid = (float) 60;
     $result = $this->addParticipantWithPayment($amtPaid);
-    $this->assertEquals('Partially paid', $result['participant']['participant_status']);
+    $this->assertSame('Partially paid', $result['participant']['participant_status']);
 
     // Check the record payment link has the right id and that it doesn't
     // match by accident.
     $this->assertNotEquals($this->ids['Contribution']['PaidEvent'], $result['participant']['id']);
     $paymentInfo = CRM_Contribute_BAO_Contribution::getPaymentInfo($this->ids['Contribution']['PaidEvent']);
-    $this->assertEquals('Record Payment', $paymentInfo['payment_links'][0]['title']);
+    $this->assertSame('Record Payment', $paymentInfo['payment_links'][0]['title']);
     $this->assertEquals($this->ids['Contribution']['PaidEvent'], $paymentInfo['payment_links'][0]['qs']['id']);
   }
 
@@ -264,10 +268,10 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
 
     //Change selection to a lower amount.
     $this->getTestForm('CRM_Event_Form_ParticipantFeeSelection', [
-      'price_2' => $this->ids['PriceFieldValue']['PaidEvent_student_early'],
-      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Event_BAO_Participant', 'status_id', 'Registered'),
+      'price_' . $this->ids['PriceField']['PaidEvent'] => $this->ids['PriceFieldValue']['PaidEvent_student_early'],
+      'status_id' => $this->getParticipantStatusID('Registered'),
     ], [
-      'id' => $contributionID,
+      'id' => $result['participant']['id'],
       'action' => CRM_Core_Action::UPDATE,
     ])->processForm();
     $this->callAPISuccess('Payment', 'create', [
@@ -281,14 +285,14 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
 
     // Assert all transaction(owed and refund) are listed on view payments.
     $this->assertCount(3, $transaction, 'Transaction Details is not proper');
-    $this->assertEquals(80.00, $transaction[0]['total_amount']);
-    $this->assertEquals('Completed', $transaction[0]['status']);
+    $this->assertSame('80.00', $transaction[0]['total_amount']);
+    $this->assertSame('Completed', $transaction[0]['status']);
 
-    $this->assertEquals(20.00, $transaction[1]['total_amount']);
-    $this->assertEquals('Completed', $transaction[1]['status']);
+    $this->assertSame('20.00', $transaction[1]['total_amount']);
+    $this->assertSame('Completed', $transaction[1]['status']);
 
-    $this->assertEquals(-50.00, $transaction[2]['total_amount']);
-    $this->assertEquals('Refunded Label**', $transaction[2]['status']);
+    $this->assertSame('-50.00', $transaction[2]['total_amount']);
+    $this->assertSame('Refunded Label**', $transaction[2]['status']);
   }
 
 }

@@ -2,6 +2,7 @@
 
 namespace Civi\Api4\Action\CustomGroup;
 
+use Civi\Api4\Utils\FormattingUtil;
 use CRM_Afform_ExtensionUtil as E;
 use Civi\Api4\Utils\CoreUtil;
 
@@ -55,22 +56,40 @@ class GetAfforms extends \Civi\Api4\Generic\BasicBatchAction {
   protected function doTask($item) {
     $forms = [];
 
-    // get field names once, for use across all the generate actions
-    $fields = \CRM_Core_BAO_CustomGroup::getGroup(['id' => $item['id']])['fields'];
-    $item['field_names'] = array_column($fields, 'name');
+    // Get all enabled fields
+    $customGroup = \CRM_Core_BAO_CustomGroup::getGroup(['id' => $item['id']]);
+    $item['fields'] = array_filter($customGroup['fields'], function ($field) {
+      return $field['is_active'];
+    });
 
     // Custom group has no enabled fields; nothing to generate.
-    if (!$item['field_names']) {
+    if (!$item['fields']) {
       return [
         'id' => $item['id'],
         'forms' => $forms,
       ];
     }
 
-    // restrict forms other than block to if Admin UI is enabled
-    $hasAdminUi = \CRM_Extension_System::singleton()->getMapper()->isActiveModule('civicrm_admin_ui');
-    if (!$hasAdminUi) {
-      $this->formTypes = array_intersect(['block'], $this->formTypes);
+    foreach ($item['fields'] as &$field) {
+      // Make a key for each field
+      // For multiple record fields there is no need to prepend
+      // the group name because it will be the form entity itself
+      if ($item['is_multiple']) {
+        $field['key'] = $field['name'];
+      }
+      else {
+        $field['key'] = $customGroup['name'] . '.' . $field['name'];
+      }
+      // Add suffix if appropriate
+      if ($this->hasNameSuffix($field)) {
+        $field['key'] .= ':name';
+      }
+      // Set field defn
+      $field['defn'] = [];
+      // default_value -> afform_default
+      if (isset($field['default_value']) && $field['default_value'] !== '') {
+        $field['defn']['afform_default'] = $this->getAfformDefault($field, $item);
+      }
     }
 
     foreach ($this->formTypes as $type) {
@@ -168,6 +187,11 @@ class GetAfforms extends \Civi\Api4\Generic\BasicBatchAction {
             'label' => FALSE,
           ],
         ];
+
+      // Set all fields to display only
+      foreach ($item['fields'] as &$field) {
+        $field['defn']['input_type'] = 'DisplayOnly';
+      }
 
       $afform['layout'] = \CRM_Core_Smarty::singleton()->fetchWith(
         'afform/customGroups/afformView.tpl',
@@ -338,7 +362,9 @@ class GetAfforms extends \Civi\Api4\Generic\BasicBatchAction {
   }
 
   public static function getCustomGroupAfforms($event) {
+    $activeEntities = array_keys(\Civi::service('action_object_provider')->getEntities());
     $formGenerate = \Civi\Api4\CustomGroup::getAfforms(FALSE)
+      ->addWhere('extends', 'IN', $activeEntities)
       ->addWhere('is_active', '=', TRUE);
 
     // only generate layout if this is required by the Afform.get
@@ -371,9 +397,7 @@ class GetAfforms extends \Civi\Api4\Generic\BasicBatchAction {
 
     foreach ($forms as $form) {
       $form['has_base'] = TRUE;
-      // blocks are provided by this module, but others are effectively provided
-      // by `civicrm_admin_ui` at this stage
-      $form['base_module'] = ($form['type'] === 'block') ? E::LONG_NAME : 'civicrm_admin_ui';
+      $form['base_module'] = E::LONG_NAME;
       $event->afforms[$form['name']] = $form;
     }
   }
@@ -446,6 +470,65 @@ class GetAfforms extends \Civi\Api4\Generic\BasicBatchAction {
 
     // we have a match - return everything after the '_'
     return substr($name, $prefixLength + 1);
+  }
+
+  private function hasNameSuffix(array $field): bool {
+    if ($field['data_type'] === 'Boolean' || !\CRM_Core_BAO_CustomField::hasOptions($field)) {
+      return FALSE;
+    }
+    if (!empty($field['option_group_id'])) {
+      // If field uses an option group, check that it supports :name
+      $optionValueFields = \CRM_Core_BAO_OptionGroup::getDbVal('option_value_fields', $field['option_group_id']);
+      return in_array('name', (array) $optionValueFields);
+    }
+    return TRUE;
+  }
+
+  private function getAfformDefault(array $field, array $group) {
+    $defaultValue = $field['serialize'] ?
+      \CRM_Core_DAO::unSerializeField($field['default_value'], $field['serialize']) :
+      $field['default_value'];
+    $apiEntity = $group['is_multiple'] ? "Custom_{$group['name']}" : $group['extends'];
+    $suffix = FormattingUtil::getSuffix($field['key']);
+    $fieldSpec = civicrm_api4($apiEntity, 'getFields', [
+      'where' => [['custom_field_id', '=', $field['id']]],
+      'checkPermissions' => FALSE,
+      'loadOptions' => $suffix ? ['id', $suffix] : FALSE,
+    ])->first();
+    if (!$fieldSpec) {
+      return $defaultValue;
+    }
+    // Convert option ids to names
+    if ($suffix && $fieldSpec['options']) {
+      $options = array_column($fieldSpec['options'], $suffix, 'id');
+      if (!is_array($defaultValue)) {
+        $defaultValue = $options[$defaultValue] ?? NULL;
+      }
+      else {
+        $defaultValue = array_values(array_intersect_key($options, array_flip($defaultValue)));
+      }
+    }
+    // Non-option fields: cast to data type
+    elseif (is_array($defaultValue)) {
+      $defaultValue = array_map(fn($value) => $this->formatAfformDefault($fieldSpec, $value), $defaultValue);
+    }
+    else {
+      $defaultValue = $this->formatAfformDefault($fieldSpec, $defaultValue);
+    }
+    return $defaultValue;
+  }
+
+  private function formatAfformDefault(array $fieldSpec, $defaultValue) {
+    if ($fieldSpec['data_type'] === 'Integer') {
+      $defaultValue = intval($defaultValue);
+    }
+    if ($fieldSpec['data_type'] === 'Float') {
+      $defaultValue = floatval($defaultValue);
+    }
+    if ($fieldSpec['data_type'] === 'Boolean') {
+      $defaultValue = boolval($defaultValue);
+    }
+    return $defaultValue;
   }
 
 }

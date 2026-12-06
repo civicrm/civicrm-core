@@ -16,12 +16,12 @@
  */
 
 use Civi\Api4\Activity;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Civi\Core\Attribute\CiviEventListener;
 
 /**
  * This class contains the functions for Case Management.
  */
-class CRM_Case_BAO_Case extends CRM_Case_DAO_Case implements EventSubscriberInterface {
+class CRM_Case_BAO_Case extends CRM_Case_DAO_Case {
 
   /**
    * Static field for all the case information that we can potentially export.
@@ -29,13 +29,6 @@ class CRM_Case_BAO_Case extends CRM_Case_DAO_Case implements EventSubscriberInte
    * @var array
    */
   public static $_exportableFields = NULL;
-
-  public static function getSubscribedEvents(): array {
-    return [
-      'hook_civicrm_pre' => ['_on_hook_civicrm_pre', -200],
-      'hook_civicrm_post' => ['_on_hook_civicrm_post', 200],
-    ];
-  }
 
   /**
    * Create a case object.
@@ -48,19 +41,27 @@ class CRM_Case_BAO_Case extends CRM_Case_DAO_Case implements EventSubscriberInte
    *   (reference ) an assoc array of name/value pairs.
    *
    * @return CRM_Case_DAO_Case
+   * @deprecated
    */
   public static function add(&$params) {
-    $caseDAO = new CRM_Case_DAO_Case();
-    $caseDAO->copyValues($params);
-    $result = $caseDAO->save();
-    // Get other case values (required by XML processor), this adds to $result array
-    $caseDAO->find(TRUE);
-    return $result;
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
+    return self::writeRecord($params);
   }
 
+  #[CiviEventListener(event: 'hook_civicrm_pre', priority: -200)]
   public static function _on_hook_civicrm_pre(\Civi\Core\Event\PreEvent $e) {
     if ($e->entity !== 'Case') {
       return;
+    }
+    // CRM-20958 - These fields are managed by MySQL triggers. Watch out for clients resaving stale timestamps.
+    unset($e->params['created_date'], $e->params['modified_date']);
+    if (isset($e->params['case_status_id']) && !isset($e->params['status_id'])) {
+      $e->params['status_id'] = $e->params['case_status_id'];
+    }
+    $closedStatusId = array_search('Closed', CRM_Case_PseudoConstant::caseStatus('name'));
+    // for resolved case the end date should set to now
+    if (!empty($e->params['status_id']) && ($e->params['status_id'] == $closedStatusId || $e->params['status_id'] === 'Closed')) {
+      $e->params['end_date'] = empty($e->params['end_date']) ? date('Ymd') : $e->params['end_date'];
     }
     $moveToTrash = $e->action === 'edit' && !empty($e->params['is_deleted']) && !self::getDbVal('is_deleted', $e->id);
     // When trashing or deleting a case, do the same to the activities
@@ -77,6 +78,7 @@ class CRM_Case_BAO_Case extends CRM_Case_DAO_Case implements EventSubscriberInte
   /**
    * @param \Civi\Core\Event\PostEvent $e
    */
+  #[CiviEventListener(event: 'hook_civicrm_post', priority: 200)]
   public static function _on_hook_civicrm_post(\Civi\Core\Event\PostEvent $e): void {
     // FIXME: The EventScanner ought to skip over disabled components when registering HookInterface
     if (!CRM_Core_Component::isEnabled('CiviCase')) {
@@ -128,50 +130,11 @@ class CRM_Case_BAO_Case extends CRM_Case_DAO_Case implements EventSubscriberInte
    *   (reference) an assoc array of name/value pairs.
    *
    * @return CRM_Case_DAO_Case
+   * @deprecated
    */
-  public static function &create(&$params) {
-    // CRM-20958 - These fields are managed by MySQL triggers. Watch out for clients resaving stale timestamps.
-    unset($params['created_date']);
-    unset($params['modified_date']);
-    $caseStatus = CRM_Case_PseudoConstant::caseStatus('name');
-    // for resolved case the end date should set to now
-    if (!empty($params['status_id']) && $params['status_id'] == array_search('Closed', $caseStatus)) {
-      $params['end_date'] = date("Ymd");
-    }
-
-    $transaction = new CRM_Core_Transaction();
-
-    if (!empty($params['id'])) {
-      CRM_Utils_Hook::pre('edit', 'Case', $params['id'], $params);
-    }
-    else {
-      CRM_Utils_Hook::pre('create', 'Case', NULL, $params);
-    }
-
-    $case = self::add($params);
-
-    if (!empty($params['custom']) &&
-      is_array($params['custom'])
-    ) {
-      CRM_Core_BAO_CustomValueTable::store($params['custom'], 'civicrm_case', $case->id);
-    }
-
-    if (is_a($case, 'CRM_Core_Error')) {
-      $transaction->rollback();
-      return $case;
-    }
-
-    if (!empty($params['id'])) {
-      CRM_Utils_Hook::post('edit', 'Case', $case->id, $case, $params);
-    }
-    else {
-      CRM_Utils_Hook::post('create', 'Case', $case->id, $case, $params);
-    }
-    $transaction->commit();
-
-    //we are not creating log for case
-    //since case log can be tracked using log for activity.
-    return $case;
+  public static function create($params) {
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
+    return self::writeRecord($params);
   }
 
   /**
@@ -203,6 +166,7 @@ class CRM_Case_BAO_Case extends CRM_Case_DAO_Case implements EventSubscriberInte
       foreach ((array) $caseIds as $caseId) {
         $action->addRecord(['case_id' => $caseId]);
       }
+      $action->setMatch(['case_id', 'activity_id']);
     }
 
     $action->execute();
@@ -265,7 +229,7 @@ WHERE civicrm_case.id = %1";
     }
     else {
       $updateParams = ['id' => $caseId, 'is_deleted' => 1];
-      self::create($updateParams);
+      self::writeRecord($updateParams);
     }
 
     return TRUE;
@@ -637,6 +601,10 @@ HERESQL;
       if (str_contains($params['sortBy'], 'date ')) {
         $params['sortBy'] = str_replace('date', 'activity_date_time', $params['sortBy']);
       }
+      // 'subject' is ambiguous when civicrm_activity is joined (type 'any'), so sort by the case subject alias.
+      if (str_starts_with($params['sortBy'], 'subject ')) {
+        $params['sortBy'] = 'case_subject' . substr($params['sortBy'], strlen('subject'));
+      }
       $order = "ORDER BY " . CRM_Utils_Type::escape($params['sortBy'], 'MysqlOrderBy');
     }
 
@@ -937,7 +905,7 @@ SELECT civicrm_case.id, case_status.label AS case_status, status_id, civicrm_cas
     // CRM-5081 - formatting the dates to omit seconds.
     // Note the 00 in the date format string is needed otherwise later on it thinks scheduled ones are overdue.
     $select = "
-           SELECT SQL_CALC_FOUND_ROWS COUNT(ca.id) AS ismultiple,
+           SELECT COUNT(ca.id) AS ismultiple,
                   ca.id AS id,
                   ca.activity_type_id AS type,
                   ca.activity_type_id AS activity_type_id,
@@ -1068,7 +1036,7 @@ SELECT civicrm_case.id, case_status.label AS case_status, status_id, civicrm_cas
     $queryParams = [1 => [$caseID, 'Integer']];
 
     $dao = CRM_Core_DAO::executeQuery($query, $queryParams);
-    $caseCount = CRM_Core_DAO::singleValueQuery('SELECT FOUND_ROWS()');
+    $caseCount = (int) CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM (SELECT 1 $from $where $groupBy) case_activities", $queryParams);
 
     $activityTypes = CRM_Case_PseudoConstant::caseActivityType(FALSE, TRUE);
 
@@ -1226,7 +1194,7 @@ SELECT civicrm_case.id, case_status.label AS case_status, status_id, civicrm_cas
         'return' => ['case_type_id', 'case_type_id.name', 'case_type_id.definition', 'contact_id'],
       ]);
       if (!empty($caseInfo['case_type_id.definition']['caseRoles'])) {
-        $caseRoles = CRM_Utils_Array::rekey($caseInfo['case_type_id.definition']['caseRoles'], 'name');
+        $caseRoles = array_column($caseInfo['case_type_id.definition']['caseRoles'], NULL, 'name');
       }
     }
 
@@ -1578,7 +1546,7 @@ HERESQL;
 
   /**
    * @param array $groupInfo
-   * @param null $sort
+   * @param string|null $sort
    * @param bool $showLinks
    * @param bool $returnOnlyCount
    * @param int $offset
@@ -1795,7 +1763,7 @@ HERESQL;
     $managerRoleId = $xmlProcessor->getCaseManagerRoleId($caseType);
 
     if (!empty($managerRoleId)) {
-      if (substr($managerRoleId, -4) == '_a_b') {
+      if (str_ends_with($managerRoleId, '_a_b')) {
         $managerRoleQuery = "
           SELECT civicrm_contact.id as casemanager_id,
                  civicrm_contact.sort_name as casemanager,
@@ -1806,7 +1774,7 @@ HERESQL;
            LEFT JOIN civicrm_case ON civicrm_case.id = civicrm_relationship.case_id
            WHERE civicrm_case.id = %2";
       }
-      if (substr($managerRoleId, -4) == '_b_a') {
+      if (str_ends_with($managerRoleId, '_b_a')) {
         $managerRoleQuery = "
           SELECT civicrm_contact.id as casemanager_id,
                  civicrm_contact.sort_name as casemanager,
@@ -2716,11 +2684,12 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
   }
 
   /**
-   * Get all the encounter medium ids currently in use.
+   * @deprecated since 6.22 will be removed around 6.28
    *
    * @return array
    */
   public static function getUsedEncounterMediums() {
+    CRM_Core_Error::deprecatedFunctionWarning();
     static $mediumIds;
 
     if (!is_array($mediumIds)) {

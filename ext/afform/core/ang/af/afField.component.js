@@ -1,4 +1,11 @@
 (function(angular, $, _) {
+
+  // A search-range value is an object like {'>=': 1}; a plain value may be a string, number, array or Date.
+  function isPlainObject(value) {
+    return value !== null && typeof value === 'object' &&
+      (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+  }
+
   let afFieldId = 0;
   // Example usage: <div af-fieldset="myModel"><af-field name="do_not_email" /></div>
   angular.module('af').component('afField', {
@@ -30,15 +37,36 @@
         // "extra" fields initially have no fieldName
         if (!this.fieldName) {
           isExtra = true;
-          $scope.dataProvider = this.afForm;
           this.fieldName = this.defn.name;
+          // Inside a repeating fieldset, bind to the repeat item's own per-slot
+          // extras store so each slot's extra fields are independent. Join
+          // repeats (getExtrasData() === null) and non-repeated extras fall
+          // back to the single form-level extras object.
+          const perSlotExtras = this.afRepeatItem && this.afRepeatItem.getExtrasData ? this.afRepeatItem.getExtrasData() : null;
+          if (perSlotExtras !== null) {
+            // Per-slot extras provider. An extra field inside a repeating
+            // fieldset stores into this slot's own `extras` bag (a sibling of
+            // `fields`/`joins` in the slot record) rather than the single
+            // form-level extras object, so each slot's extra fields are
+            // independent. We derive the provider from the real afRepeatItem so
+            // it keeps the same shape the rest of afField expects from a repeat
+            // provider (repeatIndex, afRepeat, outerRepeatItem, and
+            // `'repeatIndex' in dataProvider` all resolve through the
+            // prototype); only getFieldData is overridden, to target this
+            // slot's extras instead of its entity fields.
+            $scope.dataProvider = Object.create(this.afRepeatItem, {
+              getFieldData: {value: () => this.afRepeatItem.getExtrasData()}
+            });
+          } else {
+            $scope.dataProvider = this.afForm;
+          }
         } else {
           const closestController = $($element).closest('[af-fieldset],[af-join],[af-repeat-item]');
           $scope.dataProvider = closestController.is('[af-repeat-item]') ? this.afRepeatItem : this.afJoin || this.afFieldset;
         }
-        $scope.fieldId = _.kebabCase(this.fieldName) + '-' + afFieldId++;
+        $scope.fieldId = CRM.utils.dashCase(this.fieldName) + '-' + afFieldId++;
 
-        $element.addClass('af-field-type-' + _.kebabCase(this.defn.input_type));
+        $element.addClass('af-field-type-' + CRM.utils.dashCase(this.defn.input_type));
 
         if (this.defn.input_attrs && this.defn.input_attrs.multiple) {
           $element.addClass('af-field-type-multiple');
@@ -58,7 +86,28 @@
           this.search_operator = this.defn.search_operator;
         }
 
+        // Datepickers read these once when linking, so they must be set before the template renders
+        if (this.defn.search_range && this.defn.is_date) {
+          this.inputAttrs = [this.defn.input_attrs || {}];
+          for (let i = 1; i <= 2; ++i) {
+            const attrs = structuredClone(this.defn.input_attrs || {});
+            attrs.placeholder = attrs['placeholder' + i];
+            attrs.timePlaceholder = attrs['timePlaceholder' + i];
+            this.inputAttrs.push(attrs);
+          }
+        }
+
+        // get the field options
         fieldOptions = this.defn.options || null;
+
+        // preparse if conditionals in options
+        if (Array.isArray(fieldOptions)) {
+          fieldOptions.forEach((option) => {
+            if (option.if && typeof option.if === 'string') {
+              option.if = CRM.afform.parseExpression(option.if);
+            }
+          });
+        }
 
         // Ensure boolean options are truly boolean
         if (this.defn.data_type === 'Boolean') {
@@ -95,26 +144,25 @@
         // Watch conditional required attribute
         const afRequiredAttr = $element.attr('af-required');
         if (afRequiredAttr) {
-          $scope.$watch(() => {
-            const conditions = $scope.$eval(afRequiredAttr);
-            return ctrl.afForm.checkConditions(conditions);
-          }, (value) => {
-            ctrl.defn.required = value;
-          });
+          const expression = CRM.afform.parseExpression(afRequiredAttr);
+          $scope.$watch(
+            () => this.afForm.evaluateExpression(expression),
+            (value) => ctrl.defn.required = value
+          );
         }
 
         // Watch conditional disabled attribute
         const afDisabledAttr = $element.attr('af-disabled');
         if (afDisabledAttr) {
-          $scope.$watch(() => {
-            const conditions = $scope.$eval(afDisabledAttr);
-            return ctrl.afForm.checkConditions(conditions);
-          }, (value) => {
-            ctrl.defn.disabled = value;
-          });
+          const expression = CRM.afform.parseExpression(afDisabledAttr);
+          $scope.$watch(
+            () => this.afForm.evaluateExpression(expression),
+            (value) => ctrl.defn.disabled = value
+          );
         }
 
         // check for tokens in the default value
+        let tokenDefault;
         const tokens = this.afForm?.identifyTokens(this.defn.afform_default);
         if (tokens && tokens.size) {
           const calculateValueWatcher = $scope.$watchCollection(() => Object.values(this.afForm.getTokenValues(tokens)), () => {
@@ -123,8 +171,12 @@
               calculateValueWatcher();
               return;
             }
-            const calculatedValue = this.afForm.replaceTokens(this.defn.afform_default);
-            setValue(calculatedValue);
+            // A value the field got elsewhere, such as from a loaded record, is kept
+            const value = $scope.getSetValue();
+            if (tokenDefault !== undefined && value !== undefined && !angular.equals(value, tokenDefault)) {
+              return;
+            }
+            setTokenDefault();
           });
         }
 
@@ -145,11 +197,20 @@
               };
               crmApi4('Afform', 'getOptions', params)
                 .then((data) => {
-                  $('input[crm-ui-select]', $element).removeClass('loading').prop('disabled', !data.length);
+                  $('input[crm-ui-select]', $element)
+                    .removeClass('loading')
+                    .attr('placeholder', data.length ? ts('Select') : ts('None Found'))
+                    .prop('disabled', !data.length);
                   fieldOptions = data;
                 });
             } else {
               fieldOptions = null;
+              // When control field is deselected, disable this field and set appropriate placeholder
+              const ctrlFieldCtrl = $element.closest('[af-repeat-item], [af-join], [af-fieldset], form')
+                .find(`af-field[name="${controlField}"]`).controller('afField');
+              $('input[crm-ui-select]', $element)
+                .attr('placeholder', ts('Choose %1 first', {1: ctrlFieldCtrl?.defn?.label}))
+                .prop('disabled', true);
             }
           }, true);
         }
@@ -160,7 +221,7 @@
         // from underneath it, so we manually update that too
         // @see https://lab.civicrm.org/dev/core/-/issues/5415
         if (this.defn.input_type === 'ChainSelect' || (Array.isArray(fieldOptions) && fieldOptions.some((o) => o && o.if && o.if.length))) {
-          $scope.$watchCollection(() => $scope.getOptions().map((o) => o.id), () => this.validateValue());
+          $scope.$watchCollection(() => this.getOptionIds(), () => this.validateValue());
         }
 
         // Dynamic foreign key
@@ -212,15 +273,25 @@
           }
         }
 
+        function setTokenDefault() {
+          setValue(ctrl.afForm.replaceTokens(ctrl.defn.afform_default));
+          tokenDefault = angular.copy($scope.getSetValue());
+        }
+
+        // Value precedence, lowest first: afform_default, stored value (first load only),
+        // SearchParamSet, route params. On first load the routeParams watch applies the last two.
         function initializeValue(firstLoad) {
-          // Set default value if specified. Note that setValueFromUrl() will override this.
+          // Keep a value the field finds on load, e.g. prefilled before its af-if opened, or copied by af-repeat
+          if (firstLoad && $scope.dataProvider.getFieldData()[ctrl.fieldName] !== undefined) {
+            return;
+          }
           if (firstLoad && ctrl.afFieldset?.getStoredValue(ctrl.fieldName) !== undefined) {
             setValue(ctrl.afFieldset.getStoredValue(ctrl.fieldName));
           }
           // Set default value based on field defn
           else if ('afform_default' in ctrl.defn) {
             if (ctrl.afForm?.identifyTokens(ctrl.defn.afform_default)) {
-              setValue(ctrl.afForm.replaceTokens(ctrl.defn.afform_default));
+              setTokenDefault();
             }
             else {
               setValue(ctrl.defn.afform_default);
@@ -235,16 +306,11 @@
             ) {
               $scope.dataProvider.getFieldData()[ctrl.fieldName] = {};
             }
-            // Initialize inputAttrs (only used for datePickers at the moment)
-            if (ctrl.defn.is_date) {
-              ctrl.inputAttrs.push(ctrl.defn.input_attrs || {});
-              for (let i = 1; i <= 2; ++i) {
-                const attrs = _.cloneDeep(ctrl.defn.input_attrs || {});
-                attrs.placeholder = attrs['placeholder' + i];
-                attrs.timePlaceholder = attrs['timePlaceholder' + i];
-                ctrl.inputAttrs.push(attrs);
-              }
-            }
+          }
+
+          // On reset, a loaded SearchParamSet replaces the defaults, as its columns do in crmSearchDisplayTable
+          if (!firstLoad && ctrl.afFieldset?.selectedSearchParamSet?.filters) {
+            setValueFromRouteParams($scope.$parent.routeParams);
           }
         }
 
@@ -288,6 +354,20 @@
         );
       };
 
+      // A range such as "5-10", "-5-10" or "5-": a leading minus is a sign, an empty or invalid bound is left out
+      function parseNumberRange(text) {
+        const separator = text.indexOf('-', 1);
+        const bounds = separator < 0 ? [text, ''] : [text.slice(0, separator), text.slice(separator + 1)];
+        const range = {};
+        ['>=', '<='].forEach((op, index) => {
+          const bound = Number(bounds[index]);
+          if (bounds[index] !== '' && !isNaN(bound)) {
+            range[op] = bound;
+          }
+        });
+        return range;
+      }
+
       // Set default value; ensure data type matches input type
       function setValue(value) {
         // For values passed from the url, split
@@ -304,30 +384,32 @@
           value = value[ctrl.search_operator] ? value[ctrl.search_operator] : null;
         }
         // Support "Select Current User" default
-        if (ctrl.defn.input_type === 'EntityRef' && ['Contact', 'Individual'].includes(ctrl.fkEntity) && value === 'user_contact_id') {
-          value = CRM.config.cid;
+        if (ctrl.defn.input_type === 'EntityRef' && ['Contact', 'Individual'].includes(ctrl.fkEntity)) {
+          if (value === 'user_contact_id') {
+            value = CRM.config.cid;
+          } else if (Array.isArray(value)) {
+            value = value.map((contactId) => contactId === 'user_contact_id' ? CRM.config.cid : contactId);
+          }
         }
+        const isNumberRange = ctrl.defn.input_type === 'Number' && ctrl.defn.search_range;
         // correct the value type
-        if (ctrl.defn.input_type !== 'DisplayOnly') {
+        if (ctrl.defn.input_type !== 'DisplayOnly' && !isNumberRange) {
           value = correctValueType(value, ctrl.defn.data_type);
         }
 
         if (ctrl.defn.input_type === 'Date' && typeof value === 'string' && value.startsWith('now')) {
           value = getRelativeDate(value, ctrl.defn.input_attrs.time);
         }
-        if (ctrl.defn.input_type === 'Number' && ctrl.defn.search_range) {
-          if (!_.isPlainObject(value)) {
-            value = {
-              '>=': +(('' + value).split('-')[0] || 0),
-              '<=': +(('' + value).split('-')[1] || 0),
-            };
+        if (isNumberRange) {
+          if (!isPlainObject(value)) {
+            value = parseNumberRange('' + value);
           }
         } else if (ctrl.defn.input_type === 'Number') {
           value = Number(value);
         }
         // Initialze search range unless the field also has options (as in a date search) and
         // the default value is a valid option.
-        else if (ctrl.defn.search_range && !_.isPlainObject(value) &&
+        else if (ctrl.defn.search_range && !isPlainObject(value) &&
           !(ctrl.defn.options && ctrl.defn.options.some((option) => option.id === value))
         ) {
           value = {
@@ -359,11 +441,20 @@
         return ctrl.defn.input_type === 'DisplayOnly';
       };
 
-      ctrl.isDisabled = function() {
-        if (ctrl.isReadonly()) {
+      this.isDisabled = (opt = null) => {
+        if (this.defn.disabled) {
           return true;
         }
-        return (ctrl.defn.input_type === 'EntityRef' && !ctrl.fkEntity) || !!ctrl.defn.disabled;
+        if (this.defn.input_type === 'EntityRef' && !this.fkEntity) {
+          return true;
+        }
+        if (this.isReadonly()) {
+          return true;
+        }
+        if (opt && opt.disabled) {
+          return true;
+        }
+        return false;
       };
 
       ctrl.getDisplayValue = function(value) {
@@ -448,11 +539,25 @@
           return [];
         }
 
+        if (this.defn.show_counts) {
+          // update option counts and sort in place (so that order is preserved
+          // until new counts are set)
+          fieldOptions.forEach((opt) => opt.count = this.getFacetCount(opt.id));
+          fieldOptions.sort((a, b) => b.count - a.count);
+
+          // disable options with 0 count unless they are selected
+          const current = $scope.dataProvider.getFieldData()[this.fieldName];
+          fieldOptions.forEach((opt) => {
+            const selected = ((Array.isArray(current) ? current : [current]).includes(opt.id));
+            opt.disabled = !selected && (opt.count === 0);
+          });
+        }
+
         // check and evaluate any conditionals if present
         return fieldOptions.filter((opt) => {
           if (!opt.if || !opt.if.length) return true;
           try {
-            return this.afForm.checkConditions(opt.if);
+            return this.afForm.evaluateExpression(opt.if);
           } catch (e) {
             // Permissive: misconfigured rule => visible. Server-side checks
             // are still authoritative.
@@ -462,34 +567,42 @@
         });
       };
 
+      this.getOptionIds = () => $scope.getOptions().map((o) => o.id);
+
       this.validateValue = () => {
         const current = $scope.dataProvider.getFieldData()[this.fieldName];
-        const options = $scope.getOptions().map((o) => o.id);
+        const options = this.getOptionIds();
 
         if (Array.isArray(current)) {
           // Remove any invalid options from value array
           const valid = current.filter((v) => options.includes(v));
-          // If any options were removed, update the model and input
+          // If any options were removed, update the model
           if (valid.length < current.length) {
             $scope.dataProvider.getFieldData()[this.fieldName] = valid;
-            $('input[crm-ui-select]', $element).val(valid).change();
           }
         } else {
           // Unset single value if invalid
           if (!options.includes(current)) {
-            $('input[crm-ui-select]', $element).val('').change();
             delete $scope.dataProvider.getFieldData()[this.fieldName];
           }
         }
+        // Re-render Select2 with the current valid selection
+        $element.find('input[crm-ui-select]').controller('ngModel')?.$render();
       };
 
-      $scope.select2Options = function() {
-        return {
-          results: _.transform($scope.getOptions(), function(result, opt) {
-            result.push({id: opt.id, text: opt.label});
-          }, [])
-        };
-      };
+      $scope.select2Options = () => ({
+        // color/icon/description are what crmSelect2's default formatCrmSelect2 renderer
+        // looks for on each result - carrying them through here is what lets e.g. a tags
+        // filter show the same colored swatches as everywhere else tags are picked.
+        results: $scope.getOptions().map((opt) => ({
+          id: opt.id,
+          text: this.defn.show_counts ? `${opt.label} (${opt.count ?? '?'})` : opt.label,
+          color: opt.color,
+          icon: opt.icon,
+          description: opt.description,
+          disabled: opt.disabled
+        }))
+      });
 
       this.onChangeOperator = function() {
         $scope.dataProvider.getFieldData()[ctrl.fieldName] = {};
@@ -523,7 +636,7 @@
           if (ctrl.defn.is_date) {
             // The '{}' string is a placeholder for "choose date range"
             if (val === '{}') {
-              val = !_.isPlainObject(currentVal) ? {} : currentVal;
+              val = !isPlainObject(currentVal) ? {} : currentVal;
             }
           }
           // If search_range, this select is the "low" value (the high value uses ng-model without a getterSetter fn)
@@ -550,7 +663,7 @@
         }
         // Getter - transform data into a simple string or array for Select2
         if (ctrl.defn.is_date) {
-          return _.isPlainObject(currentVal) ? '{}' : currentVal;
+          return isPlainObject(currentVal) ? '{}' : currentVal;
         }
         // If search_range, this select is the "low" value (the high value uses ng-model without a getterSetter fn)
         else if (ctrl.defn.search_range) {
@@ -591,6 +704,8 @@
         }
         return defaultDate;
       }
+
+      this.getFacetCount = (optionId) => this.afFieldset?.getFacetCount(this.fieldName, optionId);
 
     }
   });

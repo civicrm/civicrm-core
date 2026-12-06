@@ -293,7 +293,7 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
     }
 
     $priceField = CRM_Price_BAO_PriceField::findById($fields['fieldId']);
-    $visibilityOptions = CRM_Core_PseudoConstant::get('CRM_Price_BAO_PriceFieldValue', 'visibility_id', ['labelColumn' => 'name']);
+    $visibilityOptions = array_column(\Civi::entity('PriceFieldValue')->getOptions('visibility_id'), 'name', 'id');
 
     $publicCount = 0;
     $options = CRM_Price_BAO_PriceField::getOptions($priceField->id);
@@ -306,10 +306,10 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
       }
     }
     if ($visibilityOptions[$priceField->visibility_id] == 'public' && $publicCount == 0 && $visibilityOptions[$fields['visibility_id']] == 'admin') {
-      $errors['visibility_id'] = ts('All other options for this \'Public\' field have \'Admin\' visibility. There should at least be one \'Public\' option, or make the field \'Admin\' only.');
+      $errors['visibility_id'] = ts("All other options for this 'Public' field have 'Admin' visibility. There should at least be one 'Public' option, or make the field 'Admin' only.");
     }
     elseif ($visibilityOptions[$priceField->visibility_id] == 'admin' && $visibilityOptions[$fields['visibility_id']] == 'public') {
-      $errors['visibility_id'] = ts('You must choose \'Admin\' visibility for this price option, as it belongs to a field with \'Admin\' visibility.');
+      $errors['visibility_id'] = ts("You must choose 'Admin' visibility for this price option, as it belongs to a field with 'Admin' visibility.");
     }
 
     return empty($errors) ? TRUE : $errors;
@@ -336,9 +336,6 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
     else {
       $params = $this->getSubmittedValues();
 
-      foreach ($this->_moneyFields as $field) {
-        $params[$field] = CRM_Utils_Rule::cleanMoney(trim($params[$field]));
-      }
       $params['price_field_id'] = $this->_fid;
       $params['is_default'] ??= FALSE;
       $params['is_active'] ??= FALSE;
@@ -346,7 +343,7 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
       $params['id'] = $this->_oid ?? NULL;
       $params['custom'] = CRM_Core_BAO_CustomField::postProcess($params, $params['id'], 'PriceFieldValue');
 
-      CRM_Price_BAO_PriceFieldValue::writeRecord($params);
+      CRM_Price_BAO_PriceFieldValue::writeRecord($params + ['membership_type_id' => NULL, 'membership_num_terms' => NULL]);
 
       CRM_Core_Session::setStatus(ts("The option '%1' has been saved.", [1 => $params['label']]), ts('Value Saved'), 'success');
     }

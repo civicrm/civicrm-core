@@ -64,12 +64,12 @@ class CRM_Contribute_Form_Task_StatusTest extends CiviUnitTestCase {
     CRM_Contribute_Form_Task_Status::processForm($form, $params);
 
     $contribution = $this->callAPISuccess('Contribution', 'get', ['id' => $contributionId]);
-    $updatedContribution = $contribution['values'][1];
+    $updatedContribution = $contribution['values'][$contributionId];
 
-    $this->assertEquals('', $updatedContribution['contribution_source']);
+    $this->assertSame('', $updatedContribution['contribution_source']);
     $this->assertEquals(date("Y-m-d"), date("Y-m-d", strtotime($updatedContribution['receive_date'])));
     $this->assertNotEquals("00:00:00", date("H:i:s", strtotime($updatedContribution['receive_date'])));
-    $this->assertEquals('Completed', $updatedContribution['contribution_status']);
+    $this->assertSame('Completed', $updatedContribution['contribution_status']);
 
     $msg = $mut->getMostRecentEmail();
     $this->assertNotEmpty($msg);
@@ -112,15 +112,42 @@ class CRM_Contribute_Form_Task_StatusTest extends CiviUnitTestCase {
     CRM_Contribute_Form_Task_Status::processForm($form, $params);
 
     $contribution = $this->callAPISuccess('Contribution', 'get', ['id' => $contributionId]);
-    $updatedContribution = $contribution['values'][1];
+    $updatedContribution = $contribution['values'][$contributionId];
 
-    $this->assertEquals('', $updatedContribution['contribution_source']);
+    $this->assertSame('', $updatedContribution['contribution_source']);
     $this->assertEquals(date("Y-m-d"), date("Y-m-d", strtotime($updatedContribution['receive_date'])));
     $this->assertNotEquals("00:00:00", date("H:i:s", strtotime($updatedContribution['receive_date'])));
-    $this->assertEquals('Completed', $updatedContribution['contribution_status']);
+    $this->assertSame('Completed', $updatedContribution['contribution_status']);
 
     $mut->assertMailLogEmpty();
     $mut->stop();
+  }
+
+  /**
+   * Test that formRule allows a check_number for any payment instrument whose 'grouping'
+   * includes 'check_number', not just the reserved 'Check' instrument, and still rejects
+   * one that doesn't.
+   */
+  public function testFormRuleChecksPaymentInstrumentFields(): void {
+    $checkInstrument = $this->createTestEntity('OptionValue', [
+      'option_group_id:name' => 'payment_instrument',
+      'name' => 'International Check',
+      'label' => 'International Check',
+      'value' => 90,
+      'grouping' => json_encode(['check_number']),
+    ], 'internationalCheck');
+
+    $this->assertTrue(CRM_Contribute_Form_Task_Status::formRule([
+      'check_number_1' => '12345',
+      'payment_instrument_id_1' => $checkInstrument['value'],
+    ]));
+
+    $cashID = $this->getPaymentInstrumentID('Cash');
+    $errors = CRM_Contribute_Form_Task_Status::formRule([
+      'check_number_1' => '12345',
+      'payment_instrument_id_1' => $cashID,
+    ]);
+    $this->assertArrayHasKey('payment_instrument_id_1', $errors);
   }
 
 }

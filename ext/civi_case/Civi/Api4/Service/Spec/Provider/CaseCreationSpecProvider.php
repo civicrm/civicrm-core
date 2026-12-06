@@ -65,10 +65,7 @@ class CaseCreationSpecProvider extends \Civi\Core\Service\AutoService implements
     $spec->addFieldSpec($duration);
 
     // Set defualt value for status_id so it is not required
-    $defaultStatus = \CRM_Core_DAO::singleValueQuery('SELECT value FROM civicrm_option_value
-      WHERE is_default
-        AND option_group_id = (SELECT id FROM civicrm_option_group WHERE name = "case_status")
-      LIMIT 1');
+    $defaultStatus = \CRM_Core_OptionGroup::getDefaultValue('case_status');
     if ($defaultStatus) {
       $status = $spec->getFieldByName('status_id');
       $status->setDefaultValue((int) $defaultStatus);

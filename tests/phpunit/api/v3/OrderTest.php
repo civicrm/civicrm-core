@@ -20,10 +20,12 @@ use Civi\Api4\FinancialItem;
  * @group headless
  */
 class api_v3_OrderTest extends CiviUnitTestCase {
+  protected $_apiversion = 3;
 
+  use CRMTraits_Financial_OrderTrait;
   use CRMTraits_Financial_TaxTrait;
 
-  protected $_financialTypeId = 1;
+  protected $_financialTypeId;
 
   protected static $phpunitStartedDate;
   protected static $skipStatusCalStillExists;
@@ -33,6 +35,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
    */
   public function setUp(): void {
     parent::setUp();
+    $this->_financialTypeId = $this->getFinancialTypeID('Donation');
     $this->_apiversion = 3;
     $this->individualCreate();
   }
@@ -56,7 +59,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
 
     $order = $this->callAPISuccess('Order', 'get', $params);
 
-    $this->assertEquals(1, $order['count']);
+    $this->assertSame(1, $order['count']);
     $expectedResult = [
       $contribution['id'] => [
         'total_amount' => 100,
@@ -71,7 +74,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'contribution_id' => $contribution['id'],
       'unit_price' => 100,
       'line_total' => 100,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $this->checkPaymentResult($order, $expectedResult, $lineItems);
   }
@@ -172,7 +175,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'contribution_id' => $order['id'],
       'unit_price' => 100,
       'line_total' => 100,
-      'financial_type_id' => 1,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
     ];
     $this->checkPaymentResult($order, $expectedResult, $lineItems);
   }
@@ -233,9 +236,9 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       ],
     ];
     $this->checkPaymentResult($order, $expectedResult);
-    $membershipPayment = $this->callAPISuccessGetSingle('MembershipPayment', $params);
+    $membershipPayment = $this->callAPISuccessGetSingle('MembershipPayment', $params + ['version' => 3]);
 
-    $this->callAPISuccessGetSingle('Membership', ['id' => $membershipPayment['id']]);
+    $this->callAPISuccessGetSingle('Membership', ['id' => $membershipPayment['membership_id']]);
     $this->callAPISuccess('Contribution', 'Delete', ['id' => $order['id']]);
     $p['line_items'][] = [
       'line_item' => [array_pop($lineItems)],
@@ -264,7 +267,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     ];
     $order = $this->callAPISuccess('Order', 'get', $paymentMembership);
     $this->checkPaymentResult($order, $expectedResult);
-    $this->callAPISuccessGetCount('MembershipPayment', $paymentMembership, 2);
+    $this->callAPISuccessGetCount('MembershipPayment', $paymentMembership + ['version' => 3], 2);
     $this->callAPISuccess('Payment', 'create', [
       'contribution_id' => $order['id'],
       'payment_instrument_id' => 'Check',
@@ -280,7 +283,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
         ['line_item.contribution_id', '=', $order['id']]
       )
       ->addSelect('status_id')->execute() as $item) {
-      $this->assertEquals('Paid', CRM_Core_PseudoConstant::getName('CRM_Financial_BAO_FinancialItem', 'status_id', $item['status_id']));
+      $this->assertSame('Paid', CRM_Core_PseudoConstant::getName('CRM_Financial_BAO_FinancialItem', 'status_id', $item['status_id']));
     }
   }
 
@@ -310,7 +313,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
 
     if (isset($membershipExtraParams['renewalOf'])) {
       // Create a pre-existing membership
-      $originalMembershipID = $this->callAPISuccess('Membership', 'create',
+      $originalMembershipID = $this->createTestEntity('Membership',
         $membershipExtraParams['renewalOf']
         + [
           'contact_id'         => $this->ids['Contact']['individual_0'],
@@ -380,8 +383,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     }
 
     // Check membership details
-    $membershipPayment = $this->callAPISuccessGetSingle('MembershipPayment', ['contribution_id' => $order['id']]);
-    $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipPayment['id']]);
+    $membershipPayment = $this->callAPISuccessGetSingle('MembershipPayment', ['contribution_id' => $order['id'], 'version' => 3]);
+    $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipPayment['membership_id']]);
 
     if (isset($expectations['status_id'])) {
       $membership['status_id'] = \CRM_Member_PseudoConstant::membershipstatus()[$membership['status_id']];
@@ -522,7 +525,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     $this->checkPaymentResult($order, $expectedResult);
     $paymentParticipant = $this->callAPISuccessGetSingle('ParticipantPayment', ['contribution_id' => $order['id']]);
     $participant = $this->callAPISuccessGetSingle('Participant', ['participant_id' => $paymentParticipant['participant_id']]);
-    $this->assertEquals('Pending (incomplete transaction)', $participant['participant_status']);
+    $this->assertSame('Pending (incomplete transaction)', $participant['participant_status']);
     $this->callAPISuccess('Contribution', 'Delete', [
       'id' => $order['id'],
     ]);
@@ -565,7 +568,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     $paymentParticipant = $this->callAPISuccess('ParticipantPayment', 'get', $orderParams)['values'];
     $this->assertCount(2, $paymentParticipant, 'Expected two participant payments');
     $participant = $this->callAPISuccessGetSingle('Participant', ['participant_id' => end($paymentParticipant)['participant_id']]);
-    $this->assertEquals('Pending from approval', $participant['participant_status']);
+    $this->assertSame('Pending from approval', $participant['participant_status']);
     $this->callAPISuccess('Contribution', 'Delete', [
       'id' => $order['id'],
     ]);
@@ -608,7 +611,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'entity_id' => $order['id'],
     ];
     $eft = $this->callAPISuccess('EntityFinancialTrxn', 'get', $params);
-    $this->assertEquals(300, $eft['values'][$eft['id']]['amount']);
+    $this->assertSame('300.00', $eft['values'][$eft['id']]['amount']);
     $params = [
       'entity_table' => 'civicrm_financial_item',
       'financial_trxn_id' => $eft['values'][$eft['id']]['financial_trxn_id'],
@@ -642,7 +645,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       ]);
       $this->callAPISuccess('order', 'delete', $params);
       $order = $this->callAPISuccess('order', 'get', $params);
-      $this->assertEquals(0, $order['count']);
+      $this->assertSame(0, $order['count']);
     }
   }
 
@@ -661,8 +664,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'sequential' => 1,
       'tax_amount' => 5,
     ])['values'][0];
-    $this->assertEquals(105, $order['total_amount']);
-    $this->assertEquals(5, $order['tax_amount']);
+    $this->assertSame('105.00', $order['total_amount']);
+    $this->assertSame('5.00', $order['tax_amount']);
   }
 
   /**
@@ -679,8 +682,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'contact_id' => $this->individualCreate(),
       'sequential' => 1,
     ])['values'][0];
-    $this->assertEquals(105, $order['total_amount']);
-    $this->assertEquals(5, $order['tax_amount']);
+    $this->assertSame('105.00', $order['total_amount']);
+    $this->assertSame('5.00', $order['tax_amount']);
   }
 
   /**
@@ -699,8 +702,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'sequential' => 1,
       'tax_amount' => 5,
     ])['values'][0];
-    $this->assertEquals(105, $order['total_amount']);
-    $this->assertEquals(5, $order['tax_amount']);
+    $this->assertSame('105.00', $order['total_amount']);
+    $this->assertSame('5.00', $order['tax_amount']);
   }
 
   /**
@@ -741,14 +744,14 @@ class api_v3_OrderTest extends CiviUnitTestCase {
         0 => [
           'line_item' => [
             '0' => [
-              'price_field_id' => 1,
-              'price_field_value_id' => 1,
+              'price_field_id' => $this->getDefaultContributionPriceFieldID(),
+              'price_field_value_id' => $this->getDefaultContributionPriceFieldValueID(),
               'label' => 'Test 1',
               'field_title' => 'Test 1',
               'qty' => 1,
               'unit_price' => 40,
               'line_total' => 40,
-              'financial_type_id' => 1,
+              'financial_type_id' => $this->getFinancialTypeID('Donation'),
               'entity_table' => 'civicrm_contribution',
             ],
           ],
@@ -774,14 +777,14 @@ class api_v3_OrderTest extends CiviUnitTestCase {
         0 => [
           'line_item' => [
             '0' => [
-              'price_field_id' => 1,
-              'price_field_value_id' => 1,
+              'price_field_id' => $this->getDefaultContributionPriceFieldID(),
+              'price_field_value_id' => $this->getDefaultContributionPriceFieldValueID(),
               'label' => 'Test 1',
               'field_title' => 'Test 1',
               'qty' => 1,
               'unit_price' => 30,
               'line_total' => 30,
-              'financial_type_id' => 1,
+              'financial_type_id' => $this->getFinancialTypeID('Donation'),
               'entity_table' => 'civicrm_contribution',
               'tax_amount' => 15,
             ],
@@ -810,8 +813,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
         0 => [
           'line_item' => [
             '0' => [
-              'price_field_id' => 1,
-              'price_field_value_id' => 1,
+              'price_field_id' => $this->getDefaultContributionPriceFieldID(),
+              'price_field_value_id' => $this->getDefaultContributionPriceFieldValueID(),
               'label' => 'Test 1',
               'field_title' => 'Test 1',
               'qty' => 1,
@@ -827,7 +830,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     ];
 
     $order = $this->callAPISuccess('Order', 'create', $params);
-    $this->assertEquals(1, $order['count']);
+    $this->assertSame(1, $order['count']);
   }
 
   /**
@@ -839,8 +842,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
    * chaining.
    */
   public function testCreateWithChainedPayment(): void {
-    $contributionID = $this->callAPISuccess('Order', 'create', ['contact_id' => $this->ids['Contact']['individual_0'], 'total_amount' => 5, 'financial_type_id' => 2, 'contribution_status_id' => 'Pending', 'api.Payment.create' => ['total_amount' => 5]])['id'];
-    $this->assertEquals('Completed', $this->callAPISuccessGetValue('Contribution', ['id' => $contributionID, 'return' => 'contribution_status']));
+    $contributionID = $this->callAPISuccess('Order', 'create', ['contact_id' => $this->ids['Contact']['individual_0'], 'total_amount' => 5, 'financial_type_id' => $this->getFinancialTypeID('Member Dues'), 'contribution_status_id' => 'Pending', 'api.Payment.create' => ['total_amount' => 5]])['id'];
+    $this->assertSame('Completed', $this->callAPISuccessGetValue('Contribution', ['id' => $contributionID, 'return' => 'contribution_status']));
   }
 
   /**
@@ -867,7 +870,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
         [
           'line_item' => [
             [
-              'price_field_id' => 1,
+              'price_field_id' => $this->getDefaultContributionPriceFieldID(),
               'unit_price' => 50.00,
               'qty' => 1,
               'line_total' => 50.00,
@@ -880,13 +883,13 @@ class api_v3_OrderTest extends CiviUnitTestCase {
         [
           'line_item' => [
             [
-              'price_field_id' => 1,
+              'price_field_id' => $this->getDefaultContributionPriceFieldID(),
               'unit_price' => 50.00,
               'qty' => 1,
               'line_total' => 50.00,
               'tax_amount' => 0.00,
               'label' => 'Student Membership',
-              'financial_type_id' => 2,
+              'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
               'entity_table' => 'civicrm_membership',
               'membership_type_id' => $membershipTypeID,
             ],
@@ -907,8 +910,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       ->addWhere('trxn_id', '=', 'WooCommerce Order - 1859')
       ->setSelect(['tax_amount', 'total_amount'])->execute()->first();
 
-    $this->assertEquals('9.69', $contribution['tax_amount']);
-    $this->assertEquals('109.69', $contribution['total_amount']);
+    $this->assertSame(9.69, $contribution['tax_amount']);
+    $this->assertSame(109.69, $contribution['total_amount']);
     Contribution::update()->setValues([
       'source' => 'new one',
       'financial_type_id' => $this->ids['FinancialType']['woo'],
@@ -918,8 +921,8 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       ->addWhere('trxn_id', '=', 'WooCommerce Order - 1859')
       ->setSelect(['tax_amount', 'total_amount'])->execute()->first();
 
-    $this->assertEquals('9.69', $contribution['tax_amount']);
-    $this->assertEquals('109.69', $contribution['total_amount']);
+    $this->assertSame(9.69, $contribution['tax_amount']);
+    $this->assertSame(109.69, $contribution['total_amount']);
   }
 
 }

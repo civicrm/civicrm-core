@@ -14,6 +14,7 @@ namespace Civi\Api4\Generic;
 
 use Civi\API\Exception\NotImplementedException;
 use Civi\Api4\Utils\CoreUtil;
+use Civi\Schema\EntityRepository;
 
 /**
  * Lists information about fields for the $ENTITY entity.
@@ -151,11 +152,10 @@ class BasicGetFieldsAction extends BasicGetAction {
       }
       $field = array_diff_key($field, $internalProps);
     }
-    // Hide the 'contact_type' field from Individual,Organization,Household pseudo-entities
-    if (!$isInternal && $this->getEntityName() !== 'Contact' && CoreUtil::isContact($this->getEntityName())) {
-      $values = array_filter($values, function($field) {
-        return $field['name'] !== 'contact_type';
-      });
+    // Hide fields which have a fixed value in a facade (e.g. 'contact_type' for Individual)
+    if (!$isInternal && EntityRepository::getFacadeParent($this->getEntityName())) {
+      $fixedFields = EntityRepository::getFacades()[$this->getEntityName()]['where'];
+      $values = array_filter($values, fn($field) => !array_key_exists($field['name'], $fixedFields));
     }
   }
 
@@ -286,9 +286,12 @@ class BasicGetFieldsAction extends BasicGetAction {
   }
 
   private function fetchOptionValues(string $optionGroupName): array {
-    $optionGroupId = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $optionGroupName, 'id', 'name');
+    $optionGroupId = \CRM_Core_BAO_OptionGroup::getIdByName($optionGroupName);
     $select = CoreUtil::getOptionValueFields($optionGroupName);
     unset($select['id'], $select['value']);
+    // Quote the column names: an option group is free to declare a field whose name
+    // is a reserved word, e.g. `grouping`.
+    $select = array_map(fn($column) => "`$column`", $select);
     array_unshift($select, 'value AS id');
     $query = "SELECT " . implode(', ', $select) . " FROM civicrm_option_value WHERE option_group_id = %1 ORDER BY weight";
     return \CRM_Core_DAO::executeQuery($query, [1 => [$optionGroupId, 'Int']])->fetchAll();

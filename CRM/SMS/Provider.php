@@ -22,7 +22,7 @@ abstract class CRM_SMS_Provider {
    *
    * @var object
    */
-  static private $_singleton = [];
+  private static $_singleton = [];
   const MAX_SMS_CHAR = 460;
 
   /**
@@ -40,32 +40,44 @@ abstract class CRM_SMS_Provider {
     $providerName = $providerParams['provider'] ?? NULL;
 
     if (!$providerID && $mailingID) {
+      $mailingID = CRM_Utils_Type::validate($mailingID, 'Positive');
       $providerID = CRM_Core_DAO::getFieldValue('CRM_Mailing_DAO_Mailing', $mailingID, 'sms_provider_id', 'id');
       $providerParams['provider_id'] = $providerID;
     }
     if ($providerID) {
+      $providerID = CRM_Utils_Type::validate($providerID, 'Positive');
       $providerName = CRM_SMS_BAO_SmsProvider::getProviderInfo($providerID, 'name');
     }
 
-    if (!$providerName) {
+    if (!$providerName || !is_string($providerName)) {
       throw new CRM_Core_Exception('Provider not known or not provided.');
     }
 
-    $providerName = CRM_Utils_Type::escape($providerName, 'String');
+    $isTestProvider = ($providerName === 'CiviTestSMSProvider' && defined('CIVICRM_TEST'));
+    if (!$isTestProvider) {
+      $registeredProviders = CRM_Core_OptionGroup::values('sms_provider_name');
+      if (!array_key_exists($providerName, $registeredProviders)) {
+        throw new CRM_Core_Exception("Unknown SMS provider: {$providerName}.");
+      }
+    }
+
     $cacheKey = "{$providerName}_" . (int) $providerID . "_" . (int) $mailingID;
 
     if (!isset(self::$_singleton[$cacheKey]) || $force) {
-      $ext = CRM_Extension_System::singleton()->getMapper();
-      if ($ext->isExtensionKey($providerName)) {
-        $providerClass = $ext->keyToClass($providerName);
-        require_once "{$providerClass}.php";
+      $providerClass = str_replace('.', '_', $providerName);
+      if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $providerClass)) {
+        throw new CRM_Core_Exception("Invalid SMS provider class: {$providerName}.");
       }
-      else {
-        // If we are running unit tests we simulate an SMS provider with the name "CiviTestSMSProvider"
-        if ($providerName !== 'CiviTestSMSProvider') {
-          throw new CRM_Core_Exception("Could not locate extension for {$providerName}.");
+
+      if (!class_exists($providerClass)) {
+        $file = stream_resolve_include_path("{$providerClass}.php");
+        if ($file && is_file($file)) {
+          require_once $file;
         }
-        $providerClass = 'CiviTestSMSProvider';
+      }
+
+      if (!is_subclass_of($providerClass, self::class)) {
+        throw new CRM_Core_Exception("Could not locate valid SMS provider class for {$providerName}.");
       }
 
       self::$_singleton[$cacheKey] = $providerClass::singleton($providerParams, $force);
@@ -180,10 +192,8 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
       // unknown mobile sender -- create new contact
       // use fake @mobile.sms email address for new contact since civi
       // requires email or name for all contacts
-      $locationTypes = CRM_Core_DAO_Address::buildOptions('location_type_id');
-      $phoneTypes = CRM_Core_DAO_Phone::buildOptions('phone_type_id');
-      $phoneloc = array_search('Home', $locationTypes);
-      $phonetype = array_search('Mobile', $phoneTypes);
+      $phoneloc = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Address', 'location_type_id', 'Home');
+      $phonetype = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Phone', 'phone_type_id', 'Mobile');
       $stripFrom = $this->stripPhone($message->from);
       $contactparams = [
         'contact_type' => 'Individual',
@@ -246,13 +256,13 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
    */
   public function stripPhone($phone): string {
     $newphone = preg_replace('/[^0-9x]/', '', $phone);
-    while (substr($newphone, 0, 1) == "1") {
+    while (str_starts_with($newphone, "1")) {
       $newphone = substr($newphone, 1);
     }
     while (str_contains($newphone, "xx")) {
       $newphone = str_replace("xx", "x", $newphone);
     }
-    while (substr($newphone, -1) == "x") {
+    while (str_ends_with($newphone, "x")) {
       $newphone = substr($newphone, 0, -1);
     }
     return (string) $newphone;
