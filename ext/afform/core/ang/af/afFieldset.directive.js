@@ -18,7 +18,6 @@
         const ctrl = this;
         const localData = [];
         let duplicateCheckTimer;
-        const joinOffsets = {};
         const ts = $scope.ts = CRM.ts('org.civicrm.afform');
 
         // A search fieldset (`af-fieldset=""`) holds its own filter values, even
@@ -79,11 +78,6 @@
             meta[name] = defn;
           });
           return meta;
-        };
-
-        this.getJoinOffset = function(joinEntity) {
-          joinOffsets[joinEntity] = joinEntity in joinOffsets ? joinOffsets[joinEntity] + 1 : 0;
-          return joinOffsets[joinEntity];
         };
 
         // If `storeValue` setting is enabled, field values are cached in localStorage
