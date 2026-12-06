@@ -75,6 +75,9 @@ class Submit extends AbstractAction {
 
   private function scheduleMailing(): void {
     $mailing = $this->getDraftMailing(['created_id']);
+    if (in_array($mailing['mailing_type'], ['experiment', 'winner'], TRUE)) {
+      throw new \CRM_Core_Exception(E::ts('This mailing is part of an A/B test. Use MailingAB.submit instead.'), 'ab-test');
+    }
     $scheduledTime = strtotime($this->scheduledDate ?: 'now');
     if ($scheduledTime === FALSE) {
       throw new \CRM_Core_Exception(E::ts('Cannot read scheduled date "%1".', [1 => $this->scheduledDate]));
