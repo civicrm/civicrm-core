@@ -12,6 +12,12 @@
 namespace Civi\Api4\Event\Subscriber;
 
 use Civi\API\Event\PrepareEvent;
+use Civi\Api4\Generic\AbstractAction;
+use Civi\Api4\Generic\AbstractCreateAction;
+use Civi\Api4\Generic\AbstractSaveAction;
+use Civi\Api4\Generic\AbstractUpdateAction;
+use Civi\Api4\Generic\BasicReplaceAction;
+use Civi\Api4\Utils\CoreUtil;
 
 /**
  * Validate field inputs based on annotations in the action class
@@ -53,7 +59,65 @@ class ValidateFieldsSubscriber extends Generic\AbstractPrepareSubscriber {
           \CRM_Core_Error::deprecatedWarning('APIv4 ' . $apiRequest->getEntityName() . ".$param parameter is deprecated.");
         }
       }
+      self::checkUnknownValueKeys($apiRequest);
     }
+  }
+
+  /**
+   * Warn about write values whose keys name no field on the entity.
+   *
+   * @param \Civi\Api4\Generic\AbstractAction $apiRequest
+   */
+  private static function checkUnknownValueKeys(AbstractAction $apiRequest): void {
+    if (!in_array($apiRequest->getActionName(), ['create', 'update', 'save', 'replace'], TRUE)) {
+      return;
+    }
+    if ($apiRequest instanceof AbstractCreateAction || $apiRequest instanceof AbstractUpdateAction) {
+      $valueSets = [$apiRequest->getValues()];
+    }
+    elseif ($apiRequest instanceof AbstractSaveAction || $apiRequest instanceof BasicReplaceAction) {
+      $valueSets = array_merge([$apiRequest->getDefaults()], $apiRequest->getRecords());
+    }
+    else {
+      return;
+    }
+    $unknown = self::unknownValueKeys($apiRequest, $valueSets);
+    if ($unknown) {
+      \CRM_Core_Error::deprecatedWarning('APIv4 ' . $apiRequest->getEntityName() . '.' . $apiRequest->getActionName() . ' received unknown fields: ' . implode(', ', $unknown) . '.');
+    }
+  }
+
+  /**
+   * Keys of a DAO entity's write values that name no field, e.g. a misspelt `is_monetory`: they are never saved.
+   *
+   * A key counts as a field with a suffix (`status_id:name`), as a lookup through a field (`contact_id.external_identifier`)
+   * and as a custom field in any form the write accepts (`custom_12`).
+   *
+   * @param \Civi\Api4\Generic\AbstractAction $apiRequest
+   * @param array $records
+   * @return string[]
+   */
+  private static function unknownValueKeys(AbstractAction $apiRequest, array $records): array {
+    if (!CoreUtil::isType($apiRequest->getEntityName(), 'DAOEntity')) {
+      return [];
+    }
+    // Columns of a disabled component are missing from getFields but are still saved.
+    $entityName = $apiRequest->getEntityName();
+    $columns = \Civi\Schema\EntityRepository::entityExists($entityName)
+      ? \Civi::entity($entityName)->getSupportedFields()
+      : [];
+    $unknown = [];
+    foreach ($records as $record) {
+      // An update writes through the same BAO as a create, so the create spec names its fields too.
+      $fields = \Civi::service('spec_gatherer')->getAllFields($apiRequest->getEntityName(), 'create', (array) $record) + $columns;
+      foreach (array_keys((array) $record) as $key) {
+        $name = is_string($key) ? explode(':', $key)[0] : NULL;
+        if ($name !== NULL && !isset($fields[$name]) && !isset($fields[explode('.', $name)[0]]) && !\CRM_Core_BAO_CustomField::getFieldByName($name)) {
+          $unknown[$key] = $key;
+        }
+      }
+    }
+    return array_values($unknown);
   }
 
   /**
