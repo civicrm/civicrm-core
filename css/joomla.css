@@ -22,7 +22,6 @@ body.admin.com_civicrm #crm-content {
   padding: 1rem;
 }
 body.admin.com_civicrm #subhead-container,
-body.admin.com_civicrm .subhead-collapse,
 body.admin.com_civicrm.layout-default a[target="_blank"]::before {
   display: none;
 }

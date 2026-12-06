@@ -878,6 +878,7 @@
     "distmaker/dists/drupal7_sk.sh",
     "distmaker/dists/drupal_php5.sh",
     "distmaker/dists/drupal_sk_php5.sh",
+    "distmaker/dists/joomla3.sh",
     "distmaker/dists/joomla5_php.sh",
     "distmaker/dists/joomla_php5.sh",
     "distmaker/dists/wordpress_php5.sh",
