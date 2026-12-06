@@ -1379,7 +1379,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $search = SavedSearch::create()
       ->setValues([
         'name' => $searchName,
-        'title' => 'Test Saved Search',
+        'label' => 'Test Saved Search',
         'api_entity' => 'Contact',
         'api_params' => [
           'version' => 4,
@@ -1486,7 +1486,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $error = NULL;
     try {
       SavedSearch::update()->addWhere('name', '=', $searchName)
-        ->addValue('title', 'Tested Search')
+        ->addValue('label', 'Tested Search')
         ->execute();
     }
     catch (UnauthorizedException $e) {
@@ -1552,7 +1552,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     // Admins can edit the search and the display
     SavedSearch::update()->addWhere('name', '=', $searchName)
-      ->addValue('title', 'Tested Search')
+      ->addValue('label', 'Tested Search')
       ->execute();
     SearchDisplay::update()->addWhere('name', '=', $displayName)
       ->addValue('label', 'Tested Display')

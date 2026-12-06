@@ -107,12 +107,10 @@ class BaseTestClass extends TestCase implements HeadlessInterface, HookInterface
       'is_active' => ['1' => 1, '2' => 1],
       'price_set_id' => $priceSet['id'],
       'is_enter_qty' => 1,
-      'financial_type_id.name' => 'Event Fee',
     ], $identifier);
     $this->createTestEntity('PriceFieldValue', [
       'name' => 'Price Field 1',
       'label' => 'Price Field 1',
-      'value' => 100,
       'weight' => 1,
       'amount' => 100,
       'price_field_id' => $this->ids['PriceField'][$identifier],
@@ -121,7 +119,6 @@ class BaseTestClass extends TestCase implements HeadlessInterface, HookInterface
     $this->createTestEntity('PriceFieldValue', [
       'name' => 'Price Field 2',
       'label' => 'Price Field 2',
-      'value' => 200,
       'weight' => 2,
       'amount' => 200,
       'price_field_id' => $this->ids['PriceField'][$identifier],

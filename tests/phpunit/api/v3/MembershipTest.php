@@ -1212,7 +1212,6 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'is_pay_later' => 0,
       'status_id' => 'Pending',
       'skipStatusCal' => 1,
-      'is_for_organization' => 1,
       'version' => 4,
     ];
     $membership = $this->callAPISuccess('Membership', 'create', $params);

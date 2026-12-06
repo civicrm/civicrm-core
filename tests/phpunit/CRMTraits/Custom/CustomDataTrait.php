@@ -826,7 +826,6 @@ trait CRMTraits_Custom_CustomDataTrait {
           'data_type' => 'StateProvince',
           'html_type' => 'Select',
           'label' => 'State',
-          'option_type' => 0,
         ],
       ],
       'Country' => [
@@ -834,7 +833,6 @@ trait CRMTraits_Custom_CustomDataTrait {
           'data_type' => 'Country',
           'html_type' => 'Select',
           'label' => 'Country',
-          'option_type' => 0,
         ],
       ],
       'File' => [

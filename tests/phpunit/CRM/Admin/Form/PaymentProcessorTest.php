@@ -24,7 +24,9 @@ class CRM_Admin_Form_PaymentProcessorTest extends CiviUnitTestCase {
       'action' => 'update',
     ]);
     $form->processForm(FormWrapper::PREPROCESSED);
-    $paymentProcessor = $this->callAPISuccess('PaymentProcessor', 'getSingle', ['id' => $processorID]);
+    $paymentProcessor = PaymentProcessor::get(FALSE)->addWhere('id', '=', $processorID)->execute()->single();
+    // The form submits the cards as accept_credit_cards.
+    unset($paymentProcessor['accepted_credit_cards']);
     $form->updatePaymentProcessor(array_merge($paymentProcessor, [
       'accept_credit_cards' => [
         'Visa' => 1,

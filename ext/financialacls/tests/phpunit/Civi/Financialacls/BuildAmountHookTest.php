@@ -25,7 +25,6 @@ class BuildAmountHookTest extends BaseTestClass {
   public function testBuildAmount(): void {
     $priceSet = PriceSet::create()->setValues(['name' => 'test', 'title' => 'test', 'extends' => 'CiviMember'])->execute()->first();
     PriceField::create()->setValues([
-      'financial_type_id:name' => 'Donation',
       'name' => 'donation',
       'label' => 'donation',
       'price_set_id' => $priceSet['id'],

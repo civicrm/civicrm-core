@@ -59,7 +59,6 @@ class api_v3_GroupContactTest extends CiviUnitTestCase {
 
     $this->groupID2 = $this->groupCreate([
       'name' => 'Test Group 2',
-      'domain_id' => 1,
       'title' => 'New Test Group2 Created',
       'description' => 'New Test Group2 Created',
       'is_active' => 1,
@@ -152,7 +151,6 @@ class api_v3_GroupContactTest extends CiviUnitTestCase {
   public function testAccurateCountWithSmartGroups(): void {
     $childGroupID = $this->groupCreate([
       'name' => 'Child group',
-      'domain_id' => 1,
       'title' => 'Child group',
       'description' => 'Child group',
       'is_active' => 1,
