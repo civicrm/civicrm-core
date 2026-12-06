@@ -494,7 +494,7 @@ af-gui-container > .af-gui-bar,
   background: none;
 }
 #afGuiEditor .af-gui-dropzone {
-  background-color: var(--crm-c-dr);
+  background-color: var(--crm-drag-bg-color);
   border: 2px solid var(--crm-info-color);
   min-height: 30px;
 }

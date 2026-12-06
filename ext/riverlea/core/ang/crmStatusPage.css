@@ -52,7 +52,7 @@
   position: relative;
 }
 #crm-status-list .hush-menu button {
-  background-color: rgba(256,256,256,0.6);
+  background-color: rgba(255,255,255,0.6);
   color: var(--crm-text-color);
   font-size: initial;
   border-color: transparent;

@@ -154,11 +154,3 @@
 .api4-explorer-page .api4-add-where-group-menu a {
   padding: var(--crm-l-small) var(--crm-l-medium);
 }
-/* Responsive (move to own file at some point) */
-
-@media (max-width: 989px) {
-  /* base/position */ .crm-container .crm-flex-box,
-  /* sections/api4-explorer */ .api4-input {
-    flex-direction: column;
-  }
-}
