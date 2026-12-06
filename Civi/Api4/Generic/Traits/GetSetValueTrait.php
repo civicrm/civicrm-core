@@ -41,8 +41,12 @@ trait GetSetValueTrait {
    *
    * @param array $values
    * @return $this
+   * @throws \CRM_Core_Exception
    */
   public function setValues(array $values) {
+    if (array_key_exists(0, $values)) {
+      throw new \CRM_Core_Exception('APIv4 `values` must be keyed by field name.');
+    }
     $this->values = $values;
     return $this;
   }

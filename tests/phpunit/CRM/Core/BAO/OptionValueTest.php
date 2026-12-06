@@ -42,10 +42,13 @@ class CRM_Core_BAO_OptionValueTest extends CiviUnitTestCase {
       $options = $this->getDefaultOptions($optionGroupName);
       $existing = count($options);
       OptionValue::update()->addWhere('id', 'IN', array_keys($options))
-        ->setValues(['description', '=', 'updated', 'is_default' => TRUE])
+        ->setValues(['description' => 'updated', 'is_default' => TRUE])
         ->execute();
       $options = $this->getDefaultOptions($optionGroupName);
       $this->assertCount($existing, $options, 'There should be no change in the number of default options');
+      foreach ($options as $option) {
+        $this->assertSame('updated', $option['description']);
+      }
     }
   }
 

@@ -214,6 +214,21 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
   }
 
   /**
+   * Sending a membership receipt records the receipt date on its contribution.
+   */
+  public function testProcessMembershipSetsReceiptDate(): void {
+    $params = $this->getMembershipData();
+    $params['field'][1]['send_receipt'] = 1;
+    $this->createTestEntity('Batch', ['name' => 'membership', 'status_id:name' => 'Open', 'type_id:name' => 'Membership', 'item_count' => 3, 'total' => 3]);
+    $this->getTestForm('CRM_Batch_Form_Entry', $params, ['id' => $this->ids['Batch']['default']])
+      ->processForm();
+
+    $contributions = Contribution::get(FALSE)->addSelect('trxn_id', 'receipt_date')->addOrderBy('id')->execute()->column('receipt_date', 'trxn_id');
+    $this->assertNotNull($contributions['TX101']);
+    $this->assertNull($contributions['TX102']);
+  }
+
+  /**
    * The entry form refuses a batch the user may not edit and a batch that is
    * no longer open.
    *

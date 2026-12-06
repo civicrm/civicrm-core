@@ -19,7 +19,6 @@ use Civi\Api4\Utils\CoreUtil;
  *
  * @method $this setAction(string $action)
  * @method string getAction()
- * @method $this setValues(array $values)
  * @method array getValues()
  */
 class CheckAccessAction extends AbstractAction {

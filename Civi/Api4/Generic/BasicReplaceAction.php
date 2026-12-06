@@ -22,9 +22,7 @@ namespace Civi\Api4\Generic;
  *  - Existing $ENTITIES that are included in `records` will be updated.
  *  - Existing $ENTITIES that are omitted from `records` will be deleted.
  *
- * @method $this setRecords(array $records) Set array of records.
  * @method array getRecords()
- * @method $this setDefaults(array $defaults) Set array of defaults.
  * @method array getDefaults()
  * @method $this setReload(?array $reload) Optionally reload $ENTITIES after saving with an extra SELECT.
  * @method bool getReload()
@@ -116,6 +114,38 @@ class BasicReplaceAction extends AbstractBatchAction {
   }
 
   /**
+   * Set array of records.
+   *
+   * @param array $records
+   * @return $this
+   * @throws \CRM_Core_Exception
+   */
+  public function setRecords(array $records) {
+    foreach ($records as $record) {
+      if (is_array($record) && array_key_exists(0, $record)) {
+        throw new \CRM_Core_Exception('APIv4 `records` entries must be keyed by field name.');
+      }
+    }
+    $this->records = $records;
+    return $this;
+  }
+
+  /**
+   * Set array of default values.
+   *
+   * @param array $defaults
+   * @return $this
+   * @throws \CRM_Core_Exception
+   */
+  public function setDefaults(array $defaults) {
+    if (array_key_exists(0, $defaults)) {
+      throw new \CRM_Core_Exception('APIv4 `defaults` must be keyed by field name.');
+    }
+    $this->defaults = $defaults;
+    return $this;
+  }
+
+  /**
    * Set default value for a field.
    * @param string $fieldName
    * @param mixed $defaultValue
@@ -130,8 +160,14 @@ class BasicReplaceAction extends AbstractBatchAction {
    * Add one or more records
    * @param array ...$records
    * @return $this
+   * @throws \CRM_Core_Exception
    */
   public function addRecord(array ...$records) {
+    foreach ($records as $record) {
+      if (array_key_exists(0, $record)) {
+        throw new \CRM_Core_Exception('APIv4 `records` entries must be keyed by field name.');
+      }
+    }
     $this->records = array_merge($this->records, $records);
     return $this;
   }
