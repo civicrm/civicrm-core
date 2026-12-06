@@ -512,7 +512,12 @@ abstract class Api4Query {
           $sql[] = $clause;
         }
       }
-      return $sql ? implode(' AND ', $sql) : NULL;
+      if ($sql) {
+        return implode(' AND ', $sql);
+      }
+      if (!in_array($field['type'] ?? NULL, ['Field', 'Custom'], TRUE) || !empty($field['sql_renderer'])) {
+        return NULL;
+      }
     }
 
     $original_operator = $operator;
