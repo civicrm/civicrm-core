@@ -42,7 +42,7 @@
   --crm-btn-success-text-color: var(--crm-primary-text-color);
   --crm-btn-danger-bg-color: var(--crm-primary-color);
   --crm-btn-danger-text-color: var(--crm-primary-text-color);
-  --crm-btn-icon-bg-color: rgba(256,256,256,0.25);
+  --crm-btn-icon-bg-color: rgba(255,255,255,0.25);
   --crm-btn-icon-border: var(--crm-btn-border);
   --crm-btn-icon-padding: 0px;
   /* Accordions */
