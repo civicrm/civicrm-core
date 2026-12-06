@@ -189,4 +189,58 @@ class CampaignTest extends Api4TestBase {
     $this->assertEqualsCanonicalizing([$actChild['id'], $actGrandchild['id']], $childActsAfterUnparent);
   }
 
+  public function testCampaignFilterNonEqualityOperators(): void {
+    $campaign = $this->createTestRecord('Campaign', ['title' => 'Null Operator Campaign']);
+    $contact = $this->createTestRecord('Contact');
+
+    $withCampaign = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => 'Meeting',
+      'source_contact_id' => $contact['id'],
+      'subject' => 'With Campaign',
+      'campaign_id' => $campaign['id'],
+    ]);
+    $withoutCampaign = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => 'Meeting',
+      'source_contact_id' => $contact['id'],
+      'subject' => 'Without Campaign',
+      'campaign_id' => NULL,
+    ]);
+    $ids = [$withCampaign['id'], $withoutCampaign['id']];
+
+    $notNull = \Civi\Api4\Activity::get(FALSE)
+      ->addWhere('id', 'IN', $ids)
+      ->addWhere('campaign_id', 'IS NOT NULL')
+      ->execute()
+      ->column('id');
+    $this->assertEquals([$withCampaign['id']], $notNull);
+
+    $isNull = \Civi\Api4\Activity::get(FALSE)
+      ->addWhere('id', 'IN', $ids)
+      ->addWhere('campaign_id', 'IS NULL')
+      ->execute()
+      ->column('id');
+    $this->assertEquals([$withoutCampaign['id']], $isNull);
+
+    $notEmpty = \Civi\Api4\Activity::get(FALSE)
+      ->addWhere('id', 'IN', $ids)
+      ->addWhere('campaign_id', 'IS NOT EMPTY')
+      ->execute()
+      ->column('id');
+    $this->assertEquals([$withCampaign['id']], $notEmpty);
+
+    $isEmpty = \Civi\Api4\Activity::get(FALSE)
+      ->addWhere('id', 'IN', $ids)
+      ->addWhere('campaign_id', 'IS EMPTY')
+      ->execute()
+      ->column('id');
+    $this->assertEquals([$withoutCampaign['id']], $isEmpty);
+
+    $gtZero = \Civi\Api4\Activity::get(FALSE)
+      ->addWhere('id', 'IN', $ids)
+      ->addWhere('campaign_id', '>', 0)
+      ->execute()
+      ->column('id');
+    $this->assertEquals([$withCampaign['id']], $gtZero);
+  }
+
 }
