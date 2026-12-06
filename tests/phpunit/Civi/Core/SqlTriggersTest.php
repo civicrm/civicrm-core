@@ -224,6 +224,54 @@ class SqlTriggersTest extends \CiviUnitTestCase {
   }
 
   /**
+   * Disabling logging removes all logging triggers while preserving non-logging triggers.
+   */
+  public function testDisableLoggingRemovesLoggingTriggersAndKeepsCoreTriggers(): void {
+    \Civi::settings()->set('logging', TRUE);
+
+    $loggingTriggerCount = (int) \CRM_Core_DAO::singleValueQuery(
+      "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND ACTION_STATEMENT LIKE '%INSERT INTO%log_civicrm_%'",
+      [],
+      FALSE,
+      FALSE
+    );
+    $this->assertGreaterThan(0, $loggingTriggerCount);
+    $this->assertTrue($this->triggerExists('civicrm_contact_after_insert'));
+
+    $emailStatementWithLogging = \CRM_Core_DAO::singleValueQuery(
+      "SELECT ACTION_STATEMENT FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = 'civicrm_email_after_insert'",
+      [],
+      FALSE,
+      FALSE
+    );
+    $this->assertStringContainsString('log_civicrm_email', $emailStatementWithLogging);
+    $this->assertStringContainsString('UPDATE civicrm_contact SET modified_date', $emailStatementWithLogging);
+
+    \Civi::settings()->set('logging', FALSE);
+
+    $remainingLoggingTriggers = (int) \CRM_Core_DAO::singleValueQuery(
+      "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND ACTION_STATEMENT LIKE '%INSERT INTO%log_civicrm_%'",
+      [],
+      FALSE,
+      FALSE
+    );
+    $this->assertSame(0, $remainingLoggingTriggers);
+    $this->assertFalse($this->triggerExists('civicrm_contact_after_insert'));
+
+    // Non-logging triggers must remain intact, and combined triggers must retain their non-logging logic.
+    $this->assertTrue($this->triggerExists('civicrm_contact_before_insert'));
+    $this->assertTrue($this->triggerExists('civicrm_relationship_after_insert'));
+    $emailStatementWithoutLogging = \CRM_Core_DAO::singleValueQuery(
+      "SELECT ACTION_STATEMENT FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = 'civicrm_email_after_insert'",
+      [],
+      FALSE,
+      FALSE
+    );
+    $this->assertStringNotContainsString('log_civicrm_email', $emailStatementWithoutLogging);
+    $this->assertStringContainsString('UPDATE civicrm_contact SET modified_date', $emailStatementWithoutLogging);
+  }
+
+  /**
    * Create a SqlTriggers subclass that records executed trigger queries.
    */
   private function createSpySqlTriggers(): SqlTriggers {
