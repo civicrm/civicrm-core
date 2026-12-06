@@ -392,7 +392,7 @@ class CRM_Event_Form_ManageEvent_Location extends CRM_Event_Form_ManageEvent {
 
     // Finally update Event params.
     $params['id'] = $this->getEventID();
-    Event::save(FALSE)->addRecord($params)->execute();
+    Event::save(FALSE)->addRecord(array_intersect_key($params, Civi::entity('Event')->getFields()))->execute();
 
     // Update tab "disabled" CSS class.
     $this->ajaxResponse['tabValid'] = TRUE;

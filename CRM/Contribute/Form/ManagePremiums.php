@@ -308,8 +308,6 @@ class CRM_Contribute_Form_ManagePremiums extends CRM_Contribute_Form {
 
     $this->_processImages($params);
 
-    $params += $this->getSubmittedCustomFields();
-
     if (is_string($params['options'])) {
       // In setDefaultValues(), we loaded the serialized `options` string to present
       // it as one editable string. Now we pass to APIv4 save() -- but it doesn't want
@@ -318,7 +316,8 @@ class CRM_Contribute_Form_ManagePremiums extends CRM_Contribute_Form {
     }
 
     // Save the premium product to database
-    $premium = Product::save()->addRecord($params)->execute()->first();
+    $record = array_intersect_key($params, Civi::entity('Product')->getFields()) + $this->getSubmittedCustomFields();
+    $premium = Product::save()->addRecord($record)->execute()->first();
 
     CRM_Core_Session::setStatus(
       ts("The Premium '%1' has been saved.", [1 => $premium['name']]),

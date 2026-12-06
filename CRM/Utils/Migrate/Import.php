@@ -348,9 +348,13 @@ AND        v.name = %1
     }
 
     foreach ($fields_indexed_by_group_id as $group_id => $fields) {
+      $records = array_map(
+        static fn($record) => array_diff_key($record, ['custom_group_name' => TRUE, 'option_group_name' => TRUE]),
+        json_decode(json_encode($fields), TRUE)
+      );
       \Civi\Api4\CustomField::save(FALSE)
         ->setDefaults(['custom_group_id' => $group_id])
-        ->setRecords(json_decode(json_encode($fields), TRUE))
+        ->setRecords($records)
         ->execute();
     }
   }

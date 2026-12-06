@@ -440,7 +440,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         $participantID = $this->addParticipant($contacts[$participantNum], $participantNum);
         foreach ($this->getLineItemsForParticipant($participantNum) as $lineItem) {
           LineItem::create(FALSE)
-            ->setValues(['entity_table' => 'civicrm_participant', 'entity_id' => $participantID] + $lineItem)
+            ->setValues(['entity_table' => 'civicrm_participant', 'entity_id' => $participantID] + array_intersect_key($lineItem, Civi::entity('LineItem')->getFields()))
             ->execute();
         }
       }
