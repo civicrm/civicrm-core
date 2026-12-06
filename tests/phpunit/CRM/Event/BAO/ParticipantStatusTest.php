@@ -1,4 +1,6 @@
 <?php
+use Civi\Api4\ParticipantStatusType;
+
 /*
  +--------------------------------------------------------------------+
  | Copyright CiviCRM LLC. All rights reserved.                        |
@@ -18,6 +20,33 @@
 class CRM_Event_BAO_ParticipantStatusTest extends CiviUnitTestCase {
 
   protected $_apiversion = 4;
+
+  public function tearDown(): void {
+    ParticipantStatusType::update(FALSE)
+      ->addWhere('name', 'IN', ['Awaiting approval', 'Pending from approval', 'Rejected'])
+      ->addValue('is_active', FALSE)
+      ->execute();
+    parent::tearDown();
+  }
+
+  /**
+   * The approval flow is only available once all its statuses are enabled.
+   */
+  public function testIsApprovalFlowEnabled(): void {
+    $this->assertFalse(CRM_Event_BAO_Event::isApprovalFlowEnabled());
+
+    ParticipantStatusType::update(FALSE)
+      ->addWhere('name', 'IN', ['Awaiting approval', 'Pending from approval'])
+      ->addValue('is_active', TRUE)
+      ->execute();
+    $this->assertFalse(CRM_Event_BAO_Event::isApprovalFlowEnabled());
+
+    ParticipantStatusType::update(FALSE)
+      ->addWhere('name', '=', 'Rejected')
+      ->addValue('is_active', TRUE)
+      ->execute();
+    $this->assertTrue(CRM_Event_BAO_Event::isApprovalFlowEnabled());
+  }
 
   /**
    *  create() and deleteParticipantStatusType() method
