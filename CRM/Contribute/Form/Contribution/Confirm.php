@@ -143,30 +143,22 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
   }
 
   /**
-   * @param int $contactID
+   * Values of the organization profile's membership custom fields, as `custom_N` => value.
    *
    * @return array
    */
-  public function getCustomFieldsForMembership(int $contactID): array {
-    $customFieldsFormatted = [];
-    if ($this->getSubmittedValue('onbehalf') &&
-      is_array($this->getSubmittedValue('onbehalf'))
-    ) {
-      foreach ($this->getSubmittedValue('onbehalf') as $key => $value) {
-        if (str_contains($key, 'custom_')) {
-          $customFieldId = explode('_', $key);
-          CRM_Core_BAO_CustomField::formatCustomField(
-            $customFieldId[1],
-            $customFieldsFormatted,
-            $value,
-            'Membership',
-            NULL,
-            $contactID
-          );
+  public function getCustomFieldsForMembership(): array {
+    $values = [];
+    foreach ((array) $this->getSubmittedValue('onbehalf') as $key => $value) {
+      $customFieldID = CRM_Core_BAO_CustomField::getKeyID($key);
+      if ($customFieldID && ($field = CRM_Core_BAO_CustomField::getField($customFieldID))['custom_group']['extends'] === 'Membership') {
+        if ($field['html_type'] === 'CheckBox' && is_array($value)) {
+          $value = array_keys(array_filter($value));
         }
+        $values[$key] = $value;
       }
     }
-    return $customFieldsFormatted;
+    return $values;
   }
 
   /**
@@ -1752,10 +1744,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
           'status_id:name' => 'Pending',
           'source' => $this->getMembershipSource(),
           'is_pay_later' => $this->isPayLater(),
-          // This kinda has a carve out for membership I think but custom field handling
-          // is the only thing keeping us from the order api switch now
-          'custom' => $this->getCustomFieldsForMembership($contactID),
-        ];
+        ] + $this->getCustomFieldsForMembership();
 
         $membership = Membership::create(FALSE)
           ->setValues($memParams)
@@ -1768,6 +1757,12 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       else {
         $membership = $this->getExistingMembership($membershipTypeID);
         CRM_Core_BAO_CustomValueTable::postProcess($this->_params, 'civicrm_membership', $membership['id'], 'Membership');
+        if ($this->getCustomFieldsForMembership()) {
+          Membership::update(FALSE)
+            ->setValues($this->getCustomFieldsForMembership())
+            ->addWhere('id', '=', $membership['id'])
+            ->execute();
+        }
         $this->_params['membershipID'] = $membership['id'];
       }
       $this->setLineItemValue('entity_id', $membership['id'], $index);

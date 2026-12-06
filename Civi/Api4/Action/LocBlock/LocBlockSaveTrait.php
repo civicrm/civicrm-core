@@ -48,8 +48,10 @@ trait LocBlockSaveTrait {
         $entityId = $params[$joinField] ?? $locBlock[$joinField] ?? NULL;
         if ($item) {
           $labelField = (string) CoreUtil::getInfoItem($joinEntity, 'label_field');
-          // If NULL was given for the required field (e.g. `email`) then delete the record IF it's not in use
+          // If NULL was given for the required field (e.g. `email`) then detach the record, and delete it IF it's not in use
           if (!empty($params['id']) && $entityId && $labelField && array_key_exists($labelField, $item) && ($item[$labelField] === NULL || $item[$labelField] === '')) {
+            // Values are already formatted for the DAO, where an empty string clears the column.
+            $params[$joinField] = '';
             $referenceCount = CoreUtil::getRefCountTotal($joinEntity, $entityId);
             if ($referenceCount <= 1) {
               civicrm_api4($joinEntity, 'delete', [

@@ -594,7 +594,8 @@ class CRM_Contact_Form_Relationship extends CRM_Core_Form {
       }
     }
 
-    $outcome = CRM_Contact_BAO_Relationship::createMultiple($params, $primaryContactLetter);
+    // The related contacts are in contact_id_a/b by now; the note is saved on its own.
+    $outcome = CRM_Contact_BAO_Relationship::createMultiple(array_diff_key($params, ['related_contact_id' => TRUE, 'note' => TRUE]), $primaryContactLetter);
 
     $relationshipIds = $outcome['relationship_ids'];
 

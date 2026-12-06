@@ -229,8 +229,9 @@ class SpecGatherer extends AutoService {
           $field['DFKEntities'] = $reference->getTargetEntities();
           $field['input_attrs']['controlField'] = $entityTableColumn;
           // If we have a value for entity_table then this field can pretend to be a single FK too.
-          if ($spec->hasValue($entityTableColumn) && $field['DFKEntities']) {
-            $field['entity_reference']['entity'] = $field['DFKEntities'][$spec->getValue($entityTableColumn)];
+          $entityTable = $spec->hasValue($entityTableColumn) ? $spec->getValue($entityTableColumn) : NULL;
+          if (is_string($entityTable) && isset($field['DFKEntities'][$entityTable])) {
+            $field['entity_reference']['entity'] = $field['DFKEntities'][$entityTable];
           }
           break;
         }
