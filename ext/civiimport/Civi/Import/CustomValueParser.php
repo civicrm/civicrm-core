@@ -89,7 +89,6 @@ class CustomValueParser extends ImportParser {
       $contactParams = $params['Contact'];
       $groupName = $this->getGroupName();
       $params = $params[$groupName];
-      $params['skipRecentView'] = TRUE;
       $params['entity_id'] = $this->getContactID($contactParams, $contactParams['id'] ?? NULL, 'Contact');
 
       CustomValue::create($groupName)

@@ -1144,7 +1144,7 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
       foreach ($this->getLineItems() as $lineItem) {
         $lineItem['entity_table'] = 'civicrm_participant';
         $lineItem['entity_id'] = $participantID;
-        LineItem::save(FALSE)->addRecord($lineItem)->execute();
+        LineItem::save(FALSE)->addRecord(array_intersect_key($lineItem, Civi::entity('LineItem')->getFields()))->execute();
       }
     }
 

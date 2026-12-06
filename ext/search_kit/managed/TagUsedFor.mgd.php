@@ -17,7 +17,6 @@ return [
         'label' => E::ts('Saved Searches'),
         'is_reserved' => FALSE,
         'is_active' => TRUE,
-        'domain_id' => NULL,
       ],
       'match' => ['option_group_id', 'name'],
     ],

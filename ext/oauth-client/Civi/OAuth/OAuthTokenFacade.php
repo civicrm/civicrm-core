@@ -77,6 +77,7 @@ class OAuthTokenFacade {
     }
 
     \CRM_OAuth_Hook::oauthToken('init', $options['storage'], $tokenRecord);
+    unset($tokenRecord['storage']);
 
     return civicrm_api4($options['storage'], 'create', [
       'checkPermissions' => FALSE,

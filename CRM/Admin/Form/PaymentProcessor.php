@@ -475,6 +475,7 @@ class CRM_Admin_Form_PaymentProcessor extends CRM_Admin_Form {
         }
       }
     }
+    unset($values['accept_credit_cards']);
 
     $params = array_merge([
       'id' => $test ? $this->_testID : $this->_id,

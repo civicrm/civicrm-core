@@ -802,7 +802,7 @@ class CRM_Event_Form_ManageEvent_Registration extends CRM_Event_Form_ManageEvent
     }
     $params['selfcancelxfer_time'] = !empty($params['selfcancelxfer_time']) ? $params['selfcancelxfer_time'] : 0;
 
-    Event::save(FALSE)->addRecord($params)->execute();
+    Event::save(FALSE)->addRecord(array_intersect_key($params, Civi::entity('Event')->getFields()))->execute();
 
     // also update the ProfileModule tables
     $ufJoinParams = [
