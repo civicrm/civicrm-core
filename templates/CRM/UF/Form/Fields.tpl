@@ -1,5 +1,5 @@
 {foreach from=$fields item=field key=fieldName}
-  {if $field.skipDisplay}
+  {if $field.skipDisplay or $field.html_type eq 'Hidden'}
     {continue}
   {/if}
 
