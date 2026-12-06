@@ -60,10 +60,13 @@ class CRM_Mailing_BAO_Mailing extends CRM_Mailing_DAO_Mailing {
    * This function retrieve recipients of selected mailing groups.
    *
    * @param int $mailingID
+   * @param bool $checkPermissions
+   *   Limit the recipients to contacts the current user may see. Without a
+   *   user (cron, the command line) that is usually nobody.
    *
    * @return void
    */
-  public static function getRecipients($mailingID) {
+  public static function getRecipients($mailingID, bool $checkPermissions = TRUE) {
     // load mailing object
     $mailingObj = new self();
     $mailingObj->id = $mailingID;
@@ -259,7 +262,8 @@ class CRM_Mailing_BAO_Mailing extends CRM_Mailing_DAO_Mailing {
         ->execute();
     }
 
-    [$aclFrom, $aclWhere] = CRM_Contact_BAO_Contact_Permission::cacheClause();
+    // Without the ACL, trashed contacts still have to be left out.
+    [$aclFrom, $aclWhere] = $checkPermissions ? CRM_Contact_BAO_Contact_Permission::cacheClause() : [NULL, 'contact_a.is_deleted = 0'];
 
     // clear all the mailing recipients before populating
     CRM_Core_DAO::executeQuery(' DELETE FROM civicrm_mailing_recipients WHERE  mailing_id = %1 ', [
@@ -464,6 +468,8 @@ class CRM_Mailing_BAO_Mailing extends CRM_Mailing_DAO_Mailing {
    * Refresh the group cache for groups relevant to the mailing.
    *
    * @param int $mailingID
+   * @param bool $checkPermissions
+   *   Whether the current user must be allowed to read the mailing's groups.
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
@@ -472,8 +478,8 @@ class CRM_Mailing_BAO_Mailing extends CRM_Mailing_DAO_Mailing {
    * been internal so may be moved / removed / alters at any time without
    * regard for external users.
    */
-  public static function refreshMailingGroupCache(int $mailingID): void {
-    $mailingGroups = MailingGroup::get()
+  public static function refreshMailingGroupCache(int $mailingID, bool $checkPermissions = TRUE): void {
+    $mailingGroups = MailingGroup::get($checkPermissions)
       ->addSelect('group.id')
       ->addJoin('Group AS group', 'LEFT', ['entity_id', '=', 'group.id'])
       ->addWhere('mailing_id', '=', $mailingID)
@@ -1108,9 +1114,7 @@ ORDER BY   civicrm_email.is_bulkmail DESC
     $transaction->commit();
 
     // These actions are really 'submit' not create actions.
-    // In v4 of the api they are not available via CRUD. At some
-    // point we will create a 'submit' function which will do the crud+submit
-    // but for now only CRUD is available via v4 api.
+    // In v4 of the api they are not available via CRUD, use Mailing.submit.
     if (empty($params['skip_legacy_scheduling'])) {
       self::doSubmitActions($params, $mailing);
     }
