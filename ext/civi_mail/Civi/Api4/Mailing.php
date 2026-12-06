@@ -10,10 +10,12 @@
  */
 namespace Civi\Api4;
 
+use Civi\Api4\Action\Mailing\CalculateRecipients;
 use Civi\Api4\Action\Mailing\ProcessQueue;
 use Civi\Api4\Action\Mailing\UpdateAction;
 use Civi\Api4\Action\Mailing\CreateAction;
 use Civi\Api4\Action\Mailing\SaveAction;
+use Civi\Api4\Action\Mailing\Submit;
 
 /**
  * Mailing.
@@ -51,6 +53,24 @@ class Mailing extends Generic\DAOEntity {
    */
   public static function save($checkPermissions = TRUE): SaveAction {
     return (new SaveAction(static::getEntityName(), __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
+   * @param bool $checkPermissions
+   * @return \Civi\Api4\Action\Mailing\CalculateRecipients
+   */
+  public static function calculateRecipients($checkPermissions = TRUE): CalculateRecipients {
+    return (new CalculateRecipients(static::getEntityName(), __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
+   * @param bool $checkPermissions
+   * @return \Civi\Api4\Action\Mailing\Submit
+   */
+  public static function submit($checkPermissions = TRUE): Submit {
+    return (new Submit(static::getEntityName(), __FUNCTION__))
       ->setCheckPermissions($checkPermissions);
   }
 
