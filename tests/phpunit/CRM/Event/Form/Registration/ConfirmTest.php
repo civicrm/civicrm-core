@@ -280,6 +280,46 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * An additional participant matching an existing contact under the event's
+   * dedupe rule is registered against that contact.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/7005
+   */
+  public function testAdditionalParticipantMatchesExistingContact(): void {
+    $event = $this->eventCreatePaid();
+    $existingContactID = $this->individualCreate([
+      'first_name' => 'Pat',
+      'last_name' => 'Participant',
+      'email' => 'pat@example.com',
+    ], 'existing');
+
+    $this->getTestForm('CRM_Event_Form_Registration_Register', [
+      'first_name' => 'Kim',
+      'last_name' => 'Reality',
+      'email-Primary' => 'demo@example.com',
+      'additional_participants' => 1,
+      'priceSetId' => $this->getPriceSetID('PaidEvent'),
+      'payment_processor_id' => 0,
+      $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_free'],
+    ], ['id' => $event['id']])
+      ->addSubsequentForm('CRM_Event_Form_Registration_AdditionalParticipant', [
+        'first_name' => 'Pat',
+        'last_name' => 'Participant',
+        'email-Primary' => 'pat@example.com',
+        'priceSetId' => $this->getPriceSetID('PaidEvent'),
+        $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_free'],
+      ])
+      ->addSubsequentForm('CRM_Event_Form_Registration_Confirm')
+      ->processForm();
+
+    $additionalParticipant = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $event['id'])
+      ->addWhere('registered_by_id', 'IS NOT NULL')
+      ->execute()->single();
+    $this->assertSame($existingContactID, $additionalParticipant['contact_id']);
+  }
+
+  /**
    * Test a CMS account is only created for the participant who requested one.
    */
   public function testCreateCMSUserOnlyForRequestingParticipant(): void {
