@@ -3529,33 +3529,6 @@ input.crm-form-checkbox) + label {
 }
 /* end crm-10345 */
 
-/* alter display of parent and child groups in Manage Groups selector */
-#crm-container .crm-group-parent td.crm-group-name {
-  padding-left: 20px;
-  text-indent: -20px;
-}
-
-#crm-container .crm-group-child td.crm-group-name.level_2 {
-  padding-left: 40px;
-  text-indent: -20px;
-}
-#crm-container .crm-group-child td.crm-group-name.level_3 {
-  padding-left: 60px;
-  text-indent: -20px;
-}
-#crm-container .crm-group-name span.crm-editable-enabled {
-  text-indent: 0;
-}
-
-#crm-container div.crm-row-parent-name {
-  padding: 3px 0 0 .5em;
-  opacity: 0.75;
-}
-#crm-container td span.show-children,
-#crm-container td span.crm-no-children {
-  padding-left: 20px;
-}
-
 /* Notifications */
 #crm-notification-container {
   width: 350px;

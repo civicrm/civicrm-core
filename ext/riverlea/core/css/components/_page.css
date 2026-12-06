@@ -13,7 +13,6 @@
   box-shadow: none;
 }
 /* Page backgrounds - potential for no padding */
-.crm-container .crm-group-search-form-block,
 .CRM_Contact_Form_Search_Advanced .crm-form-block,
 .CRM_Contact_Form_Search_Basic .crm-form-block,
 .CRM_Case_Form_Search .crm-form-block,
@@ -49,19 +48,12 @@
   margin: 0 var(--crm-form-block-padding);
 }
 /* Reset elements for potential no padding */
-.crm-group-search-form-block .crm-datatable-pager-top,
-.crm-group-search-form-block .crm-datatable-pager-bottom {
-  margin-inline: var(--crm-form-block-padding);
-}
 .crm-contribution-contributionpage-premium-form-block .messages {
   margin: calc(var(--crm-form-block-padding) - var(--crm-padding-inset));
 }
 .crm-contact-block > .help,
 .CRM_Mailing_Form_Search .messages {
   margin: var(--crm-padding-reg) 0;
-}
-#crm-main-content-wrapper .newGroup {
-  margin: var(--crm-form-block-padding) calc(var(--crm-form-block-padding) - var(--crm-padding-inset)) 0;
 }
 
 /* Pagination */

@@ -1,5 +1,8 @@
 <?php
 
+namespace E2E\Core;
+
+use Civi;
 use Civi\Api4\Group;
 
 /**
@@ -8,13 +11,15 @@ use Civi\Api4\Group;
  * @group e2e
  * @see cv
  */
-class E2E_CivicrmAdminUi_ManageGroupsTest extends \Civi\Test\MinkBase {
+class ManageGroupsTest extends \Civi\Test\MinkBase {
 
   use Civi\Test\Api4TestTrait;
 
   public static function setUpBeforeClass(): void {
-    // Example: Install this extension. Don't care about anything else.
-    \Civi\Test::e2e()->installMe(__DIR__)->apply();
+    parent::setUpBeforeClass();
+    Civi\Test::e2e()
+      ->install(['org.civicrm.search_kit', 'org.civicrm.afform'])
+      ->apply();
   }
 
   /**
