@@ -88,15 +88,10 @@
      <page_callback>CRM_Admin_Form_RelationshipType</page_callback>
   </item>
   <item>
-     <path>civicrm/admin/options/subtype</path>
-     <title>Contact Types</title>
-     <page_callback>CRM_Admin_Page_ContactType</page_callback>
-     <adminGroup>Customize Data and Screens</adminGroup>
-  </item>
-  <item>
      <path>civicrm/admin/options/subtype/edit</path>
      <title>Edit Contact Type</title>
      <page_callback>CRM_Admin_Form_ContactType</page_callback>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/gender</path>

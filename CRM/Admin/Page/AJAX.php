@@ -268,10 +268,6 @@ class CRM_Admin_Page_AJAX {
           $ret['content'] = ts('Are you sure you want to disable this Option?');
           break;
 
-        case 'CRM_Contact_BAO_ContactType':
-          $ret['content'] = ts('Are you sure you want to disable this Contact Type?');
-          break;
-
         case 'CRM_Core_BAO_OptionValue':
           $label = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue', $recordID, 'label');
           $ret['content'] = ts("Are you sure you want to disable the '%1' option ?", [1 => $label]);
