@@ -19,7 +19,6 @@ use Civi\Api4\Utils\CoreUtil;
 /**
  * Base class for all `Create` api actions.
  *
- * @method $this setValues(array $values) Set all field values from an array of key => value pairs.
  * @method array getValues() Get field values.
  *
  * @package Civi\Api4\Generic

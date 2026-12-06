@@ -18,7 +18,6 @@ use Civi\Api4\Generic\Result;
  * Set the value of one or more CiviCRM settings.
  *
  * @method array getValues
- * @method $this setValues(array $value)
  */
 class Set extends AbstractSettingAction {
 

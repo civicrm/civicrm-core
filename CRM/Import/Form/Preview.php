@@ -119,7 +119,7 @@ abstract class CRM_Import_Form_Preview extends CRM_Import_Forms {
       ], FALSE, NULL, FALSE),
     ]);
     UserJob::update()->addWhere('id', '=', $this->getUserJobID())
-      ->setValues(['status_id:name', '=', 'scheduled'])->execute();
+      ->setValues(['status_id:name' => 'scheduled'])->execute();
     $runner->runAllInteractive();
   }
 

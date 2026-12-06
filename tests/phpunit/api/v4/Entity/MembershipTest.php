@@ -101,8 +101,8 @@ class MembershipTest extends Api4TestBase implements TransactionalInterface {
       'sequential' => 1,
       'visibility' => 'Public',
     ]);
-    $this->createTestEntity('Contact', ['first_name', 'Bob', 'contact_type' => 'Individual'], 1);
-    $this->createTestEntity('Contact', ['first_name', 'Bob too', 'contact_type' => 'Individual'], 2);
+    $this->createTestEntity('Contact', ['first_name' => 'Bob', 'contact_type' => 'Individual'], 1);
+    $this->createTestEntity('Contact', ['first_name' => 'Bob too', 'contact_type' => 'Individual'], 2);
     $this->createTestEntity('Membership', [
       'contact_id' => $this->ids['Contact'][1],
       'start_date' => 'now',

@@ -15,6 +15,13 @@
  */
 class api_v3_EventTest extends CiviUnitTestCase {
   protected $_params;
+
+  /**
+   * Values of a second event, besides the one in `$_params`.
+   *
+   * @var array
+   */
+  protected array $secondEventParams;
   protected $_apiversion = 3;
   protected $_entity;
 
@@ -33,40 +40,38 @@ class api_v3_EventTest extends CiviUnitTestCase {
     $this->_apiversion = 3;
     $this->_entity = 'event';
     $this->_params = [
-      [
-        'title' => 'Annual CiviCRM meet',
-        'summary' => 'If you have any CiviCRM related issues or want to track where CiviCRM is heading, Sign up now',
-        'description' => 'This event is intended to give brief idea about progess of CiviCRM and giving solutions to common user issues',
-        'event_type_id' => 1,
-        'is_public' => 1,
-        'start_date' => 20081021,
-        'end_date' => 20081023,
-        'is_online_registration' => 1,
-        'registration_start_date' => 20080601,
-        'registration_end_date' => '2008-10-15',
-        'max_participants' => 100,
-        'event_full_text' => 'Sorry! We are already full',
-        'is_monetary' => 0,
-        'is_active' => 1,
-        'is_show_location' => 0,
-      ],
-      [
-        'title' => 'Annual CiviCRM meet 2',
-        'summary' => 'If you have any CiviCRM related issues or want to track where CiviCRM is heading, Sign up now',
-        'description' => 'This event is intended to give brief idea about progess of CiviCRM and giving solutions to common user issues',
-        'event_type_id' => 1,
-        'is_public' => 1,
-        'start_date' => 20101021,
-        'end_date' => 20101023,
-        'is_online_registration' => 1,
-        'registration_start_date' => 20100601,
-        'registration_end_date' => '2010-10-15',
-        'max_participants' => 100,
-        'event_full_text' => 'Sorry! We are already full',
-        'is_monetory' => 0,
-        'is_active' => 1,
-        'is_show_location' => 0,
-      ],
+      'title' => 'Annual CiviCRM meet',
+      'summary' => 'If you have any CiviCRM related issues or want to track where CiviCRM is heading, Sign up now',
+      'description' => 'This event is intended to give brief idea about progess of CiviCRM and giving solutions to common user issues',
+      'event_type_id' => 1,
+      'is_public' => 1,
+      'start_date' => 20081021,
+      'end_date' => 20081023,
+      'is_online_registration' => 1,
+      'registration_start_date' => 20080601,
+      'registration_end_date' => '2008-10-15',
+      'max_participants' => 100,
+      'event_full_text' => 'Sorry! We are already full',
+      'is_monetary' => 0,
+      'is_active' => 1,
+      'is_show_location' => 0,
+    ];
+    $this->secondEventParams = [
+      'title' => 'Annual CiviCRM meet 2',
+      'summary' => 'If you have any CiviCRM related issues or want to track where CiviCRM is heading, Sign up now',
+      'description' => 'This event is intended to give brief idea about progess of CiviCRM and giving solutions to common user issues',
+      'event_type_id' => 1,
+      'is_public' => 1,
+      'start_date' => 20101021,
+      'end_date' => 20101023,
+      'is_online_registration' => 1,
+      'registration_start_date' => 20100601,
+      'registration_end_date' => '2010-10-15',
+      'max_participants' => 100,
+      'event_full_text' => 'Sorry! We are already full',
+      'is_monetary' => 0,
+      'is_active' => 1,
+      'is_show_location' => 0,
     ];
 
     $params = [
@@ -220,7 +225,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
       'start_date' => date('Y-m-d', strtotime('+ 1 day')),
       'end_date' => date('Y-m-d', strtotime('+ 1 week')),
     ];
-    $currentEventParams = array_merge($this->_params[1], $currentEventParams);
+    $currentEventParams = array_merge($this->secondEventParams, $currentEventParams);
     $currentEvent = $this->callAPISuccess('Event', 'Create', $currentEventParams);
     $result = $this->callAPISuccess('Event', 'Get', $params);
     $allEvents = $this->callAPISuccess('Event', 'Get', []);
@@ -235,7 +240,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
    * FIXME: Api4
    */
   public function testGetPaymentProcessorId(): void {
-    $params = $this->_params[0];
+    $params = $this->_params;
     $params['payment_processor_id'] = 1;
     $params['sequential'] = 1;
     $result = $this->callAPISuccess('event', 'create', $params);
@@ -250,7 +255,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
    */
   public function testInvalidData($version) {
     $this->_apiversion = $version;
-    $params = $this->_params[0];
+    $params = $this->_params;
     $params['sequential'] = 1;
     $params['loc_block_id'] = 100;
     $result = $this->callAPIFailure('event', 'create', $params);
@@ -297,11 +302,11 @@ class api_v3_EventTest extends CiviUnitTestCase {
    */
   public function testCreateGetEventLegacyContributionTypeID(): void {
     $contributionTypeArray = ['contribution_type_id' => $this->getFinancialTypeID('Campaign Contribution')];
-    if (isset($this->_params[0]['financial_type_id'])) {
+    if (isset($this->_params['financial_type_id'])) {
       //in case someone edits $this->_params & invalidates this test :-)
-      unset($this->_params[0]['financial_type_id']);
+      unset($this->_params['financial_type_id']);
     }
-    $result = $this->callAPISuccess('event', 'create', $this->_params[0] + $contributionTypeArray);
+    $result = $this->callAPISuccess('event', 'create', $this->_params + $contributionTypeArray);
     $getresult = $this->callAPISuccess('event', 'get', [] + $contributionTypeArray);
     $this->assertEquals($getresult['values'][$getresult['id']]['contribution_type_id'], $this->getFinancialTypeID('Campaign Contribution'));
     $this->assertEquals($result['id'], $getresult['id']);
@@ -316,7 +321,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
   public function testChainingGetLocBlock($version) {
     $this->_apiversion = $version;
     // create a loc block and an event for that loc block.
-    $eventParams = $this->_params[0];
+    $eventParams = $this->_params;
     $eventParams['loc_bloc_id'] = '$value.id';
     $locBlockParams = [
       'address' => [
@@ -356,7 +361,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
    * http://forum.civicrm.org/index.php/topic,36113.0.html
    */
   public function testChainingGetNonExistingLocBlock(): void {
-    $params = $this->_params[0];
+    $params = $this->_params;
     $result = $this->callAPISuccess($this->_entity, 'create', $params);
 
     $check = $this->callAPISuccess($this->_entity, 'get', [
@@ -382,7 +387,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, __FILE__);
 
-    $params = $this->_params[0];
+    $params = $this->_params;
     $params['custom_' . $ids['custom_field_id']] = "custom string";
 
     $result = $this->callAPISuccess($this->_entity, 'create', $params);
@@ -575,7 +580,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
   public function testCreatePaidEvent(): void {
     //@todo alter API so that an integer is converted to an array
     $priceSetParams = ['price_set_id' => (array) 1, 'is_monetary' => 1];
-    $result = $this->callAPISuccess('Event', 'Create', array_merge($this->_params[0], $priceSetParams));
+    $result = $this->callAPISuccess('Event', 'Create', array_merge($this->_params, $priceSetParams));
     $event = $this->callAPISuccess('Event', 'getsingle', ['id' => $result['id'], 'return' => 'price_set_id']);
     $this->assertArrayKeyExists('price_set_id', $event);
   }
@@ -627,7 +632,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
    */
   public function testCreateEventSuccess($version) {
     $this->_apiversion = $version;
-    $result = $this->callAPISuccess('Event', 'Create', $this->_params[0]);
+    $result = $this->callAPISuccess('Event', 'Create', $this->_params);
     $this->assertArrayHasKey('id', $result['values'][$result['id']]);
     $result = $this->callAPISuccess($this->_entity, 'Get', ['id' => $result['id']]);
     $this->callAPISuccess($this->_entity, 'Delete', ['id' => $result['id']]);
@@ -642,11 +647,11 @@ class api_v3_EventTest extends CiviUnitTestCase {
    * Skip api4 which doesn't use unique names
    */
   public function testCreateEventSuccessUniqueFieldNames(): void {
-    $this->_params[0]['event_start_date'] = $this->_params[0]['start_date'];
-    unset($this->_params[1]['start_date']);
-    $this->_params[0]['event_title'] = $this->_params[0]['title'];
-    unset($this->_params[0]['title']);
-    $result = $this->callAPISuccess('Event', 'Create', $this->_params[0]);
+    $this->_params['event_start_date'] = $this->_params['start_date'];
+    unset($this->_params['start_date']);
+    $this->_params['event_title'] = $this->_params['title'];
+    unset($this->_params['title']);
+    $result = $this->callAPISuccess('Event', 'Create', $this->_params);
     $this->assertAPISuccess($result);
     $this->assertArrayHasKey('id', $result['values'][$result['id']]);
     $result = $this->callAPISuccess($this->_entity, 'Get', ['id' => $result['id']]);
@@ -656,7 +661,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
     $this->assertSame('2008-10-23 00:00:00', $result['values'][$result['id']]['end_date'], 'end date is not set in line ' . __LINE__);
     $this->assertSame('2008-06-01 00:00:00', $result['values'][$result['id']]['registration_start_date'], 'start date is not set in line ' . __LINE__);
     $this->assertSame('2008-10-15 00:00:00', $result['values'][$result['id']]['registration_end_date'], 'end date is not set in line ' . __LINE__);
-    $this->assertEquals($this->_params[0]['event_title'], $result['values'][$result['id']]['title'], 'end date is not set in line ' . __LINE__);
+    $this->assertEquals($this->_params['event_title'], $result['values'][$result['id']]['title'], 'end date is not set in line ' . __LINE__);
   }
 
   /**
@@ -665,7 +670,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
    */
   public function testUpdateEvent($version) {
     $this->_apiversion = $version;
-    $result = $this->callAPISuccess('event', 'create', $this->_params[1]);
+    $result = $this->callAPISuccess('event', 'create', $this->secondEventParams);
 
     $params = [
       'id' => $result['id'],
@@ -750,7 +755,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
    */
   public function testSearchEmptyParams($version) {
     $this->_apiversion = $version;
-    $this->callAPISuccess('event', 'create', $this->_params[1]);
+    $this->callAPISuccess('event', 'create', $this->secondEventParams);
 
     $getParams = [
       'sequential' => 1,
@@ -759,7 +764,7 @@ class api_v3_EventTest extends CiviUnitTestCase {
     $this->assertSame(3, $result['count']);
     $res = $result['values'][0];
     $this->assertArrayKeyExists('title', $res);
-    $this->assertEquals($res['event_type_id'], $this->_params[1]['event_type_id']);
+    $this->assertEquals($res['event_type_id'], $this->secondEventParams['event_type_id']);
   }
 
   /**

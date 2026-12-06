@@ -336,7 +336,7 @@ class EditableSearchTest extends Api4TestBase {
       ['activity_type_id:name' => 'Email'],
     ];
     $aid = $this->saveTestRecords('Activity', [
-      'defaults' => ['subject' => $subject, 'source_contact_id', $contact['id']],
+      'defaults' => ['subject' => $subject, 'source_contact_id' => $contact['id']],
       'records' => $sampleData,
     ])->column('id');
 

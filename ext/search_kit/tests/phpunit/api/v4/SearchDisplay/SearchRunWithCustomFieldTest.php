@@ -318,7 +318,7 @@ class SearchRunWithCustomFieldTest extends Api4TestBase {
       ['activity_type_id:name' => 'Meeting', 'testactivity2.testactivity_' => TRUE],
     ];
     $this->saveTestRecords('Activity', [
-      'defaults' => ['subject' => $subject, 'source_contact_id', $contact['id']],
+      'defaults' => ['subject' => $subject, 'source_contact_id' => $contact['id']],
       'records' => $sampleData,
     ]);
 

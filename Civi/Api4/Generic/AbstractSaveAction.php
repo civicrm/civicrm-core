@@ -26,9 +26,7 @@ use Civi\Api4\Utils\CoreUtil;
  * Set `reload` if you need the api to return complete records for each saved $ENTITY
  * (including values that were unchanged in from updated $ENTITIES).
  *
- * @method $this setRecords(array $records) Set array of records to be saved.
  * @method array getRecords()
- * @method $this setDefaults(array $defaults) Array of defaults.
  * @method array getDefaults()
  * @method $this setReload(?array $reload) Optionally reload $ENTITIES after saving with an extra SELECT.
  * @method bool getReload()
@@ -127,11 +125,49 @@ abstract class AbstractSaveAction extends AbstractAction {
   }
 
   /**
+   * Set array of records to be saved.
+   *
+   * @param array $records
+   * @return $this
+   * @throws \CRM_Core_Exception
+   */
+  public function setRecords(array $records) {
+    foreach ($records as $record) {
+      if (is_array($record) && array_key_exists(0, $record)) {
+        throw new \CRM_Core_Exception('APIv4 `records` entries must be keyed by field name.');
+      }
+    }
+    $this->records = $records;
+    return $this;
+  }
+
+  /**
+   * Set array of default values.
+   *
+   * @param array $defaults
+   * @return $this
+   * @throws \CRM_Core_Exception
+   */
+  public function setDefaults(array $defaults) {
+    if (array_key_exists(0, $defaults)) {
+      throw new \CRM_Core_Exception('APIv4 `defaults` must be keyed by field name.');
+    }
+    $this->defaults = $defaults;
+    return $this;
+  }
+
+  /**
    * Add one or more records to be saved.
    * @param array ...$records
    * @return $this
+   * @throws \CRM_Core_Exception
    */
   public function addRecord(array ...$records) {
+    foreach ($records as $record) {
+      if (array_key_exists(0, $record)) {
+        throw new \CRM_Core_Exception('APIv4 `records` entries must be keyed by field name.');
+      }
+    }
     $this->records = array_merge($this->records, $records);
     return $this;
   }
