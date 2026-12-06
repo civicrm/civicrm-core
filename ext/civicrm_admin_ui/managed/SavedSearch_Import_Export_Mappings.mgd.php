@@ -5,7 +5,7 @@ return [
   [
     'name' => 'SavedSearch_Import_Export_Mappings',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -40,7 +40,7 @@ return [
   [
     'name' => 'SavedSearch_Import_Export_Mappings_SearchDisplay_Import_Export_Mappings',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -59,7 +59,11 @@ return [
             ['name', 'ASC'],
           ],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -97,7 +101,7 @@ return [
                   'icon' => 'fa-pencil',
                   'text' => 'Edit',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'task' => '',
                   'entity' => 'Mapping',
                   'action' => 'update',
@@ -114,7 +118,7 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -130,8 +134,8 @@ return [
         ],
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Cases',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -120,7 +120,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Cases_SearchDisplay_Contact_Summary_Cases_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -134,6 +134,8 @@ return [
           'sort' => [],
           'limit' => 50,
           'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 1,
@@ -224,6 +226,7 @@ return [
                 ],
               ],
               'type' => 'links',
+              'size' => 'btn-xs',
               'alignment' => 'text-right',
             ],
             [
@@ -287,9 +290,9 @@ return [
           'toolbar' => [
             [
               'path' => 'civicrm/case/add?reset=1&action=add&cid=[Case_CaseContact_Contact_01.id]&context=case',
-              'icon' => 'fa-circle-plus',
+              'icon' => 'fa-plus',
               'text' => 'Add Case',
-              'style' => 'default',
+              'style' => 'primary',
               'conditions' => [
                 [
                   'check user permission',

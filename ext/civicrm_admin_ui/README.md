@@ -6,6 +6,26 @@ Key CiviCRM interfaces are being rewritten as configurable SearchKit displays an
 
 ---
 
+## Style Guide and Code Conventions
+
+Screens in this extension should look and feel consistent, and follow these conventions:
+
+**Afform (`ang/afsearch*.aff.php` + `.aff.html`)**
+- Metadata is a `.aff.php` file with keys in this order: `type`, `title`, `description` (optional), `icon`, `server_route`, `permission`. Omit keys that only restate a default (`placement => []`, `permission_operator => 'AND'`, ...).
+- Markup is one `<div af-fieldset="">` containing, in order: help text (`<div class="af-markup"><div class="help">…</div></div>`), filters (`<div class="af-container af-layout-inline">`), then the display. Documentation links use `<a href="…" target="_blank" class="crm-doc-link no-popup">Learn more...</a>`.
+- Filter for `is_active` is `{input_type: 'Radio', label: 'Enabled', afform_default: true}`.
+- Buttons live in the display's `toolbar`, not in hand-written markup.
+
+**SearchKit displays (`managed/*.mgd.php`)**
+- Full-page lists use `limit` 50, classes `table`, `table-striped`, `crm-sticky-header`, pager `show_count`/`expose_limit`/`hide_single`, and `placeholder` 5.
+- If the entity has an `is_active` field, it should be represented by the conditional css class `disabled` (defined in display settings `cssRules`), not shown in a table column, and `Enable` and `Disable` tasks should be placed in the actions links.
+- Row actions are a right-aligned `menu` column (`btn-xs`, `fa-bars`) with `Edit`, `Enable`, `Disable`, `Delete` (style `danger`); copy is `Copy` (`fa-clone`).
+- Toolbar: a primary `Add <Thing>` button with `fa-plus`; secondary buttons use style `default`.
+- Bulk `actions` are on for lists with row-level tasks (limited to the tasks the screen supports); off for tree, hierarchical, read-only and contact-summary lists.
+- Use `conditions` (not the legacy `condition`) on links, and `E::ts()` only for record labels — settings strings stay bare (see below).
+
+---
+
 ## Developer Guide for Migrating Screens from `civicrm_admin_ui` to Core
 
 When a screen in `civicrm_admin_ui` is ready to replace its legacy counterpart in core, follow these steps:
@@ -69,8 +89,9 @@ If the removed XML `<item>` had `<adminGroup>` and `<desc>` (to appear on the **
 1. **Legacy PHP classes:** Delete the replaced `CRM/.../Page/*.php` class, any search-only `CRM/.../Form/Search.php`, and any now-empty `CRM/.../Page/AJAX.php`. Keep `Form` classes still used for Add/Edit/Delete/Preview actions if SearchDisplay links to them. Check `tests/phpunit/CRM/Core/Page/HookTest.php` in case the deleted `CRM_Core_Page_Basic` subclass was referenced there.
 2. **Legacy templates & help files:** Delete replaced `templates/CRM/.../Page/*.tpl` and `Form/Search.tpl` files. Before deleting a `.hlp` file, check whether `Form/Edit.tpl` or `*Common.tpl` still references `{help id="..." file="..."}` — if so, prune only the unused `{htxt}` blocks.
 3. **Unused BAO / helper methods:** Trace everything the deleted `Page`, `Form`, and `AJAX` classes called, grep across `CRM/`, `Civi/`, `api/`, `ext/`, and `tests/`, and remove internal/legacy-UI-only methods and orphaned `Civi::$statics[...]` invalidations.
-4. **Unused CSS:** Grep `css/` and `ext/riverlea/` for CSS class names and IDs from the deleted templates/DataTables and remove dead rules.
-5. **Tests:**
+4. **Contact Summary Tab glue:** If the search replaced a contact summary tab, the original code that inserted the tab and fetched tab counts should be removed.
+5. **Unused CSS:** Grep `css/` and `ext/riverlea/` for CSS class names and IDs from the deleted templates/DataTables and remove dead rules.
+6. **Tests:**
    - Delete PHPUnit tests that strictly tested deleted legacy Page/AJAX classes (ensuring any general BAO/ACL/cache behavior has coverage in `tests/phpunit/api/v4/` or `BAOTest.php`).
    - Move any E2E or APIv4 tests for the migrated screen from `ext/civicrm_admin_ui/tests/phpunit/` to `tests/phpunit/`, updating the namespace and replacing `->installMe(__DIR__)` with `->install(['org.civicrm.search_kit', 'org.civicrm.afform'])` (or `['org.civicrm.search_kit']` for headless APIv4 tests).
 

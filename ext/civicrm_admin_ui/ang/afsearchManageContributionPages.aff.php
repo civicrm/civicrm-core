@@ -5,5 +5,7 @@ return [
   'type' => 'search',
   'title' => E::ts('Manage Contribution Pages'),
   'server_route' => 'civicrm/admin/contribute',
-  'permission' => ['access CiviContribute'],
+  'permission' => [
+    'access CiviContribute',
+  ],
 ];

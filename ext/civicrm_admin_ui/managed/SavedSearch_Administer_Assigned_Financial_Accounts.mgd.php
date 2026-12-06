@@ -17,9 +17,6 @@ return [
       'values' => [
         'name' => 'Administer_Assigned_Financial_Accounts',
         'label' => E::ts('Administer Assigned Financial Accounts'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'EntityFinancialAccount',
         'api_params' => [
           'version' => 4,
@@ -48,12 +45,8 @@ return [
           ],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
@@ -116,13 +109,6 @@ return [
               'sortable' => TRUE,
             ],
             [
-              'type' => 'field',
-              'key' => 'EntityFinancialAccount_FinancialAccount_financial_account_id_01.is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
               'size' => 'btn-xs',
               'links' => [
                 [
@@ -130,7 +116,7 @@ return [
                   'icon' => 'fa-pencil',
                   'text' => 'Edit',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'entity' => '',
                   'action' => '',
                   'join' => '',
@@ -141,10 +127,12 @@ return [
                   'icon' => 'fa-trash',
                   'text' => 'Delete',
                   'style' => 'danger',
-                  'condition' => [
-                    'account_relationship:name',
-                    '!=',
-                    'Accounts Receivable Account is',
+                  'conditions' => [
+                    [
+                      'account_relationship:name',
+                      '!=',
+                      'Accounts Receivable Account is',
+                    ],
                   ],
                   'entity' => '',
                   'action' => '',
@@ -176,11 +164,10 @@ return [
             ],
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

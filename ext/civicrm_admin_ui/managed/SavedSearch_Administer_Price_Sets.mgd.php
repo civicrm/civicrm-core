@@ -2,121 +2,106 @@
 use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
-      [
-        'name' => 'SavedSearch_Administer_Price_Sets',
-        'entity' => 'SavedSearch',
-        'cleanup' => 'unused',
-        'update' => 'unmodified',
-        'params' => [
+  [
+    'name' => 'SavedSearch_Administer_Price_Sets',
+    'entity' => 'SavedSearch',
+    'cleanup' => 'always',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Administer_Price_Sets',
+        'label' => E::ts('Price Sets'),
+        'api_entity' => 'PriceSet',
+        'api_params' => [
           'version' => 4,
-          'values' => [
-            'name' => 'Administer_Price_Sets',
-            'label' => E::ts('Price Sets'),
-            'api_entity' => 'PriceSet',
-            'api_params' => [
-              'version' => 4,
-              'select' => [
-                'id',
-                'title',
-                'extends:label',
-                'COUNT(PriceSet_PriceField_price_set_id_01.id) AS COUNT_PriceSet_PriceField_price_set_id_01_id',
-                'GROUP_CONCAT(DISTINCT PriceSet_PriceField_price_set_id_01.label) AS GROUP_CONCAT_PriceSet_PriceField_price_set_id_01_label',
-                'is_active',
+          'select' => [
+            'id',
+            'title',
+            'extends:label',
+            'COUNT(PriceSet_PriceField_price_set_id_01.id) AS COUNT_PriceSet_PriceField_price_set_id_01_id',
+            'GROUP_CONCAT(DISTINCT PriceSet_PriceField_price_set_id_01.label) AS GROUP_CONCAT_PriceSet_PriceField_price_set_id_01_label',
+            'is_active',
+          ],
+          'groupBy' => ['id'],
+          'where' => [
+            ['is_reserved', '=', FALSE],
+            [
+              'is_quick_config',
+              '=',
+              FALSE,
+            ],
+            [
+              'OR',
+              [
+                ['domain_id:name', '=', 'current_domain'],
+                ['domain_id:name', 'IS NULL'],
               ],
-              'groupBy' => [
-                'id',
-              ],
-              'where' => [
-                [
-                  'is_reserved',
-                  '=',
-                  FALSE,
-                ],
-                [
-                  'is_quick_config',
-                  '=',
-                  FALSE,
-                ],
-                [
-                  'OR',
-                  [
-                    [
-                      'domain_id:name',
-                      '=',
-                      'current_domain',
-                    ],
-                    [
-                      'domain_id:name',
-                      'IS NULL',
-                    ],
-                  ],
-                ],
-              ],
-              'join' => [
-                [
-                  'PriceField AS PriceSet_PriceField_price_set_id_01',
-                  'LEFT',
-                  [
-                    'id',
-                    '=',
-                    'PriceSet_PriceField_price_set_id_01.price_set_id',
-                  ],
-                ],
-              ],
-              'having' => [],
             ],
           ],
-          'match' => [
-            'name',
+          'join' => [
+            [
+              'PriceField AS PriceSet_PriceField_price_set_id_01',
+              'LEFT',
+              [
+                'id',
+                '=',
+                'PriceSet_PriceField_price_set_id_01.price_set_id',
+              ],
+            ],
           ],
+          'having' => [],
         ],
       ],
-      [
-        'name' => 'SavedSearch_Administer_Price_Sets_SearchDisplay_Administer_Price_Sets',
-        'entity' => 'SearchDisplay',
-        'cleanup' => 'unused',
-        'update' => 'unmodified',
-        'params' => [
-          'version' => 4,
-          'values' => [
-            'name' => 'Administer_Price_Sets',
-            'label' => E::ts('Price Sets'),
-            'saved_search_id.name' => 'Administer_Price_Sets',
-            'type' => 'table',
-            'settings' => [
-              'description' => '',
-              'sort' => [],
-              'limit' => 50,
-              'pager' => [
-                'show_count' => TRUE,
-                'expose_limit' => TRUE,
-                'hide_single' => TRUE,
-              ],
-              'placeholder' => 5,
-              'columns' => [
-              [
-                'type' => 'field',
-                'key' => 'title',
-                'label' => 'Title',
-                'sortable' => TRUE,
-                'editable' => TRUE,
-              ],
-              [
-                'type' => 'field',
-                'key' => 'extends:label',
-                'label' => 'Used For',
-                'sortable' => TRUE,
-              ],
-              [
-                'type' => 'html',
-                'key' => 'GROUP_CONCAT_PriceSet_PriceField_price_set_id_01_label',
-                'label' => 'Fields',
-                'sortable' => TRUE,
-                'rewrite' => '{capture assign=fields}[GROUP_CONCAT_PriceSet_PriceField_price_set_id_01_label]{/capture}{$fields|replace:\',\':\'<br>\'}',
-              ],
-              [
-                'size' => 'btn-xs',
-                'links' => [
+      'match' => ['name'],
+    ],
+  ],
+  [
+    'name' => 'SavedSearch_Administer_Price_Sets_SearchDisplay_Administer_Price_Sets',
+    'entity' => 'SearchDisplay',
+    'cleanup' => 'always',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Administer_Price_Sets',
+        'label' => E::ts('Price Sets'),
+        'saved_search_id.name' => 'Administer_Price_Sets',
+        'type' => 'table',
+        'settings' => [
+          'description' => '',
+          'sort' => [],
+          'limit' => 50,
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
+          'placeholder' => 5,
+          'columns' => [
+            [
+              'type' => 'field',
+              'key' => 'title',
+              'label' => 'Title',
+              'sortable' => TRUE,
+              'editable' => TRUE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'extends:label',
+              'label' => 'Used For',
+              'sortable' => TRUE,
+            ],
+            [
+              'type' => 'html',
+              'key' => 'GROUP_CONCAT_PriceSet_PriceField_price_set_id_01_label',
+              'label' => 'Fields',
+              'sortable' => TRUE,
+              'rewrite' => '{capture assign=fields}[GROUP_CONCAT_PriceSet_PriceField_price_set_id_01_label]{/capture}{$fields|replace:\',\':\'<br>\'}',
+            ],
+            [
+              'size' => 'btn-xs',
+              'links' => [
                 [
                   'entity' => '',
                   'action' => '',
@@ -126,20 +111,19 @@ return [
                   'text' => E::ts('Fields (%1)', [1 => '[COUNT_PriceSet_PriceField_price_set_id_01_id]']),
                   'style' => 'default',
                   'path' => 'civicrm/admin/price/field#/?sid=[id]',
-                  'condition' => [],
-                  'task' => '',
                   'conditions' => [],
+                  'task' => '',
                 ],
-                ],
-                'type' => 'buttons',
-                'alignment' => 'text-right',
               ],
-              [
-                'text' => '',
-                'style' => 'default',
-                'size' => 'btn-xs',
-                'icon' => 'fa-bars',
-                'links' => [
+              'type' => 'buttons',
+              'alignment' => 'text-right',
+            ],
+            [
+              'text' => '',
+              'style' => 'default',
+              'size' => 'btn-xs',
+              'icon' => 'fa-bars',
+              'links' => [
                 [
                   'entity' => 'PriceSet',
                   'action' => 'update',
@@ -217,38 +201,41 @@ return [
                   'conditions' => [],
                   'target' => '',
                 ],
-                ],
-                'type' => 'menu',
-                'alignment' => 'text-right',
               ],
-              ],
-              'toolbar' => [
-              [
-                'entity' => 'PriceSet',
-                'action' => 'add',
-                'target' => 'crm-popup',
-                'style' => 'primary',
-                'text' => 'Add Price Set',
-                'icon' => 'fa-plus',
-                'autoOpen' => TRUE,
-                'path' => '',
-                'task' => '',
-                'join' => '',
-                'conditions' => [],
-              ],
-              ],
-              'actions' => TRUE,
-              'classes' => ['table', 'table-striped'],
-              'actions_display_mode' => 'menu',
-              'cssRules' => [
-              ['disabled', 'is_active', '=', FALSE],
-              ],
+              'type' => 'menu',
+              'alignment' => 'text-right',
             ],
           ],
-          'match' => [
-            'saved_search_id',
-            'name',
+          'toolbar' => [
+            [
+              'entity' => 'PriceSet',
+              'action' => 'add',
+              'target' => 'crm-popup',
+              'style' => 'primary',
+              'text' => 'Add Price Set',
+              'icon' => 'fa-plus',
+              'autoOpen' => TRUE,
+              'path' => '',
+              'task' => '',
+              'join' => '',
+              'conditions' => [],
+            ],
+          ],
+          'actions' => TRUE,
+          'classes' => [
+            'table',
+            'table-striped',
+            'crm-sticky-header',
+          ],
+          'cssRules' => [
+            ['disabled', 'is_active', '=', FALSE],
           ],
         ],
       ],
+      'match' => [
+        'saved_search_id',
+        'name',
+      ],
+    ],
+  ],
 ];

@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Price_Set_Usage_Contribution_Pages',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -55,7 +55,7 @@ return [
   [
     'name' => 'SavedSearch_Price_Set_Usage_Contribution_Pages_SearchDisplay_Price_Set_Usage_Contribution_Pages',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -74,6 +74,8 @@ return [
           ],
           'limit' => 50,
           'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,

@@ -11,7 +11,7 @@ return [
       'version' => 4,
       'values' => [
         'name' => 'Manage_groups',
-        'label' => E::ts('Manage groups'),
+        'label' => E::ts('Manage Groups'),
         'api_entity' => 'Group',
         'api_params' => [
           'version' => 4,
@@ -49,7 +49,7 @@ return [
       'version' => 4,
       'values' => [
         'name' => 'Manage_groups',
-        'label' => E::ts('Manage groups'),
+        'label' => E::ts('Manage Groups'),
         'saved_search_id.name' => 'Manage_groups',
         'type' => 'table',
         'settings' => [
@@ -118,13 +118,6 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
-              'type' => 'field',
               'key' => 'contact_count',
               'label' => 'Count',
               'sortable' => TRUE,
@@ -140,12 +133,7 @@ return [
                 ],
               ],
               'cssRules' => [
-                [
-                  'disabled',
-                  'cache_expired',
-                  '=',
-                  TRUE,
-                ],
+                ['disabled', 'cache_expired', '=', TRUE],
               ],
             ],
             [
@@ -163,14 +151,14 @@ return [
                   'text' => 'Contacts',
                   'style' => 'default',
                   'path' => 'civicrm/group/search?reset=1&force=1&context=smog&gid=[id]&component_mode=1',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'path' => 'civicrm/group/edit?reset=1&action=update&id=[id]',
                   'icon' => 'fa-cog',
                   'text' => 'Settings',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'entity' => '',
                   'action' => '',
                   'join' => '',
@@ -183,7 +171,7 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -192,7 +180,7 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'text' => 'Refresh Group Cache',
@@ -211,7 +199,7 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -240,7 +228,6 @@ return [
           'hierarchical' => TRUE,
           'collapsible' => 'closed',
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
         'saved_search_id',

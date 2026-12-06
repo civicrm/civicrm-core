@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Manage_Premiums',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -36,15 +36,13 @@ return [
           'having' => [],
         ],
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
     'name' => 'SavedSearch_Manage_Premiums_SearchDisplay_Manage_Premiums_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -56,15 +54,12 @@ return [
         'settings' => [
           'description' => '',
           'sort' => [
-            [
-              'name',
-              'ASC',
-            ],
+            ['name', 'ASC'],
           ],
           'limit' => 50,
           'pager' => [
-            'expose_limit' => TRUE,
             'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
@@ -112,13 +107,6 @@ return [
               'editable' => TRUE,
             ],
             [
-              'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
               'text' => '',
               'style' => 'default',
               'size' => 'btn-xs',
@@ -134,7 +122,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'Product',
@@ -146,7 +134,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -158,7 +146,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -170,7 +158,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'Product',
@@ -182,7 +170,7 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -196,12 +184,7 @@ return [
             'crm-sticky-header',
           ],
           'cssRules' => [
-            [
-              'disabled',
-              'is_active',
-              '=',
-              FALSE,
-            ],
+            ['disabled', 'is_active', '=', FALSE],
           ],
           'toolbar' => [
             [
@@ -209,7 +192,7 @@ return [
               'icon' => 'fa-plus',
               'text' => 'Add Product',
               'style' => 'primary',
-              'condition' => [],
+              'conditions' => [],
               'task' => '',
               'entity' => 'Product',
               'action' => 'add',

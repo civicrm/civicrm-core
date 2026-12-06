@@ -12,9 +12,6 @@ return [
       'values' => [
         'name' => 'Scheduled_Jobs_Log',
         'label' => E::ts('Scheduled Jobs Log'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'JobLog',
         'api_params' => [
           'version' => 4,
@@ -33,8 +30,6 @@ return [
           'join' => [],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
       'match' => ['name'],
     ],
@@ -48,18 +43,36 @@ return [
       'version' => 4,
       'values' => [
         'name' => 'Scheduled_Jobs_Log_Table_1',
-        'label' => E::ts('Scheduled Jobs Log Table 1'),
+        'label' => E::ts('Scheduled Jobs Log Table'),
         'saved_search_id.name' => 'Scheduled_Jobs_Log',
         'type' => 'table',
         'settings' => [
-          'actions' => TRUE,
+          'actions' => FALSE,
           'description' => NULL,
           'sort' => [
             ['run_time', 'DESC'],
           ],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
+          'toolbar' => [
+            [
+              'entity' => '',
+              'action' => '',
+              'path' => 'civicrm/admin/job?reset=1',
+              'text' => 'Scheduled Jobs Listing',
+              'icon' => 'fa-left-long',
+              'style' => 'default',
+              'target' => '',
+              'join' => '',
+              'task' => '',
+              'conditions' => [],
+            ],
+          ],
           'columns' => [
             [
               'type' => 'field',
@@ -94,11 +107,10 @@ return [
             'crm-sticky-header',
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Case_Activities',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -109,7 +109,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Case_Activities_SearchDisplay_Contact_Summary_Case_Activities_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -195,7 +195,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-external-link',
-                  'text' => 'View Activity',
+                  'text' => 'View',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
@@ -207,7 +207,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-pencil',
-                  'text' => 'Update Activity',
+                  'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
@@ -219,7 +219,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-trash',
-                  'text' => 'Delete Activity',
+                  'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',

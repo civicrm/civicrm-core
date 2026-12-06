@@ -47,7 +47,7 @@ return [
       'version' => 4,
       'values' => [
         'name' => 'Label_Formats_Table_1',
-        'label' => E::ts('Label Formats Table 1'),
+        'label' => E::ts('Label Formats Table'),
         'saved_search_id.name' => 'Label_Formats',
         'type' => 'table',
         'settings' => [
@@ -55,6 +55,8 @@ return [
           'sort' => [],
           'limit' => 50,
           'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
@@ -107,7 +109,7 @@ return [
                   'style' => 'default',
                   'path' => 'civicrm/admin/labelFormats/edit?action=update&id=[id]&group=[option_group_id:name]&reset=1',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => '',
@@ -119,14 +121,16 @@ return [
                   'style' => 'default',
                   'path' => 'civicrm/admin/labelFormats/edit?action=copy&id=[id]&group=[option_group_id:name]&reset=1',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'path' => 'civicrm/admin/labelFormats/edit?action=delete&id=[id]&group=[option_group_id:name]&reset=1',
-                  'icon' => 'fa-trash-o',
+                  'icon' => 'fa-trash',
                   'text' => 'Delete',
                   'style' => 'danger',
-                  'condition' => ['is_reserved', '=', FALSE],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                   'task' => '',
                   'entity' => '',
                   'action' => '',
@@ -149,9 +153,9 @@ return [
             [
               'path' => 'civicrm/admin/labelFormats/edit?action=add&group=[option_group_id:name]&reset=1',
               'icon' => 'fa-plus',
-              'text' => 'Add',
-              'style' => 'default',
-              'condition' => [],
+              'text' => 'Add Format',
+              'style' => 'primary',
+              'conditions' => [],
               'task' => '',
               'entity' => '',
               'action' => '',

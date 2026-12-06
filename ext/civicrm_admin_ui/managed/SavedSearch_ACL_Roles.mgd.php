@@ -12,9 +12,6 @@ return [
       'values' => [
         'name' => 'ACL_Roles',
         'label' => E::ts('ACL Roles'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'ACLEntityRole',
         'api_params' => [
           'version' => 4,
@@ -38,14 +35,12 @@ return [
               [
                 'entity_table',
                 '=',
-                "'civicrm_group'",
+                '\'civicrm_group\'',
               ],
             ],
           ],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
       'match' => ['name'],
     ],
@@ -59,7 +54,7 @@ return [
       'version' => 4,
       'values' => [
         'name' => 'ACL_Roles_Table_1',
-        'label' => E::ts('AdminUI ACL Roles Table'),
+        'label' => E::ts('ACL Roles Table'),
         'saved_search_id.name' => 'ACL_Roles',
         'type' => 'table',
         'settings' => [
@@ -68,8 +63,8 @@ return [
           'sort' => [],
           'limit' => 50,
           'pager' => [
-            'show_count' => FALSE,
-            'expose_limit' => FALSE,
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
@@ -87,13 +82,6 @@ return [
               'sortable' => TRUE,
             ],
             [
-              'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
               'text' => '',
               'style' => 'default',
               'size' => 'btn-xs',
@@ -109,7 +97,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -121,7 +109,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -133,7 +121,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'ACLEntityRole',
@@ -145,11 +133,10 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
-              'icon' => 'fa-bars',
               'alignment' => 'text-right',
             ],
           ],
@@ -172,11 +159,10 @@ return [
             ],
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

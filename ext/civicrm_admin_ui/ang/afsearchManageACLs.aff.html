@@ -1,9 +1,13 @@
 <div af-fieldset="">
-  <div class="help">
-    <p>ACLs allow you to control access to CiviCRM data. An ACL consists of an Operation (e.g. "View" or "Edit"), a set of data the operation can be performed on (e.g. a group of contacts), and a user Role the ACL applies to.</p>
-    <p>Depending on the chosen mode, each ACL either Allows or Denies permission. When multiple rules contradict each other (e.g. one rule allows and the second rule denies access to the same contacts) the rule with the highest priority takes precidence.</p>
-    <p><a href="https://docs.civicrm.org/user/en/latest/initial-set-up/permissions-and-access-control/" target="_blank">Learn more...</a></p>
+  <div class="af-markup">
+    <div class="help">
+      <p>ACLs allow you to control access to CiviCRM data. An ACL consists of an Operation (e.g. "View" or "Edit"), a set of data the operation can be performed on (e.g. a group of contacts), and a user Role the ACL applies to.</p>
+      <p>Depending on the chosen mode, each ACL either Allows or Denies permission. When multiple rules contradict each other (e.g. one rule allows and the second rule denies access to the same contacts) the rule with the highest priority takes precedence.</p>
+      <p><a href="https://docs.civicrm.org/user/en/latest/initial-set-up/permissions-and-access-control/" target="_blank" class="crm-doc-link no-popup">Learn more...</a></p>
+    </div>
   </div>
-  <af-field name="object_table" />
+  <div class="af-container af-layout-inline">
+    <af-field name="object_table" />
+  </div>
   <crm-search-display-table search-name="Manage_ACLs" display-name="Manage_ACLs_Table_1"></crm-search-display-table>
 </div>

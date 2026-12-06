@@ -11,7 +11,7 @@ return [
   [
     'name' => 'SavedSearch_Personal_Campaign_Pages',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -32,9 +32,7 @@ return [
           ],
           'orderBy' => [],
           'where' => [],
-          'groupBy' => [
-            'id',
-          ],
+          'groupBy' => ['id'],
           'join' => [
             [
               'ContributionPage AS PCP_ContributionPage_page_id_01',
@@ -44,11 +42,7 @@ return [
                 '=',
                 'PCP_ContributionPage_page_id_01.id',
               ],
-              [
-                'page_type',
-                '=',
-                "'contribute'",
-              ],
+              ['page_type', '=', '\'contribute\''],
             ],
             [
               'Contact AS PCP_Contact_contact_id_01',
@@ -67,11 +61,7 @@ return [
                 '=',
                 'PCP_Event_page_id_01.id',
               ],
-              [
-                'page_type',
-                '=',
-                "'event'",
-              ],
+              ['page_type', '=', '\'event\''],
             ],
             [
               'ContributionSoft AS PCP_Contact_contact_id_01_Contact_ContributionSoft_contact_id_01',
@@ -86,15 +76,13 @@ return [
           'having' => [],
         ],
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
     'name' => 'SavedSearch_Personal_Campaign_Pages_SearchDisplay_Personal_Campaign_Pages',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -107,7 +95,11 @@ return [
           'description' => NULL,
           'sort' => [],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -185,7 +177,6 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => 'update',
-                  'condition' => [],
                   'conditions' => [],
                 ],
                 [
@@ -202,10 +193,7 @@ return [
                     [
                       'status_id:name',
                       'IN',
-                      [
-                        'Waiting Review',
-                        'Approved',
-                      ],
+                      ['Waiting Review', 'Approved'],
                     ],
                   ],
                 ],
@@ -223,10 +211,7 @@ return [
                     [
                       'status_id:name',
                       'IN',
-                      [
-                        'Waiting Review',
-                        'Not Approved',
-                      ],
+                      ['Waiting Review', 'Not Approved'],
                     ],
                   ],
                 ],
@@ -241,11 +226,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'conditions' => [
-                    [
-                      'is_active',
-                      '=',
-                      FALSE,
-                    ],
+                    ['is_active', '=', FALSE],
                   ],
                 ],
                 [
@@ -259,11 +240,7 @@ return [
                   'path' => '',
                   'action' => '',
                   'conditions' => [
-                    [
-                      'is_active',
-                      '=',
-                      TRUE,
-                    ],
+                    ['is_active', '=', TRUE],
                   ],
                 ],
                 [
@@ -276,7 +253,6 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
                   'conditions' => [],
                 ],
               ],
@@ -288,16 +264,11 @@ return [
           'classes' => [
             'table',
             'table-striped',
+            'crm-sticky-header',
           ],
           'cssRules' => [
-            [
-              'disabled',
-              'is_active',
-              '=',
-              FALSE,
-            ],
+            ['disabled', 'is_active', '=', FALSE],
           ],
-          'actions_display_mode' => 'menu',
         ],
       ],
       'match' => [

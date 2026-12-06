@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Pledges',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -77,7 +77,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Pledges_SearchDisplay_Contact_Summary_Pledges_Tab',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -173,7 +173,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-external-link',
-                  'text' => 'View Pledge',
+                  'text' => 'View',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
@@ -185,7 +185,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-pencil',
-                  'text' => 'Update Pledge',
+                  'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
@@ -209,7 +209,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-trash',
-                  'text' => 'Delete Pledge',
+                  'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',

@@ -5,7 +5,7 @@ return [
   [
     'name' => 'SavedSearch_Administer_Badge_Layouts',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -35,7 +35,7 @@ return [
   [
     'name' => 'SavedSearch_Administer_Badge_Layouts_SearchDisplay_Administer_Badge_Layouts_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -49,6 +49,8 @@ return [
           'sort' => [],
           'limit' => 50,
           'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
@@ -64,13 +66,6 @@ return [
               'type' => 'field',
               'key' => 'description',
               'label' => 'Description',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
-              'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
               'sortable' => TRUE,
               'editable' => TRUE,
             ],
@@ -100,7 +95,7 @@ return [
                   'icon' => 'fa-pencil',
                   'text' => 'Edit',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'task' => '',
                   'path' => '',
                   'join' => '',
@@ -116,7 +111,9 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => ['is_active', '=', TRUE],
+                  'conditions' => [
+                    ['is_active', '=', TRUE],
+                  ],
                 ],
                 [
                   'task' => 'enable',
@@ -128,7 +125,9 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => ['is_active', '=', FALSE],
+                  'conditions' => [
+                    ['is_active', '=', FALSE],
+                  ],
                 ],
                 [
                   'task' => 'delete',
@@ -140,7 +139,7 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -148,25 +147,28 @@ return [
             ],
           ],
           'actions' => TRUE,
-          'classes' => ['table', 'table-striped'],
+          'classes' => [
+            'table',
+            'table-striped',
+            'crm-sticky-header',
+          ],
           'toolbar' => [
             [
               'action' => 'add',
               'entity' => 'PrintLabel',
               'icon' => 'fa-plus',
-              'text' => 'New Badge Layout',
+              'text' => 'Add Badge Layout',
               'style' => 'primary',
               'target' => 'crm-popup',
               'path' => '',
               'task' => '',
               'join' => '',
-              'condition' => [],
+              'conditions' => [],
             ],
           ],
           'cssRules' => [
             ['disabled', 'is_active', '=', FALSE],
           ],
-          'actions_display_mode' => 'menu',
         ],
       ],
       'match' => [
