@@ -159,4 +159,38 @@ class GetLinksTest extends Api4TestBase implements TransactionalInterface {
     $this->assertStringNotContainsString("id={$acts[2]}", $links['add']['path']);
   }
 
+  public function testActivityAddLinks(): void {
+    $contact1 = $this->createTestRecord('Individual')['id'];
+    $contact2 = $this->createTestRecord('Individual')['id'];
+
+    // Expanding with target_contact_id
+    $linksByTarget = Activity::getLinks(FALSE)
+      ->addWhere('ui_action', '=', 'add')
+      ->setExpandMultiple(TRUE)
+      ->addValue('target_contact_id', $contact1)
+      ->execute()->indexBy('text');
+    $this->assertGreaterThan(1, count((array) $linksByTarget));
+    $this->assertArrayHasKey('Meeting', (array) $linksByTarget);
+    $this->assertStringContainsString("cid={$contact1}", $linksByTarget['Meeting']['path']);
+
+    // Expanding with all_contact_id
+    $linksByAll = Activity::getLinks(FALSE)
+      ->addWhere('ui_action', '=', 'add')
+      ->setExpandMultiple(TRUE)
+      ->addValue('all_contact_id', $contact1)
+      ->execute()->indexBy('text');
+    $this->assertGreaterThan(1, count((array) $linksByAll));
+    $this->assertArrayHasKey('Meeting', (array) $linksByAll);
+    $this->assertStringContainsString("cid={$contact1}", $linksByAll['Meeting']['path']);
+
+    // Multiple contact IDs in all_contact_id should not expand
+    $linksMultiple = Activity::getLinks(FALSE)
+      ->addWhere('ui_action', '=', 'add')
+      ->setExpandMultiple(TRUE)
+      ->addValue('all_contact_id', [$contact1, $contact2])
+      ->execute();
+    $this->assertCount(1, $linksMultiple);
+    $this->assertSame('add', $linksMultiple[0]['ui_action']);
+  }
+
 }

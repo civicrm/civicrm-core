@@ -30,15 +30,18 @@ class ActivityLinksProvider {
       // Expand the "add" link to multiple activity types if it exists (otherwise the WHERE clause excluded it and we should too)
       if ($request->getExpandMultiple() && isset($addLinkIndex)) {
         // Expanding the "add" link requires a value for target_contact.
-        // This might come back from SearchKit in a couple different ways,
-        // either an implicit join on 'target_contact_id' or as an explicit join.
-        $targetContactId = $request->getValue('target_contact_id');
+        // This might come back from SearchKit in a couple different ways:
+        // an implicit join on 'target_contact_id', an 'all_contact_id' filter, or as an explicit join.
+        $targetContactId = $request->getValue('target_contact_id') ?: $request->getValue('all_contact_id');
+        if (is_array($targetContactId)) {
+          $targetContactId = count($targetContactId) === 1 ? reset($targetContactId) : NULL;
+        }
         foreach ($request->getValues() as $valueKey => $value) {
           if (!$targetContactId && is_numeric($value) && preg_match('/^Activity_ActivityContact_Contact_\d\d\.id$/', $valueKey)) {
             $targetContactId = $value;
           }
         }
-        if ($targetContactId) {
+        if ($targetContactId && is_numeric($targetContactId)) {
           // Ensure links contain exactly the return values requested in the SELECT clause
           $addLinks = self::getActivityTypeAddLinks($targetContactId, $request->getCheckPermissions());
           foreach ($addLinks as &$addLink) {
