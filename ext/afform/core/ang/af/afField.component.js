@@ -241,10 +241,13 @@
         }
 
         // Wait for parent controllers to initialize
-        $timeout(() => {
+        const readyPromise = $timeout(() => {
           initializeValue(true);
+          // Apply route params now so whenReady() covers them
+          setValueFromRouteParams($scope.$parent.routeParams);
           $scope.$watch('$parent.routeParams', setValueFromRouteParams);
         });
+        ctrl.afFieldset?.registerFieldReady?.(readyPromise);
 
         // Sets field value dynamically based on route parameters
         // Note: routeParams might come from the url, or they could be passed via a modal popup

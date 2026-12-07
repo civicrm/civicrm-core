@@ -14,7 +14,7 @@
         self.afFormCtrl = ctrls[1];
         self.afRepeatCtrl = ctrls[2];
       },
-      controller: function($scope, $element, $timeout, crmApi4, afDuplicateContacts) {
+      controller: function($scope, $element, $timeout, $q, crmApi4, afDuplicateContacts) {
         const ctrl = this;
         const localData = [];
         let duplicateCheckTimer;
@@ -22,6 +22,7 @@
         let readyPromise;
         let searchParamSetPromise;
         let searchParamSetsPromise;
+        const fieldReadyPromises = [];
         const ts = $scope.ts = CRM.ts('org.civicrm.afform');
 
         // A search fieldset (`af-fieldset=""`) holds its own filter values, even
@@ -259,6 +260,16 @@
         this.getSearchParamSetId = () => ($scope && $scope.routeParams) ? $scope.routeParams._s : null;
 
         /**
+         * Register a child af-field's initialization promise so whenReady()
+         * waits for all fields regardless of DOM or $timeout order.
+         *
+         * @param {Promise} promise
+         */
+        this.registerFieldReady = (promise) => {
+          fieldReadyPromises.push(promise);
+        };
+
+        /**
          * Returns a promise that resolves once initial filter values
          * (including store-values, routeParams, and any SearchParamSet) are populated.
          *
@@ -266,7 +277,7 @@
          */
         this.whenReady = () => {
           if (!readyPromise) {
-            readyPromise = $timeout(() => searchParamSetPromise, 0);
+            readyPromise = $timeout(() => $q.all(fieldReadyPromises).then(() => searchParamSetPromise), 0);
           }
           return readyPromise;
         };

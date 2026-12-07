@@ -77,7 +77,8 @@ module.exports = function(config) {
       'ext/civi_contribute/ang/**/*.html',
       'ext/afform/core/ang/*.js',
       'ext/afform/core/ang/**/*.js',
-      'ext/afform/core/ang/**/*.html'
+      'ext/afform/core/ang/**/*.html',
+      'ext/search_kit/ang/crmSearchDisplay/traits/searchDisplayBaseTrait.service.js'
     ],
     preprocessors : {
       'ang/**/*.html': ['ng-html2js'],
