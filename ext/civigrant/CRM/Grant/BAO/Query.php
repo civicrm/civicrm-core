@@ -13,6 +13,8 @@ use CRM_Grant_ExtensionUtil as E;
 
 /**
  * Class CRM_Grant_BAO_Query
+ *
+ * @deprecated will be replaced by SearchKit
  */
 class CRM_Grant_BAO_Query extends CRM_Contact_BAO_Query_Interface {
 

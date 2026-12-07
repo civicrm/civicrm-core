@@ -13,6 +13,8 @@
  *
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
+ *
+ * @deprecated will be replaced by SearchKit
  */
 class CRM_Member_BAO_Query extends CRM_Core_BAO_Query {
 

@@ -13,6 +13,8 @@
  *
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
+ *
+ * @deprecated will be replaced by SearchKit
  */
 class CRM_Campaign_BAO_Query {
   //since normal activity clause clause get collides.
