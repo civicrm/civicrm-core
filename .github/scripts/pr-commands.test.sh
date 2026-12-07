@@ -110,9 +110,9 @@ bad() {
 }
 
 # Predicates over the globals filled by run_case.
-has_call() { echo "$GH_CALLS" | grep -q -- "$1"; }
-env_has() { echo "$ENV_OUT" | grep -q -- "$1"; }
-origin_has_branch() { echo "$ORIGIN_REFS" | grep -qx -- "$1"; }
+has_call() { grep -q -- "$1" <<< "$GH_CALLS"; }
+env_has() { grep -q -- "$1" <<< "$ENV_OUT"; }
+origin_has_branch() { grep -Fqx -- "$1" <<< "$ORIGIN_REFS"; }
 succeeded() { [ "$RC" -eq 0 ]; }
 failed() { [ "$RC" -ne 0 ]; }
 blocked_with() { failed && env_has "$1"; }
@@ -152,15 +152,40 @@ run_case OPEN master "/port rc"
 if blocked_with "RC branch" && env_has "/backport rc" && env_has "/port 6.20 force" && ! origin_has_branch "port-42-6.20"
 then ok; else bad "port rc on open master PR is blocked and explains the alternatives"; fi
 
+### The retry command for a forced RC port must also include force
+run_case OPEN master "/port rc force"
+if succeeded && origin_has_branch "port-42-6.20" &&
+  [[ "$GH_CALLS" == *"running \`/port 6.20 force\` again"* ]]
+then ok; else bad "the retry command for a forced RC port includes force"; fi
+
 ### /port to stable on an open master PR is allowed
 run_case OPEN master "/port stable"
-if succeeded && has_call "pr create --repo civicrm/civicrm-core --base 6.19" && origin_has_branch "port-42-6.19"
+if succeeded && has_call "pr create --repo civicrm/civicrm-core --base 6.19" && origin_has_branch "port-42-6.19" &&
+  [[ "$GH_CALLS" == *"running \`/port 6.19\` again"* ]]
 then ok; else bad "port stable creates the port PR and branch"; fi
 
 ### /port on a merged PR stays allowed, even to the RC
 run_case MERGED master "/port 6.20"
 if succeeded && has_call "pr create --repo civicrm/civicrm-core --base 6.20"
 then ok; else bad "port 6.20 on merged PR creates the port"; fi
+
+### /port to the current base is blocked before creating a port
+run_case OPEN 6.19 "/port 6.19"
+if blocked_with "already targets" && env_has "/port 6.19 force" && [ -z "$GH_CALLS" ] && ! origin_has_branch "port-42-6.19"
+then ok; else bad "port to the current base requires force"; fi
+
+run_case OPEN 6.20 "/port rc"
+if blocked_with "already targets" && env_has "/port 6.20 force" && [ -z "$GH_CALLS" ] && ! origin_has_branch "port-42-6.20"
+then ok; else bad "port to the current base via rc requires force"; fi
+
+run_case MERGED 6.19 "/port stable"
+if blocked_with "already targets" && env_has "/port 6.19 force" && [ -z "$GH_CALLS" ] && ! origin_has_branch "port-42-6.19"
+then ok; else bad "port to the current base on a merged PR requires force"; fi
+
+run_case OPEN 6.19 "/port stable force"
+if succeeded && has_call "pr create --repo civicrm/civicrm-core --base 6.19" && origin_has_branch "port-42-6.19" &&
+  [[ "$GH_CALLS" == *"running \`/port 6.19 force\` again"* ]]
+then ok; else bad "force allows a port to the current base"; fi
 
 ### /backport stable on an open master PR: port to stable, then retarget to the RC
 run_case OPEN master "/backport stable"

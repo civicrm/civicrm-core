@@ -44,16 +44,15 @@ find_release_branches() {
   STABLE_BRANCH=$(echo "$branches" | tail -n 2 | head -n 1)
 }
 
-# Stops on a /rebase or /port that is most likely a mix-up of the RC and stable branch, unless forced.
-check_target() {
-  local action=$1 target=$2 force=$3 reason=""
-  if [ "$action" = "port" ] && [ "$STATE" = "OPEN" ] && [ "$BASE_REF" = "master" ] && [ "$target" = "$RC_BRANCH" ]; then
-    printf -v reason "\`%s\` is the RC branch and is forward-merged to \`master\`, so a port would duplicate this PR there. To land this change in \`%s\` and \`master\`, run \`/backport rc\` instead." "$RC_BRANCH" "$RC_BRANCH"
+# Explains why a target requires force.
+target_warning() {
+  local action=$1 target=$2
+  if [ "$action" = "port" ] && [ "$target" = "$BASE_REF" ]; then
+    printf "This PR already targets \`%s\`. Porting it there would create a duplicate." "$target"
+  elif [ "$action" = "port" ] && [ "$STATE" = "OPEN" ] && [ "$BASE_REF" = "master" ] && [ "$target" = "$RC_BRANCH" ]; then
+    printf "\`%s\` is the RC branch and is forward-merged to \`master\`, so a port would duplicate this PR there. To land this change in \`%s\` and \`master\`, run \`/backport rc\` instead." "$RC_BRANCH" "$RC_BRANCH"
   elif [ "$action" = "rebase" ] && [ "$target" = "$STABLE_BRANCH" ] && [ "$BASE_REF" != "$STABLE_BRANCH" ]; then
-    printf -v reason "\`%s\` is the stable branch and is not forward-merged, so after this rebase the change would never reach \`%s\` or \`master\`. To land it in all three, run \`/backport stable\`." "$STABLE_BRANCH" "$RC_BRANCH"
-  fi
-  if [ -n "$reason" ] && [ -z "$force" ]; then
-    fail "$(printf "### ⚠️ Command Not Run\n\n%s\n\nIf you really mean it, run \`/%s %s force\`." "$reason" "$action" "$target")"
+    printf "\`%s\` is the stable branch and is not forward-merged, so after this rebase the change would never reach \`%s\` or \`master\`. To land it in all three, run \`/backport stable\`." "$STABLE_BRANCH" "$RC_BRANCH"
   fi
 }
 
@@ -71,7 +70,7 @@ rebase_pr() {
 }
 
 port_pr() {
-  local target=$1 title port_branch existing_pr new_pr_url body
+  local target=$1 title port_branch existing_pr new_pr_url body update_command
   replay_onto port "$target"
   title=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json title --jq '.title')
   port_branch="port-$PR_NUMBER-$target"
@@ -88,7 +87,11 @@ port_pr() {
       --title "Port: \"$title\" to $target" \
       --body "Port of #$PR_NUMBER to $target." \
       --label "port")
-    printf -v body "\`%s\` port: %s\n\nIf this PR changes, you can update the port by running \`/port %s\` again." "$target" "$new_pr_url" "$target"
+    update_command="/port $target"
+    if [ -n "$(target_warning port "$target")" ]; then
+      update_command+=" force"
+    fi
+    printf -v body "\`%s\` port: %s\n\nIf this PR changes, you can update the port by running \`%s\` again." "$target" "$new_pr_url" "$update_command"
   fi
   gh pr comment "$PR_NUMBER" --repo "$REPO" --body "$body"
 }
@@ -231,8 +234,11 @@ elif [[ "$CMD" =~ ^/(rebase|port|backport)([[:space:]]+([^[:space:]]+))?([[:spac
     rc) NEW_BASE="$RC_BRANCH" ;;
     stable) NEW_BASE="$STABLE_BRANCH" ;;
   esac
-  if [ "$ACTION" != "backport" ]; then
-    check_target "$ACTION" "$NEW_BASE" "$FORCE"
+  if [ "$ACTION" != "backport" ] && [ -z "$FORCE" ]; then
+    reason=$(target_warning "$ACTION" "$NEW_BASE")
+    if [ -n "$reason" ]; then
+      fail "$(printf "### ⚠️ Command Not Run\n\n%s\n\nIf you really mean it, run \`/%s %s force\`." "$reason" "$ACTION" "$NEW_BASE")"
+    fi
   fi
   echo "Running $ACTION to $NEW_BASE..."
 
