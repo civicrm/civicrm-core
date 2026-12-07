@@ -181,6 +181,7 @@ class PriceFieldUtils {
         // for is_enter_qty fields we should have a single PriceFieldValue record
         // representing the unit amount
         $fieldSpec['amount'] = $options[0]['amount'];
+        $fieldSpec['price_field_value_id'] = $options[0]['id'];
       }
       elseif ($options) {
         $fieldSpec['options'] = array_column($options, 'label', 'id');
@@ -247,7 +248,7 @@ class PriceFieldUtils {
     elseif ($field['is_enter_qty'] ?? FALSE) {
       $lineItem['qty'] = $fieldValue;
       $lineItem['unit_price'] = $field['amount'];
-      $lineItem['price_field_value_id'] = array_keys($field['options'])[0];
+      $lineItem['price_field_value_id'] = $field['price_field_value_id'];
     }
     elseif ($field['options'] ?? FALSE) {
       if (!\array_key_exists($fieldValue, $field['options'])) {

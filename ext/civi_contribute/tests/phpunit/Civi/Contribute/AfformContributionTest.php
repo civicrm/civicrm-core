@@ -416,6 +416,68 @@ class AfformContributionTest extends TestCase implements HeadlessInterface {
   }
 
   /**
+   * A quantity (`is_enter_qty`) field gives a line item for its single price
+   * option, at quantity times that option's amount.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testEnterQtyFieldCreatesLineItem(): void {
+    $qtyFieldId = \Civi\Api4\PriceField::create(FALSE)
+      ->addValue('name', 'donation_qty')
+      ->addValue('label', 'Donation Qty')
+      ->addValue('html_type', 'Text')
+      ->addValue('is_enter_qty', TRUE)
+      ->addValue('price_set_id:name', 'donation_options')
+      ->execute()
+      ->single()['id'];
+    $unitId = \Civi\Api4\PriceFieldValue::create(FALSE)
+      ->addValue('name', 'unit')
+      ->addValue('label', 'Unit')
+      ->addValue('amount', 7)
+      ->addValue('price_field_id', $qtyFieldId)
+      ->addValue('financial_type_id:name', 'Donation')
+      ->execute()
+      ->single()['id'];
+    unset(\Civi::$statics[PriceFieldUtils::class]);
+
+    $layout = <<<HTML
+    <af-form ctrl="afform">
+      <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="FBAC" />
+      <af-entity type="Contribution" name="Contribution1" label="Contribution 1" data="{contact_id: 'Individual1', 'financial_type_id:name': 'Donation'}" actions="{create: true, update: false}" security="FBAC" />
+      <fieldset af-fieldset="Individual1" class="af-container" af-title="Individual 1">
+        <af-field name="first_name" />
+        <af-field name="last_name" />
+      </fieldset>
+      <fieldset af-fieldset="Contribution1" class="af-container" af-title="Contribution 1">
+        <af-field name="donation_options.donation_qty" />
+      </fieldset>
+    </af-form>
+    HTML;
+    Afform::save(FALSE)
+      ->addRecord(['name' => 'testAfformContributionQty', 'layout' => $layout])
+      ->setLayoutFormat('html')
+      ->execute();
+
+    $contributionId = Afform::submit(FALSE)
+      ->setName('testAfformContributionQty')
+      ->setValues([
+        'Individual1' => [['fields' => ['first_name' => 'Test', 'last_name' => 'Contact']]],
+        'Contribution1' => [['fields' => ['donation_options.donation_qty' => 3]]],
+      ])
+      ->execute()
+      ->single()['Contribution1'][0]['id'];
+
+    $lineItem = \Civi\Api4\LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $contributionId)
+      ->execute()
+      ->single();
+    $this->assertSame($unitId, $lineItem['price_field_value_id']);
+    $this->assertSame(3.0, $lineItem['qty']);
+    $this->assertSame(7.0, $lineItem['unit_price']);
+    $this->assertSame(21.0, $lineItem['line_total']);
+  }
+
+  /**
    * A user without 'edit contributions' may not submit an admin-visibility
    * price option, even though it is present in the option list.
    *
