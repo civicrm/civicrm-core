@@ -377,7 +377,7 @@ AND domain_id = %2
       $contactID = (int) CRM_Core_Session::getLoggedInContactID();
       $domainID = CRM_Core_Config::domainID();
       self::cache($contactID);
-      return "IN (SELECT contact_id FROM civicrm_acl_contact_cache WHERE user_id = $contactID AND domain_id = {$domainID})";
+      return "IN (SELECT `contact_id` FROM civicrm_acl_contact_cache WHERE `user_id` = $contactID AND `domain_id` = {$domainID})";
     }
     return NULL;
   }

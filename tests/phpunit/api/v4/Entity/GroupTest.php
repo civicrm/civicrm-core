@@ -21,14 +21,19 @@ namespace api\v4\Entity;
 
 use api\v4\Api4TestBase;
 use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\Contact;
 use Civi\Api4\Group;
 use Civi\Api4\GroupContact;
+use Civi\Core\HookInterface;
+use Civi\Test\ACLPermissionTrait;
 use Civi\Test\TransactionalInterface;
 
 /**
  * @group headless
  */
-class GroupTest extends Api4TestBase implements TransactionalInterface {
+class GroupTest extends Api4TestBase implements TransactionalInterface, HookInterface {
+
+  use ACLPermissionTrait;
 
   protected ?array $enableComponents = ['*'];
 
@@ -595,6 +600,75 @@ class GroupTest extends Api4TestBase implements TransactionalInterface {
       ->addWhere('id', '=', $newReserved['id'])
       ->execute();
     $this->assertCount(1, $deleted);
+  }
+
+  public function testContactCountPermissionsAndDeleted(): void {
+    $uniqueName = 'CountMe_' . uniqid();
+    $allowedContact = $this->createTestRecord('Contact', ['first_name' => $uniqueName]);
+    $disallowedContact = $this->createTestRecord('Contact', ['first_name' => $uniqueName]);
+    $deletedContact = $this->createTestRecord('Contact', ['first_name' => $uniqueName]);
+
+    $staticGroup = $this->createTestRecord('Group');
+    foreach ([$allowedContact['id'], $disallowedContact['id'], $deletedContact['id']] as $cid) {
+      GroupContact::create(FALSE)
+        ->addValue('group_id', $staticGroup['id'])
+        ->addValue('contact_id', $cid)
+        ->execute();
+    }
+
+    $savedSearch = $this->createTestRecord('SavedSearch', [
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => ['id'],
+        'where' => [['first_name', '=', $uniqueName]],
+      ],
+    ]);
+    $smartGroup = $this->createTestRecord('Group', [
+      'saved_search_id' => $savedSearch['id'],
+    ]);
+    Group::refresh(FALSE)->addWhere('id', '=', $smartGroup['id'])->execute();
+
+    // Trash the third contact after refreshing smart group cache so both cache and static tables contain it
+    Contact::delete(FALSE)->addWhere('id', '=', $deletedContact['id'])->execute();
+
+    $groupIds = [$staticGroup['id'], $smartGroup['id']];
+
+    // Without permission checks, deleted contacts are excluded
+    $groups = Group::get(FALSE)
+      ->addWhere('id', 'IN', $groupIds)
+      ->addSelect('id', 'contact_count')
+      ->execute()->indexBy('id');
+    $this->assertSame(2, $groups[$staticGroup['id']]['contact_count']);
+    $this->assertSame(2, $groups[$smartGroup['id']]['contact_count']);
+
+    // With permission checks and contact ACLs, only permitted non-deleted contacts are counted
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+    $this->allowedContactId = $allowedContact['id'];
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_aclWhereClause', [$this, 'aclWhereOnlyOne']);
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_aclGroup', function ($type, $contactID, $tableName, &$allGroups, &$currentGroups) use ($groupIds) {
+      if ($tableName === 'civicrm_group') {
+        $currentGroups = $groupIds;
+      }
+    });
+    \CRM_ACL_BAO_Cache::resetCache();
+
+    $groups = Group::get(TRUE)
+      ->addWhere('id', 'IN', $groupIds)
+      ->addSelect('id', 'contact_count')
+      ->execute()->indexBy('id');
+    $this->assertSame(1, $groups[$staticGroup['id']]['contact_count']);
+    $this->assertSame(1, $groups[$smartGroup['id']]['contact_count']);
+
+    // With 'view all contacts', all non-deleted contacts are counted
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    $groups = Group::get(TRUE)
+      ->addWhere('id', 'IN', $groupIds)
+      ->addSelect('id', 'contact_count')
+      ->execute()->indexBy('id');
+    $this->assertSame(2, $groups[$staticGroup['id']]['contact_count']);
+    $this->assertSame(2, $groups[$smartGroup['id']]['contact_count']);
   }
 
 }
