@@ -154,7 +154,7 @@ return [
                   'icon' => 'fa-search',
                   'text' => 'Find Contributions',
                   'style' => 'default',
-                  'path' => 'frontend://civicrm/contribute/search?contribution_page_id=[id]&force=1&reset=1',
+                  'path' => 'civicrm/contribute/search?contribution_page_id=[id]&force=1&reset=1',
                   'conditions' => [],
                 ],
               ],
