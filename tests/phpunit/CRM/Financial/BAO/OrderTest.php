@@ -16,6 +16,7 @@ use Civi\Api4\Order;
 use Civi\Api4\OrderCompletionMetadata;
 use Civi\Api4\Participant;
 use Civi\Api4\Payment;
+use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
 use Civi\Test\EventTestTrait;
 
@@ -613,6 +614,32 @@ class CRM_Financial_BAO_OrderTest extends CiviUnitTestCase {
     $this->assertEquals($this->getDefaultPriceSetID(), $firstItem['price_field_id.price_set_id']);
     $this->assertEquals($this->ids['PriceSet']['generic'], $secondItem['price_field_id.price_set_id']);
     $this->assertEquals($this->ids['PriceSet']['membership'], $thirdItem['price_field_id.price_set_id']);
+  }
+
+  /**
+   * Test the line item title of an existing contribution includes the price field value description.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testLineItemTitleIncludesPriceFieldValueDescription(): void {
+    $this->setUpGenericPriceSet();
+    PriceFieldValue::update(FALSE)
+      ->addWhere('id', '=', $this->ids['PriceFieldValue']['hundred'])
+      ->addValue('description', 'Covers the first hundred')
+      ->execute();
+    $contribution = Order::create()
+      ->setContributionValues([
+        'contact_id' => $this->individualCreate(),
+        'financial_type_id:name' => 'Donation',
+      ])
+      ->addLineItem(['price_field_value_id' => $this->ids['PriceFieldValue']['hundred']])
+      ->execute()->single();
+
+    $order = new CRM_Financial_BAO_Order();
+    $order->setExistingContributionID($contribution['id']);
+    $lineItems = $order->getLineItems();
+    $this->assertCount(1, $lineItems);
+    $this->assertSame('generic_price_set - Hundred Covers the first hundred', reset($lineItems)['title']);
   }
 
   public function setUpGenericPriceSet(): void {
