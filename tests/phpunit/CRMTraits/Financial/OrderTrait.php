@@ -237,6 +237,49 @@ trait CRMTraits_Financial_OrderTrait {
   }
 
   /**
+   * Create a pending order for one participant in the paid event.
+   *
+   * @param array $participantValues
+   *   Overrides for the participant values.
+   * @param array $contributionValues
+   *   Overrides for the contribution values.
+   * @param string $priceOption
+   *   Key of the paid event's price option in $this->ids['PriceFieldValue'].
+   *
+   * @return array
+   *   The created contribution.
+   *
+   * @noinspection PhpUnhandledExceptionInspection
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  protected function createSingleParticipantOrder(array $participantValues = [], array $contributionValues = [], string $priceOption = 'PaidEvent_student'): array {
+    $contactID = $participantValues['contact_id'] ?? $this->individualCreate();
+    $lineItem = [
+      'entity_table' => 'civicrm_participant',
+      'price_field_value_id' => $this->ids['PriceFieldValue'][$priceOption],
+      'qty' => 1,
+    ];
+    $participantValues = array_merge([
+      'event_id' => $this->getEventID('PaidEvent'),
+      'contact_id' => $contactID,
+      'role_id' => 1,
+      'status_id:name' => 'Pending from incomplete transaction',
+      'register_date' => date('Y-m-d'),
+    ], $participantValues);
+    foreach ($participantValues as $key => $value) {
+      $lineItem['entity_id.' . $key] = $value;
+    }
+    return Order::create(FALSE)
+      ->setContributionValues(array_merge([
+        'contact_id' => $contactID,
+        'financial_type_id:name' => 'Event Fee',
+        'contribution_status_id:name' => 'Pending',
+      ], $contributionValues))
+      ->addLineItem($lineItem)
+      ->execute()->single();
+  }
+
+  /**
    * Create a participant order (total 300) with a payment of 150.
    *
    * @return array
