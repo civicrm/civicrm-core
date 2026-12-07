@@ -122,6 +122,13 @@ function _civicrm_api3_contribution_page_submit_process(array $params): array {
   $_REQUEST['id'] = $_GET['id'] = $params['id'];
   $_SERVER['REQUEST_METHOD'] = 'GET';
 
+  // The forms redirect on completion or failure. Outside unit tests the
+  // redirect exits PHP, so stop it before then and return to the caller.
+  $stopRedirect = static function ($event) {
+    throw new CRM_Core_Exception_PrematureExitException('redirect during ContributionPage.submit', ['url' => (string) $event->url]);
+  };
+  Civi::dispatcher()->addListener('hook_civicrm_alterRedirect', $stopRedirect, -1000);
+
   CRM_Core_Smarty::singleton()->pushScope([]);
   try {
     $mainForm = new CRM_Contribute_Form_Contribution_Main();
@@ -148,11 +155,15 @@ function _civicrm_api3_contribution_page_submit_process(array $params): array {
     $confirmForm->postProcess();
   }
   catch (CRM_Core_Exception_PrematureExitException $e) {
-    // Thrown in place of the redirect a browser submission would perform -
-    // e.g. on reaching the thank-you page, or via bounceOnError() on a
-    // payment or validation failure.
+    // Thrown in place of the redirect a browser submission would perform.
+    // A redirect back to the Main page is bounceOnError() reporting a failure.
+    if (str_contains($e->errorData['url'] ?? '', '_qf_Main_display')) {
+      $messages = array_column(CRM_Core_Session::singleton()->getStatus(TRUE), 'text');
+      throw new CRM_Core_Exception(implode(' ', $messages) ?: ts('The contribution could not be processed.'));
+    }
   }
   finally {
+    Civi::dispatcher()->removeListener('hook_civicrm_alterRedirect', $stopRedirect);
     CRM_Core_Smarty::singleton()->popScope([]);
     $_POST = $originalPost;
     $_REQUEST = $originalRequest;
