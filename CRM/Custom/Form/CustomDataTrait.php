@@ -198,10 +198,29 @@ trait CRM_Custom_Form_CustomDataTrait {
         $fields[$label] = $field;
       }
       elseif ($new = CRM_Core_BAO_CustomField::getLongNameFromShortName($label)) {
-        $fields[$new] = $field;
+        $fields[$new] = $this->formatCheckboxValueForApi4($fieldID, $field);
       }
     }
     return $fields;
+  }
+
+  /**
+   * Convert a QuickForm checkbox group value to the list of values Api4 expects.
+   *
+   * QuickForm submits a checkbox group as [optionValue => 0|1]. Api4 treats
+   * an array as the list of selected values, so passing the QuickForm array
+   * through would save the 0/1 flags rather than the option values.
+   *
+   * @param int $fieldID
+   * @param mixed $value
+   *
+   * @return mixed
+   */
+  private function formatCheckboxValueForApi4(int $fieldID, $value) {
+    if (!is_array($value) || CRM_Core_BAO_CustomField::getField($fieldID)['html_type'] !== 'CheckBox') {
+      return $value;
+    }
+    return array_keys(array_filter($value));
   }
 
   /**
@@ -236,7 +255,8 @@ trait CRM_Custom_Form_CustomDataTrait {
     foreach ($values as $key => $value) {
       $customFieldID = CRM_Core_BAO_CustomField::getKeyID($key);
       $dataType = $customFieldID ? CRM_Core_BAO_CustomField::getField($customFieldID)['data_type'] ?? NULL : NULL;
-      if (in_array($dataType, ['Money', 'Float', 'Int'], TRUE)) {
+      // Multi-value fields (eg. checkboxes) hold option values, not localized numbers.
+      if (in_array($dataType, ['Money', 'Float', 'Int'], TRUE) && !is_array($value)) {
         $values[$key] = CRM_Utils_Rule::cleanMoney($value);
       }
     }
