@@ -17,6 +17,8 @@
 
 /**
  * This is the heart of the search query building mechanism.
+ *
+ * @deprecated will be replaced by SearchKit
  */
 class CRM_Contact_BAO_Query {
 
