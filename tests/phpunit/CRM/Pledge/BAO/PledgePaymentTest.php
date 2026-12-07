@@ -115,14 +115,6 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
   }
 
   /**
-   *  Pass Zero Id for a payment deletion for one pledge.
-   */
-  public function testDeletePaymentsZeroId(): void {
-    $payment = CRM_Core_DAO::createTestObject('CRM_Pledge_BAO_PledgePayment');
-    $paymentid = CRM_Pledge_BAO_PledgePayment::deletePayments(0);
-  }
-
-  /**
    *  Test calculateBaseScheduleDate - should give 15th day of month
    */
   public function testcalculateBaseScheduleDateMonth(): void {

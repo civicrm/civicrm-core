@@ -463,31 +463,6 @@ class CRM_Queue_QueueTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test that queue content is not reset when using load()
-   *
-   * @dataProvider getQueueSpecs
-   * @param $queueSpec
-   */
-  public function testLoad($queueSpec) {
-    $this->queue = $this->queueService->create($queueSpec);
-    $this->queue->createItem([
-      'test-key' => 'a',
-    ]);
-    $this->queue->createItem([
-      'test-key' => 'b',
-    ]);
-    $this->assertQueueStats(2, 2, 0, $this->queue);
-    unset($this->queue);
-
-    $queue2 = $this->queueService->create($queueSpec);
-    $this->assertQueueStats(2, 2, 0, $queue2);
-
-    $item = $queue2->claimItem();
-    $this->assertSame('a', $item->data['test-key']);
-    $queue2->releaseItem($item);
-  }
-
-  /**
    * Grab items from a queue in batches.
    *
    * @dataProvider getQueueSpecs

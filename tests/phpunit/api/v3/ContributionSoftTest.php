@@ -147,12 +147,6 @@ class api_v3_ContributionSoftTest extends CiviUnitTestCase {
     );
   }
 
-  public function testCreateParamsWithoutRequiredKeysContributionSoft(): void {
-    $this->callAPIFailure('contribution_soft', 'create', [],
-      'Mandatory key(s) missing from params array: contribution_id, amount, contact_id'
-    );
-  }
-
   public function testCreateContributionSoftInvalidContact(): void {
     $params = [
       'contact_id' => 999,

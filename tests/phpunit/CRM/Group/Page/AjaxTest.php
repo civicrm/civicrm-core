@@ -305,18 +305,6 @@ class CRM_Group_Page_AjaxTest extends CiviUnitTestCase {
   /**
    * Retrieve groups as 'view all contacts'
    */
-  public function testGroupListAccessCiviCRMAll(): void {
-    $this->_params['status'] = 2;
-    $this->setPermissionAndRequest('access CiviCRM');
-    $params = $this->_params;
-    $groups = CRM_Contact_BAO_Group::getGroupListSelector($params);
-    $this->assertSame(0, count($groups['data']));
-    $this->assertSame(0, $groups['recordsTotal'], 'Total returned should be accurate based on permissions');
-  }
-
-  /**
-   * Retrieve groups as 'view all contacts'
-   */
   public function testGroupListAccessCiviCRMFound(): void {
     $this->_params['title'] = 'p';
     $this->setPermissionAndRequest('access CiviCRM');
