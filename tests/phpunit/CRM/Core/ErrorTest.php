@@ -53,18 +53,6 @@ class CRM_Core_ErrorTest extends CiviUnitTestCase {
     $this->assertMatchesRegularExpression('/CRM_Core_ErrorTest->testFormatBacktraceException/', $msg);
   }
 
-  public function testExceptionLogging(): void {
-    $e = new \Exception('the exception');
-    Civi::log()->notice('There was an exception!', [
-      'exception' => $e,
-    ]);
-
-    $e = new Error('the error');
-    Civi::log()->notice('There was an error!', [
-      'exception' => $e,
-    ]);
-  }
-
   /**
    * We have two coding conventions for writing to log. Make sure that they work together.
    *

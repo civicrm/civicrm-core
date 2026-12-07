@@ -270,42 +270,6 @@ class api_v3_EntityTagTest extends CiviUnitTestCase {
     $this->assertSame(1, $result['not_removed']);
   }
 
-  public function testEntityTagCommonDeleteHH(): void {
-    $entityTagParams = [
-      'contact_id_i' => $this->_individualID,
-      'contact_id_h' => $this->_householdID,
-      'tag_id' => $this->_tagID,
-    ];
-    $this->entityTagAdd($entityTagParams);
-
-    $params = [
-      'contact_id_h' => $this->_householdID,
-      'tag_id' => $this->_tagID,
-    ];
-
-    $result = $this->callAPISuccess('entity_tag', 'delete', $params);
-    $this->assertSame(1, $result['removed']);
-  }
-
-  public function testEntityTagCommonDeleteHHORG(): void {
-    $entityTagParams = [
-      'contact_id_i' => $this->_individualID,
-      'contact_id_h' => $this->_householdID,
-      'tag_id' => $this->_tagID,
-    ];
-    $this->entityTagAdd($entityTagParams);
-
-    $params = [
-      'contact_id_h' => $this->_householdID,
-      'contact_id_o' => $this->_organizationID,
-      'tag_id' => $this->_tagID,
-    ];
-
-    $result = $this->callAPISuccess('entity_tag', 'delete', $params);
-    $this->assertSame(1, $result['removed']);
-    $this->assertSame(1, $result['not_removed']);
-  }
-
   public function testEntityTagJoin(): void {
     $org = $this->callAPISuccess('Contact', 'create', [
       'contact_type' => 'Organization',

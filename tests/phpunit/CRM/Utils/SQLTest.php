@@ -77,7 +77,6 @@ class CRM_Utils_SQLTest extends CiviUnitTestCase {
       ['mysqli://user:pass@localhost/drupal', FALSE],
       ['mysqli://user:pass@localhost:3306/drupal', FALSE],
       ['mysql://user:pass@localhost:3306/drupal', FALSE],
-      ['mysql://user:pass@localhost:3306/drupal', FALSE],
       ['mysql://user:pass@localhost:3306/drupal?new_link=true', FALSE],
       ['mysqli://user:pass@localhost:3306/drupal?ssl', FALSE],
       ['mysqli://user:pass@localhost:3306/drupal?ssl=1', TRUE],

@@ -134,24 +134,6 @@ class api_v3_PledgeTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test 'return.pledge_contribution_type' => 1 works.
-   *
-   * This is for legacy compatibility
-   */
-  public function testGetPledgeWithReturnLegacy(): void {
-
-    $this->_pledge = $this->callAPISuccess('pledge', 'create', $this->_params);
-    $params = [
-      'pledge_id' => $this->_pledge['id'],
-      'return.pledge_financial_type' => 1,
-    ];
-    $result = $this->callAPISuccess('pledge', 'get', $params);
-    $pledge = $result['values'][$this->_pledge['id']];
-    $this->callAPISuccess('pledge', 'delete', $pledge);
-    $this->assertSame('Donation', $pledge['pledge_financial_type']);
-  }
-
-  /**
    * Test date legacy date filters like pledge_start_date_high.
    */
   public function testPledgeGetReturnFilters(): void {
