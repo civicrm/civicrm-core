@@ -317,11 +317,12 @@ class CRM_Core_Menu {
     $cache = Civi::cache('long');
     $index = $cache->get('PublicRouteIndex');
     if ($index === NULL) {
-      $routes = CRM_Core_DAO::executeQuery('SELECT id, path FROM civicrm_menu WHERE is_public = 1')
-        ->fetchMap('id', 'path');
-      if (empty($routes)) {
-        Civi::log()->warning('isPublicRoute() should not be called before the menu has been built.');
-        return FALSE;
+      $routes = self::fetchPublicRoutes();
+      if (!$routes && !self::hasRoutes()) {
+        // The routing table has been cleared and not yet rebuilt. Rebuild it,
+        // as self::get() does, rather than treat every route as non-public.
+        self::rebuild();
+        $routes = self::fetchPublicRoutes();
       }
       $index = array_fill_keys(array_values($routes), TRUE);
       $cache->set('PublicRouteIndex', $index);
@@ -335,6 +336,14 @@ class CRM_Core_Menu {
       array_pop($parts);
     }
     return FALSE;
+  }
+
+  /**
+   * Paths of the public routes, keyed by id.
+   */
+  private static function fetchPublicRoutes(): array {
+    return CRM_Core_DAO::executeQuery('SELECT id, path FROM civicrm_menu WHERE is_public = 1')
+      ->fetchMap('id', 'path');
   }
 
   /**

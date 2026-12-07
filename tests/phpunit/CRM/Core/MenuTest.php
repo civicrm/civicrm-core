@@ -166,6 +166,16 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
   }
 
   /**
+   * After the routing table is cleared, isPublicRoute() rebuilds it rather
+   * than reporting every route as non-public.
+   */
+  public function testIsPublicRouteAfterClear(): void {
+    \Civi::router()->clear();
+    $this->assertTrue(\CRM_Core_Menu::isPublicRoute('civicrm/contribute/transact'));
+    $this->assertFalse(\CRM_Core_Menu::isPublicRoute('civicrm/contribute'));
+  }
+
+  /**
    * Regression guard for the fix: both civicrm_menu writers, store() (TRUNCATE +
    * repopulate) and clear() (TRUNCATE), run under the data.core.menu lock and
    * release it. That is what stops two concurrent rebuilds from colliding on
