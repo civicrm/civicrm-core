@@ -47,6 +47,11 @@ describe('CRM.api4', function() {
   });
 
   afterEach(function() {
+    requests.forEach((r) => {
+      if (r.deferred.state() === 'pending') {
+        r.promise.abort();
+      }
+    });
     CRM.$(window).trigger('crmFormSuccess');
     jasmine.clock().uninstall();
   });
@@ -165,9 +170,14 @@ describe('CRM.api4', function() {
       const s2 = CRM.api4('SearchDisplay', 'run', {savedSearch: 'S'});
       const ch1 = CRM.api4('Contact', 'get', {chain: {emails: ['Email', 'get', {contact_id: '$id'}]}});
       const ch2 = CRM.api4('Contact', 'get', {chain: {emails: ['Email', 'get', {contact_id: '$id'}]}});
+      expect(requests.length).toBe(2);
+
+      requests[0].deferred.resolve({values: []});
+      requests[1].deferred.resolve({values: []});
       expect(requests.length).toBe(4);
 
-      requests.forEach((r) => r.deferred.resolve({values: []}));
+      requests[2].deferred.resolve({values: []});
+      requests[3].deferred.resolve({values: []});
       await Promise.all([a1, a2, c1, c2, s1, s2, ch1, ch2]);
     });
 
@@ -176,9 +186,14 @@ describe('CRM.api4', function() {
       const w2 = CRM.api4('Contact', 'create', {values: {first_name: 'A'}});
       const ch1 = CRM.api4('Contact', 'get', {chain: {note: ['Note', 'create', {entity_id: '$id'}]}});
       const ch2 = CRM.api4('Contact', 'get', {chain: {note: ['Note', 'create', {entity_id: '$id'}]}});
+      expect(requests.length).toBe(2);
+
+      requests[0].deferred.resolve({values: []});
+      requests[1].deferred.resolve({values: []});
       expect(requests.length).toBe(4);
 
-      requests.forEach((r) => r.deferred.resolve({values: []}));
+      requests[2].deferred.resolve({values: []});
+      requests[3].deferred.resolve({values: []});
       await Promise.all([w1, w2, ch1, ch2]);
     });
 
@@ -361,6 +376,138 @@ describe('CRM.api4', function() {
       requests[1].deferred.resolve({values: [{id: 99}]});
       await flushPromises();
       expect((await shared2)[0]).toEqual({id: 99});
+    });
+  });
+
+  describe('concurrency and batch limits', function() {
+    it('limits concurrent in-flight HTTP requests to 2', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 1});
+      const p2 = CRM.api4('Contact', 'get', {id: 2});
+      const p3 = CRM.api4('Contact', 'get', {id: 3});
+      const p4 = CRM.api4('Contact', 'get', {id: 4});
+      expect(requests.length).toBe(2);
+
+      requests[0].deferred.resolve({values: [{id: 1}]});
+      expect(requests.length).toBe(3);
+
+      requests[1].deferred.reject({responseJSON: {error_code: 500, error_message: 'Fail'}});
+      expect(requests.length).toBe(4);
+
+      requests[2].deferred.resolve({values: [{id: 3}]});
+      requests[3].deferred.resolve({values: [{id: 4}]});
+
+      expect((await p1)[0]).toEqual({id: 1});
+      const err2 = await expectRejection(p2);
+      expect(err2.error_message).toBe('Fail');
+      expect((await p3)[0]).toEqual({id: 3});
+      expect((await p4)[0]).toEqual({id: 4});
+    });
+
+    it('prioritizes immediate requests over queued delayed batch chunks', async function() {
+      const delayed = [];
+      for (let i = 0; i < 21; i++) {
+        delayed.push(CRM.api4('Contact', 'get', {n: i}, {delay: 50}));
+      }
+      jasmine.clock().tick(50);
+      // 21 calls split into 10, 10, 1; first 2 batches start immediately
+      expect(requests.length).toBe(2);
+
+      const fg = CRM.api4('Contact', 'get', {fg: true});
+      expect(requests.length).toBe(2);
+
+      requests[0].deferred.resolve(Array.from({length: 10}, (_, i) => ({values: [{n: i}]})));
+      expect(requests.length).toBe(3);
+      expect(requests[2].url).toBe('/civicrm/ajax/api4/Contact/get');
+
+      requests[2].deferred.resolve({values: [{fg: true}]});
+      expect(requests.length).toBe(4);
+      expect(requests[3].url).toBe('/civicrm/ajax/api4');
+      expect(JSON.parse(requests[3].data.calls).length).toBe(1);
+
+      requests[1].deferred.resolve(Array.from({length: 10}, (_, i) => ({values: [{n: i + 10}]})));
+      requests[3].deferred.resolve([{values: [{n: 20}]}]);
+
+      expect((await fg)[0]).toEqual({fg: true});
+      const results = await Promise.all(delayed);
+      expect(results[0][0]).toEqual({n: 0});
+      expect(results[20][0]).toEqual({n: 20});
+    });
+
+    it('splits delayed calls into batches of at most 10 after deduplication', async function() {
+      const calls = [];
+      for (let i = 0; i < 12; i++) {
+        calls.push(CRM.api4('Contact', 'get', {n: i}, {delay: 50}));
+      }
+      // Duplicate of n: 0 should deduplicate into batch 1 rather than creating a 13th call
+      calls.push(CRM.api4('Contact', 'get', {n: 0}, {delay: 50}));
+
+      jasmine.clock().tick(50);
+      expect(requests.length).toBe(2);
+      expect(JSON.parse(requests[0].data.calls).length).toBe(10);
+      expect(JSON.parse(requests[1].data.calls).length).toBe(2);
+
+      requests[0].deferred.resolve(Array.from({length: 10}, (_, i) => ({values: [{n: i}]})));
+      requests[1].deferred.resolve([{values: [{n: 10}]}, {values: [{n: 11}]}]);
+
+      const results = await Promise.all(calls);
+      expect(results[12][0]).toEqual({n: 0});
+      expect(results[11][0]).toEqual({n: 11});
+    });
+
+    it('handles AbortSignal for queued immediate calls and queued/in-flight batch chunks', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 1});
+      const p2 = CRM.api4('Contact', 'get', {id: 2});
+      const c3 = new AbortController();
+      const p3 = CRM.api4('Contact', 'get', {id: 3}, {signal: c3.signal});
+      expect(requests.length).toBe(2);
+
+      c3.abort();
+      const err3 = await expectRejection(p3);
+      expect(err3.name).toBe('AbortError');
+
+      // Resolving p1 should not send the aborted p3; p4 should take the slot and p3 should not be inFlightCached
+      const p4 = CRM.api4('Contact', 'get', {id: 4});
+      requests[0].deferred.resolve({values: [{id: 1}]});
+      expect(requests.length).toBe(3);
+      expect(JSON.parse(requests[2].data.params)).toEqual({id: 4});
+
+      requests[1].deferred.resolve({values: [{id: 2}]});
+      requests[2].deferred.resolve({values: [{id: 4}]});
+      await Promise.all([p1, p2, p4]);
+
+      // Batch chunk abort: 12 delayed calls -> chunk 1 (10) + chunk 2 (2), with 2 in-flight slots occupied
+      const blocker1 = CRM.api4('Contact', 'get', {b: 1});
+      const blocker2 = CRM.api4('Contact', 'get', {b: 2});
+      const controllers = [];
+      const delayed = [];
+      for (let i = 0; i < 12; i++) {
+        const c = new AbortController();
+        controllers.push(c);
+        delayed.push(CRM.api4('Contact', 'get', {batch: i}, {delay: 50, signal: c.signal}));
+      }
+      jasmine.clock().tick(50);
+      expect(requests.length).toBe(5);
+
+      // Abort all 2 items in chunk 2 while chunk 2 is still queued
+      controllers[10].abort();
+      controllers[11].abort();
+      expect((await expectRejection(delayed[10])).name).toBe('AbortError');
+      expect((await expectRejection(delayed[11])).name).toBe('AbortError');
+
+      requests[3].deferred.resolve({values: [{b: 1}]});
+      requests[4].deferred.resolve({values: [{b: 2}]});
+      await Promise.all([blocker1, blocker2]);
+
+      // Chunk 1 starts; chunk 2 had all items aborted so only 1 batch request is sent (requests[5])
+      expect(requests.length).toBe(6);
+      expect(JSON.parse(requests[5].data.calls).length).toBe(10);
+
+      // Aborting all items in the in-flight chunk aborts its jqXHR
+      for (let i = 0; i < 10; i++) {
+        controllers[i].abort();
+      }
+      expect(requests[5].promise.aborted).toBe(true);
+      await Promise.all(delayed.slice(0, 10).map((p) => expectRejection(p)));
     });
   });
 });
