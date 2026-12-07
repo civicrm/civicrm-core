@@ -16,10 +16,7 @@
   </urls>
   <releaseDate>[civicrm.releaseDate]</releaseDate>
   <version>[civicrm.version]</version>
-  <develStage>alpha</develStage>
-  <tags>
-    <tag>mgmt:hidden</tag>
-  </tags>
+  <develStage>beta</develStage>
   <compatibility>
     <ver>[civicrm.majorVersion]</ver>
   </compatibility>
@@ -33,7 +30,6 @@
   <smarty_compatibility>
     <ver>5</ver>
   </smarty_compatibility>
-  <comments>This is a new, undeveloped module</comments>
   <classloader>
     <psr0 prefix="CRM_" path="."/>
     <psr4 prefix="Civi\" path="Civi"/>
