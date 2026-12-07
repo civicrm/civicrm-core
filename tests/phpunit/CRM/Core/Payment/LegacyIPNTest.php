@@ -321,7 +321,7 @@ class CRM_Core_Payment_LegacyIPNTest extends CiviUnitTestCase {
    *
    */
   public function setUpParticipantObjects(string $participantStatus = 'Attended'): void {
-    $event = $this->eventCreatePaid(['is_email_confirm' => 1, 'email_confirm_text' => '']);
+    $event = $this->eventCreatePaid(['is_email_confirm' => 1, 'confirm_email_text' => '']);
     $this->setupContribution();
 
     $this->_eventId = $event['id'];

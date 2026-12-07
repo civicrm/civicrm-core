@@ -29,7 +29,6 @@ class CRM_Price_Page_FieldTest extends CiviUnitTestCase {
       'label' => 'Ticket',
       'name' => 'ticket',
       'html_type' => 'Text',
-      'financial_type_id:name' => 'Donation',
     ]);
     $this->createTestEntity('PriceFieldValue', [
       'price_field_id' => $priceField['id'],

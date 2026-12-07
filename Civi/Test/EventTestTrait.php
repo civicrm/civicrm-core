@@ -357,7 +357,6 @@ trait EventTestTrait {
       'options_per_line' => 1,
       'price_set_id' => $this->ids['PriceSet'][$identifier],
       'is_enter_qty' => 1,
-      'financial_type_id:name' => 'Event Fee',
     ], $identifier);
 
     foreach ($this->getPriceFieldOptions() as $optionIdentifier => $priceFieldOption) {

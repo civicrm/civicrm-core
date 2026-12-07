@@ -787,8 +787,8 @@ class CRM_Event_Form_ManageEvent_Fee extends CRM_Event_Form_ManageEvent {
     //update events table
     $params['id'] = $this->getEventID();
     // skip update of financial type in price set
-    $params['skipFinancialType'] = TRUE;
-    Event::save(FALSE)->addRecord($params)->execute();
+    $record = array_intersect_key($params, Civi::entity('Event')->getFields()) + ['skipFinancialType' => TRUE];
+    Event::save(FALSE)->addRecord($record)->execute();
 
     // Update tab "disabled" css class
     $this->ajaxResponse['tabValid'] = !empty($params['is_monetary']);

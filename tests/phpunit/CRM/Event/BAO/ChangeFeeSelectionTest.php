@@ -1098,7 +1098,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
       'label' => $label,
       'html_type' => 'Radio',
       'is_required' => 0,
-      'financial_type_id:name' => 'Event Fee',
     ], $name);
     $this->createTestEntity('PriceFieldValue', [
       'price_field_id' => $priceField['id'],

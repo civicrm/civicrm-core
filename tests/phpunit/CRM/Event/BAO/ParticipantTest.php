@@ -169,7 +169,6 @@ class CRM_Event_BAO_ParticipantTest extends CiviUnitTestCase {
    */
   public function testDeleteParticipant(): void {
     $this->createTestEntity('Participant', [
-      'send_receipt' => 1,
       'is_test' => 0,
       'is_pay_later' => 0,
       'event_id' => $this->getEventID(),

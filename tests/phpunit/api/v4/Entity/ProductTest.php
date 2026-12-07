@@ -39,7 +39,6 @@ class ProductTest extends Api4TestBase implements TransactionalInterface {
 
     $p1 = $this->createTestRecord('Product', [
       'name' => 'Tshirt',
-      'imageOption' => 'noImage',
       'options' => $options,
     ]);
 

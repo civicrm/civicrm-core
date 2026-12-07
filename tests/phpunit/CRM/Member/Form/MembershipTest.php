@@ -1194,7 +1194,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     $this->createMembershipPriceSet();
     MembershipType::update()
       ->addWhere('id', '=', $this->ids['MembershipType']['AnnualRollingOrg2'])
-      ->setValues(['frequency_interval' => 1, 'frequency_unit' => 'month', 'auto_renew' => 1])->execute();
+      ->setValues(['auto_renew' => 1])->execute();
     // Building the form in 'live' mode requires a live payment processor to exist,
     // as core always expects a live/test pair - setUp() only creates the test one.
     $liveProcessorID = $this->processorCreate(['is_test' => FALSE]);

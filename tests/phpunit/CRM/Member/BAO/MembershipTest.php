@@ -43,6 +43,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   public function tearDown(): void {
     Relationship::delete(FALSE)->addWhere('id', '>', 0)->execute();
     $this->quickCleanUpFinancialEntities();
+    $this->quickCleanup([], TRUE);
     parent::tearDown();
   }
 
@@ -991,6 +992,45 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     $this->callAPISuccess('Relationship', 'delete', ['id' => $this->ids['Relationship']['default']]);
     $relatedMembershipsCount = $this->getRelatedMembershipsCount($membership["id"]);
     $this->assertSame(0, $relatedMembershipsCount, 'Related membership count should be 0.');
+  }
+
+  /**
+   * Inherited memberships get the custom values the owner membership was saved with.
+   *
+   * @dataProvider versionThreeAndFour
+   */
+  public function testRelatedMembershipCopiesCustomValuesOfNewMembership(int $version): void {
+    $organizationID = $this->organizationCreate();
+    $employeeID = $this->individualCreate();
+    $this->createTestEntity('Relationship', [
+      'relationship_type_id:name' => 'Employee of',
+      'contact_id_a' => $employeeID,
+      'contact_id_b' => $organizationID,
+    ]);
+    $membershipType = $this->createMembershipType($this->organizationCreate(), TRUE);
+    $this->createTestEntity('CustomGroup', ['name' => 'MembershipExtra', 'title' => 'Membership Extra', 'extends' => 'Membership']);
+    $customField = $this->createTestEntity('CustomField', [
+      'custom_group_id.name' => 'MembershipExtra',
+      'name' => 'Note',
+      'label' => 'Note',
+      'data_type' => 'String',
+      'html_type' => 'Text',
+    ]);
+    $membershipValues = [
+      'membership_type_id' => $membershipType['id'],
+      'contact_id' => $organizationID,
+      'status_id' => $this->_membershipStatusID,
+    ];
+
+    $membershipID = $version === 3
+      ? (int) $this->callApiV3Success('Membership', 'create', $membershipValues + ['custom_' . $customField['id'] => 'shared'])['id']
+      : $this->createTestEntity('Membership', $membershipValues + ['MembershipExtra.Note' => 'shared'])['id'];
+
+    $related = Membership::get(FALSE)
+      ->addSelect('MembershipExtra.Note')
+      ->addWhere('owner_membership_id', '=', $membershipID)
+      ->execute()->single();
+    $this->assertSame('shared', $related['MembershipExtra.Note']);
   }
 
   /**

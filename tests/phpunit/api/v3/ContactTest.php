@@ -288,21 +288,21 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
     // create a student
     $student = $this->callAPISuccess('contact', 'create', [
-      'email' => 'student@example.com',
+      $version === 3 ? 'email' : 'email_primary.email' => 'student@example.com',
       'contact_type' => 'Individual',
       'contact_sub_type' => 'Student',
     ]);
 
     // create a parent
     $parent = $this->callAPISuccess('contact', 'create', [
-      'email' => 'parent@example.com',
+      $version === 3 ? 'email' : 'email_primary.email' => 'parent@example.com',
       'contact_type' => 'Individual',
       'contact_sub_type' => 'Parent',
     ]);
 
     // create a parent
     $this->callAPISuccess('contact', 'create', [
-      'email' => 'parent@example.com',
+      $version === 3 ? 'email' : 'email_primary.email' => 'parent@example.com',
       'contact_type' => 'Individual',
     ]);
 
@@ -1674,13 +1674,15 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     $params = [
       'contact_type' => 'Individual',
-      // In APIv4 this param will be ignored as 'email' is not a field on the Contact record
-      'email' => 'onion@example.com',
       'api.Email.create' => [
         'email' => 'garlic@example.com',
         'is_primary' => 1,
       ],
     ];
+    if ($version === 3) {
+      // Only APIv3 accepts an email on the contact record.
+      $params['email'] = 'onion@example.com';
+    }
     $contact = $this->callAPISuccess('contact', 'create', $params);
     $created = $this->callAPISuccessGetSingle('Contact', ['id' => $contact['id']]);
     $this->assertSame('garlic@example.com', $created['display_name']);
@@ -2698,7 +2700,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'first_name' => 'abc3',
       'last_name' => 'xyz3',
       'contact_type' => 'Individual',
-      'email' => 'man3@yahoo.com',
+      $version === 3 ? 'email' : 'email_primary.email' => 'man3@yahoo.com',
       'api.website.create' => [
         [
           'url' => 'https://civicrm.org',
@@ -2800,7 +2802,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'first_name' => 'abc5',
       'last_name' => 'xyz5',
       'contact_type' => 'Individual',
-      'email' => 'woman5@yahoo.com',
+      $version === 3 ? 'email' : 'email_primary.email' => 'woman5@yahoo.com',
       'api.phone.create' => [
         ['phone' => '03-231 07 95'],
         ['phone' => '03-232 51 62'],
@@ -4542,7 +4544,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   public function testContactGetFromGroup(): void {
     $groupId = $this->groupCreate([
       'name' => 'Test_Group',
-      'domain_id' => 1,
       'title' => 'New Test Group Created',
       'description' => 'New Test Group Created',
       'is_active' => 1,

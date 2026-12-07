@@ -154,7 +154,8 @@ function civicrm_api3_order_create(array $params): array {
       $entityParams['version'] = 4;
       _order_create_wrangle_membership_params($entityParams);
 
-      $membershipID = Membership::save($params['check_permissions'] ?? FALSE)->setRecords([$entityParams])->execute()->first()['id'];
+      $membershipValues = array_diff_key($entityParams, ['entity' => TRUE, 'line_references' => TRUE]);
+      $membershipID = Membership::save($params['check_permissions'] ?? FALSE)->setRecords([$membershipValues])->execute()->first()['id'];
       foreach ($entityParams['line_references'] as $lineIndex) {
         $order->setLineItemValue('entity_id', $membershipID, $lineIndex);
       }

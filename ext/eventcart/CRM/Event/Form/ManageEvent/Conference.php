@@ -58,7 +58,7 @@ class CRM_Event_Form_ManageEvent_Conference extends CRM_Event_Form_ManageEvent {
     $params = $this->exportValues();
 
     $params['id'] = $this->_id;
-    Event::save(FALSE)->addRecord($params)->execute();
+    Event::save(FALSE)->addRecord(array_intersect_key($params, Civi::entity('Event')->getFields()))->execute();
 
     parent::endPostProcess();
   }

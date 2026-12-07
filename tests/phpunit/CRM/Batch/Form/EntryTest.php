@@ -128,7 +128,6 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
       'domain_id' => 1,
       'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'is_active' => 1,
-      'sequential' => 1,
       'visibility' => 'Public',
     ];
     $this->membershipTypeID2 = $this->membershipTypeCreate($params);

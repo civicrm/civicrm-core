@@ -186,7 +186,7 @@ class CRM_Activity_Form_ActivityTest extends CiviUnitTestCase {
       'activity_type_id' => 'Meeting',
       'subject' => 'test with attachment',
       'status_id' => 'Completed',
-      'target_id' => $this->target,
+      'target_contact_id' => [$this->target],
     ]);
     $this->assertNotEmpty($activity['id']);
 

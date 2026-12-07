@@ -896,7 +896,7 @@ class CRM_Member_Form_MembershipRenewalTest extends CiviUnitTestCase {
     try {
       // Visibility is 'Public Pages and Listings' in order to try to get to a specific line
       // of code to ensure it's tested - it might not be a 'real' use case.
-      $this->createCustomGroupWithFieldOfType(['extends' => 'Membership'], 'multi_country', NULL, ['visibility' => 'Public Pages and Listings']);
+      $this->createCustomGroupWithFieldOfType(['extends' => 'Membership'], 'multi_country');
       $liveProcessorID = $this->processorCreate(['is_test' => FALSE]);
       /** @var \CRM_Core_Payment_Dummy $processor */
       $processor = Civi\Payment\System::singleton()

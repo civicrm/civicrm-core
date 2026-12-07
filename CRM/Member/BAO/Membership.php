@@ -422,7 +422,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
       'unit_price' => $totalAmount - $taxAmount,
       'line_total' => $totalAmount - $taxAmount,
       'financial_type_id' => $financialTypeID,
-      'membership_type_id' => $membershipTypeID,
       'tax_amount' => $taxAmount,
       'entity_id' => $membershipID,
       'entity_table' => 'civicrm_membership',
@@ -1385,13 +1384,23 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
       unset($params['id']);
       // Reminder should be sent only to the direct membership
       unset($params['reminder_date']);
-      // unset the custom value ids
-      if (isset($params['custom']) && is_array($params['custom'])) {
-        foreach ($params['custom'] as $k => $values) {
-          foreach ($values as $i => $value) {
-            unset($params['custom'][$k][$i]['id']);
-          }
+      $isUpdate = (bool) (($params['action'] ?? NULL) & CRM_Core_Action::UPDATE);
+      // Copy the parent's saved values of the custom fields it was given; APIv4 takes them by field name.
+      $customFieldNames = [];
+      foreach (array_keys((array) ($params['custom'] ?? [])) as $customFieldID) {
+        $customField = CRM_Core_BAO_CustomField::getField($customFieldID);
+        if ($customField && empty($customField['custom_group']['is_multiple'])) {
+          $customFieldNames[] = $customField['custom_group']['name'] . '.' . $customField['name'];
         }
+      }
+      // The parent's params may also carry its caller's options; pass on what Membership.save takes.
+      $params = array_intersect_key($params, Membership::getFields(FALSE)->setAction('create')->execute()->indexBy('name')->getArrayCopy());
+      if ($customFieldNames) {
+        $params = array_merge($params, Membership::get(FALSE)
+          ->setSelect($customFieldNames)
+          ->addWhere('id', '=', $membership->id)
+          ->execute()->single());
+        unset($params['id']);
       }
       if (!isset($params['membership_type_id'])) {
         $params['membership_type_id'] = $membership->membership_type_id;
@@ -1399,8 +1408,6 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
 
       // max_related should be set in the parent membership
       unset($params['max_related']);
-      $isUpdate = (bool) (($params['action'] ?? NULL) & CRM_Core_Action::UPDATE);
-      unset($params['action']);
       // Number of inherited memberships available - NULL is interpreted as unlimited, '0' as none
       $numRelatedAvailable = ($membership->max_related == NULL ? PHP_INT_MAX : $membership->max_related);
       // will be used to queue potential memberships to be created.
@@ -1441,16 +1448,6 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
         //CRM-20707 - include start/end date
         $params['start_date'] = $membership->start_date;
         $params['end_date'] = $membership->end_date;
-
-        // we should not create contribution record for related contacts, CRM-3371
-        unset($params['contribution_status_id']);
-
-        //CRM-16857: Do not create multiple line-items for inherited membership through priceset.
-        unset($params['lineItems']);
-        unset($params['line_item']);
-
-        // CRM-20966: Do not create membership_payment record for inherited membership.
-        unset($params['relate_contribution_id']);
 
         if (($params['status_id'] == $deceasedStatusId) || ($params['status_id'] == $expiredStatusId)) {
           // related membership is not active so does not count towards maximum

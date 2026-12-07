@@ -1593,7 +1593,8 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     $this->assign('fieldSetTitle', empty($this->_values['onbehalf_profile_id']) ? NULL : CRM_Core_BAO_UFGroup::getFrontEndTitle($this->_values['onbehalf_profile_id']));
     // @todo - this is horrible - we are accessing a value in the POST rather than via QF. _submitValues is 'raw'
     $this->assign('submittedOnBehalf', $this->_submitValues['onbehalfof_id'] ?? NULL);
-    $this->assign('submittedOnBehalfInfo', empty($this->_submitValues['onbehalf']) ? NULL : json_encode(str_replace('"', '\"', $this->_submitValues['onbehalf']), JSON_HEX_APOS));
+    // Escape backslashes for the single-quoted JS literal in OnBehalfOf.tpl before $.parseJSON().
+    $this->assign('submittedOnBehalfInfo', empty($this->_submitValues['onbehalf']) ? NULL : str_replace('\\', '\\\\', json_encode($this->_submitValues['onbehalf'], JSON_HEX_APOS | JSON_HEX_TAG)));
   }
 
   /**

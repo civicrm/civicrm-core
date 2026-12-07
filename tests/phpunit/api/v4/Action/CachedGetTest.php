@@ -41,7 +41,7 @@ class CachedGetTest extends Api4TestBase {
       ->addValue('name', 'LemonPreferences')
       ->addValue('title', 'Lemon')
       ->addValue('extends', 'Contact')
-      ->addValue('pre_help', 'Some people think lemons are all the same, but some have preferences.')
+      ->addValue('help_pre', 'Some people think lemons are all the same, but some have preferences.')
       ->execute();
 
     CustomField::create(FALSE)

@@ -48,6 +48,12 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
     if (!empty($this->ids['UFJoin'])) {
       \Civi\Api4\UFJoin::delete(FALSE)->addWhere('id', 'IN', $this->ids['UFJoin'])->execute();
     }
+    if (!empty($this->ids['UFField'])) {
+      \Civi\Api4\UFField::delete(FALSE)->addWhere('id', 'IN', $this->ids['UFField'])->execute();
+    }
+    if (!empty($this->ids['CustomGroup'])) {
+      $this->quickCleanup([], TRUE);
+    }
     parent::tearDown();
   }
 
@@ -526,6 +532,127 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Membership fields of the organization profile are saved on a new organization's membership.
+   */
+  public function testOnBehalfProfileMembershipCustomFieldNewOrganization(): void {
+    $this->createLoggedInUser();
+    $this->createOnBehalfPageWithMembershipCustomField();
+    $this->submitOnlineContributionForm($this->getBillingSubmitValues() + [
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['membership_general'],
+      'org_option' => 1,
+      'onbehalf' => $this->getOnBehalfOrganizationValues('Board Org') + [
+        'custom_' . $this->ids['CustomField']['board_seat'] => 'Treasurer',
+        'custom_' . $this->ids['CustomField']['committees'] => ['finance' => 1, 'events' => 0, 'outreach' => 1],
+      ],
+    ], $this->getContributionPageID('QuickConfig'));
+
+    $membership = $this->getOrganizationMembership('Board Org');
+    $this->assertSame('Treasurer', $membership['organization_membership.board_seat']);
+    $this->assertSame(['finance', 'outreach'], $membership['organization_membership.committees']);
+  }
+
+  /**
+   * Membership fields of the organization profile are saved on an existing organization's renewed membership.
+   */
+  public function testOnBehalfProfileMembershipCustomFieldExistingOrganization(): void {
+    $individualID = $this->createLoggedInUser();
+    $organizationID = $this->organizationCreate(['organization_name' => 'Board Org']);
+    $this->createTestEntity('Relationship', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organizationID,
+      'relationship_type_id:name' => 'Employee of',
+      'is_current_employer' => 1,
+      'is_permission_a_b:name' => 'View and update',
+    ]);
+    $this->createOnBehalfPageWithMembershipCustomField();
+    $this->createTestEntity('Membership', [
+      'contact_id' => $organizationID,
+      'membership_type_id' => reset($this->ids['MembershipType']),
+    ]);
+
+    $this->submitOnlineContributionForm($this->getBillingSubmitValues() + [
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['membership_general'],
+      'onbehalfof_id' => $organizationID,
+      'org_option' => 0,
+      'onbehalf' => $this->getOnBehalfOrganizationValues('Board Org') + [
+        'custom_' . $this->ids['CustomField']['board_seat'] => 'Treasurer',
+        'custom_' . $this->ids['CustomField']['committees'] => ['finance' => 1, 'events' => 0, 'outreach' => 1],
+      ],
+    ], $this->getContributionPageID('QuickConfig'));
+
+    $membership = $this->getOrganizationMembership('Board Org');
+    $this->assertSame('Treasurer', $membership['organization_membership.board_seat']);
+    $this->assertSame(['finance', 'outreach'], $membership['organization_membership.committees']);
+  }
+
+  private function createOnBehalfPageWithMembershipCustomField(): void {
+    $this->createTestEntity('CustomGroup', [
+      'title' => 'Organization membership',
+      'name' => 'organization_membership',
+      'extends' => 'Membership',
+    ]);
+    $this->createTestEntity('CustomField', [
+      'label' => 'Board seat',
+      'name' => 'board_seat',
+      'custom_group_id.name' => 'organization_membership',
+      'html_type' => 'Text',
+      'data_type' => 'String',
+    ], 'board_seat');
+    $this->createTestEntity('UFField', [
+      'uf_group_id.name' => 'on_behalf_organization',
+      'field_name' => 'custom_' . $this->ids['CustomField']['board_seat'],
+      'field_type' => 'Membership',
+      'label' => 'Board seat',
+    ]);
+    $this->createTestEntity('CustomField', [
+      'label' => 'Committees',
+      'name' => 'committees',
+      'custom_group_id.name' => 'organization_membership',
+      'html_type' => 'CheckBox',
+      'data_type' => 'String',
+      'option_values' => ['finance' => 'Finance', 'events' => 'Events', 'outreach' => 'Outreach'],
+    ], 'committees');
+    $this->createTestEntity('UFField', [
+      'uf_group_id.name' => 'on_behalf_organization',
+      'field_name' => 'custom_' . $this->ids['CustomField']['committees'],
+      'field_type' => 'Membership',
+      'label' => 'Committees',
+    ]);
+    $this->contributionPageQuickConfigCreate([], [], FALSE, TRUE, FALSE, FALSE);
+    $this->createTestEntity('UFJoin', [
+      'module' => 'on_behalf',
+      'uf_group_id.name' => 'on_behalf_organization',
+      'entity_id' => $this->getContributionPageID('QuickConfig'),
+      'entity_table' => 'civicrm_contribution_page',
+      'weight' => 1,
+      'is_active' => 1,
+      'module_data' => ['on_behalf' => ['is_for_organization' => 2, 'default' => ['for_organization' => 'Organization']]],
+    ], 'on_behalf');
+  }
+
+  private function getOnBehalfOrganizationValues(string $organizationName): array {
+    $locationTypeID = $this->getLocationTypeID('Main');
+    return [
+      'organization_name' => $organizationName,
+      "phone-$locationTypeID-1" => '11122233',
+      "email-$locationTypeID" => 'board-org@example.org',
+      "street_address-$locationTypeID" => '456 Board Street',
+      "city-$locationTypeID" => 'Boardville',
+      "postal_code-$locationTypeID" => '99999',
+      "country-$locationTypeID" => 1228,
+      "state_province-$locationTypeID" => 1021,
+    ];
+  }
+
+  private function getOrganizationMembership(string $organizationName): array {
+    return Membership::get(FALSE)
+      ->addSelect('organization_membership.board_seat', 'organization_membership.committees')
+      ->addWhere('contact_id.organization_name', '=', $organizationName)
+      ->addWhere('membership_type_id', '=', reset($this->ids['MembershipType']))
+      ->execute()->single();
+  }
+
+  /**
    * Test that submitting other amount works with non-english currency formatting.
    *
    * @dataProvider getThousandSeparators
@@ -684,7 +811,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
       'title' => 'Test Contribution Page',
       'financial_type_id' => 'Campaign Contribution',
       'currency' => 'USD',
-      'financial_account_id' => 1,
       'is_active' => 1,
       'is_allow_other_amount' => 1,
       'min_amount' => 20,
@@ -2209,7 +2335,7 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
     $organization2ID = $this->organizationCreate();
     $membershipTypes = $this->callAPISuccess('MembershipType', 'get');
     $this->ids['MembershipType'] = array_keys($membershipTypes['values']);
-    $this->ids['MembershipType']['org2'] = $this->membershipTypeCreate(['contact_id' => $organization2ID, 'name' => 'Org 2']);
+    $this->ids['MembershipType']['org2'] = $this->membershipTypeCreate(['member_of_contact_id' => $organization2ID, 'name' => 'Org 2']);
     $priceField = $this->createTestEntity('PriceField', [
       'price_set_id' => $this->ids['PriceSet']['default'],
       'html_type' => 'Radio',
@@ -2249,7 +2375,7 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    */
   public function testSubmitNewBillingNameData(): void {
     $this->contributionPageWithPriceSetCreate();
-    $contact = $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'email' => 'wonderwoman@amazon.com']);
+    $contact = $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'email_primary.email' => 'wonderwoman@amazon.com']);
     $this->submitOnlineContributionForm([
       'price_' . $this->ids['PriceField']['radio_field'] => $this->ids['PriceFieldValue']['10_dollars'],
       'id' => $this->getContributionPageID(),
@@ -2284,7 +2410,7 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
     $this->contributionPageWithPriceSetCreate();
     $contact = $this->callAPISuccess('Contact', 'create', [
       'contact_type' => 'Individual',
-      'email' => 'wonderwoman@amazon.com',
+      'email_primary.email' => 'wonderwoman@amazon.com',
       'first_name' => 'Super',
       'last_name' => 'Boy',
     ]);

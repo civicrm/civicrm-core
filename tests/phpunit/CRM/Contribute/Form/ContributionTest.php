@@ -623,21 +623,20 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'label' => 'Price Field',
       'name' => 'price_field',
       'html_type' => 'CheckBox',
-      'option_label' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_value' => ['1' => 100, '2' => 200],
-      'option_name' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_weight' => ['1' => 1, '2' => 2],
-      'option_amount' => ['1' => 100, '2' => 200],
       'is_display_amounts' => 1,
       'weight' => 1,
       'options_per_line' => 1,
-      'is_active' => ['1' => 1, '2' => 1],
+      'is_active' => 1,
       'price_set_id' => $priceSetID,
       'is_enter_qty' => 1,
-      'financial_type_id' => $financialTypeID,
     ];
 
-    $priceFieldID = PriceField::create()->setValues($paramsField)->execute()->first()['id'];
+    $priceFieldID = PriceField::create()->setValues($paramsField)
+      ->addChain('field_values', \Civi\Api4\PriceFieldValue::save()->setRecords([
+        ['name' => 'Price Field 1', 'label' => 'Price Field 1', 'amount' => 100, 'weight' => 1],
+        ['name' => 'Price Field 2', 'label' => 'Price Field 2', 'amount' => 200, 'weight' => 2],
+      ])->setDefaults(['price_field_id' => '$id', 'financial_type_id' => $financialTypeID]))
+      ->execute()->first()['id'];
     $priceFieldValue = $this->callAPISuccess('PriceFieldValue', 'get', ['price_field_id' => $priceFieldID]);
 
     $params = [

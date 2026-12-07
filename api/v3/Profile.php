@@ -16,6 +16,7 @@
  *
  * @package CiviCRM_APIv3
  */
+use Civi\Api4\EntityBatch;
 use Civi\Api4\LineItem;
 use Civi\Api4\Order;
 use Civi\Api4\Payment;
@@ -239,6 +240,15 @@ function civicrm_api3_profile_submit($params) {
   // Order api to correctly link a contribution to the membership it pays for.
   $membershipParams = $contactParams['api.membership.create'] ?? NULL;
   unset($contactParams['api.membership.create']);
+  if ($membershipParams !== NULL) {
+    // Profile fields carry unique names such as membership_join_date; APIv4 takes the field names.
+    $membershipFields = CRM_Member_DAO_Membership::fields();
+    $fieldParams = [];
+    foreach ($membershipParams as $key => $value) {
+      $fieldParams[$membershipFields[$key]['name'] ?? $key] = $value;
+    }
+    $membershipParams = $fieldParams;
+  }
   $membershipContributionParams = NULL;
   $deferredParticipantParams = NULL;
 
@@ -297,9 +307,8 @@ function civicrm_api3_profile_submit($params) {
           ? CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $membershipContributionParams['contribution_status_id'])
           : NULL);
       unset($membershipContributionParams['contribution_status_id'], $membershipContributionParams['contribution_status_id:name']);
-      // 'batch_id' isn't a real Contribution field (batches link via
-      // civicrm_entity_batch) - the v3 wrapper tolerated it as a no-op, but
-      // apiv4 Contribution::create() would reject an unrecognised field.
+      // The payment recorded below goes into the batch.
+      $batchID = $membershipContributionParams['batch_id'] ?? NULL;
       unset($membershipContributionParams['batch_id']);
 
       $lineItem = ['membership_type_id' => $membershipParams['membership_type_id'] ?? NULL];
@@ -323,11 +332,18 @@ function civicrm_api3_profile_submit($params) {
         ->execute()->first()['entity_id'];
 
       if ($requestedStatus === 'Completed') {
-        Payment::create(FALSE)
+        $payment = Payment::create(FALSE)
           ->addValue('contribution_id', $contributionID)
           ->addValue('total_amount', $lineItem['line_total'])
           ->addValue('trxn_date', $membershipContributionParams['receive_date'] ?? 'now')
-          ->execute();
+          ->execute()->single();
+        if ($batchID) {
+          EntityBatch::create(FALSE)
+            ->addValue('batch_id', $batchID)
+            ->addValue('entity_table', 'civicrm_financial_trxn')
+            ->addValue('entity_id', $payment['id'])
+            ->execute();
+        }
       }
 
       $contact['values'][$contact['id']]['api.contribution.create'] = ['is_error' => 0, 'id' => $contributionID, 'values' => [$contributionID => $order]];

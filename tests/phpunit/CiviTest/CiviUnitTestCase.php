@@ -779,7 +779,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'domain_id' => 1,
       'financial_type_id' => $this->getFinancialTypeID('Member Dues'),
       'is_active' => 1,
-      'sequential' => 1,
       'visibility' => 'Public',
     ], $params);
 
@@ -943,7 +942,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'class_name' => 'CRM_Core_Payment_APITest',
       'billing_mode' => 'form',
       'is_recur' => 0,
-      'is_reserved' => 1,
       'is_active' => 1,
     ], $params);
     $result = $this->callAPISuccess('PaymentProcessorType', 'create', $params);
@@ -974,8 +972,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'role_id' => 1,
       'register_date' => 20070219,
       'source' => 'Wimbledon',
-      'event_level' => 'Payment',
-      'debug' => 1,
     ];
 
     $params = array_merge($defaults, $params);
@@ -1005,7 +1001,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'url_site' => 'https://dummy.com',
       'url_recur' => 'https://dummy.com',
       'billing_mode' => 1,
-      'sequential' => 1,
       'payment_instrument_id:name' => 'Debit Card',
     ];
     $processorParams = array_merge($processorParams, $params);
@@ -1079,7 +1074,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $defaults = [
       'name' => 'New Tag3',
       'description' => 'This is description for Our New Tag ',
-      'domain_id' => '1',
     ];
     $params = array_merge($defaults, $params);
     $result = $this->callAPISuccess('Tag', 'create', $params);
@@ -1195,6 +1189,7 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       if (!isset($params['contribution_status_id:name']) && !isset($params['contribution_status_id'])) {
         $params['contribution_status_id:name'] = 'Completed';
       }
+      unset($params['version']);
       return $this->createTestEntity('Contribution', $params, $identifier)['id'];
     }
     else {
@@ -1520,7 +1515,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $defaults = [
       'title' => 'new custom group',
       'extends' => 'Contact',
-      'domain_id' => 1,
       'style' => 'Inline',
       'is_active' => 1,
     ];
@@ -1545,7 +1539,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $defaults = [
       'title' => 'API Custom Group',
       'extends' => 'Contact',
-      'domain_id' => 1,
       'style' => 'Inline',
       'is_active' => 1,
     ];
@@ -2379,7 +2372,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       'url_button' => 'https://www.paypal.com/en_US/i/btn/btn_xpressCheckout.gif',
       'class_name' => 'Payment_PayPalImpl',
       'billing_mode' => 3,
-      'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'financial_account_id' => $this->getFinancialAccountID('Payment Processor Account'),
       // Credit card = 1 so can pass 'by accident'.
       'payment_instrument_id:name' => 'Debit Card',
@@ -3072,7 +3064,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
         'name' => 'goat_addons',
       ], 'addon');
       $this->createTestEntity('PriceFieldValue', [
-        'price_set_id' => $priceSetID,
         'price_field_id' => $priceField['id'],
         'label' => 'Long Haired Goat',
         'amount' => 20,
@@ -3081,7 +3072,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
         'membership_num_terms' => 1,
       ], 'one_term_membership');
       $this->createTestEntity('PriceFieldValue', [
-        'price_set_id' => $priceSetID,
         'price_field_id' => $priceField['id'],
         'label' => 'Shoe-eating Goat',
         'amount' => 10,
@@ -3091,7 +3081,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       ], 'two_term_membership');
 
       $this->createTestEntity('PriceFieldValue', [
-        'price_set_id' => $priceSetID,
         'price_field_id' => $priceField['id'],
         'label' => 'Shoe-eating Goat',
         'amount' => 10,
@@ -3103,14 +3092,12 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
         'is_separate_payment' => FALSE,
       ]);
       $this->createTestEntity('PriceFieldValue', [
-        'price_set_id' => $priceSetID,
         'price_field_id' => $addOnPriceField['id'],
         'label' => 'Straw',
         'amount' => 5,
         'financial_type_id:name' => 'Donation',
       ], 'straw');
       $this->createTestEntity('PriceFieldValue', [
-        'price_set_id' => $priceSetID,
         'price_field_id' => $addOnPriceField['id'],
         'label' => 'Feed',
         'amount' => 30,
