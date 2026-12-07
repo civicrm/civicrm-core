@@ -1289,7 +1289,7 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     }
     [$entityName, $index, $field] = explode('.', $token, 3);
     if ($field === 'id') {
-      return $this->_entityIds[$entityName][$index]['id'];
+      return $this->_entityIds[$entityName][$index]['id'] ?? '';
     }
     if (isset($this->_submissionTokenValues[$entityName][$index][$field])) {
       return $this->_submissionTokenValues[$entityName][$index][$field];
@@ -1301,7 +1301,7 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
       // we may have a join token
       [$joinEntity, $joinIndex, $joinField] = explode('.', $field, 3);
       if ($joinField === 'id') {
-        return $this->_entityIds[$entityName][$index]['joins'][$joinEntity][$joinIndex]['id'];
+        return $this->_entityIds[$entityName][$index]['joins'][$joinEntity][$joinIndex]['id'] ?? '';
       }
       if (isset($this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField])) {
         return $this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField];
