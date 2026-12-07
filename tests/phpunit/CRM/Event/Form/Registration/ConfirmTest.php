@@ -1311,6 +1311,64 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test the ThankYou page tells a new registrant their registration awaits approval.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testThankYouPageAwaitingApproval(): void {
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_participant_status_type SET is_active = 1');
+    $event = $this->eventCreateUnpaid(['requires_approval' => 1]);
+    $form = $this->getFormWrapper([
+      'first_name' => 'Approval',
+      'last_name' => 'Seeker',
+      'email-Primary' => 'approval@example.com',
+    ], $event['id'])
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
+
+    $this->assertTrue($form->getTemplateVariable('isRequireApproval'));
+  }
+
+  /**
+   * Test the ThankYou page confirms a registration completed after approval.
+   *
+   * The participant follows the approval link, so is no longer awaiting
+   * approval once Confirm has saved them.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testThankYouPageAfterApprovedRegistration(): void {
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_participant_status_type SET is_active = 1');
+    $event = $this->eventCreateUnpaid(['requires_approval' => 1]);
+    $contactID = $this->individualCreate([], 'approved');
+    $participantID = $this->participantCreate([
+      'event_id' => $event['id'],
+      'contact_id' => $contactID,
+      'status_id.name' => 'Pending from approval',
+    ]);
+
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [
+      'first_name' => 'Approved',
+      'last_name' => 'Person',
+      'email-Primary' => 'approved@example.com',
+    ], [
+      'id' => $event['id'],
+      'cid' => $contactID,
+      'participantId' => $participantID,
+    ])
+      ->addSubsequentForm('CRM_Event_Form_Registration_Confirm')
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
+
+    $participant = Participant::get(FALSE)
+      ->addWhere('id', '=', $participantID)
+      ->addSelect('status_id:name')
+      ->execute()->single();
+    $this->assertSame('Registered', $participant['status_id:name']);
+    $this->assertFalse($form->getTemplateVariable('isRequireApproval'));
+  }
+
+  /**
    * Test that the ThankYou page does not fatal error for a free event
    * (which has no price set at all) on a site with invoicing enabled.
    *
