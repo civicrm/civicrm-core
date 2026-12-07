@@ -146,7 +146,7 @@ class CRM_Case_Form_TaskTest extends CiviCaseTestCase {
       'target_contact_id' => [$this->getLoggedInUser()],
       'subject' => $input['subject'] ?? NULL,
       'details' => 'test test test',
-      'activity_date_time' => date('Ymdhis'),
+      'activity_date_time' => date('YmdHis'),
     ];
     if ($input['variation_type'] !== 'file') {
       // For copy and move it doesn't make sense if the activity isn't a case
