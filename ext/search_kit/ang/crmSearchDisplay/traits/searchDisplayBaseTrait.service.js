@@ -410,6 +410,17 @@
       getSearchDisplayKey: function() {
         // note: if using the default search then this.display may be empty
         return this.display ? `${this.search}.${this.display}` : this.search;
+      },
+
+      onToggleDisclosure: function(col, event) {
+        col.hasBeenOpened = true;
+        const detailsElement = event.target.closest('details.crm-search-display-subsearch-dropdown');
+        // If we are opening a dropdown, close any others in the same search display
+        if (detailsElement && !detailsElement.open) {
+          this.$element[0]
+            .querySelectorAll('details.crm-search-display-subsearch-dropdown[open]')
+            .forEach((details) => details.open = false);
+        }
       }
 
     };
