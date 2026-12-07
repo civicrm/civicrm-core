@@ -202,10 +202,17 @@ trait CRM_Custom_Form_CustomDataTrait {
         $fields[$label] = $field;
       }
       elseif ($new = CRM_Core_BAO_CustomField::getLongNameFromShortName($label)) {
-        $fields[$new] = $field;
+        $fields[$new] = $this->formatSubmittedCheckboxForApi4($fieldID, $field);
       }
     }
     return $fields;
+  }
+
+  private function formatSubmittedCheckboxForApi4(int $fieldID, $value) {
+    if (is_array($value) && CRM_Core_BAO_CustomField::getField($fieldID)['html_type'] === 'CheckBox') {
+      return array_keys(array_filter($value));
+    }
+    return $value;
   }
 
   /**

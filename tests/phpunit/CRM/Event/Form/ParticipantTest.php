@@ -132,6 +132,19 @@ class CRM_Event_Form_ParticipantTest extends CiviUnitTestCase {
     $this->assertSame('Random thing', $participant[$this->getCustomFieldName('text', 4)]);
   }
 
+  public function testSubmitWithCheckboxCustomData(): void {
+    $this->createCustomGroupWithFieldOfType(['extends' => 'Participant'], 'checkbox');
+    $this->getForm(['is_monetary' => TRUE], [
+      $this->getCustomFieldName('checkbox') => ['L' => 1, 'P' => 0, 'M' => 1, 'V' => 0],
+    ])->postProcess();
+    $participant = Participant::get(FALSE)
+      ->addSelect($this->getCustomFieldName('checkbox', 4))
+      ->addOrderBy('id', 'DESC')
+      ->execute()
+      ->first();
+    $this->assertSame(['L', 'M'], $participant[$this->getCustomFieldName('checkbox', 4)]);
+  }
+
   /**
    * Test that a contribution custom token does not cause a crash when there is no contribution.
    *
