@@ -81,6 +81,10 @@ Code marked `@deprecated` is being phased out. Treat it all the same way, whatev
 
 We are working towards formally deprecating APIv3. Only fix APIv3 itself for a security issue, a regression in APIv3's own behaviour, or when there is a compelling reason why switching to APIv4 is not viable. Otherwise, fix a bug in code that uses APIv3 by switching that code to APIv4. Where APIv4 can't yet be used, prefer fixing what stops it over patching APIv3.
 
+## Legacy search query objects
+
+The `BAO_Query` classes (`CRM_Contact_BAO_Query` and the component `CRM_*_BAO_Query` classes) are being replaced by SearchKit. Address any issue with them, or with the legacy search forms built on them, by progressing the migration to SearchKit (for example, moving that search or listing to a SearchKit display) rather than patching the query objects. Security fixes and regression fixes are the exceptions.
+
 ## Commits
 
 - When the commit fixes a GitLab work-item e.g. https://lab.civicrm.org/dev/core/-/work_items/NNNN, append e.g. `fixes dev/core#NNNN` to the commit message.
