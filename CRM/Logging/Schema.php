@@ -451,16 +451,21 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
     if ($resetTableCache) {
       $this->resetSchemaCacheForTable($table);
     }
-    $this->resetSchemaCacheForTable("log_$table");
 
     if (empty($cols)) {
+      $this->resetSchemaCacheForTable("log_$table");
       $cols = $this->columnsWithDiffSpecs($table, "log_$table");
+    }
+
+    if (empty($cols['ADD']) && empty($cols['MODIFY']) && empty($cols['OBSOLETE'])) {
+      return;
     }
 
     // If a column that already exists on logging table is being added, we
     // should treat it as a modification.
-    $logTableSchema = $this->columnSpecsOf("log_$table");
     if (!empty($cols['ADD'])) {
+      $this->resetSchemaCacheForTable("log_$table");
+      $logTableSchema = $this->columnSpecsOf("log_$table");
       foreach ($cols['ADD'] as $colKey => $col) {
         if (array_key_exists($col, $logTableSchema)) {
           $cols['MODIFY'][] = $col;
@@ -470,12 +475,14 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
     }
 
     // use the relevant lines from CREATE TABLE to add colums to the log table
-    $create = $this->_getCreateQuery($table);
-    foreach ((['ADD', 'MODIFY']) as $alterType) {
-      if (!empty($cols[$alterType])) {
-        foreach ($cols[$alterType] as $col) {
-          $line = $this->_getColumnQuery($col, $create);
-          CRM_Core_DAO::executeQuery("ALTER TABLE `{$this->db}`.log_$table {$alterType} {$line}", [], TRUE, NULL, FALSE, FALSE);
+    if (!empty($cols['ADD']) || !empty($cols['MODIFY'])) {
+      $create = $this->_getCreateQuery($table);
+      foreach (['ADD', 'MODIFY'] as $alterType) {
+        if (!empty($cols[$alterType])) {
+          foreach ($cols[$alterType] as $col) {
+            $line = $this->_getColumnQuery($col, $create);
+            CRM_Core_DAO::executeQuery("ALTER TABLE `{$this->db}`.log_$table {$alterType} {$line}", [], TRUE, NULL, FALSE, FALSE);
+          }
         }
       }
     }
@@ -545,7 +552,10 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
         $this->createLogTableFor($table);
       }
       else {
-        $diffs[$table] = $this->columnsWithDiffSpecs($table, "log_$table");
+        $cols = $this->columnsWithDiffSpecs($table, "log_$table");
+        if (!empty($cols['ADD']) || !empty($cols['MODIFY']) || !empty($cols['OBSOLETE'])) {
+          $diffs[$table] = $cols;
+        }
       }
     }
 
@@ -678,15 +688,25 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
         $civiDB = $dao->_database;
       }
 
-      // NOTE: W.r.t Performance using one query to find all details and storing in static array is much faster
-      // than firing query for every given table.
+      // Load all tables in one query when the cache is cold; if the cache is
+      // already populated and a single table was invalidated or newly created,
+      // fetch only that table rather than re-scanning the entire schema.
+      $singleTable = !empty(\Civi::$statics[__CLASS__]['columnSpecs']);
       $query = "
 SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_TYPE, EXTRA
 FROM   INFORMATION_SCHEMA.COLUMNS
 WHERE  table_schema IN ('{$this->db}', '{$civiDB}')";
-      $dao = CRM_Core_DAO::executeQuery($query);
+      $params = [];
+      if ($singleTable) {
+        $query .= "\nAND    table_name = %1";
+        $params[1] = [$table, 'String'];
+      }
+      $dao = CRM_Core_DAO::executeQuery($query, $params);
       if (is_a($dao, 'DB_Error')) {
         return [];
+      }
+      if ($singleTable) {
+        \Civi::$statics[__CLASS__]['columnSpecs'][$table] = [];
       }
       while ($dao->fetch()) {
         if (!array_key_exists($dao->TABLE_NAME, \Civi::$statics[__CLASS__]['columnSpecs'])) {
