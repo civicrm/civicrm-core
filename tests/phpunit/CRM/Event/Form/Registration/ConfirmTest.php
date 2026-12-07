@@ -7,6 +7,7 @@ use Civi\Api4\PriceFieldValue;
 use Civi\Api4\UFField;
 use Civi\Api4\UFGroup;
 use Civi\Test\FormTrait;
+use Civi\Test\FormWrapper;
 
 /**
  *  Test CRM_Event_Form_Registration functions.
@@ -25,6 +26,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->revertTemplateToReservedTemplate();
     $this->quickCleanUpFinancialEntities();
     Civi::settings()->set('event_show_payment_on_confirm', []);
+    Civi::settings()->revert('allow_price_selection_during_approval_registration');
     CRM_Core_Config::singleton()->userSystem = new CRM_Utils_System_UnitTests();
     $this->cleanupCustomGroups();
     parent::tearDown();
@@ -1267,6 +1269,45 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->assertSame('Awaiting approval', $participant['status_id:name']);
     $this->assertMailSentContainingHeaderString('Registration Request Confirmation');
     $this->assertMailSentNotContainingString('Wait List Confirmation');
+  }
+
+  /**
+   * Test the price chosen while awaiting approval is kept when the waitlist javascript bypasses payment.
+   *
+   * On an event with a waitlist and spaces left, the Register page javascript
+   * sets bypass_payment for registrations requiring approval.
+   */
+  public function testPriceSelectionDuringApprovalWithBypassPayment(): void {
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_participant_status_type SET is_active = 1');
+    Civi::settings()->set('allow_price_selection_during_approval_registration', TRUE);
+    $event = $this->eventCreatePaid(['requires_approval' => TRUE, 'has_waitlist' => TRUE]);
+    $this->submitForm($event['id'], [
+      'email-Primary' => 'approval@example.com',
+      'priceSetId' => $this->ids['PriceSet']['PaidEvent'],
+      $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_student'],
+      'bypass_payment' => 1,
+    ]);
+
+    $participant = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $event['id'])
+      ->addSelect('status_id:name', 'fee_amount')
+      ->execute()->single();
+    $this->assertSame('Awaiting approval', $participant['status_id:name']);
+    $this->assertSame(100.0, $participant['fee_amount']);
+  }
+
+  /**
+   * Test price selection during approval does not show prices on a full event.
+   */
+  public function testPriceSelectionDuringApprovalSuppressedWhenEventFull(): void {
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_participant_status_type SET is_active = 1');
+    Civi::settings()->set('allow_price_selection_during_approval_registration', TRUE);
+    $event = $this->eventCreatePaid(['requires_approval' => TRUE, 'has_waitlist' => TRUE, 'max_participants' => 1]);
+    $this->participantCreate(['event_id' => $event['id'], 'status_id.name' => 'Registered']);
+
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [], ['id' => $event['id']])
+      ->processForm(FormWrapper::BUILT);
+    $form->checkTemplateVariable('suppressPriceSelection', TRUE);
   }
 
   /**
