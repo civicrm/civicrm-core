@@ -60,7 +60,8 @@ function legacyprofiles_civicrm_buildForm($formName, $form): void {
       'template' => 'CRM/Legacyprofiles/Form/Group.tpl',
     ]);
   }
-  if ($formName === 'CRM_UF_Form_Field') {
+  // The delete confirmation has no settings to show, and a required visibility field would block it.
+  if ($formName === 'CRM_UF_Form_Field' && !($form->getAction() & CRM_Core_Action::DELETE)) {
     $form->add('select',
       'visibility',
       ts('Visibility'),
