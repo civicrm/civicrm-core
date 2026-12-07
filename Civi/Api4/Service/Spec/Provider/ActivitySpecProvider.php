@@ -127,12 +127,16 @@ class ActivitySpecProvider extends \Civi\Core\Service\AutoService implements Gen
 
   public static function renderSqlForActivityContactIds(array $field, Api4SelectQuery $query): string {
     $recordTypeClause = self::getRecordTypeClause($field['name']);
+    $aclClause = self::getActivityContactAclClause($query);
 
     // This will be used in a SELECT clause, but in WHERE clauses it's overridden by self::getActivityContactFilterSql.
     return "(SELECT GROUP_CONCAT(`civicrm_activity_contact`.`contact_id`)
               FROM `civicrm_activity_contact`
+              INNER JOIN `civicrm_contact` ON `civicrm_contact`.`id` = `civicrm_activity_contact`.`contact_id`
               WHERE `civicrm_activity_contact`.`activity_id` = {$field['sql_name']}
-              $recordTypeClause)";
+              AND `civicrm_contact`.`is_deleted` = 0
+              $recordTypeClause
+              $aclClause)";
   }
 
   public static function getActivityContactFilterSql(array $field, string $fieldAlias, string $operator, $value, Api4SelectQuery $query, int $depth): string {
@@ -156,6 +160,7 @@ class ActivitySpecProvider extends \Civi\Core\Service\AutoService implements Gen
     $fieldAlias = $field['sql_name'];
 
     $recordTypeClause = self::getRecordTypeClause($field['name']);
+    $aclClause = self::getActivityContactAclClause($query);
     $contactIdClause = '1';
 
     if (!in_array($operator, ['IS EMPTY', 'IS NOT EMPTY', 'IS NULL', 'IS NOT NULL'])) {
@@ -167,18 +172,20 @@ class ActivitySpecProvider extends \Civi\Core\Service\AutoService implements Gen
 
     // CONTAINS ONE OF & NOT CONTAINS ONE OF have already been decomposed by `Api4Query::treeWalkClauses`
     $op = in_array($operator, ['CONTAINS', 'IN', '=', 'IS NOT EMPTY', 'IS NOT NULL']) ? 'IN' : 'NOT IN';
-    return "$fieldAlias $op (SELECT activity_id FROM `civicrm_activity_contact` WHERE $contactIdClause $recordTypeClause)";
+    return "$fieldAlias $op (
+      SELECT `civicrm_activity_contact`.`activity_id`
+      FROM `civicrm_activity_contact`
+      INNER JOIN `civicrm_contact` ON `civicrm_contact`.`id` = `civicrm_activity_contact`.`contact_id`
+      WHERE $contactIdClause
+      AND `civicrm_contact`.`is_deleted` = 0
+      $recordTypeClause
+      $aclClause
+    )";
   }
 
   public static function getActivityContactCountSql(array $field, Api4SelectQuery $query): string {
     $recordTypeClause = self::getRecordTypeClause($field['name']);
-    $aclClause = '';
-    if ($query->getCheckPermissions()) {
-      $aclSubquery = \CRM_Contact_BAO_Contact_Permission::cacheSubquery();
-      if ($aclSubquery) {
-        $aclClause = "AND `civicrm_activity_contact`.`contact_id` $aclSubquery";
-      }
-    }
+    $aclClause = self::getActivityContactAclClause($query);
 
     return "(SELECT COUNT(*)
      FROM `civicrm_activity_contact`
@@ -187,6 +194,16 @@ class ActivitySpecProvider extends \Civi\Core\Service\AutoService implements Gen
      AND `civicrm_contact`.`is_deleted` = 0
      $recordTypeClause
      $aclClause)";
+  }
+
+  private static function getActivityContactAclClause(Api4SelectQuery $query): string {
+    if ($query->getCheckPermissions()) {
+      $aclSubquery = \CRM_Contact_BAO_Contact_Permission::cacheSubquery();
+      if ($aclSubquery) {
+        return "AND `civicrm_activity_contact`.`contact_id` $aclSubquery";
+      }
+    }
+    return '';
   }
 
   private static function getRecordTypeClause(string $fieldName): string {

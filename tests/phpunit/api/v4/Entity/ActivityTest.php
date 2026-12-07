@@ -142,7 +142,7 @@ class ActivityTest extends Api4TestBase implements TransactionalInterface, HookI
     $this->assertDoesNotMatchRegularExpression('/activity_type_id[` ]*IN[ ]*\([ \d,]{9}/', $result->debug['sql'][0]);
   }
 
-  public function testActivityContactCountPermissionsAndDeleted(): void {
+  public function testActivityContactVirtualFieldsPermissionsAndDeleted(): void {
     $c = $this->saveTestRecords('Contact', ['records' => 7])->column('id');
     $sourceContactId = $c[0];
     $allowedTargetId = $c[1];
@@ -159,19 +159,37 @@ class ActivityTest extends Api4TestBase implements TransactionalInterface, HookI
       'subject' => 'Count test',
     ])['id'];
 
+    // Second activity whose only assignee is disallowed/deleted
+    $hiddenAssigneeActivityID = $this->createTestRecord('Activity', [
+      'source_contact_id' => $sourceContactId,
+      'target_contact_id' => [$allowedTargetId],
+      'assignee_contact_id' => [$disallowedAssigneeId, $deletedAssigneeId],
+      'subject' => 'Hidden assignee test',
+    ])['id'];
+
     Contact::delete(FALSE)
       ->addWhere('id', 'IN', [$deletedTargetId, $deletedAssigneeId])
       ->execute();
 
-    // Without permission checks, deleted contacts are still excluded
+    // Without permission checks, deleted contacts are still excluded from counts, IDs, and filters
     $activity = Activity::get(FALSE)
-      ->addSelect('target_contact_count', 'assignee_contact_count')
+      ->addSelect('source_contact_id', 'target_contact_id', 'assignee_contact_id', 'all_contact_id', 'target_contact_count', 'assignee_contact_count')
       ->addWhere('id', '=', $activityID)
       ->execute()->single();
     $this->assertSame(2, $activity['target_contact_count']);
     $this->assertSame(2, $activity['assignee_contact_count']);
+    $this->assertEqualsCanonicalizing([$allowedTargetId, $disallowedTargetId], $activity['target_contact_id']);
+    $this->assertEqualsCanonicalizing([$allowedAssigneeId, $disallowedAssigneeId], $activity['assignee_contact_id']);
+    $this->assertEqualsCanonicalizing([$sourceContactId, $allowedTargetId, $disallowedTargetId, $allowedAssigneeId, $disallowedAssigneeId], $activity['all_contact_id']);
 
-    // With permission checks and contact ACLs, only permitted non-deleted contacts are counted
+    // Deleted contact should not match CONTAINS filter
+    $deletedMatch = Activity::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('target_contact_id', 'CONTAINS', $deletedTargetId)
+      ->execute()->column('id');
+    $this->assertSame([], $deletedMatch);
+
+    // With permission checks and contact ACLs, only permitted non-deleted contacts are returned/counted/filtered
     $this->createLoggedInUser();
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
     $this->allowedContacts = [$allowedTargetId, $allowedAssigneeId];
@@ -179,20 +197,42 @@ class ActivityTest extends Api4TestBase implements TransactionalInterface, HookI
     \CRM_ACL_BAO_Cache::resetCache();
 
     $activity = Activity::get(TRUE)
-      ->addSelect('target_contact_count', 'assignee_contact_count')
+      ->addSelect('source_contact_id', 'target_contact_id', 'assignee_contact_id', 'all_contact_id', 'target_contact_count', 'assignee_contact_count')
       ->addWhere('id', '=', $activityID)
       ->execute()->single();
     $this->assertSame(1, $activity['target_contact_count']);
     $this->assertSame(1, $activity['assignee_contact_count']);
+    $this->assertNull($activity['source_contact_id']);
+    $this->assertSame([$allowedTargetId], $activity['target_contact_id']);
+    $this->assertSame([$allowedAssigneeId], $activity['assignee_contact_id']);
+    $this->assertEqualsCanonicalizing([$allowedTargetId, $allowedAssigneeId], $activity['all_contact_id']);
 
-    // With 'view all contacts', all non-deleted contacts are counted
+    // Disallowed contact should not match CONTAINS filter when checkPermissions=TRUE
+    $disallowedMatch = Activity::get(TRUE)
+      ->addSelect('id')
+      ->addWhere('target_contact_id', 'CONTAINS', $disallowedTargetId)
+      ->execute()->column('id');
+    $this->assertSame([], $disallowedMatch);
+
+    // Activity whose only assignees are disallowed/deleted should match assignee_contact_id IS EMPTY
+    $emptyAssigneeIds = Activity::get(TRUE)
+      ->addSelect('id')
+      ->addWhere('id', 'IN', [$activityID, $hiddenAssigneeActivityID])
+      ->addWhere('assignee_contact_id', 'IS EMPTY')
+      ->execute()->column('id');
+    $this->assertSame([$hiddenAssigneeActivityID], $emptyAssigneeIds);
+
+    // With 'view all contacts', all non-deleted contacts are included
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
     $activity = Activity::get(TRUE)
-      ->addSelect('target_contact_count', 'assignee_contact_count')
+      ->addSelect('source_contact_id', 'target_contact_id', 'assignee_contact_id', 'target_contact_count', 'assignee_contact_count')
       ->addWhere('id', '=', $activityID)
       ->execute()->single();
     $this->assertSame(2, $activity['target_contact_count']);
     $this->assertSame(2, $activity['assignee_contact_count']);
+    $this->assertSame($sourceContactId, $activity['source_contact_id']);
+    $this->assertEqualsCanonicalizing([$allowedTargetId, $disallowedTargetId], $activity['target_contact_id']);
+    $this->assertEqualsCanonicalizing([$allowedAssigneeId, $disallowedAssigneeId], $activity['assignee_contact_id']);
   }
 
 }
