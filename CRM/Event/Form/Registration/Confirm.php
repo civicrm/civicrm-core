@@ -420,9 +420,9 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
     $contacts = [];
     foreach ($this->getSubmittedParticipantNumbers() as $participantNum) {
-      //Unset ContactID for additional participants.
       if ($participantNum > 0) {
-        $contactID = $this->getParticipantValue('contact_id', $participantNum);
+        $contactID = $this->getParticipantValue('contact_id', $participantNum)
+          ?? $this->getRegistrationContactID($this->getSubmittedParticipantValues($participantNum), TRUE);
       }
       $contactID = $this->saveContact($contactID, $participantNum);
       $this->createCMSUser($participantNum, $contactID);
