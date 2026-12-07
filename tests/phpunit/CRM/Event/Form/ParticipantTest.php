@@ -133,6 +133,42 @@ class CRM_Event_Form_ParticipantTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test checkbox custom field values are saved as option values, not 0/1 flags.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/7007
+   */
+  public function testSubmitWithCheckboxCustomData(): void {
+    $this->createCustomGroupWithFieldOfType(['extends' => 'Participant'], 'checkbox');
+    $checkboxField = $this->getCustomFieldName('checkbox');
+    $submittedValues = [
+      'status_id' => $this->getParticipantStatusID('Registered'),
+      'register_date' => date('Ymd'),
+      'role_id' => [CRM_Core_PseudoConstant::getKey('CRM_Event_BAO_Participant', 'role_id', 'Attendee')],
+    ];
+    $participantID = $this->getForm([], $submittedValues + [
+      $checkboxField => ['L' => 1, 'P' => 0, 'M' => 1],
+    ])->postProcess()->getParticipantID();
+    $this->assertSame(['L', 'M'], $this->getParticipantCheckboxValue($participantID));
+
+    $this->getTestForm('CRM_Event_Form_Participant', $submittedValues + [
+      'event_id' => $this->getEventID(),
+      'contact_id' => $this->ids['Contact']['event'],
+      $checkboxField => ['L' => 1, 'P' => 1, 'M' => 1],
+    ], [
+      'id' => $participantID,
+      'action' => CRM_Core_Action::UPDATE,
+    ])->processForm();
+    $this->assertSame(['L', 'P', 'M'], $this->getParticipantCheckboxValue($participantID));
+  }
+
+  private function getParticipantCheckboxValue(int $participantID): array {
+    return Participant::get(FALSE)
+      ->addSelect($this->getCustomFieldName('checkbox', 4))
+      ->addWhere('id', '=', $participantID)
+      ->execute()->single()[$this->getCustomFieldName('checkbox', 4)];
+  }
+
+  /**
    * Test that a contribution custom token does not cause a crash when there is no contribution.
    *
    * @throws \CRM_Core_Exception
