@@ -1,16 +1,12 @@
 /*  Joomla-specific css directives for CiviCRM.
     These are namespaced to Joomla so could be loaded on other CMSs. */
 
-/* Joomla 3 - body.com_civicrm */
+/* Joomla - body.com_civicrm */
 
 body.com_civicrm {
   font-size: 100%;
 }
-body.admin.com_civicrm {
-  --crm-page-padding: 3rem;
-}
 body.admin.com_civicrm #subhead-container,
-body.admin.com_civicrm .subhead-collapse,
 body.admin.com_civicrm.layout-default a[target="_blank"]::before {
   display: none;
 }

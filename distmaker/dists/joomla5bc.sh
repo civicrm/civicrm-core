@@ -31,7 +31,7 @@ dm_install_cvext com.iatspayments.civicrm "$TRG/ext/iatspayments"
 dm_install_joomla "$SRC/joomla" "$TRG/joomla"
 dm_install_joomla "$SRC/joomla" "$DM_TMPDIR/com_civicrm"
 
-## joomla 3.0 likes admin.civicrm.php to be called civicrm.php; keep both names
+## Joomla likes admin.civicrm.php to be called civicrm.php; keep both names
 cp "$SRC/joomla/admin/admin.civicrm.php" "$DM_TMPDIR/com_civicrm/admin/civicrm.php"
 
 # gen zip file
