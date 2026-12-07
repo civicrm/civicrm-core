@@ -64,6 +64,10 @@ class CRM_Contact_BAO_Relationship extends CRM_Contact_DAO_Relationship {
       }
     }
     $params = $extendedParams;
+    // The stored type is overwritten below, so remember it to detect a type change.
+    $previousRelationshipTypeID = !empty($params['id'])
+      ? CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Relationship', $params['id'], 'relationship_type_id')
+      : NULL;
     // Check if this is a "simple" disable relationship. If it is don't check the relationshipType
     $disableRelationship = !empty($params['id']) && array_key_exists('is_active', $params) && empty($params['is_active']);
     if (!$disableRelationship && !CRM_Contact_BAO_Relationship::checkRelationshipType($params['contact_id_a'], $params['contact_id_b'], $params['relationship_type_id'])) {
@@ -87,6 +91,9 @@ class CRM_Contact_BAO_Relationship extends CRM_Contact_DAO_Relationship {
         $active = TRUE;
       }
       $id = empty($params['id']) ? $relationship->id : $params['id'];
+      if ($previousRelationshipTypeID) {
+        $params['previous_relationship_type_id'] = $previousRelationshipTypeID;
+      }
       self::disableEnableRelationship($id, $action, $params, $ids, $active);
     }
 
@@ -1421,6 +1428,7 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
       $relatedContacts = array_keys($details['relatedContacts'] ?? []);
       $mainRelatedContactId = reset($relatedContacts);
       $relatedMemberships = $relationshipProcessor->getRelationshipMembershipsForContact((int) $cid, $params['membership_type_ids'] ?? []);
+      $mainRelatedMemberships = $relationshipProcessor->getRelationshipMembershipsForContact((int) $mainRelatedContactId);
 
       foreach ($relatedMemberships as $membershipId => $membershipValues) {
         $membershipInherittedFromContactID = NULL;
@@ -1529,7 +1537,7 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
           }
           if (self::isRelatedMembershipExpired($relTypeIds, $contactId, $mainRelatedContactId, $relTypeId,
               $relIds) && !empty($membershipValues['owner_membership_id']
-            ) && !empty($values[$mainRelatedContactId]['memberships'][$membershipValues['owner_membership_id']])) {
+            ) && !empty($mainRelatedMemberships[$membershipValues['owner_membership_id']])) {
             $membershipValues['status_id'] = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipStatus', 'Expired', 'id', 'label');
             $type = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipType', $membershipValues['membership_type_id'], 'name', 'id');
             CRM_Member_BAO_Membership::add($membershipValues);
@@ -2257,10 +2265,17 @@ SELECT count(*)
     $otherValidRelationshipTypeIds = !empty($otherValidRelationshipTypes) ? array_column($otherValidRelationshipTypes, 'relationship_type_id') : [];
     $params['membership_type_ids'] = [];
 
+    // An update that changes the relationship type must also consider the membership
+    // types configured for the previous type, so their inherited memberships can expire.
+    $relationshipTypeIDs = [(int) $relationship->relationship_type_id];
+    if (!empty($params['previous_relationship_type_id'])) {
+      $relationshipTypeIDs[] = (int) $params['previous_relationship_type_id'];
+    }
+
     foreach ($membershipTypes as $membershipType) {
       // We have to loop through them because relationship_type_id is an array and we can't filter by a single
       // relationship id using API.
-      if (in_array($relationship->relationship_type_id, $membershipType['relationship_type_id'])
+      if (array_intersect($relationshipTypeIDs, $membershipType['relationship_type_id'])
         && empty(array_intersect($membershipType['relationship_type_id'], $otherValidRelationshipTypeIds))) {
         $relatedMembershipsNeedsToBeUpdated = TRUE;
         $params['membership_type_ids'][] = $membershipType['id'];
