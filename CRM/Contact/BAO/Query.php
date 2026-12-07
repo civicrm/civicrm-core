@@ -4588,12 +4588,11 @@ civicrm_relationship.start_date > {$today}
    *
    * @param array $params
    * @param array $returnProperties
-   * @param bool $count
    *
    * @return string
    * @throws \CRM_Core_Exception
    */
-  public static function getQuery($params = NULL, $returnProperties = NULL, $count = FALSE) {
+  public static function getQuery($params = NULL, $returnProperties = NULL) {
     $query = new CRM_Contact_BAO_Query($params, $returnProperties);
     [$select, $from, $where, $having] = $query->query();
     $groupBy = ($query->_useGroupBy) ? 'GROUP BY contact_a.id' : '';
