@@ -21,6 +21,37 @@
 class CRM_Admin_Page_Admin extends CRM_Core_Page {
 
   /**
+   * Extra admin panel items not defined via menu XML.
+   */
+  private static function getExtraItems(): array {
+    $items = [
+      'Customize Data and Screens' => [
+        'CustomData' => [
+          'title' => ts('Custom Fields'),
+          'desc' => ts('Configure custom fields to collect and store custom data which is not included in the standard CiviCRM forms.'),
+          'url' => 'civicrm/admin/custom/group',
+        ],
+        'Profiles' => [
+          'title' => ts('Profiles'),
+          'desc' => ts('Profiles allow you to aggregate groups of fields and include them in your site as input forms, contact display pages, and search and listings features.'),
+          'url' => 'civicrm/admin/uf/group',
+        ],
+      ],
+    ];
+    foreach ($items as &$groupItems) {
+      foreach ($groupItems as $id => &$item) {
+        $item['url'] = CRM_Utils_System::url($item['url'], NULL, FALSE, NULL, TRUE, FALSE, TRUE);
+        $item += [
+          'id' => $id,
+          'icon' => NULL,
+          'extra' => NULL,
+        ];
+      }
+    }
+    return $items;
+  }
+
+  /**
    * Run page.
    *
    * @return string
@@ -41,10 +72,12 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
     }
 
     $values = CRM_Core_Menu::getAdminLinks();
+    $extraItems = self::getExtraItems();
 
     foreach ($groups as $group => $title) {
       $groupId = str_replace(' ', '_', $group);
-      $adminPanel[$groupId] = array_merge($values[$group] ?? [], ['title' => $title]);
+      $fields = array_merge($values[$group]['fields'] ?? [], $extraItems[$group] ?? []);
+      $adminPanel[$groupId] = array_merge($values[$group] ?? [], ['title' => $title, 'fields' => $fields]);
     }
 
     CRM_Utils_Hook::alterAdminPanel($adminPanel);

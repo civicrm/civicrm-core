@@ -2,54 +2,46 @@
 
 <menu>
   <item>
-     <path>civicrm/admin/custom/group</path>
-     <title>Custom Data</title>
-     <desc>Configure custom fields to collect and store custom data which is not included in the standard CiviCRM forms.</desc>
-     <page_callback>CRM_Custom_Page_Group</page_callback>
-     <adminGroup>Customize Data and Screens</adminGroup>
-     <access_arguments>administer CiviCRM data</access_arguments>
-  </item>
-  <item>
      <path>civicrm/admin/custom/group/edit</path>
      <title>Configure Custom Set</title>
      <page_callback>CRM_Custom_Form_Group</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/custom/group/preview</path>
      <title>Custom Field Preview</title>
      <page_callback>CRM_Custom_Form_Preview</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/custom/group/delete</path>
      <title>Delete Custom Set</title>
      <page_callback>CRM_Custom_Form_DeleteGroup</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/custom/group/field/delete</path>
     <title>Delete Custom Field</title>
     <page_callback>CRM_Custom_Form_DeleteField</page_callback>
+    <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/custom/group/field/add</path>
      <title>Custom Field - Add</title>
      <page_callback>CRM_Custom_Form_Field</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/custom/group/field/update</path>
      <title>Custom Field - Edit</title>
      <page_callback>CRM_Custom_Form_Field</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/custom/group/field/move</path>
      <title>Custom Field - Move</title>
      <page_callback>CRM_Custom_Form_MoveField</page_callback>
-  </item>
-  <item>
-     <path>civicrm/admin/uf/group</path>
-     <title>Profiles</title>
-     <desc>Profiles allow you to aggregate groups of fields and include them in your site as input forms, contact display pages, and search and listings features.</desc>
-     <page_callback>CRM_UF_Page_Group</page_callback>
-     <adminGroup>Customize Data and Screens</adminGroup>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/uf/group/preview</path>
