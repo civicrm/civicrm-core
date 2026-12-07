@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Membership_Type',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -31,11 +31,7 @@ return [
           ],
           'orderBy' => [],
           'where' => [
-            [
-              'is_active',
-              '=',
-              TRUE,
-            ],
+            ['is_active', '=', TRUE],
             ['domain_id:name', '=', 'current_domain'],
           ],
           'groupBy' => [],
@@ -43,15 +39,13 @@ return [
           'having' => [],
         ],
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
     'name' => 'SavedSearch_Contact_Summary_Membership_Type_SearchDisplay_Contact_Summary_Membership_Type',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -65,6 +59,8 @@ return [
           'sort' => [],
           'limit' => 50,
           'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
@@ -114,7 +110,7 @@ return [
                   'icon' => 'fa-external-link',
                   'text' => 'Members',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'task' => '',
                   'entity' => '',
                   'action' => '',
@@ -131,7 +127,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'buttons',
@@ -139,10 +135,7 @@ return [
             ],
           ],
           'actions' => FALSE,
-          'classes' => [
-            'table',
-            'table-striped',
-          ],
+          'classes' => ['table', 'table-striped'],
         ],
       ],
       'match' => [

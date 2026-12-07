@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Pledge_Payments',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -44,7 +44,7 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Pledge_Payments_SearchDisplay_Contact_Summary_Pledge_Payments_Subsearch',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -118,7 +118,7 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-receipt',
-                  'text' => 'View Payment',
+                  'text' => 'View',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',

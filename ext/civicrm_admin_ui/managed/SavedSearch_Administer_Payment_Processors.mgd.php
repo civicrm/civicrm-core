@@ -32,16 +32,8 @@ return [
           ],
           'orderBy' => [],
           'where' => [
-            [
-              'is_test',
-              '=',
-              FALSE,
-            ],
-            [
-              'domain_id:name',
-              '=',
-              'current_domain',
-            ],
+            ['is_test', '=', FALSE],
+            ['domain_id:name', '=', 'current_domain'],
           ],
           'groupBy' => [],
           'join' => [
@@ -57,18 +49,14 @@ return [
               [
                 'PaymentProcessor_EntityFinancialAccount_FinancialAccount_01.entity_table',
                 '=',
-                "'civicrm_payment_processor'",
+                '\'civicrm_payment_processor\'',
               ],
             ],
           ],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
@@ -139,13 +127,6 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
-              'type' => 'field',
               'key' => 'is_default',
               'label' => 'Default',
               'sortable' => TRUE,
@@ -165,13 +146,11 @@ return [
                   'entity' => 'PaymentProcessor',
                   'action' => 'update',
                   'join' => '',
-                  // NOTE: CiviConnect behaviors currently incompatbile with loading manage form in AJAX popup
-                  // 'target' => 'crm-popup',
                   'icon' => 'fa-pencil',
                   'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -180,7 +159,7 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -189,7 +168,7 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'PaymentProcessor',
@@ -200,7 +179,7 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -212,27 +191,19 @@ return [
             [
               'entity' => 'PaymentProcessor',
               'action' => 'add',
-              // NOTE: CiviConnect behaviors currently incompatbile with loading manage form in AJAX popup
-              // 'target' => 'crm-popup',
               'style' => 'primary',
               'text' => 'Add Payment Processor',
               'icon' => 'fa-plus',
             ],
           ],
           'cssRules' => [
-            [
-              'disabled',
-              'is_active',
-              '=',
-              FALSE,
-            ],
+            ['disabled', 'is_active', '=', FALSE],
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

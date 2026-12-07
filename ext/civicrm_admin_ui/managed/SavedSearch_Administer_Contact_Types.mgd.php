@@ -158,12 +158,11 @@ return [
           ],
           'hierarchical' => TRUE,
           'columnMode' => 'custom',
-          'actions_display_mode' => 'menu',
         ],
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

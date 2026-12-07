@@ -1,4 +1,5 @@
 <?php
+use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 // Conditionally exclude CiviCase activities
 $excludeCaseActivities = (CRM_Core_Component::isEnabled('CiviCase') && !\Civi::settings()->get('civicaseShowCaseActivities'));
@@ -6,13 +7,13 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Activities',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Contact_Summary_Activities',
-        'label' => ts('Contact Summary Activities'),
+        'label' => E::ts('Contact Summary Activities'),
         'api_entity' => 'Activity',
         'api_params' => [
           'version' => 4,
@@ -98,16 +99,17 @@ return [
   [
     'name' => 'SavedSearch_Contact_Summary_Activities_SearchDisplay_Contact_Summary_Activities_Tab',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Contact_Summary_Activities_Tab',
-        'label' => ts('Contact Summary Activities Tab'),
+        'label' => E::ts('Contact Summary Activities Tab'),
         'saved_search_id.name' => 'Contact_Summary_Activities',
         'type' => 'table',
         'settings' => [
+          'actions' => FALSE,
           'description' => NULL,
           'sort' => [
             [
@@ -202,7 +204,7 @@ return [
                   'action' => 'view',
                   'target' => 'crm-popup',
                   'icon' => 'fa-external-link',
-                  'text' => 'View Activity',
+                  'text' => 'View',
                   'style' => 'default',
                 ],
                 [
@@ -210,7 +212,7 @@ return [
                   'action' => 'update',
                   'target' => 'crm-popup',
                   'icon' => 'fa-pencil',
-                  'text' => 'Update Activity',
+                  'text' => 'Edit',
                   'style' => 'default',
                 ],
                 [
@@ -218,7 +220,7 @@ return [
                   'action' => 'delete',
                   'target' => 'crm-popup',
                   'icon' => 'fa-trash',
-                  'text' => 'Delete Activity',
+                  'text' => 'Delete',
                   'style' => 'danger',
                 ],
               ],

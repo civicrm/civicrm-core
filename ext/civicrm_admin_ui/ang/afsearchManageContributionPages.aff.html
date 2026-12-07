@@ -1,20 +1,12 @@
-<div class="af-markup">
-  <div class="help">CiviContribute allows you to create and maintain any number of Online Contribution Pages. You can create different pages for different programs or campaigns, and you can customize text, amounts, types of information collected from contributors, etc. </div>
-</div>
 <div af-fieldset="">
-  <div class="af-container af-layout-inline">
-    <af-field name="title" defn="{label: 'Title', input_attrs: {}, search_operator: 'CONTAINS'}" />
-    <af-field name="financial_type_id" defn="{input_type: 'CheckBox', input_attrs: {}}" />
+  <div class="af-markup">
+    <div class="help">
+      CiviContribute allows you to create and maintain any number of Online Contribution Pages. You can create different pages for different programs or campaigns, and you can customize text, amounts, types of information collected from contributors, etc.
+    </div>
   </div>
-  <div class="btn-group pull-right">
-    <a class="btn btn-primary" ng-href="{{:: crmUrl('civicrm/admin/pcp', {reset: 1}) }}">
-      <i class="crm-i fa-plus"/>
-      Manage Personal Campaign Pages
-    </a>
-    <a class="btn btn-primary" ng-href="{{:: crmUrl('civicrm/admin/contribute/add', {reset: 1, action: 'add'}) }}">
-      <i class="crm-i fa-plus"/>
-      Add Contribution Page
-    </a>
+  <div class="af-container af-layout-inline">
+    <af-field name="title" defn="{label: 'Title', search_operator: 'CONTAINS', required: false}" />
+    <af-field name="financial_type_id" defn="{input_type: 'CheckBox'}" />
   </div>
   <crm-search-display-table search-name="Manage_Contribution_Pages" display-name="Manage_Contribution_Pages_Table_1"></crm-search-display-table>
 </div>

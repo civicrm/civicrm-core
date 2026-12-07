@@ -12,9 +12,6 @@ return [
       'values' => [
         'name' => 'Administer_Scheduled_Reminders',
         'label' => E::ts('Administer Scheduled Reminders'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'ActionSchedule',
         'api_params' => [
           'version' => 4,
@@ -39,8 +36,6 @@ return [
           'join' => [],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
       'match' => ['name'],
     ],
@@ -63,7 +58,11 @@ return [
             ['title', 'ASC'],
           ],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -100,13 +99,6 @@ return [
               'sortable' => TRUE,
             ],
             [
-              'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
               'size' => 'btn-xs',
               'links' => [
                 [
@@ -115,11 +107,11 @@ return [
                   'join' => '',
                   'target' => 'crm-popup',
                   'icon' => 'fa-pencil',
-                  'text' => 'Update',
+                  'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -131,7 +123,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -143,7 +135,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'ActionSchedule',
@@ -155,7 +147,7 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -179,17 +171,15 @@ return [
               'icon' => 'fa-plus',
             ],
           ],
-          'actions_display_mode' => 'menu',
           'cssRules' => [
             ['disabled', 'is_active', '=', FALSE],
           ],
           'headerCount' => TRUE,
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

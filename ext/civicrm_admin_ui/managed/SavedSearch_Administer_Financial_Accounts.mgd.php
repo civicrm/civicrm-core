@@ -17,9 +17,6 @@ return [
       'values' => [
         'name' => 'Administer_Financial_Accounts',
         'label' => E::ts('Administer Financial Accounts'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'FinancialAccount',
         'api_params' => [
           'version' => 4,
@@ -40,18 +37,14 @@ return [
           'join' => [],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
     'name' => 'SavedSearch_Administer_Financial_Accounts_SearchDisplay_Administer_Financial_Accounts_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -121,13 +114,6 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
-              'type' => 'field',
               'key' => 'is_reserved',
               'label' => 'Reserved',
               'sortable' => TRUE,
@@ -158,7 +144,7 @@ return [
                   'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -167,7 +153,7 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -176,7 +162,7 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'FinancialAccount',
@@ -187,7 +173,9 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'condition' => ['is_reserved', '=', FALSE],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
               ],
               'type' => 'menu',
@@ -206,19 +194,13 @@ return [
             ],
           ],
           'cssRules' => [
-            [
-              'disabled',
-              'is_active',
-              '=',
-              FALSE,
-            ],
+            ['disabled', 'is_active', '=', FALSE],
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

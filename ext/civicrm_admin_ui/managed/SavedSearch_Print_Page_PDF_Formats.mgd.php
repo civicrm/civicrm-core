@@ -5,7 +5,7 @@ return [
   [
     'name' => 'SavedSearch_Print_Page_PDF_Formats',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -41,13 +41,13 @@ return [
   [
     'name' => 'SavedSearch_Print_Page_PDF_Formats_SearchDisplay_Option_Values_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Option_Values_Table_1',
-        'label' => E::ts('Option Values'),
+        'label' => E::ts('Print Page (PDF) Formats Table'),
         'saved_search_id.name' => 'Print_Page_PDF_Formats',
         'type' => 'table',
         'settings' => [
@@ -55,8 +55,9 @@ return [
           'sort' => [],
           'limit' => 50,
           'pager' => [
-            'show_count' => FALSE,
-            'expose_limit' => FALSE,
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
           ],
           'placeholder' => 5,
           'columns' => [
@@ -102,7 +103,7 @@ return [
                   'text' => 'Edit',
                   'style' => 'default',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'OptionValue',
@@ -114,7 +115,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => 'enable',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -126,7 +127,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => 'disable',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'OptionValue',
@@ -138,14 +139,14 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
               'alignment' => 'text-right',
             ],
           ],
-          'actions' => FALSE,
+          'actions' => TRUE,
           'classes' => [
             'table',
             'table-striped',
@@ -158,7 +159,7 @@ return [
               'icon' => 'fa-plus',
               'text' => 'Add PDF Page Format',
               'style' => 'primary',
-              'condition' => [],
+              'conditions' => [],
               'task' => '',
               'entity' => '',
               'action' => '',

@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Administer_Event_Templates',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -45,7 +45,7 @@ return [
   [
     'name' => 'SavedSearch_Administer_Event_Templates_SearchDisplay_Administer_Event_Templates',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -64,17 +64,24 @@ return [
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
-          'actions' => FALSE,
-          'classes' => ['table', 'table-striped'],
+          'cssRules' => [
+            ['disabled', 'is_active', '=', FALSE],
+          ],
+          'actions' => TRUE,
+          'classes' => [
+            'table',
+            'table-striped',
+            'crm-sticky-header',
+          ],
           'columnMode' => 'custom',
           'toolbar' => [
             [
               'entity' => '',
               'text' => 'Add Event Template',
-              'icon' => 'fa-calendar-plus',
+              'icon' => 'fa-plus',
               'target' => '',
               'action' => '',
-              'style' => 'default',
+              'style' => 'primary',
               'join' => '',
               'path' => 'civicrm/event/add?action=add&is_template=1&reset=1',
               'task' => '',
@@ -125,12 +132,6 @@ return [
               'sortable' => TRUE,
             ],
             [
-              'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-            ],
-            [
               'text' => '',
               'style' => 'default',
               'size' => 'btn-xs',
@@ -142,7 +143,7 @@ return [
                   'join' => '',
                   'target' => '',
                   'icon' => 'fa-pencil',
-                  'text' => 'Update',
+                  'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
                   'task' => '',

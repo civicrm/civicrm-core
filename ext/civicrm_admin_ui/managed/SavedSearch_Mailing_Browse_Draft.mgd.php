@@ -39,7 +39,7 @@ if (CRM_Core_I18n::isMultilingual()) {
   $columns[] = [
     'type' => 'field',
     'key' => 'language:label',
-    'label' => E::ts('Language'),
+    'label' => 'Language',
     'sortable' => TRUE,
   ];
 }
@@ -93,10 +93,12 @@ $columns = array_merge($columns, [
         'icon' => 'fa-clone',
         'text' => 'Copy',
         'style' => 'default',
-        'condition' => [
-          'status:name',
-          'NOT IN',
-          ['Paused', 'Scheduled', 'Running'],
+        'conditions' => [
+          [
+            'status:name',
+            'NOT IN',
+            ['Paused', 'Scheduled', 'Running'],
+          ],
         ],
         'entity' => 'Mailing',
         'action' => 'copy',
@@ -108,10 +110,8 @@ $columns = array_merge($columns, [
         'icon' => 'fa-play',
         'text' => 'Resume',
         'style' => 'default',
-        'condition' => [
-          'status:name',
-          '=',
-          'Paused',
+        'conditions' => [
+          ['status:name', '=', 'Paused'],
         ],
         'entity' => '',
         'action' => '',
@@ -123,10 +123,12 @@ $columns = array_merge($columns, [
         'icon' => 'fa-ban',
         'text' => 'Cancel',
         'style' => 'default',
-        'condition' => [
-          'status:name',
-          'IN',
-          ['Scheduled', 'Running'],
+        'conditions' => [
+          [
+            'status:name',
+            'IN',
+            ['Scheduled', 'Running'],
+          ],
         ],
         'entity' => '',
         'action' => '',
@@ -142,17 +144,15 @@ $columns = array_merge($columns, [
         'text' => 'Preview Mailing',
         'style' => 'default',
         'path' => '',
-        'condition' => [],
+        'conditions' => [],
       ],
       [
         'path' => 'civicrm/mailing/action?action=disable&mid=[id]&reset=1',
         'icon' => 'fa-ban',
         'text' => 'Cancel',
         'style' => 'default',
-        'condition' => [
-          'status:name',
-          '=',
-          'Paused',
+        'conditions' => [
+          ['status:name', '=', 'Paused'],
         ],
         'entity' => '',
         'action' => '',
@@ -167,7 +167,7 @@ $columns = array_merge($columns, [
         'icon' => 'fa-trash',
         'text' => 'Delete',
         'style' => 'danger',
-        'condition' => [],
+        'conditions' => [],
       ],
     ],
   ],
@@ -236,8 +236,8 @@ return [
           ],
           'limit' => 50,
           'pager' => [
-            'show_count' => FALSE,
-            'expose_limit' => FALSE,
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
             'hide_single' => TRUE,
           ],
           'placeholder' => 5,
@@ -246,6 +246,7 @@ return [
           'classes' => [
             'table',
             'table-striped',
+            'crm-sticky-header',
           ],
           'cssRules' => [
             [

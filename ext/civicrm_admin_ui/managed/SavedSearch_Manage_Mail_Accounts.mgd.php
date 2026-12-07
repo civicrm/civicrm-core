@@ -13,9 +13,9 @@ $oauthColumns = $hasOAuth ? [
   [
     'type' => 'field',
     'key' => 'oauth_client_id:label',
-    'label' => E::ts('Connection'),
+    'label' => 'Connection',
     'sortable' => TRUE,
-    'empty_value' => E::ts('Password'),
+    'empty_value' => 'Password',
   ],
 ] : [];
 
@@ -74,7 +74,7 @@ return [
       'version' => 4,
       'values' => [
         'name' => 'Mail_Accounts_Table_1',
-        'label' => E::ts('Mail Accounts Table 1'),
+        'label' => E::ts('Mail Accounts Table'),
         'saved_search_id.name' => 'Mail_Accounts',
         'type' => 'table',
         'settings' => [
@@ -82,7 +82,11 @@ return [
           'description' => NULL,
           'sort' => [],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -172,7 +176,7 @@ return [
                   'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'MailSettings',
@@ -183,10 +187,8 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'condition' => [
-                    'is_default',
-                    '=',
-                    FALSE,
+                  'conditions' => [
+                    ['is_default', '=', FALSE],
                   ],
                 ],
               ],

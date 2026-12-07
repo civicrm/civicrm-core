@@ -10,7 +10,7 @@ return [
   [
     'name' => 'SavedSearch_Mailing_Click_throughs_Report',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -66,7 +66,7 @@ return [
   [
     'name' => 'SavedSearch_Mailing_Click_throughs_Report_SearchDisplay_Mailing_Click_throughs_Results',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -84,7 +84,11 @@ return [
             ],
           ],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -124,8 +128,11 @@ return [
             ],
           ],
           'actions' => TRUE,
-          'classes' => ['table', 'table-striped'],
-          'actions_display_mode' => 'menu',
+          'classes' => [
+            'table',
+            'table-striped',
+            'crm-sticky-header',
+          ],
         ],
       ],
       'match' => [

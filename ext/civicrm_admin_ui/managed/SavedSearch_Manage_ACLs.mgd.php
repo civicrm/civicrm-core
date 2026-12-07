@@ -5,16 +5,13 @@ return [
   [
     'name' => 'SavedSearch_Manage_ACLs',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Manage_ACLs',
         'label' => E::ts('Manage ACLs'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'ACL',
         'api_params' => [
           'version' => 4,
@@ -34,8 +31,6 @@ return [
           'join' => [],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
       'match' => ['name'],
     ],
@@ -43,7 +38,7 @@ return [
   [
     'name' => 'SavedSearch_Manage_ACLs_SearchDisplay_Manage_ACLs_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -59,8 +54,15 @@ return [
             ['priority', 'ASC'],
           ],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
+          'cssRules' => [
+            ['disabled', 'is_active', '=', FALSE],
+          ],
           'columns' => [
             [
               'type' => 'field',
@@ -94,12 +96,6 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-            ],
-            [
-              'type' => 'field',
               'key' => 'deny',
               'label' => 'Mode',
               'sortable' => TRUE,
@@ -127,7 +123,7 @@ return [
                   'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -136,7 +132,7 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -145,7 +141,7 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'ACL',
@@ -156,7 +152,7 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -179,11 +175,10 @@ return [
             ],
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

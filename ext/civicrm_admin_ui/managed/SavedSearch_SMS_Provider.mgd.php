@@ -5,7 +5,7 @@ return [
   [
     'name' => 'SavedSearch_SMS_Provider',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -40,7 +40,7 @@ return [
   [
     'name' => 'SavedSearch_SMS_Provider_SearchDisplay_SMS_Provider_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -53,7 +53,11 @@ return [
           'description' => NULL,
           'sort' => [],
           'limit' => 50,
-          'pager' => [],
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -98,7 +102,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -132,7 +136,7 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
@@ -156,7 +160,7 @@ return [
               'join' => '',
               'path' => '',
               'task' => '',
-              'condition' => [],
+              'conditions' => [],
             ],
           ],
           'cssRules' => [
@@ -165,8 +169,8 @@ return [
         ],
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

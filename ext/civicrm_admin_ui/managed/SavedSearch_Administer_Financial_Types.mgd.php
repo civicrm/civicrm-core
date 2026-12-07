@@ -17,9 +17,6 @@ return [
       'values' => [
         'name' => 'Administer_Financial_Types',
         'label' => E::ts('Financial Types'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
         'api_entity' => 'FinancialType',
         'api_params' => [
           'version' => 4,
@@ -34,9 +31,7 @@ return [
           ],
           'orderBy' => [],
           'where' => [],
-          'groupBy' => [
-            'id',
-          ],
+          'groupBy' => ['id'],
           'join' => [
             [
               'FinancialAccount AS FinancialType_EntityFinancialAccount_FinancialAccount_01',
@@ -50,18 +45,14 @@ return [
               [
                 'FinancialType_EntityFinancialAccount_FinancialAccount_01.entity_table',
                 '=',
-                "'civicrm_financial_type'",
+                '\'civicrm_financial_type\'',
               ],
             ],
           ],
           'having' => [],
         ],
-        'expires_date' => NULL,
-        'description' => NULL,
       ],
-      'match' => [
-        'name',
-      ],
+      'match' => ['name'],
     ],
   ],
   [
@@ -91,10 +82,7 @@ return [
           ],
           'placeholder' => 5,
           'sort' => [
-            [
-              'name',
-              'ASC',
-            ],
+            ['name', 'ASC'],
           ],
           'columns' => [
             [
@@ -125,13 +113,6 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'is_active',
-              'label' => 'Enabled',
-              'sortable' => TRUE,
-              'editable' => TRUE,
-            ],
-            [
-              'type' => 'field',
               'key' => 'is_reserved',
               'label' => 'Reserved',
               'sortable' => TRUE,
@@ -145,7 +126,7 @@ return [
                   'icon' => 'fa-external-link',
                   'text' => 'Accounts',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'entity' => '',
                   'action' => '',
                   'join' => '',
@@ -162,7 +143,7 @@ return [
                   'icon' => 'fa-pencil',
                   'text' => 'Edit',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'entity' => 'FinancialType',
                   'action' => 'update',
                   'join' => '',
@@ -175,7 +156,7 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -184,13 +165,13 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'icon' => 'fa-trash',
                   'text' => 'Delete',
                   'style' => 'danger',
-                  'condition' => [],
+                  'conditions' => [],
                   'entity' => 'FinancialType',
                   'action' => 'delete',
                   'join' => '',
@@ -213,19 +194,13 @@ return [
             ],
           ],
           'cssRules' => [
-            [
-              'disabled',
-              'is_active',
-              '=',
-              FALSE,
-            ],
+            ['disabled', 'is_active', '=', FALSE],
           ],
         ],
-        'acl_bypass' => FALSE,
       ],
       'match' => [
-        'name',
         'saved_search_id',
+        'name',
       ],
     ],
   ],

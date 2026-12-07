@@ -5,7 +5,7 @@ return [
   [
     'name' => 'SavedSearch_Administer_Price_Fields',
     'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -50,7 +50,7 @@ return [
   [
     'name' => 'SavedSearch_Administer_Price_Fields_SearchDisplay_Administer_Price_Fields',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'unused',
+    'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -127,8 +127,6 @@ return [
                   'text' => 'Options',
                   'style' => 'default',
                   'path' => 'civicrm/admin/price/field/option#/?fid=[id]',
-                  'condition' => [],
-                  'task' => '',
                   'conditions' => [
                     [
                       'html_type:name',
@@ -136,6 +134,7 @@ return [
                       ['Select', 'Radio', 'CheckBox'],
                     ],
                   ],
+                  'task' => '',
                 ],
               ],
               'type' => 'buttons',
@@ -205,9 +204,12 @@ return [
             ],
           ],
           'actions' => TRUE,
-          'classes' => ['table', 'table-striped'],
+          'classes' => [
+            'table',
+            'table-striped',
+            'crm-sticky-header',
+          ],
           'draggable' => 'weight',
-          'actions_display_mode' => 'menu',
           'toolbar' => [
             [
               'path' => 'civicrm/admin/price/field/edit?action=preview&sid=[price_set_id]&reset=1&context=field',
