@@ -114,6 +114,7 @@ class Create extends AbstractAction {
       // it as an OrderCompletionMetadata record once the line item has a
       // real id.
       $this->formatWriteValues($lineItem, 'LineItem', 'create');
+      $this->formatLineItemCustomValues($lineItem);
       $order->setLineItem($lineItem, $index);
     }
     if ($this->orderCompletionMetadata) {
@@ -122,6 +123,29 @@ class Create extends AbstractAction {
     $order->setContributionRecurValues($this->getContributionRecurValues());
     $order->setContributionValues($this->getContributionValues());
     $result[] = $order->validate()->save()->first();
+  }
+
+  /**
+   * Convert line item custom fields from `GroupName.field_name` keys to the
+   * `custom` array that CRM_Price_BAO_LineItem::create() saves.
+   *
+   * @param array $lineItem
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function formatLineItemCustomValues(array &$lineItem): void {
+    $customParams = [];
+    foreach ($lineItem as $name => $value) {
+      $field = str_contains($name, '.') ? \CRM_Core_BAO_CustomField::getFieldByName($name) : NULL;
+      if (!$field || $field['custom_group']['extends'] !== 'LineItem') {
+        continue;
+      }
+      \CRM_Core_BAO_CustomField::formatCustomField($field['id'], $customParams, $value ?? '', 'LineItem', NULL, NULL, FALSE, $this->getCheckPermissions(), TRUE, FALSE);
+      unset($lineItem[$name]);
+    }
+    if ($customParams) {
+      $lineItem['custom'] = $customParams;
+    }
   }
 
 }
