@@ -2130,7 +2130,7 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
       $this->find(TRUE);
     }
 
-    $paymentProcessorID = $input['payment_processor_id'] ?? $contribution['contribution_recur_id.payment_processor_id'];
+    $paymentProcessorID = !empty($input['payment_processor_id']) ? $input['payment_processor_id'] : ($contribution['contribution_recur_id.payment_processor_id'] ?? NULL);
 
     foreach ($membershipIDs as $id) {
       if (!empty($id)) {
@@ -2157,6 +2157,10 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
     }
 
     $template = $this->_assignMessageVariablesToTemplate($values, $returnMessageText, $participantID);
+    $template->assign('cancelSubscriptionUrl', NULL);
+    $template->assign('updateSubscriptionBillingUrl', NULL);
+    $template->assign('updateSubscriptionUrl', NULL);
+    $paymentObject = NULL;
     //what does recur 'mean here - to do with payment processor return functionality but
     // what is the importance
     if (!empty($this->contribution_recur_id) && $paymentProcessorID) {
@@ -2176,9 +2180,11 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
         $entityID = $membershipIDs[0];
       }
 
-      $template->assign('cancelSubscriptionUrl', $paymentObject->subscriptionURL($entityID, $entity, 'cancel'));
-      $template->assign('updateSubscriptionBillingUrl', $paymentObject->subscriptionURL($entityID, $entity, 'billing'));
-      $template->assign('updateSubscriptionUrl', $paymentObject->subscriptionURL($entityID, $entity, 'update'));
+      if ($paymentObject) {
+        $template->assign('cancelSubscriptionUrl', $paymentObject->subscriptionURL($entityID, $entity, 'cancel'));
+        $template->assign('updateSubscriptionBillingUrl', $paymentObject->subscriptionURL($entityID, $entity, 'billing'));
+        $template->assign('updateSubscriptionUrl', $paymentObject->subscriptionURL($entityID, $entity, 'update'));
+      }
     }
 
     if ($participantID) {
