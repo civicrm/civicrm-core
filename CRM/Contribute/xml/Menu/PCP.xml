@@ -8,13 +8,11 @@
      <path_arguments>context=contribute</path_arguments>
      <desc>View and manage existing personal campaign pages.</desc>
      <adminGroup>CiviContribute</adminGroup>
-     <weight>362</weight>
   </item>
   <item>
      <path>civicrm/admin/contribute/pcp</path>
      <title>Personal Campaign Pages</title>
      <page_callback>CRM_PCP_Form_Contribute</page_callback>
-     <weight>450</weight>
   </item>
   <item>
      <path>civicrm/contribute/campaign</path>
@@ -22,6 +20,5 @@
      <page_callback>CRM_PCP_Controller_PCP</page_callback>
      <access_arguments>make online contributions</access_arguments>
      <is_public>true</is_public>
-     <weight>0</weight>
   </item>
 </menu>

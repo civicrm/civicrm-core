@@ -7,7 +7,6 @@
      <page_type>1</page_type>
      <page_callback>CRM_Group_Page_Group</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
-     <weight>30</weight>
   </item>
   <item>
      <path>civicrm/group/search</path>

@@ -9,7 +9,6 @@
      <page_callback>CRM_Contact_Page_DashBoard</page_callback>
      <page_arguments>null</page_arguments>
      <is_ssl>false</is_ssl>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/dashboard</path>
@@ -17,7 +16,6 @@
      <page_type>1</page_type>
      <page_callback>CRM_Contact_Page_DashBoard</page_callback>
      <access_arguments>access CiviCRM</access_arguments>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/contact/search</path>
@@ -25,7 +23,6 @@
      <page_callback>CRM_Contact_Controller_Search</page_callback>
      <page_arguments>mode=256</page_arguments>
      <access_arguments>access CiviCRM</access_arguments>
-     <weight>10</weight>
      <page_type>1</page_type>
   </item>
   <item>
@@ -50,7 +47,6 @@
      <title>Advanced Search</title>
      <page_arguments>mode=512</page_arguments>
      <page_type>1</page_type>
-     <weight>12</weight>
   </item>
   <!-- Legacy Search Builder only (deprecated, see CRM_Contact_Form_Search_Builder) - SearchKit is the replacement. -->
   <item>
@@ -58,7 +54,6 @@
      <title>Search Builder</title>
      <page_arguments>mode=8192</page_arguments>
      <page_type>1</page_type>
-     <weight>14</weight>
   </item>
   <item>
      <path>civicrm/contact/add</path>
@@ -205,7 +200,6 @@
      <access_arguments>access Contact Dashboard</access_arguments>
      <page_callback>CRM_Contact_Page_View_UserDashBoard</page_callback>
      <is_public>true</is_public>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/dashlet/activity</path>
@@ -271,7 +265,6 @@
    <page_callback>CRM_Contact_Page_DedupeRules</page_callback>
    <access_arguments>administer dedupe rules;merge duplicate contacts</access_arguments>
    <adminGroup>Manage</adminGroup>
-   <weight>105</weight>
 </item>
 <item>
    <path>civicrm/contact/dedupefind</path>
@@ -296,7 +289,6 @@
    <title>Dedupe Exceptions</title>
    <adminGroup>Manage</adminGroup>
    <page_callback>CRM_Contact_Page_DedupeException</page_callback>
-   <weight>110</weight>
 </item>
 <item>
     <path>civicrm/contact/view/useradd</path>

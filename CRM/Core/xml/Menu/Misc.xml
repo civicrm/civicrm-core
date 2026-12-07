@@ -70,7 +70,6 @@
      <title>Log out</title>
      <access_arguments>*always allow*</access_arguments>
      <page_callback>CRM_Core_Page_Logout</page_callback>
-     <weight>9999</weight>
   </item>
   <item>
     <path>civicrm/i18n</path>

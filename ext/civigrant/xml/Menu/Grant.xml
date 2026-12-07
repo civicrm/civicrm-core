@@ -4,7 +4,6 @@
   <item>
      <path>civicrm/grant/info</path>
      <access_arguments>access CiviGrant</access_arguments>
-     <weight>0</weight>
   </item>
   <item>
      <path>civicrm/grant/search</path>
@@ -12,7 +11,6 @@
      <page_callback>CRM_Grant_Controller_Search</page_callback>
      <access_arguments>access CiviGrant</access_arguments>
      <page_type>1</page_type>
-     <weight>1010</weight>
   </item>
   <item>
      <path>civicrm/grant/add</path>

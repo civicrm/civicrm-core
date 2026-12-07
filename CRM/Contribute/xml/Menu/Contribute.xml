@@ -7,7 +7,6 @@
     <page_callback>CRM_Contribute_Page_DashBoard</page_callback>
     <access_arguments>access CiviContribute</access_arguments>
     <page_type>1</page_type>
-    <weight>500</weight>
     <component>CiviContribute</component>
   </item>
   <item>
@@ -24,7 +23,6 @@
     <title>CiviContribute</title>
     <page_callback>CRM_Contribute_Controller_Contribution</page_callback>
     <access_arguments>make online contributions</access_arguments>
-    <weight>0</weight>
     <is_ssl>true</is_ssl>
     <is_public>true</is_public>
   </item>
@@ -34,49 +32,41 @@
     <page_callback>CRM_Contribute_Page_ContributionPage</page_callback>
     <desc>CiviContribute allows you to create and maintain any number of Online Contribution Pages. You can create different pages for different programs or campaigns - and customize text, amounts, types of information collected from contributors, etc.</desc>
     <adminGroup>CiviContribute</adminGroup>
-    <weight>360</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/settings</path>
     <title>Title and Settings</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Settings</page_callback>
-    <weight>400</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/amount</path>
     <title>Contribution Amounts</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Amount</page_callback>
-    <weight>410</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/custom</path>
     <title>Include Profiles</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Custom</page_callback>
-    <weight>430</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/thankyou</path>
     <title>Thank-you and Receipting</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_ThankYou</page_callback>
-    <weight>430</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/widget</path>
     <title>Configure Widget</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Widget</page_callback>
-    <weight>460</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/premium</path>
     <title>Premiums</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Premium</page_callback>
-    <weight>470</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/addProductToPage</path>
     <title>Add Products to This Page</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_AddProduct</page_callback>
-    <weight>480</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/add</path>
@@ -90,7 +80,6 @@
     <page_callback>CRM_Contribute_Page_ManagePremiums</page_callback>
     <desc>CiviContribute allows you to configure any number of Premiums which can be offered to contributors as incentives / thank-you gifts. Define the premiums you want to offer here.</desc>
     <adminGroup>CiviContribute</adminGroup>
-    <weight>365</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/managePremiums/edit</path>
@@ -104,7 +93,6 @@
     <page_callback>CRM_Financial_Page_FinancialType</page_callback>
     <desc>Formerly civicrm_contribution_type merged into this table in 4.1</desc>
     <adminGroup>CiviContribute</adminGroup>
-    <weight>580</weight>
   </item>
   <item>
     <path>civicrm/admin/financial/financialType/edit</path>
@@ -126,7 +114,6 @@
     <page_callback>CRM_Financial_Page_FinancialAccount</page_callback>
     <desc>Financial types are used to categorize contributions for reporting and accounting purposes. These are also referred to as Funds.</desc>
     <adminGroup>CiviContribute</adminGroup>
-    <weight>370</weight>
   </item>
   <item>
     <path>civicrm/admin/financial/financialAccount/edit</path>
@@ -139,7 +126,6 @@
     <page_callback>CRM_Admin_Page_Options</page_callback>
     <desc>You may choose to record the payment instrument used for each contribution. Common payment methods are installed by default (e.g. Check, Cash, Credit Card...). If your site requires additional payment methods, add them here.</desc>
     <adminGroup>CiviContribute</adminGroup>
-    <weight>380</weight>
   </item>
   <item>
     <path>civicrm/admin/options/accept_creditcard</path>
@@ -147,7 +133,6 @@
     <page_callback>CRM_Admin_Page_Options</page_callback>
     <desc>Credit card options that will be offered to contributors using your Online Contribution pages.</desc>
     <adminGroup>CiviContribute</adminGroup>
-    <weight>395</weight>
   </item>
   <item>
     <path>civicrm/admin/options/soft_credit_type</path>
@@ -160,7 +145,6 @@
     <path>civicrm/contact/view/contribution</path>
     <title>Contributions</title>
     <page_callback>CRM_Contribute_Page_Tab</page_callback>
-    <weight>1</weight>
   </item>
   <item>
     <path>civicrm/contact/view/contributionrecur</path>
@@ -178,7 +162,6 @@
     <page_callback>CRM_Contribute_Controller_Search</page_callback>
     <access_arguments>access CiviContribute</access_arguments>
     <page_type>1</page_type>
-    <weight>510</weight>
   </item>
   <item>
     <path>civicrm/admin/contribute/manage</path>
@@ -186,14 +169,12 @@
     <page_callback>CRM_Contribute_Page_ContributionPage</page_callback>
     <access_arguments>administer CiviCRM,access CiviContribute</access_arguments>
     <page_type>1</page_type>
-    <weight>530</weight>
   </item>
   <item>
     <path>civicrm/contribute/additionalinfo</path>
     <title>AdditionalInfo Form</title>
     <page_callback>CRM_Contribute_Form_AdditionalInfo</page_callback>
     <access_arguments>access CiviContribute</access_arguments>
-    <weight>0</weight>
   </item>
   <item>
     <path>civicrm/ajax/permlocation</path>
@@ -232,32 +213,27 @@
     <path>civicrm/admin/financial/financialType/accounts</path>
     <title>Financial Type Accounts</title>
     <page_callback>CRM_Financial_Page_FinancialTypeAccount</page_callback>
-    <weight>581</weight>
   </item>
   <item>
     <path>civicrm/financial/batch</path>
     <title>Accounting Batch</title>
     <page_callback>CRM_Financial_Page_FinancialBatch</page_callback>
     <access_arguments>create manual batch</access_arguments>
-    <weight>585</weight>
   </item>
   <item>
     <path>civicrm/financial/financialbatches</path>
     <title>Accounting Batches</title>
     <page_callback>CRM_Financial_Page_Batch</page_callback>
-    <weight>586</weight>
   </item>
   <item>
     <path>civicrm/batchtransaction</path>
     <title>Accounting Batch</title>
     <page_callback>CRM_Financial_Page_BatchTransaction</page_callback>
-    <weight>600</weight>
   </item>
   <item>
     <path>civicrm/financial/batch/export</path>
     <title>Accounting Batch Export</title>
     <page_callback>CRM_Financial_Form_Export</page_callback>
-    <weight>610</weight>
   </item>
   <item>
     <path>civicrm/payment/view</path>
@@ -282,7 +258,6 @@
     <page_callback>CRM_Contribute_Form_Task_Invoice::getPrintPDF</page_callback>
     <access_callback>CRM_Core_Permission::checkDownloadInvoice</access_callback>
     <page_type>1</page_type>
-    <weight>620</weight>
     <component>CiviContribute</component>
   </item>
   <item>
@@ -291,7 +266,6 @@
     <page_callback>CRM_Contribute_Form_Task_Invoice</page_callback>
     <access_arguments>access CiviContribute</access_arguments>
     <page_type>1</page_type>
-    <weight>630</weight>
     <component>CiviContribute</component>
   </item>
   <item>
@@ -317,7 +291,6 @@
     <title>CiviContribute</title>
     <page_callback>CRM_Contribute_Page_Widget</page_callback>
     <access_callback>1</access_callback>
-    <weight>0</weight>
     <is_public>true</is_public>
   </item>
   <item>

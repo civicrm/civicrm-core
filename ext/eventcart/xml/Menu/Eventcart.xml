@@ -54,7 +54,6 @@
     <desc>Define conference slots and labels.</desc>
     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
     <adminGroup>CiviEvent</adminGroup>
-    <weight>415</weight>
   </item>
   <item>
     <path>civicrm/event/manage/conference</path>
@@ -62,6 +61,5 @@
     <page_callback>CRM_Event_Form_ManageEvent_Conference</page_callback>
     <access_arguments>access CiviEvent</access_arguments>
     <is_ssl>true</is_ssl>
-    <weight>950</weight>
   </item>
 </menu>
