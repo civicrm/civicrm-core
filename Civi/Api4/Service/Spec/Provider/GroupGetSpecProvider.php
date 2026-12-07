@@ -12,6 +12,7 @@
 
 namespace Civi\Api4\Service\Spec\Provider;
 
+use Civi\Api4\Query\Api4SelectQuery;
 use Civi\Api4\Service\Spec\FieldSpec;
 use Civi\Api4\Service\Spec\RequestSpec;
 
@@ -62,10 +63,17 @@ class GroupGetSpecProvider extends \Civi\Core\Service\AutoService implements Gen
    *
    * @return string
    */
-  public static function countContacts(array $field): string {
+  public static function countContacts(array $field, Api4SelectQuery $query): string {
+    $aclClause = '';
+    if ($query->getCheckPermissions()) {
+      $aclSubquery = \CRM_Contact_BAO_Contact_Permission::cacheSubquery();
+      if ($aclSubquery) {
+        $aclClause = "AND c.`id` $aclSubquery";
+      }
+    }
     return "COALESCE(
-      NULLIF((SELECT COUNT(gcc.contact_id) FROM `civicrm_group_contact_cache` gcc INNER JOIN `civicrm_contact` c ON c.`id` = gcc.`contact_id` WHERE gcc.`group_id` = {$field['sql_name']} AND c.`is_deleted` = 0), 0),
-      (SELECT COUNT(gc.contact_id) FROM `civicrm_group_contact` gc INNER JOIN `civicrm_contact` c ON c.`id` = gc.`contact_id` WHERE gc.`group_id` = {$field['sql_name']} AND gc.`status` = 'Added' AND c.`is_deleted` = 0)
+      NULLIF((SELECT COUNT(gcc.contact_id) FROM `civicrm_group_contact_cache` gcc INNER JOIN `civicrm_contact` c ON c.`id` = gcc.`contact_id` WHERE gcc.`group_id` = {$field['sql_name']} AND c.`is_deleted` = 0 $aclClause), 0),
+      (SELECT COUNT(gc.contact_id) FROM `civicrm_group_contact` gc INNER JOIN `civicrm_contact` c ON c.`id` = gc.`contact_id` WHERE gc.`group_id` = {$field['sql_name']} AND gc.`status` = 'Added' AND c.`is_deleted` = 0 $aclClause)
     )";
   }
 

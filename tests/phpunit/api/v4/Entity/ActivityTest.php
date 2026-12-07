@@ -18,15 +18,19 @@
 
 namespace api\v4\Entity;
 
-use Civi\Api4\Contact;
 use api\v4\Api4TestBase;
 use Civi\Api4\Activity;
+use Civi\Api4\Contact;
+use Civi\Core\HookInterface;
+use Civi\Test\ACLPermissionTrait;
 use Civi\Test\TransactionalInterface;
 
 /**
  * @group headless
  */
-class ActivityTest extends Api4TestBase implements TransactionalInterface {
+class ActivityTest extends Api4TestBase implements TransactionalInterface, HookInterface {
+
+  use ACLPermissionTrait;
 
   public function testActivityContactVirtualFields(): void {
     $c = $this->saveTestRecords('Contact', ['records' => 4])->column('id');
@@ -136,6 +140,59 @@ class ActivityTest extends Api4TestBase implements TransactionalInterface {
       ->execute();
     // Constraint is redundant with WHERE clause so should not have been included
     $this->assertDoesNotMatchRegularExpression('/activity_type_id[` ]*IN[ ]*\([ \d,]{9}/', $result->debug['sql'][0]);
+  }
+
+  public function testActivityContactCountPermissionsAndDeleted(): void {
+    $c = $this->saveTestRecords('Contact', ['records' => 7])->column('id');
+    $sourceContactId = $c[0];
+    $allowedTargetId = $c[1];
+    $disallowedTargetId = $c[2];
+    $deletedTargetId = $c[3];
+    $allowedAssigneeId = $c[4];
+    $disallowedAssigneeId = $c[5];
+    $deletedAssigneeId = $c[6];
+
+    $activityID = $this->createTestRecord('Activity', [
+      'source_contact_id' => $sourceContactId,
+      'target_contact_id' => [$allowedTargetId, $disallowedTargetId, $deletedTargetId],
+      'assignee_contact_id' => [$allowedAssigneeId, $disallowedAssigneeId, $deletedAssigneeId],
+      'subject' => 'Count test',
+    ])['id'];
+
+    Contact::delete(FALSE)
+      ->addWhere('id', 'IN', [$deletedTargetId, $deletedAssigneeId])
+      ->execute();
+
+    // Without permission checks, deleted contacts are still excluded
+    $activity = Activity::get(FALSE)
+      ->addSelect('target_contact_count', 'assignee_contact_count')
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single();
+    $this->assertSame(2, $activity['target_contact_count']);
+    $this->assertSame(2, $activity['assignee_contact_count']);
+
+    // With permission checks and contact ACLs, only permitted non-deleted contacts are counted
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+    $this->allowedContacts = [$allowedTargetId, $allowedAssigneeId];
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_aclWhereClause', [$this, 'aclWhereMultipleContacts']);
+    \CRM_ACL_BAO_Cache::resetCache();
+
+    $activity = Activity::get(TRUE)
+      ->addSelect('target_contact_count', 'assignee_contact_count')
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single();
+    $this->assertSame(1, $activity['target_contact_count']);
+    $this->assertSame(1, $activity['assignee_contact_count']);
+
+    // With 'view all contacts', all non-deleted contacts are counted
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    $activity = Activity::get(TRUE)
+      ->addSelect('target_contact_count', 'assignee_contact_count')
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single();
+    $this->assertSame(2, $activity['target_contact_count']);
+    $this->assertSame(2, $activity['assignee_contact_count']);
   }
 
 }

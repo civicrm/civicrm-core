@@ -172,11 +172,21 @@ class ActivitySpecProvider extends \Civi\Core\Service\AutoService implements Gen
 
   public static function getActivityContactCountSql(array $field, Api4SelectQuery $query): string {
     $recordTypeClause = self::getRecordTypeClause($field['name']);
+    $aclClause = '';
+    if ($query->getCheckPermissions()) {
+      $aclSubquery = \CRM_Contact_BAO_Contact_Permission::cacheSubquery();
+      if ($aclSubquery) {
+        $aclClause = "AND `civicrm_activity_contact`.`contact_id` $aclSubquery";
+      }
+    }
 
     return "(SELECT COUNT(*)
      FROM `civicrm_activity_contact`
+     INNER JOIN `civicrm_contact` ON `civicrm_contact`.`id` = `civicrm_activity_contact`.`contact_id`
      WHERE `civicrm_activity_contact`.`activity_id` = {$field['sql_name']}
-     $recordTypeClause)";
+     AND `civicrm_contact`.`is_deleted` = 0
+     $recordTypeClause
+     $aclClause)";
   }
 
   private static function getRecordTypeClause(string $fieldName): string {
