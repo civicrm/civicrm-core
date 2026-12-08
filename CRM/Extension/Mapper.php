@@ -205,11 +205,73 @@ class CRM_Extension_Mapper {
    *   path to file containing extension's main class
    */
   public function keyToPath($key) {
+    $file = NULL;
+    foreach ($this->getActiveModuleRows() ?? [] as $row) {
+      if ($row['fullName'] === $key) {
+        $file = $row['prefix'];
+        break;
+      }
+    }
+    return $this->resolvePath($key, $file);
+  }
+
+  /**
+   * Path to an extension's main file.
+   *
+   * For an active module, civicrm_extension.file mirrors info.xml's <file>
+   * (and is already what hooks use as the function prefix), so the path is
+   * built from it rather than by parsing info.xml. This runs for every module
+   * on every request via getActiveModuleFiles(). Anything else - not an active
+   * module, missing folder, unusual or stale file name - reads info.xml.
+   *
+   * @param string $key
+   *   Extension key.
+   * @param string|null $moduleFile
+   *   civicrm_extension.file of the active module, or NULL.
+   *
+   * @return string
+   */
+  private function resolvePath(string $key, ?string $moduleFile): string {
+    if ($moduleFile !== NULL && !isset($this->infos[$key]) && self::isValidFileName($moduleFile)) {
+      try {
+        $path = $this->mainFilePath($key, $moduleFile);
+        if (is_file($path)) {
+          return $path;
+        }
+      }
+      catch (CRM_Extension_Exception_MissingException $e) {
+        // keyToInfo() below loads the DB fallback info, then this is rethrown.
+      }
+    }
+
     $info = $this->keyToInfo($key);
-    if ($info->file !== '' && $info->file !== NULL && (!preg_match('/\A[a-zA-Z0-9._-]+\z/', (string) $info->file) || str_contains((string) $info->file, '..'))) {
+    if ($info->file !== '' && $info->file !== NULL && !self::isValidFileName($info->file)) {
       throw new CRM_Extension_Exception("Invalid file name in extension ({$key})");
     }
-    return $this->container->getPath($key) . DIRECTORY_SEPARATOR . $info->file . '.php';
+    return $this->mainFilePath($key, (string) $info->file);
+  }
+
+  /**
+   * @param string $key
+   *   Extension key.
+   * @param string $file
+   *   Main file name without ".php", already validated.
+   *
+   * @return string
+   */
+  private function mainFilePath(string $key, string $file): string {
+    return $this->container->getPath($key) . DIRECTORY_SEPARATOR . $file . '.php';
+  }
+
+  /**
+   * Whether an extension's <file> is a plain file name (no path parts).
+   *
+   * @param mixed $file
+   *
+   * @return bool
+   */
+  private static function isValidFileName($file): bool {
+    return preg_match('/\A[a-zA-Z0-9._-]+\z/', (string) $file) && !str_contains((string) $file, '..');
   }
 
   /**
@@ -308,11 +370,6 @@ class CRM_Extension_Mapper {
    *   array(array('prefix' => $, 'fullName' => $, 'filePath' => $))
    */
   public function getActiveModuleFiles($fresh = FALSE) {
-    if (!defined('CIVICRM_DSN')) {
-      // hmm, ok
-      return [];
-    }
-
     // The list of module files is cached in two tiers. The tiers are slightly
     // different:
     //
@@ -325,6 +382,46 @@ class CRM_Extension_Mapper {
       return Civi::$statics[__CLASS__]['moduleExtensions'];
     }
 
+    $moduleExtensions = $this->getActiveModuleRows($fresh);
+    if ($moduleExtensions === NULL) {
+      // No database yet.
+      return [];
+    }
+
+    // Since we're not caching the full path we add it now.
+    array_walk($moduleExtensions, function(&$value, $key) {
+      try {
+        if (!$value['filePath']) {
+          $value['filePath'] = $this->resolvePath($value['fullName'], $value['prefix']);
+        }
+      }
+      catch (CRM_Extension_Exception $e) {
+        // Putting a stub here provides more consistency
+        // in how getActiveModuleFiles when racing between
+        // dirty file-removals and cache-clears.
+        CRM_Core_Session::setStatus(htmlentities($e->getMessage()), '', 'error', purify: FALSE);
+        $value['filePath'] = NULL;
+      }
+    });
+
+    Civi::$statics[__CLASS__]['moduleExtensions'] = $moduleExtensions;
+
+    return $moduleExtensions;
+  }
+
+  /**
+   * Active modules from the persistent cache or civicrm_extension, without paths.
+   *
+   * @param bool $fresh
+   *   whether to forcibly reload extensions list from canonical store.
+   * @return array|null
+   *   array(array('prefix' => $, 'fullName' => $, 'filePath' => NULL)),
+   *   or NULL when there is no database (CIVICRM_DSN) yet.
+   */
+  private function getActiveModuleRows(bool $fresh = FALSE): ?array {
+    if (!defined('CIVICRM_DSN')) {
+      return NULL;
+    }
     $moduleExtensions = NULL;
 
     // Checked if it's stored in the persistent cache.
@@ -360,24 +457,6 @@ class CRM_Extension_Mapper {
         $this->cache->set($this->cacheKey . '_moduleFiles', $moduleExtensions);
       }
     }
-
-    // Since we're not caching the full path we add it now.
-    array_walk($moduleExtensions, function(&$value, $key) {
-      try {
-        if (!$value['filePath']) {
-          $value['filePath'] = $this->keyToPath($value['fullName']);
-        }
-      }
-      catch (CRM_Extension_Exception $e) {
-        // Putting a stub here provides more consistency
-        // in how getActiveModuleFiles when racing between
-        // dirty file-removals and cache-clears.
-        CRM_Core_Session::setStatus(htmlentities($e->getMessage()), '', 'error', purify: FALSE);
-        $value['filePath'] = NULL;
-      }
-    });
-
-    Civi::$statics[__CLASS__]['moduleExtensions'] = $moduleExtensions;
 
     return $moduleExtensions;
   }
@@ -572,7 +651,7 @@ class CRM_Extension_Mapper {
     CRM_Core_Error::deprecatedFunctionWarning();
     $key = $this->classToKey($clazz);
     $info = $this->keyToInfo($key);
-    if (empty($info->file) || !preg_match('/\A[a-zA-Z0-9._-]+\z/', (string) $info->file) || str_contains((string) $info->file, '..')) {
+    if (empty($info->file) || !self::isValidFileName($info->file)) {
       throw new CRM_Extension_Exception("Invalid template name in extension ({$key})");
     }
     return (string) $info->file . '.tpl';
