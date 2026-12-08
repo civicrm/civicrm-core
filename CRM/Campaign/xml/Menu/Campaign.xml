@@ -112,11 +112,6 @@
      <is_public>true</is_public>
   </item>
   <item>
-    <path>civicrm/petition/browse</path>
-    <title>View Petition Signatures</title>
-    <page_callback>CRM_Campaign_Page_Petition</page_callback>
-  </item>
-  <item>
      <path>civicrm/petition/confirm</path>
      <title>Email address verified</title>
      <page_callback>CRM_Campaign_Page_Petition_Confirm</page_callback>
