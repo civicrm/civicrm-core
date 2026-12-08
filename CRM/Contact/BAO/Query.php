@@ -1005,6 +1005,9 @@ class CRM_Contact_BAO_Query {
             $fnd = FALSE;
             foreach ($this->_cfIDs[$cfID] as $cID => $c) {
               if ($c[3] == $p[3]) {
+                if (!is_array($this->_cfIDs[$cfID][$cID][2])) {
+                  $this->_cfIDs[$cfID][$cID][2] = [];
+                }
                 $this->_cfIDs[$cfID][$cID][2]['from'] = $p[2];
                 $fnd = TRUE;
               }
@@ -1023,7 +1026,10 @@ class CRM_Contact_BAO_Query {
             // search in the cdID array for the same grouping
             $fnd = FALSE;
             foreach ($this->_cfIDs[$cfID] as $cID => $c) {
-              if ($c[4] == $p[4]) {
+              if ($c[3] == $p[3]) {
+                if (!is_array($this->_cfIDs[$cfID][$cID][2])) {
+                  $this->_cfIDs[$cfID][$cID][2] = [];
+                }
                 $this->_cfIDs[$cfID][$cID][2]['to'] = $p[2];
                 $fnd = TRUE;
               }

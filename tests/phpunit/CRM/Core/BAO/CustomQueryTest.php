@@ -241,6 +241,49 @@ class CRM_Core_BAO_CustomQueryTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that range _to values are merged into the tuple for their own grouping.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSearchCustomDataRangeToValuesMatchGrouping(): void {
+    $customGroup = \Civi\Api4\CustomGroup::create(FALSE)
+      ->setValues([
+        'name' => 'TestCustomFieldRangeToGrouping',
+        'title' => 'Test Custom Field Range To Grouping',
+        'extends' => 'Contact',
+      ])
+      ->execute()->single();
+    $customField = \Civi\Api4\CustomField::create(FALSE)
+      ->setValues([
+        'custom_group_id' => $customGroup['id'],
+        'name' => 'TestCustomFieldRangeToField',
+        'label' => 'Test Custom Field Range To Field',
+        'data_type' => 'String',
+        'html_type' => 'Text',
+        'is_search_range' => TRUE,
+      ])
+      ->execute()->single();
+    $customFieldName = 'custom_' . $customField['id'];
+    $params = [
+      [$customFieldName . '_from', '=', '1', 1, 0],
+      [$customFieldName . '_to', '=', '2', 1, 0],
+      [$customFieldName . '_from', '=', '3', 2, 0],
+      [$customFieldName . '_to', '=', '4', 2, 0],
+    ];
+
+    $query = new CRM_Contact_BAO_Query($params);
+
+    $ranges = [];
+    foreach ($query->_cfIDs[$customField['id']] as $tuple) {
+      $ranges[$tuple[3]] = $tuple[2];
+    }
+    $this->assertSame([
+      1 => ['from' => '1', 'to' => '2'],
+      2 => ['from' => '3', 'to' => '4'],
+    ], $ranges);
+  }
+
+  /**
    * Test filtering by relative custom data.
    *
    * @throws \CRM_Core_Exception
