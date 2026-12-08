@@ -113,7 +113,6 @@ return [
                   'action' => '',
                   'conditions' => [
                     ['is_reserved', '=', FALSE],
-                    ['is_active', '=', TRUE],
                   ],
                 ],
                 [
@@ -128,7 +127,6 @@ return [
                   'action' => '',
                   'conditions' => [
                     ['is_reserved', '=', FALSE],
-                    ['is_active', '=', FALSE],
                   ],
                 ],
                 [

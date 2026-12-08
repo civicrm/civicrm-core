@@ -167,9 +167,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [
-                    ['is_active', '=', FALSE],
-                  ],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -181,9 +179,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [
-                    ['is_active', '=', TRUE],
-                  ],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'MembershipType',

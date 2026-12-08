@@ -168,9 +168,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [
-                    ['is_active', '=', TRUE],
-                  ],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -182,9 +180,7 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [
-                    ['is_active', '=', FALSE],
-                  ],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'PriceField',
