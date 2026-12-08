@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Manage_groups',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
     'update' => 'unmodified',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Manage_groups',
-        'label' => E::ts('Manage Groups'),
+        'label' => ts('Manage Groups'),
         'api_entity' => 'Group',
         'api_params' => [
           'version' => 4,
@@ -43,13 +43,14 @@ return [
   [
     'name' => 'SavedSearch_Manage_groups_SearchDisplay_Manage_groups',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
     'update' => 'unmodified',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Manage_groups',
-        'label' => E::ts('Manage Groups'),
+        'label' => ts('Manage Groups'),
         'saved_search_id.name' => 'Manage_groups',
         'type' => 'table',
         'settings' => [

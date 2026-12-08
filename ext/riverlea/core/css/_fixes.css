@@ -39,7 +39,6 @@ details.af-collapsible > .af-title::before,
 .crm-container .crm-collapsible .collapsible-title::before,
 .crm-container a.crm-expand-row:not(.expanded)::before,
 .crm-container .civicrm-community-messages .crm-collapsible .collapsible-title::before,
-.crm-container .show-children.collapsed::before,
 /* For jQuery ui collapsible tabs in CiviReport */
 .crm-container .ui-tabs-collapsible > ul.ui-tabs-nav::before {
   font-size: var(--crm-font-size);
@@ -74,7 +73,6 @@ details.af-collapsible[open] > .af-title::before,
 .crm-container a.expanded::before,
 .crm-container a.crm-expand-row.expanded::before,
 .crm-container .civicrm-community-messages .crm-collapsible .collapsible-title::before,
-.crm-container .show-children.expanded::before,
 .crm-container .ui-tabs-collapsible > ul.ui-tabs-nav:has(li.ui-tabs-active)::before {
   content: var(--crm-accordion-icon);
   transform: var(--crm-accordion-transform);
@@ -97,7 +95,7 @@ a.crm-expand-row:focus {
 .crm-container .crm-accordion-header,
 .crm-container .crm-collapsible .collapsible-title,
 .af-collapsible > summary.af-title,
-.crm-container span.collapsed:not(.show-children) {
+.crm-container span.collapsed {
   cursor: var(--crm-link-hover-cursor);
   padding: var(--crm-accordion-header-padding);
   border-radius: var(--crm-accordion-radius) var(--crm-accordion-radius) 0 0;
@@ -652,11 +650,6 @@ tr.crm-preferences-display-form-block-contact_edit_options td table {
 .crm-activity-import-preview-form-block .help {
   background-color: transparent;
   border: 0;
-}
-/* Manage groups */
-.crm-group-search-form-block details table,
-.crm-group-search-form-block details table tr {
-  border: 0 solid transparent;
 }
 /* Group contents / contact listing */
 .crm-container .crm-form-block #searchForm .crm-form-block {
