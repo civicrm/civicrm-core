@@ -1622,15 +1622,12 @@ class CRM_Financial_BAO_Order {
    */
   protected function addTotalsToLineBasedOnOverrideTotal(int $financialTypeID, array &$lineItem): void {
     $lineItem['tax_rate'] = $taxRate = $this->getTaxRate($financialTypeID);
+    $taxExclusiveAmount = $this->getOverrideTotalAmountTaxExclusive();
     if ($taxRate) {
       // Total is tax inclusive.
-      $taxExclusiveAmount = $this->getOverrideTotalAmountTaxExclusive();
       if ($taxExclusiveAmount !== NULL) {
         $lineItem['line_total'] = $taxExclusiveAmount;
         $lineItem['tax_amount'] = ($taxRate / 100) * $taxExclusiveAmount;
-        // Set to 1 for consistency with historical behaviour on the only form that calls this section.
-        // There may be a case to set unit_price to 1 & qty to x
-        $lineItem['qty'] = 1;
       }
       else {
         $lineItem['tax_amount'] = ($taxRate / 100) * $this->getOverrideTotalAmount() / (1 + ($taxRate / 100));
@@ -1638,9 +1635,15 @@ class CRM_Financial_BAO_Order {
       }
     }
     else {
-      $lineItem['line_total'] = $this->getOverrideTotalAmountTaxExclusive() ?? $this->getOverrideTotalAmount();
+      $lineItem['line_total'] = $taxExclusiveAmount ?? $this->getOverrideTotalAmount();
       $lineItem['tax_amount'] = 0.0;
       $lineItem['line_total_inclusive'] = $lineItem['line_total'];
+    }
+    if ($taxExclusiveAmount !== NULL) {
+      // Only the back-office contribution form sets the tax-exclusive amount. It enters
+      // it through the default contribution_amount price field (unit price 1.00), so
+      // record 1 x amount, as that form historically did, not amount x 1.00.
+      $lineItem['qty'] = 1;
     }
     if ($this->getExistingContributionID() && $lineItem['unit_price'] === 1.0) {
       // Perhaps the existing contribution ID check can go...
