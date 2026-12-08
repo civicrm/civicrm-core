@@ -1795,7 +1795,6 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
   protected static function getActivityParamsForDashboardFunctions($params) {
     $activityParams = [
       'is_deleted' => 0,
-      'is_current_revision' => 1,
       'is_test' => 0,
       'contact_id' => $params['contact_id'] ?? NULL,
       'activity_date_time' => $params['activity_date_time'] ?? NULL,

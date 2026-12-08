@@ -447,7 +447,7 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   protected function getExposedFields(): array {
     $return = [];
     foreach ($this->getFieldMetadata() as $field) {
-      if (!in_array($field['name'], $this->getSkippedFields(), TRUE)) {
+      if (empty($field['deprecated']) && !in_array($field['name'], $this->getSkippedFields(), TRUE)) {
         $return[] = $field['name'];
       }
     }

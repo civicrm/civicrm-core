@@ -303,16 +303,11 @@ WHERE civicrm_case.id = %1";
    * @return array|int|null
    */
   public static function getCaseIdByActivityId($activityId, $getSingle = TRUE) {
-    $originalId = CRM_Core_DAO::singleValueQuery(
-      'SELECT original_id FROM civicrm_activity WHERE id = %1',
-      ['1' => [$activityId, 'Integer']]
-    );
     $caseIds = [];
     $query = CRM_Core_DAO::executeQuery(
-      'SELECT case_id FROM civicrm_case_activity WHERE activity_id in (%1,%2)',
+      'SELECT case_id FROM civicrm_case_activity WHERE activity_id = %1',
       [
         '1' => [$activityId, 'Integer'],
-        '2' => [$originalId ?: $activityId, 'Integer'],
       ]
     );
     while ($query->fetch()) {
@@ -2138,7 +2133,7 @@ SELECT  id
         $mainActivity->activity_date_time = $otherActivity->activity_date_time;
         $mainActivity->source_record_id = $activityMappingIds[$mainActivity->source_record_id ?? ''] ?? NULL;
 
-        $mainActivity->original_id = $activityMappingIds[$mainActivity->original_id ?? ''] ?? NULL;
+        $mainActivity->original_id = NULL;
 
         $mainActivity->parent_id = $activityMappingIds[$mainActivity->parent_id ?? ''] ?? NULL;
         $mainActivity->save();

@@ -81,16 +81,11 @@ class CRM_Activity_Tokens extends CRM_Core_EntityTokens {
   protected function getSkippedFields(): array {
     return array_merge(parent::getSkippedFields(), [
       'source_record_id',
-      'phone_id',
-      'phone_number',
       'priority_id',
       'parent_id',
       'is_test',
       'medium_id',
       'is_auto',
-      'relationship_id',
-      'is_current_revision',
-      'original_id',
       'result',
       'is_deleted',
       'engagement_level',
