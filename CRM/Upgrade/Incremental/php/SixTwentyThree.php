@@ -30,6 +30,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
   public function upgrade_6_23_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
     $this->addTask('Add Legal Name to the individual name fields in Display Preferences', 'addLegalNameEditOption');
+    $this->addTask(ts('Install PaymentprocessorWebhook entity'), 'installPaymentprocessorWebhookEntity', '6.23.alpha1.PaymentprocessorWebhook.entityType.php');
   }
 
   /**
@@ -45,6 +46,23 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
       'is_reserved' => 1,
     ]);
     return TRUE;
+  }
+
+  /**
+   * Install the PaymentprocessorWebhook table, unless the mjwshared extension already created it.
+   *
+   * Uses Civi::schemaHelper() because the upgrader's own createEntityTable() applies i18n rewriting,
+   * which points the foreign key at a locale view on multilingual sites, and MySQL rejects that.
+   *
+   * @param \CRM_Queue_TaskContext $ctx
+   * @param string $fileName
+   * @return bool
+   */
+  public static function installPaymentprocessorWebhookEntity($ctx, string $fileName): bool {
+    if (CRM_Core_DAO::checkTableExists('civicrm_paymentprocessor_webhook')) {
+      return TRUE;
+    }
+    return \Civi::schemaHelper()->createEntityTable('CRM/Upgrade/Incremental/schema/' . $fileName);
   }
 
 }
