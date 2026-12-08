@@ -241,6 +241,31 @@ class CRM_Core_BAO_CustomQueryTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that both the _from and _to custom field suffixes are recognised.
+   *
+   * buildParamsLookup() strips the range suffixes before looking up the custom
+   * field ID. The suffix list omitted _from, so custom_N_from parameters were
+   * ignored while custom_N_to parameters were included.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSearchCustomDataFromAndToParameters(): void {
+    $ids = $this->entityCustomGroupWithSingleFieldCreate(__FUNCTION__, 'ContactTestTest');
+    $customFieldName = 'custom_' . $ids['custom_field_id'];
+    $params = [
+      [$customFieldName . '_from', '=', '1', 0, 0],
+      [$customFieldName . '_to', '=', '2', 0, 0],
+    ];
+
+    $query = new CRM_Contact_BAO_Query($params);
+    $query->query();
+
+    $this->assertCount(2, $query->_where[0]);
+    $this->assertStringContainsString("= '1'", $query->_where[0][0]);
+    $this->assertStringContainsString("= '2'", $query->_where[0][1]);
+  }
+
+  /**
    * Test filtering by relative custom data.
    *
    * @throws \CRM_Core_Exception
