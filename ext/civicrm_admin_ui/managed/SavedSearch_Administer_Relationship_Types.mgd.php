@@ -127,7 +127,9 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'task' => 'disable',
@@ -136,7 +138,9 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'entity' => 'RelationshipType',
@@ -147,7 +151,9 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
               ],
               'type' => 'menu',

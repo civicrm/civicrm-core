@@ -153,7 +153,9 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'task' => 'disable',
@@ -162,7 +164,9 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'entity' => 'FinancialAccount',

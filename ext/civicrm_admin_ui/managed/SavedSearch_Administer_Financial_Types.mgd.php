@@ -156,7 +156,9 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'task' => 'disable',
@@ -165,13 +167,17 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'icon' => 'fa-trash',
                   'text' => 'Delete',
                   'style' => 'danger',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                   'entity' => 'FinancialType',
                   'action' => 'delete',
                   'join' => '',
