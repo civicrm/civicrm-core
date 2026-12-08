@@ -19,7 +19,6 @@ $oauthColumns = $hasOAuth ? [
   ],
 ] : [];
 
-// This SearchDisplay shows an editable-in-place field for Enabled? for all rows, including the bounce processing mail account, which cannot actually be disabled (you can change it to No, but it won't actually be disabled). So this is FIXME for when we can set rows to edit-in-place conditionally.
 return [
   [
     'name' => 'SavedSearch_Mail_Accounts',
@@ -48,6 +47,7 @@ return [
             'source',
             'is_ssl',
             'is_default',
+            'is_active',
           ], $oauthSelect),
           'orderBy' => [],
           'where' => [
@@ -179,6 +179,27 @@ return [
                   'conditions' => [],
                 ],
                 [
+                  'task' => 'enable',
+                  'entity' => 'MailSettings',
+                  'target' => 'crm-popup',
+                  'icon' => 'fa-toggle-on',
+                  'text' => 'Enable',
+                  'style' => 'default',
+                  'conditions' => [],
+                ],
+                [
+                  // is_active is ignored for the default (bounce processing) account.
+                  'task' => 'disable',
+                  'entity' => 'MailSettings',
+                  'target' => 'crm-popup',
+                  'icon' => 'fa-toggle-off',
+                  'text' => 'Disable',
+                  'style' => 'default',
+                  'conditions' => [
+                    ['is_default', '=', FALSE],
+                  ],
+                ],
+                [
                   'entity' => 'MailSettings',
                   'action' => 'delete',
                   'join' => '',
@@ -210,6 +231,9 @@ return [
               'text' => 'Add Mail Account',
               'icon' => 'fa-plus',
             ],
+          ],
+          'cssRules' => [
+            ['disabled', 'is_active', '=', FALSE],
           ],
         ],
         'acl_bypass' => FALSE,
