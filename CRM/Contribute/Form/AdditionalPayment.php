@@ -218,13 +218,13 @@ class CRM_Contribute_Form_AdditionalPayment extends CRM_Contribute_Form_Abstract
     );
 
     //add receipt for offline contribution
-    $this->addElement('checkbox', 'is_email_receipt', ts('Send Receipt?'));
+    $this->addElement('checkbox', 'is_email_receipt', ts('Send payment notification?'));
 
     if ($this->_component === 'event') {
       $eventID = CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Participant', $this->_id, 'event_id', 'id');
     }
 
-    $fromEmailSelect = $this->add('select', 'from_email_address', ts('Receipt From'), CRM_Financial_BAO_Payment::getValidFromEmailsForPayment($eventID ?? NULL), FALSE, ['class' => 'crm-select2 huge']);
+    $fromEmailSelect = $this->add('select', 'from_email_address', ts('Payment notification from'), CRM_Financial_BAO_Payment::getValidFromEmailsForPayment($eventID ?? NULL), FALSE, ['class' => 'crm-select2 huge']);
     $fromEmailSelect->setOptionTextEscaped();
 
     $this->add('textarea', 'receipt_text', ts('Confirmation Message'));
@@ -377,7 +377,7 @@ class CRM_Contribute_Form_AdditionalPayment extends CRM_Contribute_Form_Abstract
     if (!empty($paymentID) && $this->getSubmittedValue('is_email_receipt')) {
       $sendResult = civicrm_api3('Payment', 'sendconfirmation', ['id' => $paymentID, 'from' => $submittedValues['from_email_address']])['values'][$paymentID];
       if ($sendResult['is_sent']) {
-        $statusMsg .= ' ' . ts('A receipt has been emailed to the contributor.');
+        $statusMsg .= ' ' . ts('A payment notification has been emailed to the contributor.');
       }
     }
 

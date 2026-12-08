@@ -20,7 +20,7 @@
 
   {if !$email}
     <div class="messages status no-popup">
-      {icon icon="fa-info-circle"}{/icon}{ts}You will not be able to send an automatic email receipt for this payment because there is no email address recorded for this contact. If you want a receipt to be sent when this payment is recorded, click Cancel and then click Edit from the Summary tab to add an email address before recording the payment.{/ts}
+      {icon icon="fa-info-circle"}{/icon}{ts}You will not be able to send a payment notification for this payment because there is no email address recorded for this contact. If you want a payment notification to be sent when this payment is recorded, click Cancel and then click Edit from the Summary tab to add an email address before recording the payment.{/ts}
     </div>
   {/if}
   {if $paymentType EQ 'refund'}
@@ -61,7 +61,7 @@
             {$form.is_email_receipt.label}
           </td>
           <td>{$form.is_email_receipt.html}
-              <span class="description">{ts 1=$email|escape}Automatically email a receipt to %1?{/ts}</span>
+              <span class="description">{ts 1=$email|escape}Email a payment notification to %1. This is not the contribution receipt — use Send Receipt on the contribution for that.{/ts}</span>
           </td>
         </tr>
         <tr id="fromEmail" class="crm-payment-form-block-from_email_address" style="display:none;">
@@ -114,7 +114,7 @@
     <script type="text/javascript">
       function verify() {
         if (cj('#is_email_receipt').prop('checked')) {
-          return confirm( '{/literal}{ts escape='js'}Click OK to save this payment record AND send a receipt to the contributor now{/ts}{literal}.' );
+          return confirm( '{/literal}{ts escape='js'}Click OK to save this payment and email a payment notification to the contributor{/ts}{literal}.' );
         }
       }
       CRM.$(function($) {
