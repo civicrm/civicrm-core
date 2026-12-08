@@ -102,6 +102,16 @@ describe('civi-search-display', function() {
     expect(CRM.$.post).not.toHaveBeenCalled();
   });
 
+  it('fetches count when an onTotalCount callback is registered after connect', async function() {
+    container.innerHTML = display;
+    var element = container.querySelector('test-civi-search-display');
+    var onTotalCount = jasmine.createSpy('onTotalCount');
+    element.onTotalCount.push(onTotalCount);
+    await tickPastCountFetch();
+    expect(CRM.$.post).toHaveBeenCalledTimes(1);
+    expect(onTotalCount).toHaveBeenCalledWith(7);
+  });
+
   it('reports no count from a display that opts out', async function() {
     contactTab('<test-civi-search-display-uncounted search="S" display="D"></test-civi-search-display-uncounted>');
     var element = container.querySelector('test-civi-search-display-uncounted');
