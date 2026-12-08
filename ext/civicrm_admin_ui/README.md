@@ -30,6 +30,41 @@ Screens in this extension should look and feel consistent, and follow these conv
 
 When a screen in `civicrm_admin_ui` is ready to replace its legacy counterpart in core, follow these steps:
 
+### 0. Feature-Parity Review (before migrating)
+
+A migration deletes the legacy page, so anything the SearchKit screen doesn't do is lost. Before starting, read the legacy `Page`/`Form` class, its template(s), any AJAX callback and the BAO helpers it calls. Then check each of the points below. Fix any gaps in `civicrm_admin_ui` first, or list them as intentional changes in the PR description.
+
+**Columns and filters**
+- Every legacy column is present, or deliberately dropped. Check for conditional columns too (e.g. the Organization column that only appeared on multisite installs).
+- Every legacy search filter has an equivalent Afform filter (e.g. "Created By", smart vs regular group, "View Results As" on Manage Groups).
+- Filter semantics match: AND vs OR on multi-value fields, and the default status filter (enabled only, disabled only, or both).
+- Query-string parameters the legacy page honoured still work, or are no longer needed (e.g. `?oid=`, `?component_mode=`, `?action=add` on the browse URL).
+
+**Row actions**
+- Map out exactly when each legacy action appeared. Legacy pages build an action mask from flags such as `is_reserved`, `is_active`, `parent_id` and permissions. Check that the new link `conditions` match. For example, don't swap an `is_reserved` check for a `parent_id` check.
+- A plain `path` link is **not** permission-checked by SearchKit. Use `entity` + `action` (backed by the entity's `paths`) wherever possible, so that `checkLinkAccess()` runs `checkAccessRecord()` for each row. Task links (`enable`, `disable`, `delete`, …) are already checked.
+- Check that the entity's `authorizeRecord` listener enforces the rules the legacy mask enforced. The UI should not be the only thing protecting reserved or system records.
+- Check where each link goes. A legacy page sometimes sent a link to a different URL depending on the record (e.g. custom-search smart groups linking to `civicrm/contact/search/custom`).
+- Find every route served by the legacy Page class, not just the list URL. Some `/edit`, `/add` or `copy` routes, and `?action=…` values handled in `run()`, use the Page class too (e.g. `civicrm/admin/labelFormats/edit`, PCP `action=renew`). If a display link or a core redirect still uses one, keep a slimmed Page class or point the route at the Form class. Note that while `civicrm_admin_ui` is enabled, the Afform already takes over the list URL, so `?action=` links to it are probably broken there today.
+
+**Page-level features**
+- Buttons and links outside the table (e.g. "Update Smart Group Counts", "Done") either have an equivalent (toolbar, bulk action) or are deliberately dropped.
+- Status messages and warnings set in the legacy `run()` or `browse()` (e.g. "smart group counts not calculated") are moved to core as described in step 3, or deliberately dropped.
+- Help text and `{help}` popups are kept or carried into the Afform markup.
+
+**Access and visibility**
+- Compare the route permission exactly. The legacy `<access_arguments>` (including any inherited from a parent path) may be an AND list such as `administer CiviCRM system,administer CiviCRM data,access CiviCRM`. That is not the same as the synthetic `administer CiviCRM` in the Afform's `permission`.
+- Check that the legacy `WHERE`/ACL clauses (e.g. `getPermissionClause()`, `hook_civicrm_aclGroup`) are replaced by the BAO's `addSelectWhereClause()`. Also check edge cases such as a user who can see a child record but not its parent.
+- For hierarchical displays, check records with more than one parent (groups). `HierarchicalEntitySubscriber` places each record under its first visible parent only.
+
+**Extension compatibility** (list any breaks in the PR description for the release notes)
+- `hook_civicrm_links` ops used by the legacy page (e.g. `group.selector.row`, `contactType.manage.action`) are no longer fired. Hard-coded display links can't be changed through `civi.api4.getLinks` either.
+- `hook_civicrm_pageRun` / `buildForm` / `alterTemplateFile` code keyed on the legacy class or template name (e.g. `CRM_Group_Page_Group`) stops running, because the page is now `CRM_Afform_Page_AfformBase`.
+- Public or static methods and AJAX routes removed in step 5. Search the extension universe (e.g. with GitHub code search) for callers, and consider deprecating them for a release rather than deleting them straight away.
+
+**PR description**
+List the differences found above under a "Differences from the legacy screen" heading, split into *intentional* and *follow-up*, so reviewers don't have to rediscover them.
+
 ### 1. Migrate Managed Entities (`SavedSearch` & `SearchDisplay`)
 
 1. Move the managed file from `ext/civicrm_admin_ui/managed/` to an appropriate subdirectory under `managed/` (e.g. `managed/administer/SavedSearch_*.mgd.php`). Keep the same file name and record `name` keys.
