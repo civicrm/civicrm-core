@@ -586,6 +586,64 @@ class SearchDisplayTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     $this->assertSame(1, $fkTasks['contact_id:delete']['keyIndex']);
   }
 
+  /**
+   * Bulk tasks should follow the conditions of the display's row links for the same task.
+   */
+  public function testGetSearchTasksAppliesRowLinkConditions(): void {
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+    $link = fn(array $props) => $props + ['entity' => 'LocationType', 'join' => '', 'path' => '', 'text' => ''];
+    $tasks = SearchDisplay::getSearchTasks(FALSE)
+      ->setSavedSearch([
+        'api_entity' => 'LocationType',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'name'],
+        ],
+      ])
+      ->setDisplay([
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'actions' => TRUE,
+          'columns' => [
+            [
+              'type' => 'menu',
+              'links' => [
+                // Two links for the same task: either may show, so they combine with OR
+                $link(['task' => 'disable', 'conditions' => [['is_reserved', '=', FALSE]]]),
+                $link(['task' => 'disable', 'conditions' => [['is_default', '=', TRUE]]]),
+                // Only shown with a permission the user lacks, so never shown
+                $link(['task' => 'enable', 'conditions' => [['check user permission', '=', ['administer CiviCRM']]]]),
+                // Entity delete link maps to the delete task; conditions on non-fields are left out
+                $link([
+                  'action' => 'delete',
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                    ['Some_Join.name', '=', 'x'],
+                    ['NOT', [['not_a_field', '=', 1]]],
+                  ],
+                ]),
+              ],
+            ],
+          ],
+        ],
+      ])
+      ->execute()->indexBy('name');
+
+    $this->assertSame([
+      ['is_active', '=', TRUE],
+      ['OR', [['is_reserved', '=', FALSE], ['is_default', '=', TRUE]]],
+    ], $tasks['disable']['apiBatch']['params']['where']);
+    $this->assertTrue($tasks['disable']['inMenu']);
+
+    $this->assertSame([['is_active', '=', FALSE]], $tasks['enable']['apiBatch']['params']['where']);
+    $this->assertFalse($tasks['enable']['inMenu']);
+
+    $this->assertSame([['is_reserved', '=', FALSE]], $tasks['delete']['apiBatch']['params']['where']);
+    $this->assertSame([['is_reserved', '=', FALSE]], $tasks['delete']['conditions']);
+    $this->assertTrue($tasks['delete']['inMenu']);
+  }
+
   public function testGetSearchTasksDownloadHook(): void {
     $savedSearch = [
       'api_entity' => 'Contact',

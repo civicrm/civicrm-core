@@ -26,6 +26,12 @@ class GetSearchTasks extends \Civi\Api4\Generic\AbstractAction {
   protected $display;
 
   /**
+   * Cache of fields for entities targeted by row-link conditions.
+   * @var array
+   */
+  private $taskEntityFields = [];
+
+  /**
    * Override execute method to change the result object type
    * @return \Civi\Api4\Result\SearchDisplayRunResult
    */
@@ -55,13 +61,26 @@ class GetSearchTasks extends \Civi\Api4\Generic\AbstractAction {
       ];
     }
     $linkTaskKeys = [];
+    // Conditions of each in-row link, keyed by the task it performs
+    $linkConditions = [];
     // Include any actionable entity referenced by an in-row task link
     foreach ($this->display['settings']['columns'] ?? [] as $column) {
       $links = !empty($column['links']) ? $column['links'] : (!empty($column['link']) ? [$column['link']] : []);
       foreach ($links as $link) {
+        $alias = $link['join'] ?? '';
+        $prefix = $alias !== '' ? "$alias:" : '';
+        $conditions = $link['conditions'] ?? [];
+        // Backward-compat: search displays created prior to 6.4 only supported 1 condition
+        if (!empty($link['condition'])) {
+          $conditions[] = $link['condition'];
+        }
+        // An entity "delete" link does the same as the bulk "delete" task
+        if (empty($link['task']) && ($link['action'] ?? NULL) === 'delete' && !empty($link['entity'])) {
+          $linkConditions[$prefix . 'delete'][] = $conditions;
+        }
         if (!empty($link['task']) && empty($link['path'])) {
-          $alias = $link['join'] ?? '';
-          $linkTaskKeys[($alias !== '' ? "$alias:" : '') . $link['task']] = TRUE;
+          $linkConditions[$prefix . $link['task']][] = $conditions;
+          $linkTaskKeys[$prefix . $link['task']] = TRUE;
           if (isset($actionableEntities[$alias]) && !isset($targetEntities[$alias])) {
             $targetEntities[$alias] = $actionableEntities[$alias] + [
               'inMenu' => FALSE,
@@ -161,6 +180,24 @@ class GetSearchTasks extends \Civi\Api4\Generic\AbstractAction {
             continue;
           }
         }
+        // Bulk actions follow the same rules as the display's row links for this task,
+        // e.g. a "Disable" link hidden for reserved records also skips them in bulk.
+        // (Only for actions that take a where clause, i.e. not save/create.)
+        $batchAction = $task['apiBatch']['action'] ?? NULL;
+        if ($batchAction && !in_array($batchAction, ['save', 'create'], TRUE) && isset($linkConditions[$namespacedName])) {
+          $clause = $this->getLinkConditionsClause($linkConditions[$namespacedName], $entityName);
+          if ($clause === FALSE) {
+            // The row links are never shown, so don't offer the task in bulk either
+            $task['inMenu'] = FALSE;
+          }
+          elseif ($clause !== TRUE) {
+            $task['apiBatch']['params'] = (array) ($task['apiBatch']['params'] ?? []);
+            $task['apiBatch']['params']['where'] = array_merge(
+              $task['apiBatch']['params']['where'] ?? [],
+              $clause[0] === 'AND' ? $clause[1] : [$clause]
+            );
+          }
+        }
         // If action includes a WHERE clause, add it to the conditions (see e.g. the enable/disable actions)
         if (!empty($task['apiBatch']['params']['where'])) {
           $task['conditions'] = array_merge($task['conditions'] ?? [], $task['apiBatch']['params']['where']);
@@ -208,6 +245,130 @@ class GetSearchTasks extends \Civi\Api4\Generic\AbstractAction {
     }
 
     $result->exchangeArray($outputTasks);
+  }
+
+  /**
+   * Convert the conditions of a task's row links into an API where clause for the bulk action.
+   *
+   * Each row link is shown if its own conditions pass, so the links are combined with OR.
+   * Conditions that can't be expressed in an API where clause (e.g. on a column of another join)
+   * are left out, so the clause is never stricter than the row links.
+   *
+   * @param array[] $conditionSets
+   *   Conditions of each link that performs the task
+   * @param string $entityName
+   *   Entity the task acts on
+   * @return array|bool
+   *   A where clause, or TRUE (no restriction) or FALSE (no row link is ever shown).
+   */
+  private function getLinkConditionsClause(array $conditionSets, string $entityName) {
+    $clauses = [];
+    foreach ($conditionSets as $conditions) {
+      $isGroup = in_array($conditions[0] ?? NULL, ['AND', 'OR', 'NOT'], TRUE);
+      $clause = $this->convertLinkCondition($isGroup ? $conditions : ['AND', $conditions], $entityName, FALSE);
+      if ($clause === TRUE) {
+        return TRUE;
+      }
+      if ($clause !== FALSE) {
+        $clauses[] = $clause;
+      }
+    }
+    if (!$clauses) {
+      return FALSE;
+    }
+    return count($clauses) === 1 ? $clauses[0] : ['OR', $clauses];
+  }
+
+  /**
+   * Convert one link condition (or group of conditions) to an API where clause.
+   *
+   * @param array $condition
+   * @param string $entityName
+   * @param bool $negated
+   *   Whether the condition is inside a NOT group, so an unknown condition must count as FALSE.
+   * @return array|bool
+   *   A where clause, or TRUE/FALSE if the result is the same for every row.
+   */
+  private function convertLinkCondition(array $condition, string $entityName, bool $negated) {
+    $op = $condition[0] ?? NULL;
+    if (in_array($op, ['AND', 'OR', 'NOT'], TRUE) && is_array($condition[1] ?? NULL)) {
+      // A NOT group is NOT(AND(children)), so its children use AND logic
+      $childNegated = ($op === 'NOT') ? !$negated : $negated;
+      $children = [];
+      foreach ($condition[1] as $child) {
+        $clause = $this->convertLinkCondition($child, $entityName, $childNegated);
+        if ($op === 'OR') {
+          if ($clause === TRUE) {
+            return TRUE;
+          }
+          if ($clause === FALSE) {
+            continue;
+          }
+        }
+        else {
+          if ($clause === FALSE) {
+            return $op === 'NOT';
+          }
+          if ($clause === TRUE) {
+            continue;
+          }
+        }
+        $children[] = $clause;
+      }
+      if (!$children) {
+        // Empty AND is TRUE; empty OR is FALSE; NOT(TRUE) is FALSE
+        return $op === 'AND';
+      }
+      return ($op === 'AND' && count($children) === 1) ? $children[0] : [$op, $children];
+    }
+    // Same rules as AbstractRunAction::checkLinkCondition()
+    if (empty($condition[0]) || empty($condition[1])) {
+      return TRUE;
+    }
+    if ($condition[0] === 'check user permission') {
+      if (empty($condition[2])) {
+        return TRUE;
+      }
+      $permissions = (array) $condition[2];
+      if ($condition[1] === 'CONTAINS') {
+        $permissions = [$permissions];
+      }
+      return \CRM_Core_Permission::check($permissions) == ($condition[1] !== '!=');
+    }
+    if ($condition[0] === 'no results') {
+      // Only applies to toolbar buttons, so a row link with this condition is never shown
+      return FALSE;
+    }
+    [$fieldName] = explode(':', $condition[0]);
+    $field = $this->getTaskEntityFields($entityName)[$fieldName] ?? NULL;
+    if (!$field) {
+      // Not a field of the entity (e.g. a column from another join), so leave it out
+      return !$negated;
+    }
+    if (in_array($field['data_type'] ?? NULL, ['Timestamp', 'Date'], TRUE) && !empty($condition[2]) && is_string($condition[2])) {
+      $condition[2] = date('Y-m-d H:i:s', strtotime($condition[2]));
+    }
+    return $condition;
+  }
+
+  /**
+   * @param string $entityName
+   * @return array
+   *   Fields of the entity, keyed by name
+   */
+  private function getTaskEntityFields(string $entityName): array {
+    if (!isset($this->taskEntityFields[$entityName])) {
+      try {
+        $this->taskEntityFields[$entityName] = (array) civicrm_api4($entityName, 'getFields', [
+          'checkPermissions' => FALSE,
+          'select' => ['name', 'data_type'],
+        ], 'name');
+      }
+      catch (\CRM_Core_Exception $e) {
+        $this->taskEntityFields[$entityName] = [];
+      }
+    }
+    return $this->taskEntityFields[$entityName];
   }
 
   /**
