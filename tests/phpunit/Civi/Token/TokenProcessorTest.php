@@ -467,6 +467,50 @@ class TokenProcessorTest extends \CiviUnitTestCase {
     $this->assertSame(1, $this->counts['onEvalTokens']);
   }
 
+  /**
+   * renderString() merges a row's values into a string that was not
+   * registered as a message, with the same filters as render(), and without
+   * dispatching civi.token.render.
+   */
+  public function testRenderString(): void {
+    $renderEvents = 0;
+    $this->dispatcher->addListener('civi.token.render', function () use (&$renderEvents) {
+      $renderEvents++;
+    });
+    $p = new TokenProcessor($this->dispatcher, [
+      'controller' => __CLASS__,
+    ]);
+    $p->addMessage('greeting', 'Hello {contact.display_name}. {custom.foobar}', 'text/plain');
+    $p->addRow()
+      ->context(['contact_id' => 123])
+      ->format('text/plain')->tokens([
+        'contact' => ['display_name' => 'Ada'],
+      ]);
+    $p->addRow()
+      ->context(['contact_id' => 4, 'smarty' => TRUE])
+      ->format('text/plain')->tokens([
+        'contact' => ['display_name' => 'Grace'],
+      ]);
+    $p->evaluate();
+
+    $string = '<<{contact.display_name|upper}>> {custom.foobar} {contact.not_evaluated}';
+    $this->assertSame(
+      '<<ADA>> #0123 is a good number. Trickster {contact.display_name}. {contact.not_evaluated}',
+      $p->renderString($string, 0, 'text/plain')
+    );
+    // Same as render(): values are escaped for Smarty when the row uses Smarty.
+    $this->assertSame(
+      '<<GRACE>> #0004 is a good number. Trickster {ldelim}contact.display_name{rdelim}. {contact.not_evaluated}',
+      $p->renderString($string, $p->getRow(1), 'text/plain')
+    );
+    $this->assertSame(0, $renderEvents);
+
+    // render() and renderString() agree on a registered message.
+    $row = $p->getRow(0);
+    $this->assertSame($p->renderString($p->getMessage('greeting')['string'], $row, 'text/plain'), $p->render('greeting', $row));
+    $this->assertSame(1, $renderEvents);
+  }
+
   public static function getFilterExamples(): array {
     $exampleTokens = [
       // All the "{my_text.*}" tokens will be treated as plain-text ("text/plain").

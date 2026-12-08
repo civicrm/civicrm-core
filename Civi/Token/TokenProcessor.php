@@ -373,14 +373,62 @@ class TokenProcessor {
     $swapLocale = empty($row->context['locale']) ? NULL : \CRM_Utils_AutoClean::swapLocale($row->context['locale']);
 
     $message = $this->getMessage($name);
-    $row->fill($message['format']);
+
+    $event = new TokenRenderEvent($this);
+    $event->message = $message;
+    $event->context = $row->context;
+    $event->row = $row;
+    $event->string = $this->replaceRowTokens($message['string'] ?? '', $row, $message['format']);
+    $this->dispatcher->dispatch('civi.token.render', $event);
+    return $event->string;
+  }
+
+  /**
+   * Render a string for a row, as render() does for a registered message.
+   *
+   * Token values (and their filters, eg `{contact.first_name|upper}`) are
+   * merged the same way, but `civi.token.render` is not dispatched. This lets
+   * a `civi.token.render` listener rebuild the string from a template of its
+   * own, eg one it has already run through another template engine.
+   *
+   * Only tokens that were evaluated have values: those used in a message
+   * registered with addMessage() before evaluate(). Other tokens are left
+   * unchanged.
+   *
+   * @param string $string
+   *   Ex: 'Hello {contact.first_name|upper}!'
+   * @param TokenRow|int $row
+   *   The object or ID for the row previously registered with addRow().
+   * @param string $format
+   *   Media type of $string (eg 'text/plain' or 'text/html').
+   * @return string
+   *   The string, with tokens merged.
+   */
+  public function renderString(string $string, $row, string $format = 'text/html'): string {
+    if (!is_object($row)) {
+      $row = $this->getRow($row);
+    }
+    $swapLocale = empty($row->context['locale']) ? NULL : \CRM_Utils_AutoClean::swapLocale($row->context['locale']);
+    return $this->replaceRowTokens($string, $row, $format);
+  }
+
+  /**
+   * Replace each token in a string with the row's value, filtered.
+   *
+   * @param string $string
+   * @param \Civi\Token\TokenRow $row
+   * @param string $format
+   * @return string
+   */
+  private function replaceRowTokens(string $string, TokenRow $row, string $format): string {
+    $row->fill($format);
     $useSmarty = !empty($row->context['smarty']);
 
-    $tokens = $this->rowValues[$row->tokenRow][$message['format']];
-    $getToken = function(?string $fullToken, ?string $entity, ?string $field, ?array $modifier) use ($tokens, $useSmarty, $row, $message) {
+    $tokens = $this->rowValues[$row->tokenRow][$format];
+    $getToken = function(?string $fullToken, ?string $entity, ?string $field, ?array $modifier) use ($tokens, $useSmarty, $row, $format) {
       if (isset($tokens[$entity][$field])) {
         $v = $tokens[$entity][$field];
-        $v = $this->filterTokenValue($v, $modifier, $row, $message['format']);
+        $v = $this->filterTokenValue($v, $modifier, $row, $format);
         if ($useSmarty) {
           $v = \CRM_Utils_Token::tokenEscapeSmarty($v);
         }
@@ -388,14 +436,7 @@ class TokenProcessor {
       }
       return $fullToken;
     };
-
-    $event = new TokenRenderEvent($this);
-    $event->message = $message;
-    $event->context = $row->context;
-    $event->row = $row;
-    $event->string = $this->visitTokens($message['string'] ?? '', $getToken, $message['format']);
-    $this->dispatcher->dispatch('civi.token.render', $event);
-    return $event->string;
+    return $this->visitTokens($string, $getToken, $format);
   }
 
   /**
