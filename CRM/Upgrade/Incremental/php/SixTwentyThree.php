@@ -31,6 +31,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
     $this->addTask('Add Legal Name to the individual name fields in Display Preferences', 'addLegalNameEditOption');
     $this->addTask(ts('Install PaymentprocessorWebhook entity'), 'installPaymentprocessorWebhookEntity', '6.23.alpha1.PaymentprocessorWebhook.entityType.php');
+    $this->addTask(ts('Point the mjwshared webhook job at PaymentprocessorWebhook.process'), 'repointMjwsharedWebhookJob');
   }
 
   /**
@@ -63,6 +64,47 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
       return TRUE;
     }
     return \Civi::schemaHelper()->createEntityTable('CRM/Upgrade/Incremental/schema/' . $fileName);
+  }
+
+  /**
+   * Point mjwshared's "Process PaymentProcessor Webhooks" job at core's PaymentprocessorWebhook.process.
+   *
+   * The managed-entity reconciler won't do this for a job an admin has edited ('update' => 'unmodified'),
+   * and the old action goes when mjwshared is uninstalled. Keeps the admin's parameters; SQL rather
+   * than the API so the job isn't flagged as locally modified.
+   *
+   * @param \CRM_Queue_TaskContext $ctx
+   * @return bool
+   */
+  public static function repointMjwsharedWebhookJob($ctx): bool {
+    // mjwshared < 1.6 called an APIv3 action with snake_case parameters.
+    $v3Params = [
+      'delete_old' => 'deleteOld',
+      'event_id' => 'eventId',
+      'time_limit' => 'timeLimit',
+      'queue_limit' => 'queueLimit',
+      'id' => 'id',
+    ];
+    $jobs = CRM_Core_DAO::executeQuery("SELECT id, api_action, parameters FROM civicrm_job
+      WHERE api_entity = 'Job' AND api_action IN ('processPaymentprocessorWebhooks', 'process_paymentprocessor_webhooks')");
+    while ($jobs->fetch()) {
+      $parameters = $jobs->parameters;
+      if ($jobs->api_action === 'process_paymentprocessor_webhooks') {
+        $lines = ['version=4', 'checkPermissions=0'];
+        foreach (preg_split('/\R/', (string) $parameters, -1, PREG_SPLIT_NO_EMPTY) as $line) {
+          [$key, $value] = array_map('trim', explode('=', $line, 2)) + [1 => ''];
+          if (isset($v3Params[$key]) && $value !== '') {
+            $lines[] = $v3Params[$key] . '=' . $value;
+          }
+        }
+        $parameters = implode("\n", $lines);
+      }
+      CRM_Core_DAO::executeQuery("UPDATE civicrm_job SET api_entity = 'PaymentprocessorWebhook', api_action = 'process', parameters = %1 WHERE id = %2", [
+        1 => [$parameters, 'String'],
+        2 => [$jobs->id, 'Positive'],
+      ]);
+    }
+    return TRUE;
   }
 
 }
