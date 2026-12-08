@@ -70,7 +70,9 @@
         <th style="text-align:left;font-weight:bold;width:100%"><font size="1">{ts}Description{/ts}</font></th>
         <th style="text-align:right;font-weight:bold;white-space: nowrap"><font size="1">{ts}Quantity{/ts}</font></th>
         <th style="text-align:right;font-weight:bold;white-space: nowrap"><font size="1">{ts}Unit Price{/ts}</font></th>
-        <th style="text-align:right;font-weight:bold;white-space: nowrap"><font size="1">{domain.tax_term}</font></th>
+        {if $isShowTax}
+          <th style="text-align:right;font-weight:bold;white-space: nowrap"><font size="1">{domain.tax_term}</font></th>
+        {/if}
         <th style="text-align:right;font-weight:bold;white-space: nowrap"><font size="1">{ts 1='{contribution.currency}'}Amount %1{/ts}</font></th>
       </tr>
       {foreach from=$lineItems item=line}
@@ -80,35 +82,39 @@
           </font></td>
           <td style="text-align:right;"><font size="1">{$line.qty}</font></td>
           <td style="text-align:right;"><font size="1">{$line.unit_price|crmMoney:$currency}</font></td>
-            {if $line.tax_amount != ''}
-              <td style="text-align:right;"><font size="1">{if $line.tax_rate}{$line.tax_rate|crmNumberFormat}%{/if}</font></td>
-            {else}
-              <td style="text-align:right;"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}'}-{/ts}{/if}</font></td>
+            {if $isShowTax}
+              {if $line.tax_amount != ''}
+                <td style="text-align:right;"><font size="1">{if $line.tax_rate}{$line.tax_rate|crmNumberFormat}%{/if}</font></td>
+              {else}
+                <td style="text-align:right;"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}'}-{/ts}{/if}</font></td>
+              {/if}
             {/if}
           <td style="text-align:right;"><font size="1">{$line.line_total|crmMoney:'{contribution.currency}'}</font></td>
         </tr>
       {/foreach}
+      {if $isShowTax}
+        <tr>
+          <td colspan="3"></td>
+          <td style="text-align:right;"><font size="1">{ts}Sub Total{/ts}</font></td>
+          <td style="text-align:right;"><font size="1">{contribution.tax_exclusive_amount}</font></td>
+        </tr>
+        {foreach from=$taxRateBreakdown item=taxDetail key=taxRate}
+          {if $taxRate != 0}
+            <tr>
+              <td colspan="3"></td>
+              <td style="text-align:right;white-space: nowrap"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}' 2=$taxRate|crmNumberFormat}TOTAL %1 %2%{/ts}{/if}</font></td>
+              <td style="text-align:right"><font size="1" align="right">{$taxDetail.amount|crmMoney:'{contribution.currency}'}</font> </td>
+            </tr>
+          {/if}
+        {/foreach}
+      {/if}
       <tr>
-        <td colspan="3"></td>
-        <td style="text-align:right;"><font size="1">{ts}Sub Total{/ts}</font></td>
-        <td style="text-align:right;"><font size="1">{contribution.tax_exclusive_amount}</font></td>
-      </tr>
-      {foreach from=$taxRateBreakdown item=taxDetail key=taxRate}
-        {if $taxRate != 0}
-          <tr>
-            <td colspan="3"></td>
-            <td style="text-align:right;white-space: nowrap"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}' 2=$taxRate|crmNumberFormat}TOTAL %1 %2%{/ts}{/if}</font></td>
-            <td style="text-align:right"><font size="1" align="right">{$taxDetail.amount|crmMoney:'{contribution.currency}'}</font> </td>
-          </tr>
-        {/if}
-      {/foreach}
-      <tr>
-        <td colspan="3"></td>
+        <td colspan="{if $isShowTax}3{else}2{/if}"></td>
         <td style="text-align:right;white-space: nowrap"><b><font size="1">{ts 1='{contribution.currency}'}TOTAL %1{/ts}</font></b></td>
         <td style="text-align:right;"><font size="1">{contribution.total_amount}</font></td>
       </tr>
       <tr>
-        <td colspan="3"></td>
+        <td colspan="{if $isShowTax}3{else}2{/if}"></td>
         <td style="text-align:right;white-space: nowrap"><font size="1">
           {if '{contribution.contribution_status_id:name}' == 'Refunded'}
             {ts}Amount Credited{/ts}
@@ -119,20 +125,20 @@
         <td style="text-align:right;"><font size="1">{contribution.paid_amount}</font></td>
       </tr>
       <tr>
-        <td colspan="3"></td>
+        <td colspan="{if $isShowTax}3{else}2{/if}"></td>
         <td colspan="2"><hr></hr></td>
       </tr>
       <tr>
-        <td colspan="3"></td>
+        <td colspan="{if $isShowTax}3{else}2{/if}"></td>
         <td style="text-align:right;white-space: nowrap" ><b><font size="1">{ts}AMOUNT DUE:{/ts}</font></b></td>
         <td style="text-align:right;"><b><font size="1">{contribution.balance_amount}</font></b></td>
       </tr>
       <tr>
-        <td colspan="5"></td>
+        <td colspan="{if $isShowTax}5{else}4{/if}"></td>
       </tr>
       {if '{contribution.contribution_status_id:name}' == 'Pending' && '{contribution.is_pay_later}' == 1}
         <tr>
-          <td colspan="3"><b><font size="1" align="center">{ts 1=$dueDate}DUE DATE: %1{/ts}</font></b></td>
+          <td colspan="{if $isShowTax}3{else}2{/if}"><b><font size="1" align="center">{ts 1=$dueDate}DUE DATE: %1{/ts}</font></b></td>
           <td colspan="2"></td>
         </tr>
       {/if}
@@ -264,61 +270,67 @@
               <th style="padding-right:28px;text-align:left;font-weight:bold;width:200px;"><font size="1">{ts}Description{/ts}</font></th>
               <th style="padding-left:28px;text-align:right;font-weight:bold;"><font size="1">{ts}Quantity{/ts}</font></th>
               <th style="padding-left:28px;text-align:right;font-weight:bold;"><font size="1">{ts}Unit Price{/ts}</font></th>
-              <th style="padding-left:28px;text-align:right;font-weight:bold;"><font size="1">{domain.tax_term}</font></th>
+              {if $isShowTax}
+                <th style="padding-left:28px;text-align:right;font-weight:bold;"><font size="1">{domain.tax_term}</font></th>
+              {/if}
               <th style="padding-left:28px;text-align:right;font-weight:bold;"><font size="1">{ts 1="{contribution.currency}"}Amount %1{/ts}</font></th>
             </tr>
             {foreach from=$lineItems item=line key=index}
-              <tr><td colspan="5"><hr {if $index == 0}size="3" style="color:#000;"{else}style="color:#F5F5F5;"{/if}></hr></td></tr>
+              <tr><td colspan="{if $isShowTax}5{else}4{/if}"><hr {if $index == 0}size="3" style="color:#000;"{else}style="color:#F5F5F5;"{/if}></hr></td></tr>
               <tr>
                 <td style ="text-align:left;"  ><font size="1">
                   {$line.title}
                 </font></td>
                 <td style="padding-left:28px;text-align:right;"><font size="1">{$line.qty}</font></td>
                 <td style="padding-left:28px;text-align:right;"><font size="1">{$line.unit_price|crmMoney:'{contribution.currency}'}</font></td>
-                {if $line.tax_amount != ''}
-                  <td style="padding-left:28px;text-align:right;"><font size="1">{if $line.tax_rate}{$line.tax_rate|crmNumberFormat}%{/if}</font></td>
-                {else}
-                  <td style="padding-left:28px;text-align:right"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}'}No %1{/ts}{/if}</font></td>
+                {if $isShowTax}
+                  {if $line.tax_amount != ''}
+                    <td style="padding-left:28px;text-align:right;"><font size="1">{if $line.tax_rate}{$line.tax_rate|crmNumberFormat}%{/if}</font></td>
+                  {else}
+                    <td style="padding-left:28px;text-align:right"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}'}No %1{/ts}{/if}</font></td>
+                  {/if}
                 {/if}
                 <td style="padding-left:28px;text-align:right;"><font size="1">{$line.line_total|crmMoney:'{contribution.currency}'}</font></td>
               </tr>
             {/foreach}
-            <tr><td colspan="5" style="color:#F5F5F5;"><hr></hr></td></tr>
+            <tr><td colspan="{if $isShowTax}5{else}4{/if}" style="color:#F5F5F5;"><hr></hr></td></tr>
+            {if $isShowTax}
+              <tr>
+                <td colspan="3"></td>
+                <td style="padding-left:28px;text-align:right;"><font size="1">{ts}Sub Total{/ts}</font></td>
+                <td style="padding-left:28px;text-align:right;"><font size="1">{contribution.tax_exclusive_amount}</font></td>
+              </tr>
+              {foreach from=$taxRateBreakdown item=taxDetail key=taxRate}
+                  {if $taxRate != 0}
+                    <tr>
+                      <td colspan="3"></td>
+                      <td style="padding-left:28px;text-align:right;"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}' 2=$taxRate|crmNumberFormat}TOTAL %1 %2%{/ts}{/if}</font></td>
+                      <td style="padding-left:28px;text-align:right;"><font size="1" align="right">{$taxDetail.amount|crmMoney:'{contribution.currency}'}</font> </td>
+                    </tr>
+                  {/if}
+                {/foreach}
+            {/if}
             <tr>
-              <td colspan="3"></td>
-              <td style="padding-left:28px;text-align:right;"><font size="1">{ts}Sub Total{/ts}</font></td>
-              <td style="padding-left:28px;text-align:right;"><font size="1">{contribution.tax_exclusive_amount}</font></td>
-            </tr>
-            {foreach from=$taxRateBreakdown item=taxDetail key=taxRate}
-                {if $taxRate != 0}
-                  <tr>
-                    <td colspan="3"></td>
-                    <td style="padding-left:28px;text-align:right;"><font size="1">{if '{domain.tax_term}'}{ts 1='{domain.tax_term}' 2=$taxRate|crmNumberFormat}TOTAL %1 %2%{/ts}{/if}</font></td>
-                    <td style="padding-left:28px;text-align:right;"><font size="1" align="right">{$taxDetail.amount|crmMoney:'{contribution.currency}'}</font> </td>
-                  </tr>
-                {/if}
-              {/foreach}
-            <tr>
-              <td colspan="3"></td>
+              <td colspan="{if $isShowTax}3{else}2{/if}"></td>
               <td colspan="2"><hr></hr></td>
             </tr>
             <tr>
-              <td colspan="3"></td>
+              <td colspan="{if $isShowTax}3{else}2{/if}"></td>
               <td style="padding-left:28px;text-align:right;"><b><font size="1">{ts 1='{contribution.currency}'}TOTAL %1{/ts}</font></b></td>
               <td style="padding-left:28px;text-align:right;"><font size="1">{contribution.total_amount}</font></td>
             </tr>
             {if !'{contribution.is_pay_later|boolean}'}
               <tr>
-                <td colspan="3"></td>
+                <td colspan="{if $isShowTax}3{else}2{/if}"></td>
                 <td style="padding-left:28px;text-align:right;"><font size="1">{ts}LESS Credit to invoice(s){/ts}</font></td>
                 <td style="padding-left:28px;text-align:right;"><font size="1">{contribution.total_amount}</font></td>
               </tr>
               <tr>
-                <td colspan="3"></td>
+                <td colspan="{if $isShowTax}3{else}2{/if}"></td>
                 <td colspan="2"><hr></hr></td>
               </tr>
               <tr>
-                <td colspan="3"></td>
+                <td colspan="{if $isShowTax}3{else}2{/if}"></td>
                 <td style="padding-left:28px;text-align:right;"><b><font size="1">{ts}REMAINING CREDIT{/ts}</font></b></td>
                 <td style="padding-left:28px;text-align:right;"><b><font size="1">{contribution.balance_amount}</font></b></td>
                 <td style="padding-left:28px;"><font size="1" align="right"></font></td>
@@ -326,11 +338,11 @@
             {/if}
             <br/><br/><br/>
             <tr>
-              <td colspan="3"></td>
+              <td colspan="{if $isShowTax}3{else}2{/if}"></td>
             </tr>
             <tr>
               <td></td>
-              <td colspan="3"></td>
+              <td colspan="{if $isShowTax}3{else}2{/if}"></td>
             </tr>
           </table>
         </td>

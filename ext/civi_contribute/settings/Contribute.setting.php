@@ -31,6 +31,40 @@ return [
     'help_text' => 'If set it back-office credit card transactions will required a cvv code. Leave as required unless you have a very strong reason to change',
     'settings_pages' => ['contribute' => ['weight' => 10]],
   ],
+  'tax_enabled' => [
+    'group_name' => 'Contribute Preferences',
+    'group' => 'contribute',
+    'name' => 'tax_enabled',
+    'type' => 'Boolean',
+    'html_type' => 'toggle',
+    'default' => 0,
+    'add' => '6.23',
+    'title' => ts('Enable Tax'),
+    'description' => ts('Show sales tax on price options, line items, receipts and invoices. Tax is calculated for financial types that have a Sales Tax account, whether or not this is enabled.'),
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'settings_pages' => ['contribute' => ['section' => 'tax', 'weight' => -99]],
+  ],
+  'invoicing_enabled' => [
+    'group_name' => 'Contribute Preferences',
+    'group' => 'contribute',
+    'name' => 'invoicing_enabled',
+    'type' => 'Boolean',
+    'html_type' => 'toggle',
+    'default' => 0,
+    'add' => '6.23',
+    'title' => ts('Enable Invoicing'),
+    'description' => ts('Give contributions invoice numbers, and allow invoices to be downloaded and emailed.'),
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'post_change' => [
+      'CRM_Invoicing_Utils::onToggle',
+    ],
+    'settings_pages' => ['contribute' => ['section' => 'invoice', 'weight' => -99]],
+  ],
+  // Deprecated: use 'tax_enabled' and 'invoicing_enabled'. Not stored: SettingsBag
+  // computes it (TRUE if either is TRUE) for extensions that still read it, and
+  // setting it sets both. Remove around 6.29, with the code in SettingsBag.
   'invoicing' => [
     'group_name' => 'Contribute Preferences',
     'group' => 'contribute',
@@ -39,13 +73,10 @@ return [
     'html_type' => 'toggle',
     'default' => 0,
     'add' => '4.7',
-    'title' => ts('Enable Tax and Invoicing'),
+    'title' => ts('Enable Tax and Invoicing (deprecated)'),
+    'description' => ts('Deprecated: use Enable Tax and Enable Invoicing.'),
     'is_domain' => 1,
     'is_contact' => 0,
-    'on_change' => [
-      'CRM_Invoicing_Utils::onToggle',
-    ],
-    'settings_pages' => ['contribute' => ['section' => 'invoice', 'weight' => -99]],
   ],
   'invoice_prefix' => [
     'default' => 'INV_',
@@ -124,7 +155,7 @@ return [
     'is_domain' => 1,
     'is_contact' => 0,
     'help_text' => '',
-    'settings_pages' => ['contribute' => ['weight' => 80]],
+    'settings_pages' => ['contribute' => ['section' => 'tax', 'weight' => 10]],
   ],
   'tax_display_settings' => [
     'default' => 'Inclusive',
@@ -137,7 +168,7 @@ return [
     'is_contact' => 0,
     'help_text' => '',
     'pseudoconstant' => ['callback' => 'CRM_Core_SelectValues::taxDisplayOptions'],
-    'settings_pages' => ['contribute' => ['section' => 'invoice', 'weight' => 160]],
+    'settings_pages' => ['contribute' => ['section' => 'tax', 'weight' => 20]],
   ],
   'deferred_revenue_enabled' => [
     'group_name' => 'Contribute Preferences',

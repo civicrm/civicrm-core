@@ -229,7 +229,7 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
     // Save invoice number if appropriate. Note we used to try to
     // avoid a second save but check https://lab.civicrm.org/dev/core/-/issues/5004
     // to see how that worked out....
-    if ($action === 'create' && empty($params['invoice_number']) && \Civi::settings()->get('invoicing')) {
+    if ($action === 'create' && empty($params['invoice_number']) && \Civi::settings()->get('invoicing_enabled')) {
       $contribution->invoice_number = self::getInvoiceNumber($contribution->id);
       $contribution->save();
     }

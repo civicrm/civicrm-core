@@ -15,19 +15,23 @@
 {literal}
   <script type="text/javascript">
     CRM.$(function($) {
-      function toggleInvoiceBlocks() {
-        if ($('#invoicing').prop('checked')) {
-          $('.crm-setting-section-invoice tr').show();
-        } else {
-          $('.crm-setting-section-invoice tr').hide();
-          // but don't hide the invoice checkbox itself
-          $('tr.crm-setting-form-block-invoicing').show();
+      // Show each section's settings only while its enable setting is on.
+      function toggleSection(section, enableSetting) {
+        var enabled = $('#' + enableSetting).prop('checked');
+        $('.crm-setting-section-' + section + ' tr').not('.crm-setting-form-block-' + enableSetting).toggle(enabled);
+        if (!enabled && section === 'invoice') {
           $('#invoice_is_email_pdf').prop('checked', false);
         }
       }
 
-      $('#invoicing').click(toggleInvoiceBlocks);
-      toggleInvoiceBlocks();
+      $('#tax_enabled').on('change', function() {
+        toggleSection('tax', 'tax_enabled');
+      });
+      $('#invoicing_enabled').on('change', function() {
+        toggleSection('invoice', 'invoicing_enabled');
+      });
+      toggleSection('tax', 'tax_enabled');
+      toggleSection('invoice', 'invoicing_enabled');
     });
   </script>
 {/literal}
