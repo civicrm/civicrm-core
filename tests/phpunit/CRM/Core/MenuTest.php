@@ -177,7 +177,7 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
 
   /**
    * An empty public route index is not cached, e.g. when another request
-   * rebuilds the table between isPublicRoute()'s queries.
+   * clears the table while isPublicRoute() is reading it.
    */
   public function testIsPublicRouteDoesNotCacheEmptyIndex(): void {
     \CRM_Core_DAO::executeQuery('DELETE FROM civicrm_menu WHERE is_public = 1');
@@ -187,7 +187,8 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
       $this->assertNull(\Civi::cache('long')->get('PublicRouteIndex'));
     }
     finally {
-      \CRM_Core_Menu::store();
+      // Put the deleted rows back: the table isn't empty, so it wouldn't rebuild by itself.
+      \Civi::router()->clear()->rebuild();
       \Civi::cache('long')->delete('PublicRouteIndex');
     }
   }

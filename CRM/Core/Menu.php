@@ -317,18 +317,14 @@ class CRM_Core_Menu {
     $cache = Civi::cache('long');
     $index = $cache->get('PublicRouteIndex');
     if ($index === NULL) {
+      if (!self::hasRoutes()) {
+        // The routing table has been cleared and not yet rebuilt. Rebuild it,
+        // as self::get() does, rather than treat every route as non-public.
+        self::rebuild();
+      }
       $routes = self::fetchPublicRoutes();
       if (!$routes) {
-        if (!self::hasRoutes()) {
-          // The routing table has been cleared and not yet rebuilt. Rebuild it,
-          // as self::get() does, rather than treat every route as non-public.
-          self::rebuild();
-        }
-        // Fetch again: another request may have rebuilt the table since the first fetch.
-        $routes = self::fetchPublicRoutes();
-      }
-      if (!$routes) {
-        // Don't cache an empty index from a table that is being rebuilt.
+        // Another request may have cleared the table since. Don't cache an empty index.
         return FALSE;
       }
       $index = array_fill_keys(array_values($routes), TRUE);
