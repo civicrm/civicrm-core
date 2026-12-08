@@ -1638,6 +1638,39 @@ civicrm_relationship.is_active = 1 AND
   }
 
   /**
+   * Test that the privacy options operator is case-insensitive.
+   *
+   * @dataProvider privacyOperatorProvider
+   *
+   * @param string $operator
+   * @param string $expectedOperator
+   */
+  public function testPrivacyOperatorIsCaseInsensitive(string $operator, string $expectedOperator): void {
+    $params = [
+      ['privacy_options', 'IN', ['do_not_email', 'do_not_phone'], 0, 0],
+      ['privacy_operator', '=', $operator, 0, 0],
+      ['privacy_toggle', '=', 2, 0, 0],
+    ];
+
+    $query = new CRM_Contact_BAO_Query($params);
+    $this->assertStringContainsString(" $expectedOperator ", $query->_where[0][0]);
+  }
+
+  /**
+   * Data provider for testPrivacyOperatorIsCaseInsensitive.
+   *
+   * @return array
+   */
+  public static function privacyOperatorProvider(): array {
+    return [
+      'uppercase AND' => ['AND', 'AND'],
+      'lowercase AND' => ['and', 'AND'],
+      'uppercase OR' => ['OR', 'OR'],
+      'lowercase OR' => ['or', 'OR'],
+    ];
+  }
+
+  /**
    * Tests the advanced search query by searching on related contacts and contact type same time.
    *
    * Preparation:

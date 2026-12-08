@@ -4117,9 +4117,9 @@ WHERE  $smartGroupClause
     $opValues = $this->getWhereValues('privacy_operator', $grouping);
     $operator = 'OR';
     if ($opValues &&
-      strtolower($opValues[2] == 'AND')
+      is_string($opValues[2]) &&
+      strtoupper($opValues[2]) === self::SEARCH_OPERATOR_AND
     ) {
-      // @todo this line is logially unreachable
       $operator = 'AND';
     }
 
