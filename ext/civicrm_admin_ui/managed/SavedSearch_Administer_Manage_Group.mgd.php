@@ -151,16 +151,17 @@ return [
                   'text' => 'Contacts',
                   'style' => 'default',
                   'path' => 'civicrm/group/search?reset=1&force=1&context=smog&gid=[id]&component_mode=1',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_active', '=', TRUE],
+                  ],
                 ],
                 [
-                  'path' => 'civicrm/group/edit?reset=1&action=update&id=[id]',
-                  'icon' => 'fa-cog',
+                  'icon' => 'fa-pencil',
                   'text' => 'Settings',
                   'style' => 'default',
                   'conditions' => [],
-                  'entity' => '',
-                  'action' => '',
+                  'entity' => 'Group',
+                  'action' => 'update',
                   'join' => '',
                   'target' => 'crm-popup',
                 ],
@@ -189,6 +190,9 @@ return [
                   'target' => 'crm-popup',
                   'icon' => 'fa-refresh',
                   'style' => 'default',
+                  'conditions' => [
+                    ['is_active', '=', TRUE],
+                  ],
                 ],
                 [
                   'entity' => 'Group',
