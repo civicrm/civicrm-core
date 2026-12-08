@@ -108,7 +108,10 @@ class CRM_Core_BAO_Log extends CRM_Core_DAO_Log {
       $log->entity_table = 'civicrm_contact';
       $log->entity_id = $contactID;
       $log->modified_id = $userID;
-      $log->modified_date = date("YmdHis");
+      // modified_date is DATETIME in the CMS timezone. PHP's default timezone may
+      // differ, e.g. WordPress keeps it at UTC unless CiviCRM has switched it.
+      $timeZone = new DateTimeZone(CRM_Core_Config::singleton()->userSystem->getTimeZoneString());
+      $log->modified_date = (new DateTime('now', $timeZone))->format('YmdHis');
       $log->data = $logData;
       $log->save();
     }
