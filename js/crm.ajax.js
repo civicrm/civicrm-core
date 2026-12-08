@@ -85,7 +85,7 @@
   let activeRequests = 0;
   // In-flight cacheable calls keyed by serialized [entity, action, params(, index)]
   const inFlightCache = new Map();
-  // Completed TTL-cached calls keyed by serialized [entity, action, params(, index)] -> {result, expires}
+  // Completed TTL-cached calls keyed by serialized [entity, action, params(, index)] -> {data, expires}
   const responseCache = new Map();
   let cacheGeneration = 0;
   let backgroundTimer = null;
@@ -185,10 +185,24 @@
       return undefined;
     }
     if (cached.expires > Date.now()) {
-      return cached.result;
+      return arrayObject(structuredClone(cached.data));
     }
     responseCache.delete(key);
     return undefined;
+  }
+
+  function deliverApi4Result(owner, data, isError) {
+    const shouldCache = !isError && owner.cacheKey && owner.ttl > 0 && owner.generation === cacheGeneration;
+    if (shouldCache) {
+      responseCache.set(owner.cacheKey, {data, expires: Date.now() + owner.ttl});
+    }
+    const subscribers = owner.subscribers.splice(0);
+    subscribers.forEach((sub, index) => {
+      sub.cleanup?.();
+      // Clone whenever the payload is retained in responseCache or shared with earlier subscribers
+      const copy = (shouldCache || index < subscribers.length - 1) ? structuredClone(data) : data;
+      sub[isError ? 'reject' : 'resolve'](arrayObject(copy));
+    });
   }
 
   function attachAbortHandler(item) {
@@ -257,16 +271,9 @@
           if (item.cacheKey && inFlightCache.get(item.cacheKey) === item) {
             inFlightCache.delete(item.cacheKey);
           }
-          const result = arrayObject(results[index]);
-          const isError = !result || 'error_code' in result;
-          if (!isError && item.cacheKey && item.ttl > 0 && item.generation === cacheGeneration) {
-            responseCache.set(item.cacheKey, {result, expires: Date.now() + item.ttl});
-          }
-          const method = isError ? 'reject' : 'resolve';
-          item.subscribers.splice(0).forEach((sub) => {
-            sub.cleanup?.();
-            sub[method](result);
-          });
+          const raw = results[index];
+          const isError = Boolean(raw && typeof raw === 'object' && 'error_code' in raw);
+          deliverApi4Result(item, raw, isError);
         }))
         .fail((data) => {
           const error = data.responseJSON;
@@ -480,14 +487,7 @@
             if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {
               inFlightCache.delete(owner.cacheKey);
             }
-            const result = arrayObject(data);
-            if (owner.cacheKey && owner.ttl > 0 && owner.generation === cacheGeneration) {
-              responseCache.set(owner.cacheKey, {result, expires: Date.now() + owner.ttl});
-            }
-            owner.subscribers.splice(0).forEach((s) => {
-              s.cleanup?.();
-              s.resolve(result);
-            });
+            deliverApi4Result(owner, data, false);
           })
           .fail((data) => {
             if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {

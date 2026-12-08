@@ -150,8 +150,16 @@ describe('CRM.api4', function() {
       requests[0].deferred.resolve({values: [{id: 5}], count: 1});
       requests[1].deferred.resolve({values: [{id: 5, fresh: true}], count: 1});
       const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
-      expect(r1[0]).toEqual({id: 5});
+      expect(r1).not.toBe(r2);
+      expect(r1[0]).not.toBe(r2[0]);
+      expect(r1.count).toBe(1);
+      expect(r2.count).toBe(1);
+      r1[0].mutated = true;
+      r1.count = 999;
+      r1.push({id: 99});
       expect(r2[0]).toEqual({id: 5});
+      expect(r2.count).toBe(1);
+      expect(r2.length).toBe(1);
       expect(r3[0]).toEqual({id: 5, fresh: true});
 
       // Default cache: 0 does not retain after completion
@@ -226,6 +234,27 @@ describe('CRM.api4', function() {
       expect(requests.length).toBe(4);
       requests[3].deferred.resolve({values: [{id: 2}]});
       await m2;
+    });
+
+    it('gives each TTL-cached hit an isolated copy so caller mutations do not leak', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 11}, {cache: true});
+      requests[0].deferred.resolve({values: [{id: 11, name: 'Alice'}], count: 1});
+      const r1 = await p1;
+      r1[0].name = 'Mutated';
+      r1.count = 999;
+      r1.push({id: 99});
+
+      const r2 = await CRM.api4('Contact', 'get', {id: 11}, {cache: true});
+      expect(requests.length).toBe(1);
+      expect(r2).not.toBe(r1);
+      expect(r2.count).toBe(1);
+      expect(r2.length).toBe(1);
+      expect(r2[0]).toEqual({id: 11, name: 'Alice'});
+
+      r2[0].name = 'AlsoMutated';
+      const r3 = await CRM.api4('Contact', 'get', {id: 11}, {cache: true});
+      expect(r3).not.toBe(r2);
+      expect(r3[0]).toEqual({id: 11, name: 'Alice'});
     });
 
     it('invalidates cache on writes, form success events, and guards against stale in-flight writes', async function() {
@@ -451,6 +480,10 @@ describe('CRM.api4', function() {
 
       const results = await Promise.all(calls);
       expect(results[12][0]).toEqual({n: 0});
+      expect(results[12]).not.toBe(results[0]);
+      expect(results[12][0]).not.toBe(results[0][0]);
+      results[0][0].mutated = true;
+      expect(results[12][0].mutated).toBeUndefined();
       expect(results[11][0]).toEqual({n: 11});
     });
 
