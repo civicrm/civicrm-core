@@ -176,6 +176,23 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
   }
 
   /**
+   * An empty public route index is not cached, e.g. when another request
+   * rebuilds the table between isPublicRoute()'s queries.
+   */
+  public function testIsPublicRouteDoesNotCacheEmptyIndex(): void {
+    \CRM_Core_DAO::executeQuery('DELETE FROM civicrm_menu WHERE is_public = 1');
+    \Civi::cache('long')->delete('PublicRouteIndex');
+    try {
+      $this->assertFalse(\CRM_Core_Menu::isPublicRoute('civicrm/contribute/transact'));
+      $this->assertNull(\Civi::cache('long')->get('PublicRouteIndex'));
+    }
+    finally {
+      \CRM_Core_Menu::store();
+      \Civi::cache('long')->delete('PublicRouteIndex');
+    }
+  }
+
+  /**
    * Regression guard for the fix: both civicrm_menu writers, store() (TRUNCATE +
    * repopulate) and clear() (TRUNCATE), run under the data.core.menu lock and
    * release it. That is what stops two concurrent rebuilds from colliding on
