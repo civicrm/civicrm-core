@@ -27,7 +27,13 @@ return [
           ],
           'orderBy' => [],
           'where' => [
-            ['domain_id:name', '=', 'current_domain'],
+            [
+              'OR',
+              [
+                ['domain_id:name', '=', 'current_domain'],
+                ['domain_id', 'IS EMPTY'],
+              ],
+            ],
           ],
           'groupBy' => [],
           'join' => [],
