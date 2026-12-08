@@ -1059,7 +1059,7 @@ class CRM_Utils_String {
         $templateString = (string) $smarty->fetch('string:{eval var=$smartySingleUseString|smarty:nodefaults}');
       }
     }
-    catch (Exception $e) {
+    catch (Throwable $e) {
       \Civi::log('smarty')->info('parsing smarty template {template}', [
         'template' => $templateString,
       ]);
