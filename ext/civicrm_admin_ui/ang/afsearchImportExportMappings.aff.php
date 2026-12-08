@@ -6,6 +6,8 @@ return [
   'title' => E::ts('Import/Export Mappings'),
   'server_route' => 'civicrm/admin/mapping',
   'permission' => [
-    'administer CiviCRM',
+    'access CiviCRM',
+    'administer CiviCRM system',
+    'administer CiviCRM data',
   ],
 ];
