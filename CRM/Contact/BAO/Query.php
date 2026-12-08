@@ -1422,7 +1422,7 @@ class CRM_Contact_BAO_Query {
    */
   public function query($count = FALSE, $sortByChar = FALSE, $groupContacts = FALSE, $onlyDeleted = 0) {
     // build permission clause
-    $this->generatePermissionClause($onlyDeleted, $count);
+    $this->generatePermissionClause($onlyDeleted);
 
     if ($count) {
       if (isset($this->_rowCountClause)) {
@@ -4665,7 +4665,7 @@ civicrm_relationship.start_date > {$today}
     if ($skipPermissions) {
       $query->_skipDeleteClause = TRUE;
     }
-    $query->generatePermissionClause(FALSE, $count);
+    $query->generatePermissionClause(FALSE);
 
     // note : this modifies _fromClause and _simpleFromClause
     $query->includePseudoFieldsJoin($sort);
@@ -5108,15 +5108,13 @@ civicrm_relationship.start_date > {$today}
    *
    * Function calls ACL permission class and hooks to filter the query appropriately
    *
-   * Note that these 2 params were in the code when extracted from another function
-   * and a second round extraction would be to make them properties of the class
+   * Note that this param was in the code when extracted from another function
+   * and a second round extraction would be to make it a property of the class
    *
    * @param bool $onlyDeleted
    *   Only get deleted contacts.
-   * @param bool $count
-   *   Return Count only.
    */
-  public function generatePermissionClause($onlyDeleted = FALSE, $count = FALSE) {
+  public function generatePermissionClause($onlyDeleted = FALSE) {
     if (!$this->_skipPermission) {
       $permissionClauses = CRM_Contact_BAO_Contact_Permission::cacheClause();
       $this->_permissionWhereClause = $permissionClauses[1];
