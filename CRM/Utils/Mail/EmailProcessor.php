@@ -118,10 +118,23 @@ class CRM_Utils_Mail_EmailProcessor {
     // process fifty at a time, CRM-4002
     while ($mails = $store->fetchNext(MAIL_BATCH_SIZE)) {
       foreach ($mails as $key => $mail) {
+        // MailStore::fetchNext can yield null when ezcMailParser fails (empty
+        // or corrupt message). IncomingMail requires ezcMail; a TypeError here
+        // used to abort the whole job and leave the poison message in the box.
+        if (!$mail instanceof ezcMail) {
+          echo "Failed Processing: unparseable message. Reason: mail parser returned empty result\n";
+          $store->markIgnored($key);
+          continue;
+        }
         try {
           $incomingMail = new CRM_Utils_Mail_IncomingMail($mail, (string) $dao->domain, (string) $dao->localpart);
         }
         catch (Throwable $e) {
+          $store->markIgnored($key);
+          continue;
+        }
+        catch (Throwable $e) {
+          echo "Failed Processing: {$mail->subject}. Reason: " . $e->getMessage() . "\n";
           $store->markIgnored($key);
           continue;
         }
