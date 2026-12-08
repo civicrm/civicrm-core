@@ -36,6 +36,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Profiles allow you to aggregate groups of fields and include them in your site as input forms, contact display pages, and search and listings features.'),
           'url' => 'civicrm/admin/uf/group',
         ],
+        'ContactTypes' => [
+          'title' => ts('Contact Types'),
+          'desc' => ts('Administer contact types and sub-types'),
+          'url' => 'civicrm/admin/options/subtype',
+        ],
       ],
     ];
     foreach ($items as &$groupItems) {

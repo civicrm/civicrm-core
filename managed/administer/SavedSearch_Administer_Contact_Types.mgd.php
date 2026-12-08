@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Contact_Types',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Contact_Types',
-        'label' => E::ts('Administer Contact Types'),
+        'label' => ts('Administer Contact Types'),
         'api_entity' => 'ContactType',
         'api_params' => [
           'version' => 4,
@@ -29,13 +29,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Contact_Types_SearchDisplay_Contact_Types_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Contact_Types_Table',
-        'label' => E::ts('Contact Types Table'),
+        'label' => ts('Contact Types Table'),
         'saved_search_id.name' => 'Administer_Contact_Types',
         'type' => 'table',
         'settings' => [
@@ -125,7 +126,7 @@ return [
                   'text' => 'Disable',
                   'style' => 'default',
                   'conditions' => [
-                    ['parent_id', 'IS NOT EMPTY'],
+                    ['is_reserved', 'IS EMPTY'],
                   ],
                 ],
                 [
@@ -139,6 +140,7 @@ return [
                   'path' => '',
                   'conditions' => [
                     ['parent_id', 'IS NOT EMPTY'],
+                    ['is_reserved', 'IS EMPTY'],
                   ],
                 ],
               ],
