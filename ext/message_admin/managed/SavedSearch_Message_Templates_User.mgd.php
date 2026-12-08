@@ -176,6 +176,7 @@ return [
                 ],
                 [
                   'task' => 'enable',
+                  'entity' => 'MessageTemplate',
                   'icon' => 'fa-toggle-on',
                   'text' => E::ts('Enable'),
                   'style' => 'default',
@@ -183,6 +184,7 @@ return [
                 ],
                 [
                   'task' => 'disable',
+                  'entity' => 'MessageTemplate',
                   'icon' => 'fa-toggle-off',
                   'text' => E::ts('Disable'),
                   'style' => 'default',
