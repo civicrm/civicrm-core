@@ -64,14 +64,14 @@ return [
   ],
   // Deprecated: use 'tax_enabled' and 'invoicing_enabled'. Not stored: SettingsBag
   // computes it (TRUE if either is TRUE) for extensions that still read it, and
-  // setting it sets both. Remove around 6.29, with the code in SettingsBag.
+  // setting it sets both. No default, so reverting or filling all settings
+  // leaves it alone. Remove around 6.29, with the code in SettingsBag.
   'invoicing' => [
     'group_name' => 'Contribute Preferences',
     'group' => 'contribute',
     'name' => 'invoicing',
     'type' => 'Boolean',
     'html_type' => 'toggle',
-    'default' => 0,
     'add' => '4.7',
     'title' => ts('Enable Tax and Invoicing (deprecated)'),
     'description' => ts('Deprecated: use Enable Tax and Enable Invoicing.'),
