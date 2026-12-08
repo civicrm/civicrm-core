@@ -171,20 +171,16 @@ class HierarchicalEntitySubscriber {
     if (!$needsExtraDfkQuery) {
       $allRecordIds = array_flip(array_column($records, $idName));
       foreach ($records as $record) {
-        $chosenParentId = NULL;
+        $hasParent = FALSE;
         if (!$dfkValue || $record[$dfkControlName] == $dfkValue) {
-          // If the child has more than one parent (Groups entity), pick the 1st valid one
-          foreach ((array) ($record[$parentName] ?? NULL) as $parentId) {
+          foreach (array_unique((array) ($record[$parentName] ?? NULL)) as $parentId) {
             if (isset($allRecordIds[$parentId])) {
-              $chosenParentId = $parentId;
-              break;
+              $childrenByParent[$parentId][] = $record;
+              $hasParent = TRUE;
             }
           }
         }
-        if ($chosenParentId !== NULL) {
-          $childrenByParent[$chosenParentId][] = $record;
-        }
-        else {
+        if (!$hasParent) {
           $topLevel[$record[$idName]] = $record;
         }
       }
@@ -213,16 +209,15 @@ class HierarchicalEntitySubscriber {
 
     $needsDescendents = in_array('_descendents', $originalSelect, TRUE);
     $flattened = [];
-    $visited = [];
     foreach ($topLevel as $node) {
       if (count($flattened) >= $maxRows) {
         break;
       }
-      self::flattenTreeNode($node, 0, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened, $visited);
+      self::flattenTreeNode($node, 0, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened);
     }
 
     if ($originalOffset > 0) {
-      $flattened = array_slice($flattened, $originalOffset, $originalLimit ?: NULL, TRUE);
+      $flattened = array_slice($flattened, $originalOffset, $originalLimit ?: NULL);
     }
 
     // Hydrate deferred fields for the sliced records on this page
@@ -234,18 +229,20 @@ class HierarchicalEntitySubscriber {
 
       $hydrationQuery = clone $baseRequest;
       $hydrationQuery->setSelect($hydrationSelect);
-      $hydrationQuery->setWhere([[$idName, 'IN', array_keys($flattened)]]);
+      $hydrationQuery->setWhere([[$idName, 'IN', array_unique(array_column($flattened, $idName))]]);
       $hydrationQuery->setLimit(0);
       $hydrationQuery->setOffset(0);
       $hydrationQuery->setOrderBy([]);
 
       $hydrated = $hydrationQuery->execute()->indexBy($idName);
       $extraKeys = array_flip(self::$_extraFields);
-      foreach ($flattened as $id => &$record) {
+      foreach ($flattened as &$record) {
+        $id = $record[$idName];
         if (isset($hydrated[$id])) {
           $record = array_merge((array) $hydrated[$id], array_intersect_key($record, $extraKeys));
         }
       }
+      unset($record);
     }
 
     $result->exchangeArray(array_values($flattened));
@@ -283,7 +280,7 @@ class HierarchicalEntitySubscriber {
     bool $needsDescendents,
     array &$childrenByParent,
     array &$flattened,
-    array &$visited
+    array $visited = []
   ): int {
     $id = $node[$idName];
     $visited[$id] = TRUE;
@@ -293,7 +290,8 @@ class HierarchicalEntitySubscriber {
     if ($emit) {
       $node['_depth'] = $depth;
       $node['_descendents'] = 0;
-      $flattened[$id] = $node;
+      $pos = count($flattened);
+      $flattened[] = $node;
     }
     elseif (!$needsDescendents) {
       return 0;
@@ -310,7 +308,7 @@ class HierarchicalEntitySubscriber {
         }
       }
       if ($emit) {
-        $flattened[$id]['_descendents'] = $descendents;
+        $flattened[$pos]['_descendents'] = $descendents;
       }
     }
 
