@@ -112,6 +112,7 @@ return [
                   'path' => '',
                   'action' => '',
                   'conditions' => [
+                    ['is_reserved', '=', FALSE],
                     ['is_active', '=', TRUE],
                   ],
                 ],
@@ -126,6 +127,7 @@ return [
                   'path' => '',
                   'action' => '',
                   'conditions' => [
+                    ['is_reserved', '=', FALSE],
                     ['is_active', '=', FALSE],
                   ],
                 ],
@@ -139,7 +141,9 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
               ],
               'type' => 'menu',

@@ -130,7 +130,9 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'task' => 'enable',
@@ -142,7 +144,9 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'task' => 'disable',
@@ -154,7 +158,9 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
                 [
                   'entity' => 'MembershipStatus',
@@ -166,7 +172,9 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    ['is_reserved', '=', FALSE],
+                  ],
                 ],
               ],
               'type' => 'menu',
