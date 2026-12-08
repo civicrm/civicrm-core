@@ -33,6 +33,11 @@ use Civi\Test\TransactionalInterface;
  */
 class SqlFunctionTest extends Api4TestBase implements TransactionalInterface {
 
+  public function tearDown(): void {
+    \Civi::settings()->revert('fiscalYearStart');
+    parent::tearDown();
+  }
+
   public function testGetFunctions(): void {
     $functions = array_column(CoreUtil::getSqlFunctions(), NULL, 'name');
     $this->assertArrayHasKey('SUM', $functions);
@@ -41,6 +46,8 @@ class SqlFunctionTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame(1, $functions['MAX']['params'][0]['min_expr']);
     $this->assertSame(1, $functions['MAX']['params'][0]['max_expr']);
     $this->assertFalse($functions['YEAR']['options']);
+    $this->assertFalse($functions['FISCAL_YEAR']['options']);
+    $this->assertSame('Integer', $functions['FISCAL_YEAR']['dataType']);
     $this->assertSame(1, $functions['MONTH']['options'][0]['id']);
     $this->assertSame(12, $functions['MONTH']['options'][11]['id']);
   }
@@ -851,6 +858,79 @@ class SqlFunctionTest extends Api4TestBase implements TransactionalInterface {
 
     $this->assertSame(TRUE, $result['bool_val']);
     $this->assertSame(['Phone', 'Email'], $result['array_val']);
+  }
+
+  public function testFiscalYearFunction(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'a', 'last_name' => $lastName, 'birth_date' => '2020-01-01'],
+        ['first_name' => 'b', 'last_name' => $lastName, 'birth_date' => '2020-04-14'],
+        ['first_name' => 'c', 'last_name' => $lastName, 'birth_date' => '2020-04-15'],
+        ['first_name' => 'd', 'last_name' => $lastName, 'birth_date' => '2020-06-30'],
+        ['first_name' => 'e', 'last_name' => $lastName, 'birth_date' => '2020-07-01'],
+        ['first_name' => 'f', 'last_name' => $lastName, 'birth_date' => NULL],
+      ],
+    ]);
+
+    // Default Jan 1 acts like YEAR()
+    \Civi::settings()->revert('fiscalYearStart');
+    $result = Contact::get(FALSE)
+      ->addSelect('FISCAL_YEAR(birth_date) AS fy')
+      ->addWhere('last_name', '=', $lastName)
+      ->addOrderBy('id')
+      ->execute()
+      ->column('fy');
+    $this->assertSame([2020, 2020, 2020, 2020, 2020, NULL], $result);
+
+    // July 1 fiscal year start
+    \Civi::settings()->set('fiscalYearStart', ['M' => 7, 'd' => 1]);
+    $result = Contact::get(FALSE)
+      ->addSelect('FISCAL_YEAR(birth_date) AS fy')
+      ->addWhere('last_name', '=', $lastName)
+      ->addOrderBy('id')
+      ->execute()
+      ->column('fy');
+    $this->assertSame([2020, 2020, 2020, 2020, 2021, NULL], $result);
+
+    // Mid-month April 15 fiscal year start
+    \Civi::settings()->set('fiscalYearStart', ['M' => 4, 'd' => 15]);
+    $result = Contact::get(FALSE)
+      ->addSelect('FISCAL_YEAR(birth_date) AS fy')
+      ->addWhere('last_name', '=', $lastName)
+      ->addOrderBy('id')
+      ->execute()
+      ->column('fy');
+    $this->assertSame([2020, 2020, 2021, 2021, 2021, NULL], $result);
+
+    // WHERE with integer and with date string, plus GROUP BY
+    $count = Contact::get(FALSE)
+      ->addWhere('last_name', '=', $lastName)
+      ->addWhere('FISCAL_YEAR(birth_date)', '=', 2021)
+      ->selectRowCount()
+      ->execute()
+      ->count();
+    $this->assertSame(3, $count);
+
+    $count = Contact::get(FALSE)
+      ->addWhere('last_name', '=', $lastName)
+      ->addWhere('FISCAL_YEAR(birth_date)', '=', '2020-05-01')
+      ->selectRowCount()
+      ->execute()
+      ->count();
+    $this->assertSame(3, $count);
+
+    $grouped = Contact::get(FALSE)
+      ->addSelect('FISCAL_YEAR(birth_date) AS fy', 'COUNT(id) AS counted')
+      ->addWhere('last_name', '=', $lastName)
+      ->addWhere('birth_date', 'IS NOT NULL')
+      ->addGroupBy('FISCAL_YEAR(birth_date)')
+      ->addOrderBy('fy')
+      ->execute();
+    $this->assertSame([
+      ['fy' => 2020, 'counted' => 2],
+      ['fy' => 2021, 'counted' => 3],
+    ], (array) $grouped);
   }
 
 }
