@@ -148,7 +148,7 @@ return [
               'alignment' => 'text-right',
             ],
           ],
-          'actions' => TRUE,
+          'actions' => ['download'],
           'classes' => [
             'table',
             'table-striped',
