@@ -171,6 +171,7 @@
      <path>civicrm/admin/setting/preferences/date/edit</path>
      <title>Date Preferences</title>
      <page_callback>CRM_Admin_Form_PreferencesDate</page_callback>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/menu</path>
@@ -484,12 +485,6 @@
      <path>civicrm/admin/setting/preferences/member</path>
      <title>CiviMember Component Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Member</page_callback>
-  </item>
-  <item>
-     <path>civicrm/admin/setting/preferences/date</path>
-     <title>Date Preferences</title>
-     <page_callback>CRM_Admin_Page_PreferencesDate</page_callback>
-     <adminGroup>Customize Data and Screens</adminGroup>
   </item>
 
   <item>

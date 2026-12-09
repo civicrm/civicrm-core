@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Settings_Date_Preferences',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Settings_Date_Preferences',
-        'label' => E::ts('Settings - Date Preferences'),
+        'label' => ts('Settings - Date Preferences'),
         'api_entity' => 'PreferencesDate',
         'api_params' => [
           'version' => 4,
@@ -35,13 +35,14 @@ return [
   [
     'name' => 'SavedSearch_Settings_Date_Preferences_SearchDisplay_Settings_Date_Preferences',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Settings_Date_Preferences',
-        'label' => E::ts('Settings - Date Preferences'),
+        'label' => ts('Settings - Date Preferences'),
         'saved_search_id.name' => 'Settings_Date_Preferences',
         'type' => 'table',
         'settings' => [
