@@ -97,7 +97,7 @@ class CRM_Core_BAO_Domain extends CRM_Core_DAO_Domain {
     if (!isset(Civi::$statics[__CLASS__]['version'])) {
       Civi::$statics[__CLASS__]['version'] = \CRM_Core_DAO::singleValueQuery('SELECT version FROM civicrm_domain WHERE id = %1', [
         1 => [self::getDomainID(), 'Positive'],
-      ]);
+      ], TRUE, FALSE);
     }
     return Civi::$statics[__CLASS__]['version'];
   }
