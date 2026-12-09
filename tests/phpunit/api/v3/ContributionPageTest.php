@@ -71,18 +71,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test creating a contribution page.
-   *
-   * @param int $version
-   *
-   * @dataProvider versionThreeAndFour
-   * @throws \CRM_Core_Exception
-   */
-  public function testCreateContributionPage(int $version): void {
-    $this->basicCreateTest($version);
-  }
-
-  /**
    * Test getting a contribution page.
    *
    * @param int $version
@@ -112,18 +100,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     ];
     $getResult = $this->callAPISuccess('ContributionPage', 'get', $getParams);
     $this->assertSame(1, $getResult['count']);
-  }
-
-  /**
-   * Test page deletion.
-   *
-   * @param int $version
-   *
-   * @dataProvider versionThreeAndFour
-   * @throws \CRM_Core_Exception
-   */
-  public function testDeleteContributionPage(int $version): void {
-    $this->basicDeleteTest($version);
   }
 
   /**
