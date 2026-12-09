@@ -64,9 +64,10 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
   public function preProcess() {
     parent::preProcess();
     $session = CRM_Core_Session::singleton();
-    // An explicit gid wins over the url (used by civicrm/admin/option/group/values/*)
+    // An explicit gid (id or name) wins over the url (used by civicrm/admin/option/group/values/*)
     if (!$this->_gName && !empty($_GET['gid'])) {
-      $this->_gName = CRM_Core_BAO_OptionGroup::getNameById((int) $_GET['gid']);
+      $gid = $_GET['gid'];
+      $this->_gName = is_numeric($gid) ? CRM_Core_BAO_OptionGroup::getNameById((int) $gid) : (CRM_Core_BAO_OptionGroup::getIdByName($gid) ? $gid : NULL);
     }
     if (!$this->_gName && !empty($this->urlPath[3])) {
       $this->_gName = $this->urlPath[3];
@@ -103,6 +104,14 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
         ]), ts('Sorry'), 'error');
         $redirect = CRM_Utils_System::url($url, $params);
         CRM_Utils_System::redirect($redirect);
+      }
+    }
+    // Don't allow delete of a case status that is in use (the list used to hide the link)
+    if (($this->_action & CRM_Core_Action::DELETE) && $this->_gName === 'case_status') {
+      $findValue = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue', $this->_id, 'value');
+      if (in_array($findValue, CRM_Case_BAO_Case::getUsedCaseStatuses())) {
+        CRM_Core_Session::setStatus(ts('The selected %1 option has <strong>not been deleted</strong> because it is currently in use.', [1 => $this->_gLabel]), ts('Sorry'), 'error');
+        CRM_Utils_System::redirect(CRM_Utils_System::url($url, $params));
       }
     }
 
