@@ -16,7 +16,6 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 
-
 namespace api\v4\Entity;
 
 use Civi\API\Exception\UnauthorizedException;
@@ -33,7 +32,9 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
   }
 
   public function testGetFields(): void {
-    $fields = PaymentProcessor::getFields(FALSE)
+    $this->setPermissions(['access CiviCRM']);
+
+    $fields = PaymentProcessor::getFields()
       ->execute()->indexBy('name');
 
     $this->assertFalse($fields['title']['required']);
@@ -92,6 +93,59 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
     $this->setPermissions(['access CiviCRM', 'refund contributions']);
     $result = $this->refundDummyProcessor($paymentProcessorID);
     $this->assertInstanceOf(\Civi\Api4\Generic\Result::class, $result);
+  }
+
+  /**
+   * Test create and delete permissions on PaymentProcessor.
+   *
+   * Get works with only 'administer CiviCRM'. All other CRUD actions require 'administer payment processors'.
+   */
+  public function testCrudPermissions(): void {
+    $dummyProcessor = $this->dummyProcessorCreate();
+    $paymentProcessorID = $dummyProcessor->getID();
+
+    $this->setPermissions(['administer CiviCRM']);
+
+    // Get works with only 'administer CiviCRM'
+    PaymentProcessor::get()
+      ->addWhere('id', '=', $paymentProcessorID)
+      ->execute()->single();
+
+    try {
+      PaymentProcessor::create()
+        ->addValue('name', 'Test Processor No Perm')
+        ->addValue('payment_processor_type_id:name', 'Dummy')
+        ->addValue('is_test', TRUE)
+        ->execute();
+      $this->fail('Expected UnauthorizedException without administer payment processors permission');
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertStringContainsString('PaymentProcessor::create', $e->getMessage());
+    }
+
+    try {
+      PaymentProcessor::delete()
+        ->addWhere('id', '=', $paymentProcessorID)
+        ->execute();
+      $this->fail('Expected UnauthorizedException without administer payment processors permission');
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertStringContainsString('PaymentProcessor::delete', $e->getMessage());
+    }
+
+    $this->setPermissions(['access CiviCRM', 'administer payment processors']);
+    $created = PaymentProcessor::create()
+      ->addValue('name', 'Test Processor With Perm')
+      ->addValue('payment_processor_type_id:name', 'Dummy')
+      ->addValue('is_test', TRUE)
+      ->execute()
+      ->single();
+    $this->assertNotEmpty($created['id']);
+
+    $deleted = PaymentProcessor::delete()
+      ->addWhere('id', '=', $created['id'])
+      ->execute();
+    $this->assertCount(1, $deleted);
   }
 
   private function refundDummyProcessor(int $paymentProcessorID): \Civi\Api4\Generic\Result {
