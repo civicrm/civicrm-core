@@ -215,7 +215,7 @@ function updateFormatLabel() {
 updateFormatLabel();
 
 function fillFormatInfo( data, bind ) {
-  cj("#format_id").val( data.id );
+  cj("#format_id").val( data.id ).trigger('change.select2');
   cj("#paper_size").val( data.paper_size );
   cj("#orientation").val( data.orientation );
   cj("#metric").val( data.metric );
@@ -227,6 +227,7 @@ function fillFormatInfo( data, bind ) {
   cj("#update_format").prop({checked: false}).parent().hide();
   document.getElementById('bind_format').checked = bind;
   showBindFormatChkBox();
+  updateFormatLabel();
 }
 
 function selectFormat(val, bind) {
@@ -274,7 +275,7 @@ function selectPaper(val) {
     where: where
   }, 0).then((paperSize) => {
     const data = JSON.parse(paperSize.value);
-    cj("#paper_size").val(data.name);
+    cj("#paper_size").val(paperSize.name);
     metric = document.getElementById('metric').value;
     currentWidth = convertMetric(data.width, data.metric, metric);
     currentHeight = convertMetric(data.height, data.metric, metric);
