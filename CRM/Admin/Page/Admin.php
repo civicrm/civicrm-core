@@ -41,6 +41,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Administer contact types and sub-types'),
           'url' => 'civicrm/admin/options/subtype',
         ],
+        'DatePreferences' => [
+          'title' => ts('Date Preferences'),
+          'desc' => NULL,
+          'url' => 'civicrm/admin/setting/preferences/date',
+        ],
       ],
     ];
     foreach ($items as &$groupItems) {
