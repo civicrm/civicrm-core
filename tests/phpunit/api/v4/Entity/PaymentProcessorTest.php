@@ -96,9 +96,10 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
   }
 
   /**
-   * Test create and delete permissions on PaymentProcessor.
+   * Test CRUD permissions on PaymentProcessor.
    *
-   * Get works with only 'administer CiviCRM'. All other CRUD actions require 'administer payment processors'.
+   * Get works with 'administer CiviCRM' or 'administer payment processors'.
+   * All write actions require 'administer payment processors'.
    */
   public function testCrudPermissions(): void {
     $dummyProcessor = $this->dummyProcessorCreate();
@@ -107,9 +108,11 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
     $this->setPermissions(['administer CiviCRM']);
 
     // Get works with only 'administer CiviCRM'
-    PaymentProcessor::get()
+    $fetched = PaymentProcessor::get()
       ->addWhere('id', '=', $paymentProcessorID)
-      ->execute()->single();
+      ->execute()
+      ->single();
+    $this->assertSame($paymentProcessorID, $fetched['id']);
 
     try {
       PaymentProcessor::create()
@@ -124,6 +127,17 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
     }
 
     try {
+      PaymentProcessor::update()
+        ->addWhere('id', '=', $paymentProcessorID)
+        ->addValue('title', 'Test Processor No Perm')
+        ->execute();
+      $this->fail('Expected UnauthorizedException without administer payment processors permission');
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertStringContainsString('PaymentProcessor::update', $e->getMessage());
+    }
+
+    try {
       PaymentProcessor::delete()
         ->addWhere('id', '=', $paymentProcessorID)
         ->execute();
@@ -133,7 +147,18 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
       $this->assertStringContainsString('PaymentProcessor::delete', $e->getMessage());
     }
 
-    $this->setPermissions(['access CiviCRM', 'administer payment processors']);
+    // 'administer payment processors' stands alone (implies 'access CiviCRM').
+    $this->setPermissions(['administer payment processors']);
+
+    $fields = PaymentProcessor::getFields()->execute();
+    $this->assertNotEmpty($fields);
+
+    $fetched = PaymentProcessor::get()
+      ->addWhere('id', '=', $paymentProcessorID)
+      ->execute()
+      ->single();
+    $this->assertSame($paymentProcessorID, $fetched['id']);
+
     $created = PaymentProcessor::create()
       ->addValue('name', 'Test Processor With Perm')
       ->addValue('payment_processor_type_id:name', 'Dummy')
@@ -141,6 +166,13 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
       ->execute()
       ->single();
     $this->assertNotEmpty($created['id']);
+
+    $updated = PaymentProcessor::update()
+      ->addWhere('id', '=', $created['id'])
+      ->addValue('title', 'Updated Processor Title')
+      ->execute()
+      ->single();
+    $this->assertSame('Updated Processor Title', $updated['title']);
 
     $deleted = PaymentProcessor::delete()
       ->addWhere('id', '=', $created['id'])
