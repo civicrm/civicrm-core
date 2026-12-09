@@ -1782,8 +1782,7 @@ class CRM_Core_Permission {
 
     $permissions['location_type'] = [
       'get' => ['access CiviCRM'],
-      'update' => ['administer CiviCRM data'],
-      'delete' => ['administer CiviCRM data'],
+      'default' => ['administer CiviCRM data'],
     ];
 
     $permissions['message_template'] = [
