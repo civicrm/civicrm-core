@@ -26,18 +26,10 @@
     <adminGroup>CiviMail</adminGroup>
   </item>
   <item>
-    <path>civicrm/admin/component</path>
-    <title>Headers, Footers, and Automated Messages</title>
-    <page_callback>CRM_Mailing_Page_Component</page_callback>
-    <desc>Configure the header and footer used for mailings. Customize the content of automated Subscribe, Unsubscribe, Resubscribe and Opt-out messages.</desc>
-    <access_arguments>access CiviCRM,access CiviMail</access_arguments>
-    <adminGroup>CiviMail</adminGroup>
-  </item>
-  <item>
     <path>civicrm/admin/component/edit</path>
     <title>Headers, Footers, and Automated Messages</title>
     <page_callback>CRM_Mailing_Form_Component</page_callback>
-    <access_arguments>access CiviCRM,access CiviMail</access_arguments>
+    <access_arguments>access CiviMail,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/mailSettings</path>

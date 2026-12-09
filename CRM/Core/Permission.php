@@ -1455,6 +1455,13 @@ class CRM_Core_Permission {
     $permissions['mailing_job'] = $permissions['mailing'];
     $permissions['mailing_recipients'] = $permissions['mailing'];
 
+    $permissions['mailing_component'] = [
+      'default' => [
+        'access CiviMail',
+        'administer CiviCRM data',
+      ],
+    ];
+
     $permissions['mailing_a_b'] = [
       'get' => [
         'access CiviCRM',
