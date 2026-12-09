@@ -359,10 +359,12 @@ class CRM_Core_Config extends CRM_Core_Config_MagicMerge {
     // Do not truncate, reduce risks of losing a quickform session
     CRM_Core_DAO::executeQuery('DELETE FROM civicrm_cache WHERE group_name NOT LIKE "CiviCRM%Session"');
     self::deleteInChunks('civicrm_prevnext_cache');
+    // Reset cache_date both before and after emptying civicrm_group_contact_cache, so no smart group
+    // keeps a fresh cache_date while some of its rows have been deleted (it would show too few
+    // contacts until the cache expires). Before: in case the request ends while the table is being
+    // emptied. After: for groups that were rebuilt while the table was being emptied.
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_group SET cache_date = NULL');
     self::deleteInChunks('civicrm_group_contact_cache');
-    // Reset cache_date only after civicrm_group_contact_cache has been emptied. A smart group that
-    // is rebuilt while the table is being emptied would otherwise keep a fresh cache_date while
-    // some of its rows have been deleted, and show too few contacts until the cache expires.
     CRM_Core_DAO::executeQuery('UPDATE civicrm_group SET cache_date = NULL');
     CRM_Core_DAO::executeQuery('UPDATE civicrm_setting SET value = NULL WHERE name="navigation" AND contact_id IS NOT NULL');
 
