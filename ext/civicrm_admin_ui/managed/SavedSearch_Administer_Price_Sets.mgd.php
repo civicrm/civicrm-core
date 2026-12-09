@@ -217,7 +217,7 @@ return [
               'conditions' => [],
             ],
           ],
-          'actions' => TRUE,
+          'actions' => ['download'],
           'classes' => [
             'table',
             'table-striped',

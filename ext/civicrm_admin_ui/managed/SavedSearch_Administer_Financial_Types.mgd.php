@@ -68,7 +68,7 @@ return [
         'saved_search_id.name' => 'Administer_Financial_Types',
         'type' => 'table',
         'settings' => [
-          'actions' => TRUE,
+          'actions' => ['download'],
           'limit' => 50,
           'classes' => [
             'table',
