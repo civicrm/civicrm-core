@@ -139,4 +139,39 @@ class AfformConditionalsTest extends \PHPUnit\Framework\TestCase implements Head
     }
   }
 
+  /**
+   * An unanswered Yes/No field matches neither Yes nor No, as in the browser.
+   */
+  public function testUnansweredBoolean(): void {
+    $processor = $this->getConditionalProcessor();
+    $check = fn(string $op, bool $expected, array $fields) => $processor->processConditional(
+      json_encode(['[Individual1.0.do_not_email]', $op, $expected]),
+      ['Individual1' => [0 => ['fields' => $fields]]]
+    );
+
+    foreach ([[], ['do_not_email' => NULL]] as $unanswered) {
+      $this->assertFalse($check('=', FALSE, $unanswered));
+      $this->assertFalse($check('=', TRUE, $unanswered));
+      $this->assertTrue($check('!=', FALSE, $unanswered));
+      $this->assertTrue($check('!=', TRUE, $unanswered));
+    }
+
+    $this->assertTrue($check('=', FALSE, ['do_not_email' => FALSE]));
+    $this->assertFalse($check('!=', FALSE, ['do_not_email' => FALSE]));
+    $this->assertFalse($check('=', TRUE, ['do_not_email' => FALSE]));
+    $this->assertTrue($check('=', TRUE, ['do_not_email' => TRUE]));
+    $this->assertFalse($check('=', FALSE, ['do_not_email' => TRUE]));
+  }
+
+  /**
+   * An unset field's raw value is NULL, not an empty string.
+   */
+  public function testUnsetFieldIsNull(): void {
+    $processor = $this->getConditionalProcessor();
+    $entityValues = ['Individual1' => [0 => ['fields' => ['first_name' => '']]]];
+    $this->assertTrue($processor->processConditional('["[Individual1.0.last_name]","IS NULL"]', $entityValues));
+    $this->assertFalse($processor->processConditional('["[Individual1.0.first_name]","IS NULL"]', $entityValues));
+    $this->assertTrue($processor->processConditional('["[Individual1.0.first_name]","IS EMPTY"]', $entityValues));
+  }
+
 }

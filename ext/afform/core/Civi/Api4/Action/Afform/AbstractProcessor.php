@@ -1281,7 +1281,7 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     // remember: custom field field names can contain .
     if (\substr_count($token, '.') < 2) {
       // invalid token
-      return '';
+      return NULL;
     }
     [$entityName, $index, $field] = explode('.', $token, 3);
     if ($field === 'id') {
@@ -1303,7 +1303,7 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
         return $this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField];
       }
     }
-    return '';
+    return NULL;
   }
 
   /**
@@ -1334,6 +1334,10 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     // `==` is deprecated in favor of `=`
     if ($operator === '==') {
       $operator = '=';
+    }
+    // An unanswered Yes/No field is neither Yes nor No, as in the browser; PHP's `NULL == FALSE` would make it No
+    if (is_bool($value2) && $submittedValue === NULL) {
+      return in_array($operator, ['!=', '<>'], TRUE);
     }
     return BasicGetAction::compareValues($submittedValue, $operator, $value2);
   }
