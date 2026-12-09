@@ -6,7 +6,6 @@ return [
   'title' => E::ts('Headers, Footers, and Automated Messages'),
   'server_route' => 'civicrm/admin/component',
   'permission' => [
-    'access CiviCRM',
-    'access CiviMail',
+    'administer CiviCRM',
   ],
 ];
