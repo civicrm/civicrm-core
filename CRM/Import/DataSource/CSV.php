@@ -58,7 +58,9 @@ class CRM_Import_DataSource_CSV extends CRM_Import_DataSource {
       1 => $maxFileSizeMegaBytes,
       2 => $maxFileSizeBytes,
     ]), 'maxfilesize', $maxFileSizeBytes);
-    $form->addRule('uploadFile', ts('Input file must be in CSV format'), 'utf8File');
+    $form->addRule('uploadFile', ts('The file must be a CSV (UTF-8 or %1 encoded). Save it in CSV UTF-8 format and try again.', [
+      1 => Civi::settings()->get('legacyEncoding'),
+    ]), 'utf8File');
     $form->addRule('uploadFile', ts('A valid file must be uploaded.'), 'uploadedfile');
     $form->setDataSourceDefaults($this->getDefaultValues());
     $form->addElement('checkbox', 'skipColumnHeader', ts('First row contains column headers'));
