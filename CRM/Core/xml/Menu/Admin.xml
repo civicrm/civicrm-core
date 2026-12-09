@@ -91,7 +91,7 @@
      <path>civicrm/admin/options/subtype/edit</path>
      <title>Edit Contact Type</title>
      <page_callback>CRM_Admin_Form_ContactType</page_callback>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/gender</path>
@@ -171,7 +171,7 @@
      <path>civicrm/admin/setting/preferences/date/edit</path>
      <title>Date Preferences</title>
      <page_callback>CRM_Admin_Form_PreferencesDate</page_callback>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/menu</path>
@@ -446,7 +446,7 @@
      <path>civicrm/admin/mapping/edit</path>
      <title>Import/Export Mappings</title>
      <page_callback>CRM_Admin_Form_Mapping</page_callback>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/debug</path>
@@ -485,14 +485,14 @@
      <path>civicrm/admin/runjobs</path>
      <desc>URL used for running scheduled jobs.</desc>
      <page_callback>CRM_Utils_System::executeScheduledJobs</page_callback>
-     <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/job</path>
      <title>Scheduled Jobs</title>
      <desc>Managing periodically running tasks.</desc>
      <page_callback>CRM_Admin_Page_Job</page_callback>
-     <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
@@ -500,14 +500,14 @@
      <title>Add Scheduled Job</title>
      <desc>Add a periodically running task.</desc>
      <page_callback>CRM_Admin_Form_Job</page_callback>
-     <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/job/edit</path>
      <title>Edit Scheduled Job</title>
      <desc>Edit a periodically running task.</desc>
      <page_callback>CRM_Admin_Page_Job</page_callback>
-     <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
@@ -515,7 +515,7 @@
      <title>Scheduled Jobs Log</title>
      <desc>Browsing the log of periodically running tasks.</desc>
      <page_callback>CRM_Admin_Page_JobLog</page_callback>
-     <access_arguments>access CiviCRM,administer CiviCRM system</access_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>Manage</adminGroup>
   </item>
   <item>
@@ -534,7 +534,7 @@
   <item>
      <path>civicrm/admin</path>
      <title>Administer</title>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
      <page_type>1</page_type>
      <page_callback>CRM_Admin_Page_Admin</page_callback>
      <is_ssl>true</is_ssl>
@@ -548,7 +548,7 @@
   <item>
      <path>civicrm/ajax/menutree</path>
      <page_callback>CRM_Admin_Page_AJAX::menuTree</page_callback>
-     <access_arguments>access CiviCRM,administer CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
      <page_type>3</page_type>
      <is_ajax>true</is_ajax>
   </item>

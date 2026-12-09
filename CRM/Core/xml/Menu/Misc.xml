@@ -5,7 +5,7 @@
      <path>civicrm/upgrade</path>
      <title>Upgrade CiviCRM</title>
      <page_callback>CRM_Upgrade_Page_Upgrade</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/export</path>
@@ -21,37 +21,37 @@
      <path>civicrm/admin/options/acl_role</path>
      <title>ACL Roles</title>
      <page_callback>CRM_Admin_Page_Options</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/acl</path>
      <title>Manage ACLs</title>
      <page_callback>CRM_ACL_Page_ACL</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/acl/edit</path>
      <title>Manage ACLs</title>
      <page_callback>CRM_ACL_Form_ACL</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/acl/delete</path>
      <title>Manage ACLs</title>
      <page_callback>CRM_ACL_Form_ACL</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/acl/entityrole</path>
      <title>Assign Users to ACL Roles</title>
      <page_callback>CRM_ACL_Page_EntityRole</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/acl/entityrole/edit</path>
      <title>Assign Users to ACL Roles</title>
      <page_callback>CRM_ACL_Form_EntityRole</page_callback>
-     <access_arguments>administer CiviCRM,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/file</path>
