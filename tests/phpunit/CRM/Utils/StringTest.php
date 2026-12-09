@@ -607,6 +607,40 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
   }
 
   /**
+   * A PHP error raised while running user Smarty must surface as CRM_Core_Exception.
+   *
+   * @dataProvider smartyRuntimeErrorProvider
+   */
+  public function testSmartyRuntimeErrorThrowsCoreException(string $template): void {
+    $this->expectException(CRM_Core_Exception::class);
+    $this->expectExceptionMessage('Message was not parsed due to invalid smarty syntax');
+    CRM_Utils_String::parseOneOffStringThroughSmarty($template);
+  }
+
+  public static function smartyRuntimeErrorProvider(): array {
+    // Typical for a token that renders empty for some contacts.
+    return [
+      'arithmetic on empty string' => ['{assign var="amount" value=""}{assign var="total" value=$amount+0}{$total}'],
+      'number_format on empty string' => ['{assign var="amount" value=""}{$amount|number_format:2}'],
+      'division by zero' => ['{assign var="count" value="0"}{assign var="share" value=10/$count}{$share}'],
+    ];
+  }
+
+  /**
+   * @dataProvider smartyArithmeticProvider
+   */
+  public function testSmartyArithmeticRenders(string $template, string $expected): void {
+    $this->assertSame($expected, CRM_Utils_String::parseOneOffStringThroughSmarty($template));
+  }
+
+  public static function smartyArithmeticProvider(): array {
+    return [
+      'numeric string' => ['{assign var="amount" value="12.50"}{assign var="total" value=$amount+0}{$total}', '12.5'],
+      'unassigned variable' => ['{assign var="total" value=$neverAssignedInAnyTest+0}{$total}', '0'],
+    ];
+  }
+
+  /**
    * @dataProvider tokenProvider
    */
   public function testGetSquareTokens(string $input, array $expected): void {
