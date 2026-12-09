@@ -457,7 +457,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     if ($this->getOrderTotalAmount() > 0 && !$this->isPayLater() && is_object($payment) && !$this->getPaymentProcessorObject()->supports('noReturn')) {
       try {
         [$result] = $this->processPayment($payment, ['contact_id' => $contactID]);
-        if ($result['payment_status'] == 'Completed') {
+        if ($payment->getPaymentStatusFromResult($result) === 'Completed') {
           Payment::create(FALSE)
             ->setNotificationForPayment(FALSE)
             ->setNotificationForCompleteOrder(FALSE)
