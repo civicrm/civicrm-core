@@ -779,7 +779,7 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    */
   public function testExportIMData(): void {
     // Use default providers.
-    $providers = ['AIM' => 'Aim', 'GTalk' => 'Gtalk', 'Jabber' => 'Jabber', 'MSN' => 'Msn', 'Skype' => 'Skype', 'Yahoo' => 'Yahoo'];
+    $providers = ['Discord' => 'Discord', 'Matrix' => 'Matrix', 'Microsoft Teams' => 'Teams', 'Other' => 'Other', 'Signal' => 'Signal', 'Telegram' => 'Telegram', 'WhatsApp' => 'WhatsApp', 'XMPP/Jabber' => 'Jabber'];
     // Main sure labels are not all anglo chars.
     $this->diversifyLocationTypes();
 
@@ -845,12 +845,12 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
       // is no 'right' provider so we just check it is a resolved pseudoconstant.
       $this->assertContains($row['Billing-IM Provider'], array_keys($providers));
       $this->assertContains($row['Whare Kai-IM Provider'], array_keys($providers));
-      $this->assertEquals('BillingJabber' . $id, $row['Billing-IM Screen Name-Jabber']);
-      $this->assertEquals('Whare KaiJabber' . $id, $row['Whare Kai-IM Screen Name-Jabber']);
-      $this->assertEquals('BillingSkype' . $id, $row['Billing-IM Screen Name-Skype']);
+      $this->assertEquals('BillingSignal' . $id, $row['Billing-IM Screen Name-Signal']);
+      $this->assertEquals('Whare KaiSignal' . $id, $row['Whare Kai-IM Screen Name-Signal']);
+      $this->assertEquals('BillingTelegram' . $id, $row['Billing-IM Screen Name-Telegram']);
       foreach ($relationships as $relatedContactID => $relationship) {
-        $this->assertEquals('BillingYahoo' . $relatedContactID, $row[$relationship['label'] . '-Billing-IM Screen Name-Yahoo']);
-        $this->assertEquals('Whare KaiJabber' . $relatedContactID, $row[$relationship['label'] . '-Whare Kai-IM Screen Name-Jabber']);
+        $this->assertEquals('BillingDiscord' . $relatedContactID, $row[$relationship['label'] . '-Billing-IM Screen Name-Discord']);
+        $this->assertEquals('Whare KaiSignal' . $relatedContactID, $row[$relationship['label'] . '-Whare Kai-IM Screen Name-Signal']);
       }
     }
   }

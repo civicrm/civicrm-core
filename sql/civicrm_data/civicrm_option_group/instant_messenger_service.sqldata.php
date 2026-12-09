@@ -5,12 +5,14 @@ return CRM_Core_CodeGen_OptionGroup::create('instant_messenger_service', 'a/0004
     'description' => ts('Commonly-used messaging apps are listed here. Administrators may define as many additional providers as needed.'),
   ])
   ->addValueTable(['label', 'name', 'value'], [
-    ['Yahoo', 'Yahoo', 1],
-    ['MSN', 'Msn', 2],
-    ['AIM', 'Aim', 3],
-    ['GTalk', 'Gtalk', 4],
-    ['Jabber', 'Jabber', 5],
-    ['Skype', 'Skype', 6],
+    ['Signal', 'Signal', 1],
+    ['WhatsApp', 'WhatsApp', 2],
+    ['Telegram', 'Telegram', 3],
+    ['Matrix', 'Matrix', 4],
+    ['XMPP/Jabber', 'Jabber', 5],
+    ['Microsoft Teams', 'Teams', 6],
+    ['Discord', 'Discord', 7],
+    [ts('Other'), 'Other', 8],
   ])
   ->addDefaults([
     'is_default' => NULL,

@@ -1826,7 +1826,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $locations = LocationType::get()->execute()->indexBy('name');
     $phoneTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Phone', 'phone_type_id', 'Phone');
     $mobileTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Phone', 'phone_type_id', 'Mobile');
-    $skypeTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_IM', 'provider_id', 'Skype');
+    $signalTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_IM', 'provider_id', 'Signal');
     $mainWebsiteTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Website', 'website_type_id', 'Main');
     $socialWebsiteTypeID = CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_Website', 'website_type_id', 'Social');
     $homeID = $locations['Home']['id'];
@@ -1843,7 +1843,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       // No location type ID means 'Primary'
       ['email'],
       ['signature_text'],
-      ['im', NULL, $skypeTypeID],
+      ['im', NULL, $signalTypeID],
       ['url', $mainWebsiteTypeID],
       ['phone', $homeID, $phoneTypeID],
       ['phone_ext', $homeID, $phoneTypeID],
@@ -1855,7 +1855,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       [$childKey, 'state_province'],
       [$childKey, 'email', $homeID],
       [$childKey, 'signature_text', $homeID],
-      [$childKey, 'im', $homeID, $skypeTypeID],
+      [$childKey, 'im', $homeID, $signalTypeID],
       [$childKey, 'url', $socialWebsiteTypeID],
       // Same location type, different phone typ in these phones
       [$childKey, 'phone', $homeID, $phoneTypeID],
@@ -1868,7 +1868,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
       [$siblingKey, 'state_province', $homeID],
       [$siblingKey, 'email', $homeID],
       [$siblingKey, 'signature_text', $homeID],
-      [$siblingKey, 'im', $homeID, $skypeTypeID],
+      [$siblingKey, 'im', $homeID, $signalTypeID],
       [$siblingKey, 'url', $socialWebsiteTypeID],
       [$siblingKey, 'phone', $workID, $phoneTypeID],
       [$siblingKey, 'phone_ext', $workID, $phoneTypeID],
