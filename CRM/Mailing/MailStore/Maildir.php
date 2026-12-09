@@ -102,9 +102,8 @@ class CRM_Mailing_MailStore_Maildir extends CRM_Mailing_MailStore {
 
         $set = new ezcMailFileSet([$path]);
         $single = $parser->parseMail($set);
-        // Unparseable files (empty/corrupt) make parseMail return [].
-        // Assigning $single[0] inserts null; IncomingMail then TypeErrors and
-        // aborts the whole fetch_activities job, leaving the poison file in place.
+        // An unparseable (e.g. empty) file makes parseMail() return [].
+        // Move it to the ignored folder here rather than passing null on.
         if (!isset($single[0]) || !$single[0] instanceof ezcMail) {
           echo "Failed Processing: unparseable message at $path\n";
           try {

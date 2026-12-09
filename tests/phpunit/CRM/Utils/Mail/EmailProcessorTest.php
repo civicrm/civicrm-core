@@ -184,6 +184,43 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
   }
 
   /**
+   * An empty Maildir message is moved to the ignored folder, and the rest of the box is still processed.
+   */
+  public function testMaildirUnparseableMessage(): void {
+    $dir = __DIR__ . '/data/maildir';
+    CRM_Utils_File::cleanDir($dir, TRUE, FALSE);
+    foreach (['cur', 'new', 'tmp'] as $subdir) {
+      mkdir("$dir/$subdir", 0777, TRUE);
+    }
+    try {
+      $this->createTestEntity('MailSettings', [
+        'name' => 'maildir',
+        'protocol:name' => 'Maildir',
+        'source' => $dir,
+        'domain' => 'example.com',
+        'is_default' => 0,
+        'is_active' => 1,
+        'activity_type_id:name' => 'Inbound Email',
+        'activity_source' => 'from',
+        'activity_targets' => 'to,cc,bcc',
+        'activity_assignees' => 'from',
+      ]);
+      file_put_contents("$dir/new/empty", '');
+      copy(__DIR__ . '/data/inbound/test_non_cases_email.eml', "$dir/new/good");
+
+      $this->callApiV3Success('Job', 'fetch_activities', []);
+
+      $this->assertFileDoesNotExist("$dir/new/empty");
+      $this->assertFileDoesNotExist("$dir/new/good");
+      $result = $this->callAPISuccess('Activity', 'get', ['subject' => ['LIKE' => '%Love letter%']]);
+      $this->assertSame(1, $result['count']);
+    }
+    finally {
+      CRM_Utils_File::cleanDir($dir, TRUE, FALSE);
+    }
+  }
+
+  /**
    * Wrapper to check for mailing bounces.
    *
    * Normally we would call $this->callAPISuccessGetCount but there is not one
