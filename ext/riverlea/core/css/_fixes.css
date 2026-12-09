@@ -819,3 +819,7 @@ details + .crm-content-block:has(.dataTables_wrapper) {
   animation-iteration-count: var(--fa-animation-iteration-count,infinite);
   animation-timing-function: var(--fa-animation-timing,linear);
 }
+/* Menubar logo is a background on the element itself (no ::before), so spin it directly */
+#civicrm-menu-nav .crm-logo-sm.fa-spin {
+  animation-name: fa-spin;
+}
