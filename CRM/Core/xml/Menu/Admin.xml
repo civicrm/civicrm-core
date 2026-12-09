@@ -76,16 +76,10 @@
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
-     <path>civicrm/admin/reltype</path>
-     <title>Relationship Types</title>
-     <desc>Contacts can be linked to each other through Relationships (e.g. Spouse, Employer, etc.). Define the types of relationships you want to record here.</desc>
-     <page_callback>CRM_Admin_Page_RelationshipType</page_callback>
-     <adminGroup>Customize Data and Screens</adminGroup>
-  </item>
-  <item>
      <path>civicrm/admin/reltype/edit</path>
      <title>Edit Relationship Type</title>
      <page_callback>CRM_Admin_Form_RelationshipType</page_callback>
+     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/subtype/edit</path>
