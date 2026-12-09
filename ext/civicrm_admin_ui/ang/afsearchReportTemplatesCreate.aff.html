@@ -1,0 +1,12 @@
+<div af-fieldset="">
+  <div class="af-markup">
+    <div class="help">
+      <p>Create reports from any of the report templates listed below. Click on a template title to get started. Click Existing Reports to see any reports that have already been created from that template.</p>
+    </div>
+  </div>
+  <div class="af-container af-layout-inline">
+    <af-field name="label" defn="{label: 'Template', required: false}" />
+    <af-field name="component_id" defn="{label: 'Component', input_type: 'Select', required: false}" />
+  </div>
+  <crm-search-display-table search-name="Report_Templates_Create" display-name="Report_Templates_Create_Table"></crm-search-display-table>
+</div>
