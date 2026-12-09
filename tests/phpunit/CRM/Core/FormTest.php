@@ -83,6 +83,9 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
       'Scheduled Jobs' => [
         'civicrm/admin/job?reset=1',
       ],
+      'Add Participant Status' => [
+        'civicrm/admin/participant_status/edit?action=add&reset=1',
+      ],
     ];
   }
 

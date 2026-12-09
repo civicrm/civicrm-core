@@ -96,8 +96,14 @@
      <title>Participant Status</title>
      <page_callback>CRM_Admin_Page_ParticipantStatusType</page_callback>
      <desc>Define statuses for event participants here (e.g. Registered, Attended, Cancelled...). You can then assign statuses and search for participants by status.</desc>
-     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
+     <access_arguments>administer CiviCRM data,access CiviEvent</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
+  </item>
+  <item>
+     <path>civicrm/admin/participant_status/edit</path>
+     <title>Participant Status</title>
+     <page_callback>CRM_Admin_Form_ParticipantStatusType</page_callback>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/participant_role</path>
