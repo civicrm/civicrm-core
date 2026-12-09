@@ -3832,37 +3832,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * Generic create test.
-   *
-   * @param int $version
-   *
-   * @throws \CRM_Core_Exception
-   */
-  protected function basicCreateTest(int $version): void {
-    $this->_apiversion = $version;
-    $result = $this->callAPISuccess($this->_entity, 'create', $this->params);
-    $this->assertSame(1, $result['count']);
-    $this->assertNotNull($result['values'][$result['id']]['id']);
-    $this->getAndCheck($this->params, $result['id'], $this->_entity);
-  }
-
-  /**
-   * Generic delete test.
-   *
-   * @param int $version
-   *
-   * @throws \CRM_Core_Exception
-   */
-  protected function basicDeleteTest(int $version): void {
-    $this->_apiversion = $version;
-    $result = $this->callAPISuccess($this->_entity, 'create', $this->params);
-    $deleteParams = ['id' => $result['id']];
-    $this->callAPISuccess($this->_entity, 'delete', $deleteParams);
-    $checkDeleted = $this->callAPISuccess($this->_entity, 'get', []);
-    $this->assertSame(0, $checkDeleted['count']);
-  }
-
-  /**
    * Create and return a case object for the given Client ID.
    *
    * Note that calling caseCreate directly is preferred.

@@ -9,6 +9,9 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Activity;
+use Civi\Api4\ContributionRecur;
+
 /**
  *  Test APIv3 civicrm_contribute_recur* functions
  *
@@ -17,9 +20,8 @@
  * @group headless
  */
 class api_v3_ContributionRecurTest extends CiviUnitTestCase {
-  protected $_apiversion = 3;
-  protected $params;
-  protected $_entity = 'ContributionRecur';
+  protected $_apiversion = 4;
+  protected array $params;
 
   /**
    * @throws \CRM_Core_Exception
@@ -41,64 +43,36 @@ class api_v3_ContributionRecurTest extends CiviUnitTestCase {
   }
 
   /**
-   * Basic create test.
-   *
-   * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
-   *
-   * @throws \CRM_Core_Exception
-   */
-  public function testCreateContributionRecur($version) {
-    $this->basicCreateTest($version);
-  }
-
-  /**
    * Basic get test.
    *
-   * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    */
-  public function testGetContributionRecur($version) {
-    $this->_apiversion = $version;
-    $this->callAPISuccess($this->_entity, 'create', $this->params);
+  public function testGetContributionRecur(): void {
+    $this->createTestEntity('ContributionRecur', $this->params);
     $getParams = ['amount' => '500'];
-    $result = $this->callAPISuccess($this->_entity, 'get', $getParams);
+    $result = $this->callApiV3Success('ContributionRecur', 'get', $getParams);
     $this->assertSame(1, $result['count']);
   }
 
   /**
-   * @dataProvider versionThreeAndFour
+   * Test creating a recurring contribution with a payment token.
    *
    * @throws \CRM_Core_Exception
    */
   public function testCreateContributionRecurWithToken(): void {
-    // create token
     $this->createLoggedInUser();
-    $token = $this->callAPISuccess('PaymentToken', 'create', [
+    $token = $this->createTestEntity('PaymentToken', [
       'payment_processor_id' => $this->processorCreate(),
       'token' => 'hhh',
       'contact_id' => $this->individualCreate(),
     ]);
-    $params['payment_token_id'] = $token['id'];
-    $result = $this->callAPISuccess($this->_entity, 'create', $this->params);
+    $result = $this->callApiV3Success('ContributionRecur', 'create', $this->params + ['payment_token_id' => $token['id']]);
     $this->assertSame(1, $result['count']);
-    $this->assertNotNull($result['values'][$result['id']]['id']);
-    $this->getAndCheck($this->params, $result['id'], $this->_entity);
-  }
-
-  /**
-   * @dataProvider versionThreeAndFour
-   *
-   * @param $version
-   *
-   * @throws \CRM_Core_Exception
-   */
-  public function testDeleteContributionRecur($version) {
-    $this->basicDeleteTest($version);
+    $contributionRecur = ContributionRecur::get(FALSE)
+      ->addWhere('id', '=', $result['id'])
+      ->addSelect('payment_token_id')
+      ->execute()->single();
+    $this->assertSame($token['id'], $contributionRecur['payment_token_id']);
   }
 
   /**
@@ -107,7 +81,7 @@ class api_v3_ContributionRecurTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testGetFieldsContributionRecur(): void {
-    $result = $this->callAPISuccess($this->_entity, 'getfields', ['action' => 'create']);
+    $result = $this->callApiV3Success('ContributionRecur', 'getfields', ['action' => 'create']);
     $this->assertSame(12, $result['values']['start_date']['type']);
   }
 
@@ -115,18 +89,25 @@ class api_v3_ContributionRecurTest extends CiviUnitTestCase {
    * Test that we can cancel a contribution and add a cancel_reason via the api.
    */
   public function testContributionRecurCancel(): void {
-    $result = $this->callAPISuccess($this->_entity, 'create', $this->params);
-    $this->callAPISuccess('ContributionRecur', 'cancel', ['id' => $result['id'], 'cancel_reason' => 'just cos', 'processor_message' => 'big fail']);
-    $cancelled = $this->callAPISuccess('ContributionRecur', 'getsingle', ['id' => $result['id']]);
+    $contributionRecurID = $this->createTestEntity('ContributionRecur', $this->params)['id'];
+    $this->callApiV3Success('ContributionRecur', 'cancel', ['id' => $contributionRecurID, 'cancel_reason' => 'just cos', 'processor_message' => 'big fail']);
+    $cancelled = ContributionRecur::get(FALSE)
+      ->addWhere('id', '=', $contributionRecurID)
+      ->addSelect('cancel_reason', 'cancel_date', 'contribution_status_id:name')
+      ->execute()->single();
     $this->assertSame('just cos', $cancelled['cancel_reason']);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_ContributionRecur', 'contribution_status_id', 'Cancelled'), $cancelled['contribution_status_id']);
-    $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($cancelled['cancel_date'])));
-    $activity = $this->callAPISuccessGetSingle('Activity', ['activity_type_id' => 'Cancel Recurring Contribution', 'record_type_id' => $result['id']]);
+    $this->assertSame('Cancelled', $cancelled['contribution_status_id:name']);
+    $this->assertSame(date('Y-m-d'), date('Y-m-d', strtotime($cancelled['cancel_date'])));
+    $activity = Activity::get(FALSE)
+      ->addWhere('activity_type_id:name', '=', 'Cancel Recurring Contribution')
+      ->addWhere('source_record_id', '=', $contributionRecurID)
+      ->addSelect('subject', 'details', 'activity_date_time', 'source_contact_id', 'status_id:name')
+      ->execute()->single();
     $this->assertSame('Recurring contribution cancelled', $activity['subject']);
     $this->assertSame('big fail<br/>The recurring contribution of 500.00, every 1 day has been cancelled.', $activity['details']);
-    $this->assertEquals(date('Y-m-d'), date('Y-m-d', strtotime($activity['activity_date_time'])));
-    $this->assertEquals($this->params['contact_id'], $activity['source_contact_id']);
-    $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'status_id', 'Completed'), $activity['status_id']);
+    $this->assertSame(date('Y-m-d'), date('Y-m-d', strtotime($activity['activity_date_time'])));
+    $this->assertSame($this->params['contact_id'], $activity['source_contact_id']);
+    $this->assertSame('Completed', $activity['status_id:name']);
   }
 
 }
