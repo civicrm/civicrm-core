@@ -43,17 +43,16 @@
               </summary>
             {/if}
             <div class="crm-accordion-body">
-              {if $groupId and $cvID and $editPermission and $cd_edit.editable}
+              {if $groupId and $cvID and $editPermission and $cd_edit.editable and $cd_edit.is_multiple}
                 <div class="crm-submit-buttons">
-                  {if $cd_edit.is_multiple}
-                    <a href="{crmURL p="civicrm/af/custom/`$cd_edit.name`/update" f="?Record=`$cvID`"}"
-                       class="crm-hover-button crm-popup"
-                       title="{ts escape='htmlattribute' 1=$cd_edit.title|cat:" `$rowCount`"}Edit %1{/ts}">
-                      <i class="crm-i fa-pencil" role="img" aria-hidden="true"></i> {ts}Edit{/ts}
-                    </a>
-                  {/if}
+                  <a href="{crmURL p="civicrm/af/custom/`$cd_edit.name`/update" f="?Record=`$cvID`"}"
+                     class="crm-hover-button crm-popup"
+                     title="{ts escape='htmlattribute' 1=$cd_edit.title|cat:" `$rowCount`"}Edit %1{/ts}">
+                    <i class="crm-i fa-pencil" role="img" aria-hidden="true"></i> {ts}Edit{/ts}
+                  </a>
                   <a href="#" class="crm-hover-button crm-custom-value-del"
-                     data-post='{ldelim}"valueID": "{$cvID}", "groupID": "{$customGroupId}", "contactId": "{$contactId}", "key": "{crmKey name='civicrm/ajax/customvalue'}"{rdelim}'
+                     data-entity="Custom_{$cd_edit.name}"
+                     data-id="{$cvID}"
                      title="{ts escape='htmlattribute' 1=$cd_edit.title|cat:" `$rowCount`"}Delete %1{/ts}">
                     <i class="crm-i fa-trash" role="img" aria-hidden="true"></i> {ts}Delete{/ts}
                   </a>
@@ -122,10 +121,12 @@
             msg = '{/literal}{ts escape="js"}The record will be deleted immediately. This action cannot be undone.{/ts}{literal}';
           CRM.confirm({title: $el.attr('title'), message: msg})
             .on('crmConfirm:yes', function() {
-              var url = CRM.url('civicrm/ajax/customvalue');
-              var request = $.post(url, $el.data('post'))
-                .done(CRM.refreshParent($el));
-              CRM.status({success: '{/literal}{ts escape="js"}Record Deleted{/ts}{literal}'}, request);
+              var request = CRM.api4($el.data('entity'), 'delete', {
+                where: [['id', '=', $el.data('id')]]
+              }).then(function() {
+                CRM.refreshParent($el);
+              });
+              CRM.status({success: '{/literal}{ts escape="js"}Record Deleted{/ts}{literal}'}, CRM.toJqPromise(request));
             });
         });
       });
