@@ -47,6 +47,13 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'url' => 'civicrm/admin/setting/preferences/date',
         ],
       ],
+      'System Settings' => [
+        'Mappings' => [
+          'title' => ts('Import/Export Mappings'),
+          'desc' => ts('Import and Export mappings allow you to easily run the same job multiple times. This option allows you to rename or delete existing mappings.'),
+          'url' => 'civicrm/admin/mapping',
+        ],
+      ],
     ];
     foreach ($items as &$groupItems) {
       foreach ($groupItems as $id => &$item) {
