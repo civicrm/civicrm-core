@@ -124,6 +124,17 @@ class PaymentProcessorTest extends \CiviUnitTestCase {
     }
 
     try {
+      PaymentProcessor::update()
+        ->addWhere('id', '=', $paymentProcessorID)
+        ->addValue('title', 'Test Processor No Perm')
+        ->execute();
+      $this->fail('Expected UnauthorizedException without administer payment processors permission');
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertStringContainsString('PaymentProcessor::update', $e->getMessage());
+    }
+
+    try {
       PaymentProcessor::delete()
         ->addWhere('id', '=', $paymentProcessorID)
         ->execute();

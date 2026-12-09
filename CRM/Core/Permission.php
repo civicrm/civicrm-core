@@ -1312,6 +1312,7 @@ class CRM_Core_Permission {
         ['administer payment processors', 'administer CiviCRM'],
       ],
       'create' => 'administer payment processors',
+      'update' => 'administer payment processors',
       'delete' => 'administer payment processors',
     ];
 
