@@ -1307,6 +1307,14 @@ class CRM_Core_Permission {
     $permissions['contribution_recur'] = $permissions['payment'];
     $permissions['order'] = $permissions['payment'];
 
+    $permissions['payment_processor'] = [
+      'default' => [
+        ['administer payment processors', 'administer CiviCRM'],
+      ],
+      'create' => 'administer payment processors',
+      'delete' => 'administer payment processors',
+    ];
+
     // Custom field permissions
     $permissions['custom_field'] = [
       'default' => [
