@@ -186,7 +186,7 @@
       };
 
       this.toggleEmptyVal = function(col) {
-        if (col.empty_value) {
+        if (col.empty_value || col.empty_value === '') {
           delete col.empty_value;
         } else {
           col.empty_value = ts('None');
