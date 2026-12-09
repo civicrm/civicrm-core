@@ -53,6 +53,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Import and Export mappings allow you to easily run the same job multiple times. This option allows you to rename or delete existing mappings.'),
           'url' => 'civicrm/admin/mapping',
         ],
+        'PaymentProcessors' => [
+          'title' => ts('Payment Processors'),
+          'desc' => ts('Payment Processor setup for CiviCRM transactions'),
+          'url' => 'civicrm/admin/paymentProcessor',
+        ],
       ],
     ];
     foreach ($items as &$groupItems) {

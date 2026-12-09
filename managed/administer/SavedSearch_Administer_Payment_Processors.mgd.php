@@ -1,22 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_contribute extension.
-if (!CRM_Core_Component::isEnabled('CiviContribute')) {
-  return [];
-}
 
 return [
   [
     'name' => 'SavedSearch_Administer_Payment_Processors',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Payment_Processors',
-        'label' => E::ts('Administer Payment Processors'),
+        'label' => ts('Administer Payment Processors'),
         'api_entity' => 'PaymentProcessor',
         'api_params' => [
           'version' => 4,
@@ -62,13 +57,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Payment_Processors_SearchDisplay_Administer_Payment_Processors_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Payment_Processors_Table',
-        'label' => E::ts('Administer Payment Processors'),
+        'label' => ts('Administer Payment Processors'),
         'saved_search_id.name' => 'Administer_Payment_Processors',
         'type' => 'table',
         'settings' => [
