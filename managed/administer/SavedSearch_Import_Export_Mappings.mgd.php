@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Import_Export_Mappings',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Import_Export_Mappings',
-        'label' => E::ts('Import/Export Mappings'),
+        'label' => ts('Import/Export Mappings'),
         'api_entity' => 'Mapping',
         'api_params' => [
           'version' => 4,
@@ -40,13 +40,14 @@ return [
   [
     'name' => 'SavedSearch_Import_Export_Mappings_SearchDisplay_Import_Export_Mappings',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Import_Export_Mappings',
-        'label' => E::ts('Import/Export Mappings'),
+        'label' => ts('Import/Export Mappings'),
         'saved_search_id.name' => 'Import_Export_Mappings',
         'type' => 'table',
         'settings' => [
