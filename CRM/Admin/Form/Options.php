@@ -64,11 +64,12 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
   public function preProcess() {
     parent::preProcess();
     $session = CRM_Core_Session::singleton();
-    if (!$this->_gName && !empty($this->urlPath[3])) {
-      $this->_gName = $this->urlPath[3];
-    }
+    // An explicit gid wins over the url (used by civicrm/admin/option/group/values/*)
     if (!$this->_gName && !empty($_GET['gid'])) {
       $this->_gName = CRM_Core_BAO_OptionGroup::getNameById((int) $_GET['gid']);
+    }
+    if (!$this->_gName && !empty($this->urlPath[3])) {
+      $this->_gName = $this->urlPath[3];
     }
     if ($this->_gName) {
       $this->set('gName', $this->_gName);
@@ -77,6 +78,10 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
       $this->_gName = $this->get('gName');
     }
     $this->_gid = $this->_gName ? CRM_Core_BAO_OptionGroup::getIdByName($this->_gName) : NULL;
+    $extraPermissions = CRM_Core_BAO_OptionValue::getWritePermissions($this->_gName);
+    if ($extraPermissions && !CRM_Core_Permission::check($extraPermissions)) {
+      CRM_Utils_System::permissionDenied();
+    }
     $this->_gLabel = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $this->_gid, 'title');
     $url = "civicrm/admin/options/{$this->_gName}";
     $params = "reset=1";

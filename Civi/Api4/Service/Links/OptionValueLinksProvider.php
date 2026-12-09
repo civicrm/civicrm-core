@@ -34,7 +34,8 @@ class OptionValueLinksProvider {
         $optionGroupId = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue', 'option_group_id', $optionValueId, 'id');
         $optionGroupName = \CRM_Core_PseudoConstant::getName('CRM_Core_DAO_OptionGroup', 'option_group_id', $optionGroupId);
       }
-      if (!$optionGroupName) {
+      // Only existing values have links to change (not e.g. the "add" link)
+      if (!$optionGroupName || !$optionValueId) {
         return;
       }
       $links = (array) $e->getResponse();

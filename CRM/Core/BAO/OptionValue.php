@@ -1,4 +1,5 @@
 <?php
+use Civi\Api4\Event\AuthorizeRecordEvent;
 use Civi\Core\Attribute\CiviEventListener;
 
 /*
@@ -229,6 +230,63 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
         Civi::cache('metadata')->clear();
         CRM_Core_PseudoConstant::flush();
       }
+    }
+  }
+
+  /**
+   * Permissions needed, on top of 'administer CiviCRM data', to change the values of an option group.
+   *
+   * Option values are data configuration. Groups that belong to a component also need
+   * that component's permission, and sensitive groups need a stronger permission.
+   *
+   * @param string|null $groupName
+   *
+   * @return string[]
+   *   Permissions that are all required.
+   */
+  public static function getWritePermissions(?string $groupName): array {
+    $permissions = [
+      'acl_role' => ['administer CiviCRM'],
+      'safe_file_extension' => ['administer CiviCRM system'],
+      'case_status' => ['administer CiviCase'],
+      'encounter_medium' => ['administer CiviCase'],
+      'redaction_rule' => ['administer CiviCase'],
+      'campaign_type' => ['administer CiviCampaign'],
+      'campaign_status' => ['administer CiviCampaign'],
+      'engagement_index' => ['administer CiviCampaign'],
+      'event_type' => ['access CiviEvent'],
+      'participant_role' => ['access CiviEvent'],
+      'participant_listing' => ['access CiviEvent'],
+      'payment_instrument' => ['access CiviContribute'],
+      'accept_creditcard' => ['access CiviContribute'],
+      'soft_credit_type' => ['access CiviContribute'],
+    ];
+    return $permissions[$groupName] ?? [];
+  }
+
+  /**
+   * Check the option group's extra permissions when changing a value.
+   *
+   * @see self::getWritePermissions()
+   * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
+   */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
+  public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
+    $record = $e->getRecord();
+    $groupName = $record['option_group_id:name'] ?? NULL;
+    $groupID = $record['option_group_id'] ?? NULL;
+    if (!$groupName && !$groupID && !empty($record['id'])) {
+      $groupID = CRM_Core_DAO::getFieldValue(__CLASS__, $record['id'], 'option_group_id');
+    }
+    if (!$groupName && $groupID) {
+      $groupName = is_numeric($groupID) ? CRM_Core_BAO_OptionGroup::getNameById((int) $groupID) : $groupID;
+    }
+    if (!$groupName) {
+      return;
+    }
+    $permissions = self::getWritePermissions($groupName);
+    if ($permissions && !CRM_Core_Permission::check($permissions, $e->getUserID())) {
+      $e->setAuthorized(FALSE);
     }
   }
 
