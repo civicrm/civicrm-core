@@ -381,6 +381,14 @@ class GroupTest extends Api4TestBase implements TransactionalInterface, HookInte
     $this->assertSame($child1['title'], $page3[1]['title']);
     $this->assertSame(1, $page3[1]['_depth']);
 
+    // Test row_count with _depth and no limit counts flattened rows without materializing them
+    $countOnly = Group::get(FALSE)
+      ->addWhere('id', 'IN', [$parent1['id'], $parent2['id'], $child1['id'], $child2['id'], $subChild['id']])
+      ->addSelect('row_count', '_depth')
+      ->execute();
+    $this->assertSame(6, $countOnly->count());
+    $this->assertSame(0, $countOnly->countFetched());
+
     // Test ordering by an expression alias in a paginated query with deferred hydration
     $pageWithAlias = Group::get(FALSE)
       ->addWhere('id', 'IN', [$parent1['id'], $parent2['id'], $child1['id'], $child2['id'], $subChild['id']])

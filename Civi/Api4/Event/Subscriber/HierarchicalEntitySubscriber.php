@@ -207,13 +207,19 @@ class HierarchicalEntitySubscriber {
       }
     }
 
-    $needsDescendents = in_array('_descendents', $originalSelect, TRUE);
+    $countOnly = !$originalLimit && array_diff($originalSelect, self::$_extraFields) === ['row_count'];
+    if ($countOnly) {
+      $maxRows = 0;
+    }
+    $needsDescendents = $countOnly || in_array('_descendents', $originalSelect, TRUE);
     $flattened = [];
+    $memo = [];
+    $totalRows = 0;
     foreach ($topLevel as $node) {
-      if (count($flattened) >= $maxRows) {
+      if (!$countOnly && count($flattened) >= $maxRows) {
         break;
       }
-      self::flattenTreeNode($node, 0, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened);
+      $totalRows += 1 + self::flattenTreeNode($node, 0, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened, $memo);
     }
 
     if ($originalOffset > 0) {
@@ -245,8 +251,8 @@ class HierarchicalEntitySubscriber {
       unset($record);
     }
 
-    $result->exchangeArray(array_values($flattened));
-    $result->rowCount = count($flattened);
+    $result->exchangeArray($flattened);
+    $result->rowCount = $countOnly ? $totalRows : count($flattened);
 
     $apiRequest
       ->setSelect($originalSelect)
@@ -280,29 +286,37 @@ class HierarchicalEntitySubscriber {
     bool $needsDescendents,
     array &$childrenByParent,
     array &$flattened,
+    array &$memo,
     array $visited = []
   ): int {
     $id = $node[$idName];
-    $visited[$id] = TRUE;
-
     $emit = count($flattened) < $maxRows;
+    if (!$emit) {
+      if (!$needsDescendents) {
+        return 0;
+      }
+      if (isset($memo[$id])) {
+        return $memo[$id];
+      }
+    }
+
+    $visited[$id] = TRUE;
     $descendents = 0;
+    $cycleDetected = FALSE;
     if ($emit) {
       $node['_depth'] = $depth;
       $node['_descendents'] = 0;
       $pos = count($flattened);
       $flattened[] = $node;
     }
-    elseif (!$needsDescendents) {
-      return 0;
-    }
 
     if (!empty($childrenByParent[$id])) {
       foreach ($childrenByParent[$id] as $child) {
         if (isset($visited[$child[$idName]])) {
+          $cycleDetected = TRUE;
           continue;
         }
-        $descendents += 1 + self::flattenTreeNode($child, $depth + 1, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened, $visited);
+        $descendents += 1 + self::flattenTreeNode($child, $depth + 1, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened, $memo, $visited);
         if (!$needsDescendents && count($flattened) >= $maxRows) {
           break;
         }
@@ -310,6 +324,10 @@ class HierarchicalEntitySubscriber {
       if ($emit) {
         $flattened[$pos]['_descendents'] = $descendents;
       }
+    }
+
+    if ($needsDescendents && !$cycleDetected) {
+      $memo[$id] = $descendents;
     }
 
     return $descendents;
