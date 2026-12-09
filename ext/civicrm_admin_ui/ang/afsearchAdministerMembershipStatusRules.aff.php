@@ -6,6 +6,9 @@ return [
   'title' => E::ts('Membership Status Rules'),
   'server_route' => 'civicrm/admin/member/membershipStatus',
   'permission' => [
-    'administer CiviCRM',
+    'access CiviCRM',
+    'administer CiviCRM system',
+    'administer CiviCRM data',
+    'access CiviMember',
   ],
 ];
