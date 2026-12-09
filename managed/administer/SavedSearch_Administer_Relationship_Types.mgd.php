@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Relationship_Types',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
     'update' => 'unmodified',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Relationship_Types',
-        'label' => E::ts('Administer Relationship Types'),
+        'label' => ts('Administer Relationship Types'),
         'api_entity' => 'RelationshipType',
         'api_params' => [
           'version' => 4,
@@ -40,13 +40,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Relationship_Types_SearchDisplay_Administer_Relationship_Types_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
     'update' => 'unmodified',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Relationship_Types_Table_1',
-        'label' => E::ts('Administer Relationship Types'),
+        'label' => ts('Administer Relationship Types'),
         'saved_search_id.name' => 'Administer_Relationship_Types',
         'type' => 'table',
         'settings' => [

@@ -46,6 +46,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => NULL,
           'url' => 'civicrm/admin/setting/preferences/date',
         ],
+        'RelationshipTypes' => [
+          'title' => ts('Relationship Types'),
+          'desc' => ts('Contacts can be linked to each other through Relationships (e.g. Spouse, Employer, etc.). Define the types of relationships you want to record here.'),
+          'url' => 'civicrm/admin/reltype',
+        ],
       ],
       'System Settings' => [
         'Mappings' => [
