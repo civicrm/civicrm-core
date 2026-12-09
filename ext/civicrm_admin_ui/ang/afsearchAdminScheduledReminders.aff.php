@@ -7,6 +7,6 @@ return [
   'description' => E::ts('Administer scheduled reminders'),
   'server_route' => 'civicrm/admin/scheduleReminders',
   'permission' => [
-    'administer CiviCRM data',
+    'administer CiviCRM',
   ],
 ];
