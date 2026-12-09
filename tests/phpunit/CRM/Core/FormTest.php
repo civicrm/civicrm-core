@@ -60,7 +60,7 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
         'civicrm/tag/edit?action=add&parent_id=',
       ],
       'Location Type' => [
-        'civicrm/admin/locationType?reset=1',
+        'civicrm/admin/locationType/edit?action=add&reset=1',
       ],
       'Assign Account to Financial Type' => [
         'civicrm/admin/financial/financialType/accounts?action=add&reset=1&aid=1',

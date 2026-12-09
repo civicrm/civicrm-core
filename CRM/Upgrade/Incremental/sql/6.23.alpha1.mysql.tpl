@@ -17,3 +17,8 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMail,administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/component?reset=1'
   AND `permission` = 'access CiviMail,administer CiviCRM';
+
+-- Location Types: menu item uses the same permission as the screen.
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/locationType?reset=1';
