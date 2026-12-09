@@ -62,11 +62,31 @@ class CRM_Core_Permission_BaseTest extends CiviUnitTestCase {
     $this->assertTrue(CRM_Core_Permission::check('administer CiviCRM system'));
     $this->assertTrue(CRM_Core_Permission::check('administer CiviCRM data'));
     // cascading implications from the previous two
+    $this->assertTrue(CRM_Core_Permission::check('access CiviCRM'));
     $this->assertTrue(CRM_Core_Permission::check('edit system workflow message templates'));
     $this->assertTrue(CRM_Core_Permission::check('edit message templates'));
     $this->assertTrue(CRM_Core_Permission::check('administer dedupe rules'));
     // administer CiviCRM does NOT imply edit all contacts
     $this->assertFalse(CRM_Core_Permission::check('edit all contacts'));
+
+    // administer CiviCRM system implies access CiviCRM and its own sub-permissions
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'administer CiviCRM system',
+    ];
+    $this->assertTrue(CRM_Core_Permission::check('access CiviCRM'));
+    $this->assertTrue(CRM_Core_Permission::check('edit system workflow message templates'));
+    $this->assertFalse(CRM_Core_Permission::check('administer CiviCRM'));
+    $this->assertFalse(CRM_Core_Permission::check('administer CiviCRM data'));
+
+    // administer CiviCRM data implies access CiviCRM and its own sub-permissions
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'administer CiviCRM data',
+    ];
+    $this->assertTrue(CRM_Core_Permission::check('access CiviCRM'));
+    $this->assertTrue(CRM_Core_Permission::check('edit message templates'));
+    $this->assertTrue(CRM_Core_Permission::check('administer dedupe rules'));
+    $this->assertFalse(CRM_Core_Permission::check('administer CiviCRM'));
+    $this->assertFalse(CRM_Core_Permission::check('administer CiviCRM system'));
   }
 
   /**

@@ -757,7 +757,6 @@ class CRM_Core_Permission {
         'implies' => [
           'administer CiviCRM system',
           'administer CiviCRM data',
-          'access CiviCRM',
         ],
       ],
       'skip IDS check' => [
@@ -988,6 +987,7 @@ class CRM_Core_Permission {
         'label' => $prefix . ts('administer CiviCRM System'),
         'description' => ts('Perform all system administration tasks in CiviCRM'),
         'implies' => [
+          'access CiviCRM',
           'edit system workflow message templates',
         ],
       ],
@@ -995,6 +995,7 @@ class CRM_Core_Permission {
         'label' => $prefix . ts('administer CiviCRM Data'),
         'description' => ts('Permit altering all restricted data options'),
         'implies' => [
+          'access CiviCRM',
           'edit message templates',
           'administer dedupe rules',
         ],
