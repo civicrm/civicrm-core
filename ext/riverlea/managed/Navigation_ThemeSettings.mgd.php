@@ -14,7 +14,7 @@ return [
           'label' => E::ts('Theme Settings'),
           'name' => 'ThemeSettings',
           'url' => 'civicrm/admin/theme',
-          'permission' => 'administer CiviCRM',
+          'permission' => 'administer CiviCRM data',
           'parent_id.name' => 'Customize Data and Screens',
           'is_active' => TRUE,
           'has_separator' => 0,
