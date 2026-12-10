@@ -321,4 +321,63 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
     $this->assertNotEmpty($links['System Settings']['fields'] ?? NULL);
   }
 
+  /**
+   * Verify admin XML routes declare explicit access arguments and follow permission tier rules.
+   */
+  public function testAdminMenuAccessArguments(): void {
+    $root = dirname(__DIR__, 4);
+    $xmlFiles = array_merge(
+      glob($root . '/CRM/*/xml/Menu/*.xml'),
+      glob($root . '/ext/*/xml/Menu/*.xml')
+    );
+    $this->assertNotEmpty($xmlFiles);
+
+    $allowedAdministerCiviCRM = [
+      'civicrm/admin',
+      'civicrm/admin/configtask',
+      'civicrm/admin/access',
+      'civicrm/admin/access/wp-permissions',
+      'civicrm/admin/synchUser',
+      'civicrm/admin/options/acl_role',
+    ];
+
+    foreach ($xmlFiles as $file) {
+      $xml = simplexml_load_file($file);
+      $this->assertNotFalse($xml, "Invalid XML in $file");
+      foreach ($xml->item as $item) {
+        $path = trim((string) $item->path);
+        if (!str_starts_with($path, 'civicrm/admin')) {
+          continue;
+        }
+        $accessCallback = trim((string) $item->access_callback);
+        $accessArgs = trim((string) $item->access_arguments);
+        $this->assertTrue(
+          $accessCallback !== '' || $accessArgs !== '',
+          "$path ($file) must explicitly declare access_arguments or access_callback"
+        );
+        if ($accessArgs === '') {
+          continue;
+        }
+        $this->assertFalse(
+          str_contains($accessArgs, 'administer CiviCRM system') && str_contains($accessArgs, 'administer CiviCRM data'),
+          "$path ($file) must not AND administer CiviCRM system with administer CiviCRM data: $accessArgs"
+        );
+        if (str_contains($accessArgs, ',') && str_contains($accessArgs, 'administer ')) {
+          $this->assertStringNotContainsString(
+            'access CiviCRM',
+            $accessArgs,
+            "$path ($file) must not AND access CiviCRM with administer *: $accessArgs"
+          );
+        }
+        if (preg_match('/\badminister CiviCRM\b(?![a-z ])/i', $accessArgs) || str_ends_with($accessArgs, 'administer CiviCRM')) {
+          $this->assertContains(
+            $path,
+            $allowedAdministerCiviCRM,
+            "$path ($file) should use a specific tier instead of administer CiviCRM: $accessArgs"
+          );
+        }
+      }
+    }
+  }
+
 }
