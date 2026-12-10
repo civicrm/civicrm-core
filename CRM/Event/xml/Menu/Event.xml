@@ -120,6 +120,7 @@
      <desc>Configure name badge layouts for event participants, including logos and what data to include on the badge.</desc>
      <path_arguments>action=browse</path_arguments>
      <page_callback>CRM_Badge_Page_Layout</page_callback>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
