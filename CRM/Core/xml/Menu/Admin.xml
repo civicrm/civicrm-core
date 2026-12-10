@@ -497,6 +497,7 @@
      <path>civicrm/admin/setting/preferences/multisite</path>
      <title>Multi Site Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
