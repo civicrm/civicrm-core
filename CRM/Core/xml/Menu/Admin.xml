@@ -388,6 +388,7 @@
      <title>Synchronize Users to Contacts</title>
      <desc>Automatically create a CiviCRM contact record for each CMS user record.</desc>
      <page_callback>CRM_Admin_Form_CMSUser</page_callback>
+     <access_arguments>administer CiviCRM</access_arguments>
      <adminGroup>Users and Permissions</adminGroup>
   </item>
   <item>
