@@ -343,6 +343,7 @@
      <path>civicrm/admin/setting/localization</path>
      <title>Language and Region</title>
      <page_callback>CRM_Admin_Form_Setting_Localization</page_callback>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>Localization</adminGroup>
   </item>
   <item>
