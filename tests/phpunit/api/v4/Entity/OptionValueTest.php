@@ -75,6 +75,18 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
     $this->assertFalse($checkAccess('update', ['id' => $eventTypeID]));
     $this->assertFalse($checkAccess('create', ['option_group_id:name' => 'event_type', 'label' => 'Test']));
     $this->assertFalse($checkAccess('create', ['option_group_id:name' => 'safe_file_extension', 'label' => 'php']));
+    $this->assertFalse($checkAccess('create', ['option_group_id.name' => 'safe_file_extension', 'label' => 'php']));
+    // Moving a value out of a restricted group needs that group's permission too
+    $safeExtensionID = OptionValue::get(FALSE)->addWhere('option_group_id:name', '=', 'safe_file_extension')->execute()->first()['id'];
+    $this->assertFalse($checkAccess('update', ['id' => $safeExtensionID, 'option_group_id:name' => 'gender']));
+    // APIv3 checks the same permissions
+    try {
+      civicrm_api3('OptionValue', 'create', ['option_group_id' => 'safe_file_extension', 'label' => 'php', 'check_permissions' => 1]);
+      $this->fail('APIv3 should refuse to add a safe file extension without administer CiviCRM system');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('permission', $e->getMessage());
+    }
 
     $userPermissions->permissions = ['administer CiviCRM data', 'access CiviEvent'];
     $this->assertTrue($checkAccess('update', ['id' => $eventTypeID]));

@@ -65,8 +65,8 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
     parent::preProcess();
     $session = CRM_Core_Session::singleton();
     // An explicit gid (id or name) wins over the url (used by civicrm/admin/option/group/values/*)
-    if (!$this->_gName && !empty($_GET['gid'])) {
-      $gid = $_GET['gid'];
+    $gid = CRM_Utils_Request::retrieveValue('gid', 'String');
+    if (!$this->_gName && $gid) {
       $this->_gName = is_numeric($gid) ? CRM_Core_BAO_OptionGroup::getNameById((int) $gid) : (CRM_Core_BAO_OptionGroup::getIdByName($gid) ? $gid : NULL);
     }
     if (!$this->_gName && !empty($this->urlPath[3])) {
