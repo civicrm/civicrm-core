@@ -69,4 +69,25 @@ class CRM_Upgrade_Incremental_php_SixTwentyThreeTest extends CiviUnitTestCase {
     $this->assertEqualsWithDelta(time(), $stored, 60);
   }
 
+  /**
+   * Until the database is upgraded, modified_date is a DATETIME without a
+   * default, so the writers must still give it the current CMS time.
+   */
+  public function testModifiedDateToWriteBeforeUpgrade(): void {
+    $this->assertNull(CRM_Core_BAO_Log::getModifiedDateToWrite());
+    $previousTz = date_default_timezone_get();
+    $previousVersion = CRM_Core_BAO_Domain::version();
+    date_default_timezone_set('Pacific/Kiritimati');
+    Civi::$statics['CRM_Core_BAO_Domain']['version'] = '6.22.0';
+    try {
+      $value = CRM_Core_BAO_Log::getModifiedDateToWrite();
+      $expected = (new DateTime('now', new DateTimeZone('Pacific/Kiritimati')))->getTimestamp();
+      $this->assertEqualsWithDelta($expected, DateTime::createFromFormat('YmdHis', $value, new DateTimeZone('Pacific/Kiritimati'))->getTimestamp(), 60);
+    }
+    finally {
+      Civi::$statics['CRM_Core_BAO_Domain']['version'] = $previousVersion;
+      date_default_timezone_set($previousTz);
+    }
+  }
+
 }

@@ -108,7 +108,7 @@ class CRM_Core_BAO_Log extends CRM_Core_DAO_Log {
       $log->entity_table = 'civicrm_contact';
       $log->entity_id = $contactID;
       $log->modified_id = $userID;
-      // modified_date is left to the column default (CURRENT_TIMESTAMP).
+      $log->modified_date = self::getModifiedDateToWrite();
       $log->data = $logData;
       $log->save();
     }
@@ -122,6 +122,24 @@ UPDATE civicrm_log
     }
 
     self::$_processed[$contactID][$userID] = $log->id;
+  }
+
+  /**
+   * Value to write to civicrm_log.modified_date, if any.
+   *
+   * From 6.23 the column is a TIMESTAMP that defaults to the current time, so
+   * nothing needs to be written. Until the database has been upgraded it is
+   * still a DATETIME without a default, so write the current time in the CMS
+   * timezone.
+   *
+   * @return string|null
+   */
+  public static function getModifiedDateToWrite(): ?string {
+    if (CRM_Core_BAO_Domain::isDBVersionAtLeast('6.23.alpha1')) {
+      return NULL;
+    }
+    $timeZone = new DateTimeZone(CRM_Core_Config::singleton()->userSystem->getTimeZoneString());
+    return (new DateTime('now', $timeZone))->format('YmdHis');
   }
 
   /**

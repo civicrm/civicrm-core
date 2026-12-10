@@ -64,7 +64,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
         $this->addTask("Change Log: convert modified dates to UTC (ids $start - $end)", 'convertLogModifiedDates', $start, $end);
       }
     }
-    $this->addTask('Change Log: store modified date as a timestamp', 'swapLogModifiedDateColumn');
+    $this->addTask('Change Log: store modified date as a timestamp', 'swapLogModifiedDateColumn', (int) $range->max_id);
   }
 
   /**
@@ -157,9 +157,14 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
   /**
    * Replace the DATETIME modified_date with the converted TIMESTAMP column.
    */
-  public static function swapLogModifiedDateColumn(CRM_Queue_TaskContext $ctx): bool {
+  public static function swapLogModifiedDateColumn(CRM_Queue_TaskContext $ctx, int $convertedUpTo = 0): bool {
     if (self::getLogModifiedDateType() !== 'datetime') {
       return TRUE;
+    }
+    // Rows written while the upgrade ran.
+    $maxId = (int) CRM_Core_DAO::singleValueQuery('SELECT MAX(id) FROM civicrm_log');
+    if ($maxId > $convertedUpTo) {
+      self::convertLogModifiedDates($ctx, $convertedUpTo + 1, $maxId);
     }
     $fieldSql = Civi::schemaHelper()->arrayToSql(Civi::entity('Log')->getField('modified_date'));
     CRM_Core_DAO::executeQuery("ALTER TABLE civicrm_log
