@@ -172,3 +172,8 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/options/from_email%'
 )
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` LIKE 'civicrm/admin/extensions%'
+  AND `permission` = 'administer CiviCRM';
