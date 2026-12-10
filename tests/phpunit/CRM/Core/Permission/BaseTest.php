@@ -143,4 +143,71 @@ class CRM_Core_Permission_BaseTest extends CiviUnitTestCase {
     );
   }
 
+  /**
+   * Verify API entity permission tiers for data, system, and component roles.
+   */
+  public function testAdminEntityApiPermissions(): void {
+    $this->createLoggedInUser();
+    $check = function (string $entity, string $action): bool {
+      $entityClass = '\Civi\Api4\\' . $entity;
+      $perms = $entityClass::permissions();
+      $req = $perms[$action] ?? $perms['default'];
+      return CRM_Core_Permission::check($req);
+    };
+
+    $dataEntities = [
+      'RelationshipType',
+      'ContactType',
+      'UFGroup',
+      'OptionGroup',
+      'OptionValue',
+      'WordReplacement',
+      'LocationType',
+      'PreferencesDate',
+      'Navigation',
+      'Domain',
+      'ActionSchedule',
+      'PCP',
+    ];
+    $systemEntities = [
+      'SiteEmailAddress',
+      'Extension',
+      'Job',
+      'SmsProvider',
+    ];
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM data'];
+    foreach ($dataEntities as $entity) {
+      $this->assertTrue($check($entity, 'create'), "$entity create should be allowed for administer CiviCRM data");
+      $this->assertTrue($check($entity, 'update'), "$entity update should be allowed for administer CiviCRM data");
+    }
+    foreach ($systemEntities as $entity) {
+      $this->assertFalse($check($entity, 'create'), "$entity create should be denied for administer CiviCRM data");
+    }
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM system'];
+    foreach ($systemEntities as $entity) {
+      $this->assertTrue($check($entity, 'get'), "$entity get should be allowed for administer CiviCRM system");
+      $this->assertTrue($check($entity, 'update'), "$entity update should be allowed for administer CiviCRM system");
+    }
+    foreach ($dataEntities as $entity) {
+      $this->assertFalse($check($entity, 'update'), "$entity update should be denied for administer CiviCRM system");
+    }
+
+    // Component-scoped data & system admin entities:
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviContribute', 'administer CiviCRM data'];
+    foreach (['ContributionPage', 'Product', 'FinancialType', 'FinancialAccount', 'EntityFinancialAccount'] as $entity) {
+      $this->assertTrue($check($entity, 'create'), "$entity create should be allowed for access CiviContribute + administer CiviCRM data");
+    }
+    $this->assertFalse($check('MembershipType', 'create'));
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviMember', 'administer CiviCRM data'];
+    foreach (['MembershipType', 'MembershipStatus'] as $entity) {
+      $this->assertTrue($check($entity, 'create'), "$entity create should be allowed for access CiviMember + administer CiviCRM data");
+    }
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviEvent', 'administer CiviCRM data'];
+    $this->assertTrue($check('PrintLabel', 'create'));
+  }
+
 }
