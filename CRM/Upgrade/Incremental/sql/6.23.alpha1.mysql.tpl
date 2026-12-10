@@ -345,3 +345,13 @@ SET `permission` = 'access CiviMember',
     `permission_operator` = ''
 WHERE `url` LIKE 'civicrm/admin/price%'
   AND `permission` = 'access CiviMember,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,edit all events'
+WHERE `url` LIKE 'civicrm/admin/eventTemplate%'
+  AND `permission` = 'access CiviEvent,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMail,administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/component%'
+  AND `permission` = 'access CiviMail,administer CiviCRM';
