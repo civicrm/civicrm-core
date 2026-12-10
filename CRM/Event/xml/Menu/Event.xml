@@ -129,7 +129,7 @@
      <title>CiviEvent Component Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
      <desc>Configure global CiviEvent behaviors.</desc>
-     <access_arguments>access CiviEvent,administer CiviCRM</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>

@@ -295,5 +295,6 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/options/participant_role%'
   OR `url` LIKE 'civicrm/admin/options/participant_listing%'
   OR `url` LIKE 'civicrm/admin/options/conference_slot%'
+  OR `url` LIKE 'civicrm/admin/setting/preferences/event%'
 )
   AND `permission` = 'access CiviEvent,administer CiviCRM';
