@@ -1294,7 +1294,9 @@ class CRM_Core_Permission {
 
     $permissions['financial_item'] = $permissions['contribution'];
     $permissions['financial_type']['get'] = $permissions['contribution']['get'];
+    $permissions['financial_type']['default'] = ['access CiviContribute', 'administer CiviCRM data'];
     $permissions['entity_financial_account']['get'] = $permissions['contribution']['get'];
+    $permissions['entity_financial_account']['default'] = ['access CiviContribute', 'administer CiviCRM data'];
     $permissions['financial_account']['get'] = $permissions['contribution']['get'];
     $permissions['financial_trxn']['get'] = $permissions['contribution']['get'];
     $permissions['contribution_soft'] = $permissions['contribution'];
