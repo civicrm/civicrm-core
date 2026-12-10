@@ -6,6 +6,7 @@ return [
   'title' => E::ts('Mail Accounts'),
   'server_route' => 'civicrm/admin/mailSettings',
   'permission' => [
-    'administer CiviCRM',
+    'access CiviMail',
+    'administer CiviCRM system',
   ],
 ];
