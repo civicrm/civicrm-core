@@ -310,3 +310,11 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/setting/preferences/mailing%'
 )
   AND `permission` = 'access CiviMail,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMember,administer CiviCRM data'
+WHERE (
+  (`name` = 'CiviMember' AND `url` IS NULL)
+  OR `url` LIKE 'civicrm/admin/member/membershipType%'
+)
+  AND `permission` = 'access CiviMember,administer CiviCRM';
