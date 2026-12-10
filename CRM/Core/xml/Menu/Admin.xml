@@ -357,6 +357,7 @@
      <path>civicrm/admin/setting/date</path>
      <title>Date and Time</title>
      <page_callback>CRM_Admin_Form_Setting_Date</page_callback>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>Localization</adminGroup>
   </item>
   <item>
