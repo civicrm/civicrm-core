@@ -1,6 +1,8 @@
 (function (api4, $) {
 
   CRM.components = CRM.components || {};
+  // Shared across display instances so ORDER BY RAND() stays stable and cacheable across paging/sorting
+  const randomSeed = Math.floor(Math.random() * 10e10);
 
   CRM.components.civi_search_display = class CiviSearchDisplay extends HTMLElement {
 
@@ -36,6 +38,11 @@
         this.afFieldset.removeEventListener('crmFormChangeFilters', this._onChangeFiltersListener, true);
       }
       this._countAbortController?.abort();
+      this._runAbortController?.abort();
+    }
+
+    get isSubsearch() {
+      return Boolean(this.closest('.crm-search-col-type-subsearch'));
     }
 
     get formContainer() {
@@ -127,7 +134,7 @@
       // Integrations can push a callback to `onTotalCount` to keep track of the number of results returned
       // FIXME: Additional hack to directly update tabHeader for contact summary tab. It would be better to
       // decouple the contactTab code into a separate directive that uses onTotalCount.
-      const isSubsearch = this.closest('.crm-search-col-type-subsearch');
+      const isSubsearch = this.isSubsearch;
       const tabPanel = this.closest('.crm-contact-page .ui-tabs-panel');
       const firstDisplay = tabPanel ? tabPanel.querySelector('[search][display]') : null;
       // Only the first display in a tab gets to control the count; its Angular wrapper element counts as this display
@@ -287,7 +294,7 @@
         display: this.display,
         sort: this.sort,
         limit: this.limit,
-        seed: this.uniqueId,
+        seed: randomSeed,
         filters: this.getFilters(),
         afform: this.getAfformName()
       };
@@ -311,7 +318,12 @@
       apiCalls = apiCalls || {};
       apiCalls.run = ['SearchDisplay', 'run', apiParams];
       this.onPreRun.forEach((callback) => callback.call(this, apiCalls));
-      const apiRequest = api4(apiCalls);
+      this._runAbortController?.abort();
+      const signal = this.isSubsearch ? (this._runAbortController = new window.AbortController()).signal : undefined;
+      const apiConfig = this.isSubsearch ? {delay: 10, cache: Infinity, signal} : undefined;
+      const apiRequest = (apiConfig && Object.keys(apiCalls).length === 1) ?
+        api4(apiCalls.run[0], apiCalls.run[1], apiCalls.run[2], apiConfig).then((run) => ({run})) :
+        api4(apiCalls);
       apiRequest.then((apiResults) => {
         if (requestId < ctrl._runCount) {
           return; // Another request started after this one
@@ -325,19 +337,19 @@
             ctrl.rowCount = ctrl.results.length;
           } else if (ctrl.settings.pager || ctrl.settings.headerCount) {
             const params = ctrl.getApiParams('row_count');
-            api4('SearchDisplay', apiCalls.run[1], params).then(function(result) {
+            api4('SearchDisplay', apiCalls.run[1], params, apiConfig).then(function(result) {
               if (requestId < ctrl._runCount) {
                 return; // Another request started after this one
               }
 
               ctrl.rowCount = result.count;
-            });
+            }, () => {});
           }
         }
         this.onPostRun.forEach((callback) => callback.call(ctrl, apiResults, 'success', editedRow));
       }, (error) => {
-        if (requestId < ctrl._runCount) {
-          return; // Another request started after this one
+        if (error?.name === 'AbortError' || requestId < ctrl._runCount) {
+          return; // Aborted on disconnect, or another request started after this one
         }
         ctrl.results = [];
         ctrl.loading = false;

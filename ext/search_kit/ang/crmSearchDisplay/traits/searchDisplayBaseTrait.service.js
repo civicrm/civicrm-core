@@ -3,6 +3,8 @@
 
   // Trait provides base methods and properties common to all search display types
   angular.module('crmSearchDisplay').factory('searchDisplayBaseTrait', function($q, $timeout, $interval, $sce, crmApi4, crmStatus) {
+    // Shared across display instances so ORDER BY RAND() stays stable and cacheable across paging/sorting
+    const randomSeed = Math.floor(Math.random() * 10e10);
 
     // Return a base trait shared by all search display controllers
     // Gets mixed in using angular.extend()
@@ -23,14 +25,14 @@
         this.$element = $element;
         this.limit = this.settings.limit;
         this.sort = Array.isArray(this.settings.sort) ? structuredClone(this.settings.sort) : [];
-        // Used to make dom ids unique, and as a seed for ORDER BY RAND() to stabilize random results
+        // Used to make dom ids unique
         this.uniqueId = Math.floor(Math.random() * 10e10);
         this.placeholders = [];
         const placeholderCount = 'placeholder' in this.settings ? this.settings.placeholder : 5;
         for (let p=0; p < placeholderCount; ++p) {
           this.placeholders.push({});
         }
-        const isSubsearch = $element.closest('.crm-search-col-type-subsearch').length > 0;
+        const isSubsearch = this.isSubsearch = $element.closest('.crm-search-col-type-subsearch').length > 0;
 
         // Add keys used by crmSearchDisplayTable.toggleColumns
         const setColumnDefaults = (col) => {
@@ -251,6 +253,7 @@
           this.getResultsPronto.cancel();
           this.getResultsSoon.cancel();
           countAbortController?.abort();
+          this._runAbortController?.abort();
         });
       },
 
@@ -306,7 +309,7 @@
           display: this.display,
           sort: this.sort,
           limit: this.limit,
-          seed: this.uniqueId,
+          seed: randomSeed,
           filters: this.getFilters(),
           afform: this.getAfformName()
         };
@@ -316,6 +319,10 @@
           apiParams.toggleColumns = toggleColumns;
         }
         return apiParams;
+      },
+
+      getSubsearchApiConfig: function(signal) {
+        return this.isSubsearch ? {delay: 10, cache: Infinity, signal} : undefined;
       },
 
       onClickSearchButton: function() {
@@ -337,7 +344,12 @@
         apiCalls.run = ['SearchDisplay', 'run', apiParams];
         // Run all preRun callbacks
         this.onPreRun.forEach(callback => callback.call(this, apiCalls));
-        const apiRequest = crmApi4(apiCalls);
+        this._runAbortController?.abort();
+        const signal = this.isSubsearch ? (this._runAbortController = new window.AbortController()).signal : undefined;
+        const apiConfig = this.getSubsearchApiConfig(signal);
+        const apiRequest = (Object.keys(apiCalls).length === 1) ?
+          crmApi4(apiCalls.run[0], apiCalls.run[1], apiCalls.run[2], apiConfig).then((run) => ({run})) :
+          crmApi4(apiCalls);
         apiRequest.then((apiResults) => {
           if (requestId < this._runCount) {
             return; // Another request started after this one
@@ -353,26 +365,26 @@
             }
             else if (this.settings.pager || this.settings.headerCount) {
               const params = this.getApiParams('row_count');
-              crmApi4('SearchDisplay', 'run', params).then((result) => {
+              crmApi4('SearchDisplay', 'run', params, apiConfig).then((result) => {
                 if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
                   return; // Another request started, or the filters changed, after this one
                 }
 
                 this.rowCount = result.count;
-              });
+              }, () => {});
             }
           }
           // Run all postRun callbacks on success
           this.onPostRun.forEach(callback => callback.call(this, apiResults, 'success', editedRow));
         }, (error) => {
-          if (requestId < this._runCount) {
-            return; // Another request started after this one
+          if (error?.name === 'AbortError' || requestId < this._runCount) {
+            return; // Aborted on destroy, or another request started after this one
           }
           this.results = [];
           this.rowCount = null;
           this.loading = false;
           // Show error message if e.g. query timed out
-          this.serverError = error?.run?.error_message ?? ts('Connection error');
+          this.serverError = error?.run?.error_message ?? error?.error_message ?? ts('Connection error');
           // Run all postRun callbacks on error
           this.onPostRun.forEach(callback => callback.call(this, error, 'error', editedRow));
         });
