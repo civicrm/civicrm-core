@@ -237,3 +237,8 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM system'
 WHERE `url` LIKE 'civicrm/admin/setting/preferences/multisite%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` LIKE 'civicrm/admin/setting/localization%'
+  AND `permission` = 'administer CiviCRM';
