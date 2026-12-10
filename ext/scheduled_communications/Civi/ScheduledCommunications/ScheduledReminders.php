@@ -70,4 +70,18 @@ class ScheduledReminders {
     $event->angular->add($changeSet);
   }
 
+  /**
+   * Points the Message Templates listing to Scheduled Reminders for reminder messages.
+   */
+  #[CiviEventListener(event: 'hook_civicrm_alterAngular')]
+  public function alterMessageTemplates(GenericHookEvent $event): void {
+    $changeSet = \Civi\Angular\ChangeSet::create('scheduled_reminders_message_templates')
+      ->alterHtml('~/afsearchMessageTemplates/afsearchMessageTemplates.aff.html', function(\phpQueryObject $doc) {
+        $doc->find('af-tab[name="user"] .help')->append('<p>' . E::ts('Messages used for membership renewal reminders, as well as event and activity related reminders, should be created via <a %1>Schedule Reminders</a>.', [
+          1 => 'ng-href="{{:: crmUrl(\'civicrm/admin/scheduleReminders?reset=1\') }}"',
+        ]) . '</p>');
+      });
+    $event->angular->add($changeSet);
+  }
+
 }
