@@ -65,6 +65,9 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
       'Add Option Value' => [
         'civicrm/admin/option/group/values/add?reset=1&gid=gender',
       ],
+      'Add Option Group' => [
+        'civicrm/admin/option/group/add?reset=1',
+      ],
       'Assign Account to Financial Type' => [
         'civicrm/admin/financial/financialType/accounts?action=add&reset=1&aid=1',
       ],

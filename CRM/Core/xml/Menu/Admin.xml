@@ -429,6 +429,20 @@
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
+     <path>civicrm/admin/option/group/add</path>
+     <title>Option Group</title>
+     <page_callback>CRM_Admin_Form_OptionGroup</page_callback>
+     <path_arguments>action=add</path_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
+  </item>
+  <item>
+     <path>civicrm/admin/option/group/update</path>
+     <title>Option Group</title>
+     <page_callback>CRM_Admin_Form_OptionGroup</page_callback>
+     <path_arguments>action=update</path_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
+  </item>
+  <item>
      <path>civicrm/admin/option/group/values/add</path>
      <title>Option Value</title>
      <page_callback>CRM_Admin_Form_Options</page_callback>

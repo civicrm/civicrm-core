@@ -1,0 +1,12 @@
+<div af-fieldset="">
+  <div class="af-markup">
+    <div class="help">
+      <p>Option groups hold the choices offered in dropdowns and other fields throughout CiviCRM. Select a group to view and edit its options.</p>
+    </div>
+  </div>
+  <div class="af-container af-layout-inline">
+    <af-field name="title" defn="{label: 'Title', required: false}" />
+    <af-field name="is_active" defn="{input_type: 'Radio', label: 'Enabled', afform_default: true}" />
+  </div>
+  <crm-search-display-table search-name="Administer_Option_Groups" display-name="Option_Groups_Table"></crm-search-display-table>
+</div>
