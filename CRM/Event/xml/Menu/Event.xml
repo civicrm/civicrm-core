@@ -76,14 +76,6 @@
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
-     <path>civicrm/admin/eventTemplate</path>
-     <title>Event Templates</title>
-     <page_callback>CRM_Admin_Page_EventTemplate</page_callback>
-     <desc>Administrators can create Event Templates - which are basically master event records pre-filled with default values</desc>
-     <access_arguments>access CiviEvent</access_arguments>
-     <adminGroup>CiviEvent</adminGroup>
-  </item>
-  <item>
      <path>civicrm/admin/options/event_type</path>
      <title>Event Types</title>
      <page_callback>CRM_Admin_Page_Options</page_callback>

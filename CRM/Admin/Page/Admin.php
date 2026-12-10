@@ -71,6 +71,13 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'url' => 'civicrm/admin/mailSettings',
         ],
       ],
+      'CiviEvent' => [
+        'EventTemplates' => [
+          'title' => ts('Event Templates'),
+          'desc' => ts('Administrators can create Event Templates - which are basically master event records pre-filled with default values'),
+          'url' => 'civicrm/admin/eventTemplate',
+        ],
+      ],
     ];
     foreach ($items as &$groupItems) {
       foreach ($groupItems as $id => &$item) {
