@@ -72,6 +72,51 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
         'label' => ts('Enabled'),
       ],
     ]);
+    $this->addTask('Make ContributionPage.is_partial_payment required', 'alterSchemaField', 'ContributionPage', 'is_partial_payment', [
+      'title' => ts('Allow Partial Payment'),
+      'sql_type' => 'boolean',
+      'input_type' => 'CheckBox',
+      'required' => TRUE,
+      'description' => ts('is partial payment enabled for this online contribution page'),
+      'add' => '4.3',
+      'default' => FALSE,
+    ]);
+    $this->addTask('Make CustomField.is_active required', 'alterSchemaField', 'CustomField', 'is_active', [
+      'title' => ts('Enabled'),
+      'sql_type' => 'boolean',
+      'input_type' => 'Toggle',
+      'required' => TRUE,
+      'description' => ts('Is this property active?'),
+      'add' => '1.1',
+      'default' => TRUE,
+      'input_attrs' => [
+        'label' => ts('Enabled'),
+      ],
+    ]);
+    $this->addTask('Make Extension.is_active required', 'alterSchemaField', 'Extension', 'is_active', [
+      'title' => ts('Extension is Active?'),
+      'sql_type' => 'boolean',
+      'input_type' => 'CheckBox',
+      'required' => TRUE,
+      'description' => ts('Is this extension active?'),
+      'add' => '4.2',
+      'default' => TRUE,
+      'input_attrs' => [
+        'label' => ts('Enabled'),
+      ],
+    ]);
+    $this->addTask('Make MembershipType.is_active required', 'alterSchemaField', 'MembershipType', 'is_active', [
+      'title' => ts('Is Active'),
+      'sql_type' => 'boolean',
+      'input_type' => 'CheckBox',
+      'required' => TRUE,
+      'description' => ts('Is this membership_type enabled'),
+      'add' => '1.5',
+      'default' => TRUE,
+      'input_attrs' => [
+        'label' => ts('Enabled'),
+      ],
+    ]);
   }
 
   /**

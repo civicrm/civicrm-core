@@ -22,7 +22,7 @@
  * @property string|null $help_pre
  * @property string|null $help_post
  * @property string|null $attributes
- * @property bool|string|null $is_active
+ * @property bool|string $is_active
  * @property bool|string $is_view
  * @property bool|string $file_is_public
  * @property int|string|null $options_per_line

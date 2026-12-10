@@ -26,7 +26,7 @@
  * @property bool|string $is_pay_later
  * @property string|null $pay_later_text
  * @property string|null $pay_later_receipt
- * @property bool|string|null $is_partial_payment
+ * @property bool|string $is_partial_payment
  * @property string|null $initial_amount_label
  * @property string|null $initial_amount_help_text
  * @property float|string|null $min_initial_amount
