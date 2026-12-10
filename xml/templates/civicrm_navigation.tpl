@@ -237,7 +237,7 @@ VALUES
 INSERT INTO civicrm_navigation
     ( `domain_id`, `url`, `label`, `name`, `permission`, `permission_operator`, `parent_id`, `is_active`, `has_separator`, `weight`, `icon` )
 VALUES
-    ( @domainID, NULL, '{ts escape="sql" skip="true"}Administer{/ts}', 'Administer', 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles,edit message templates,edit user-driven message templates,edit system workflow message templates,administer CiviCampaign,administer CiviCase', 'OR', NULL, '1', NULL, 100, 'crm-i fa-gears' );
+    ( @domainID, NULL, '{ts escape="sql" skip="true"}Administer{/ts}', 'Administer', 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles,edit message templates,edit user-driven message templates,edit system workflow message templates,administer CiviCampaign,administer CiviCase,administer Reports', 'OR', NULL, '1', NULL, 100, 'crm-i fa-gears' );
 
 SET @adminlastID:=LAST_INSERT_ID();
 INSERT INTO civicrm_navigation
@@ -479,7 +479,7 @@ VALUES
 INSERT INTO civicrm_navigation
     ( `domain_id`, `url`, `label`, `name`, `permission`, `permission_operator`, `parent_id`, `is_active`, `has_separator`, `weight` )
 VALUES
-    ( @domainID, NULL,                                             '{ts escape="sql" skip="true"}CiviReport{/ts}',              'CiviReport',              'access CiviReport,administer CiviCRM', 'AND', @adminlastID, '1', NULL, 16 );
+    ( @domainID, NULL,                                             '{ts escape="sql" skip="true"}CiviReport{/ts}',              'CiviReport',              'administer Reports', '', @adminlastID, '1', NULL, 16 );
 
 SET @adminReportlastID:=LAST_INSERT_ID();
 INSERT INTO civicrm_navigation
