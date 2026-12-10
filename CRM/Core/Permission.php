@@ -1818,6 +1818,11 @@ class CRM_Core_Permission {
         'administer CiviCRM data',
       ],
     ];
+
+    $permissions['pcp'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
     return $permissions;
   }
 

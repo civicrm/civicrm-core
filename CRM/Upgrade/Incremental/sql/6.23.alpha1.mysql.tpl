@@ -269,5 +269,11 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/options/payment_instrument%'
   OR `url` LIKE 'civicrm/admin/options/accept_creditcard%'
   OR `url` LIKE 'civicrm/admin/options/soft_credit_type%'
+  OR `url` LIKE 'civicrm/admin/pcp%'
 )
   AND `permission` = 'access CiviContribute,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/pcp%'
+  AND `permission` = 'access CiviEvent,administer CiviCRM';
