@@ -33,7 +33,7 @@
   <div class="action-link">
     {if $prev}<a href="{$prev}" class="crm-hover-button action-item"><i class="crm-i fa-chevron-left" role="img" aria-hidden="true"></i> {ts}Previous{/ts}</a>{/if}
     {if $next}<a href="{$next}" class="crm-hover-button action-item">{ts}Next{/ts} <i class="crm-i fa-chevron-right" role="img" aria-hidden="true"></i></a>{/if}
-    <a href="{$flip}" class="action-item crm-hover-button">
+    <a href="{$flip}" class="action-item crm-hover-button open-inline-noreturn">
       <i class="crm-i fa-random" role="img" aria-hidden="true"></i>
       {ts}Flip between original and duplicate contacts.{/ts}
     </a>
