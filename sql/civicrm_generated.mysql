@@ -5494,7 +5494,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (141,1,'Synchronize Users to Contacts','Synchronize Users to Contacts','civicrm/admin/synchUser?reset=1',NULL,'administer CiviCRM','',139,1,0,10,NULL),
  (142,1,'System Settings','System Settings',NULL,NULL,'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors','OR',97,1,NULL,8,NULL),
  (143,1,'Clear Caches','cache_clear','civicrm/menu/rebuild?reset=1',NULL,'administer CiviCRM','',142,1,1,0,NULL),
- (144,1,'Components','Enable Components','civicrm/admin/setting/component?reset=1',NULL,'administer CiviCRM','',142,1,NULL,1,NULL),
+ (144,1,'Components','Enable Components','civicrm/admin/setting/component?reset=1',NULL,'administer CiviCRM system','',142,1,NULL,1,NULL),
  (145,1,'Extensions','Manage Extensions','civicrm/admin/extensions?reset=1',NULL,'administer CiviCRM system','',142,1,1,3,NULL),
  (146,1,'CMS Database Integration','CMS Integration','civicrm/admin/setting/uf?reset=1',NULL,'administer CiviCRM','',142,1,NULL,5,NULL),
  (147,1,'Debugging and Error Handling','Debugging and Error Handling','civicrm/admin/setting/debug?reset=1',NULL,'administer CiviCRM','',142,1,NULL,6,NULL),
