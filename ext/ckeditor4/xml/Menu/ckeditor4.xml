@@ -4,7 +4,7 @@
     <path>civicrm/admin/ckeditor</path>
     <title>Configure CKEditor 4</title>
     <page_callback>CRM_Ckeditor4_Form_CKEditorConfig</page_callback>
-    <access_arguments>administer CiviCRM</access_arguments>
+    <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/kcfinder/browse</path>
