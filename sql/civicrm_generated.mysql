@@ -5473,7 +5473,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (120,1,'Phone Types','Phone Types','civicrm/admin/options/phone_type?reset=1',NULL,'administer CiviCRM data','',113,1,NULL,7,NULL),
  (121,1,'Website Types','Website Types','civicrm/admin/options/website_type?reset=1',NULL,'administer CiviCRM data','',113,1,NULL,8,NULL),
  (122,1,'Communications','Communications',NULL,NULL,'administer CiviCRM,administer CiviCRM data,administer CiviCRM system','OR',97,1,NULL,4,NULL),
- (123,1,'Organization Address and Contact Info','Organization Address and Contact Info','civicrm/admin/domain?action=update&reset=1',NULL,'administer CiviCRM','',122,1,NULL,1,NULL),
+ (123,1,'Organization Address and Contact Info','Organization Address and Contact Info','civicrm/admin/domain?action=update&reset=1',NULL,'administer CiviCRM data','',122,1,NULL,1,NULL),
  (124,1,'Site From Email Addresses','Site From Email Addresses','civicrm/admin/options/site_email_address',NULL,'administer CiviCRM','',122,1,NULL,2,NULL),
  (125,1,'Message Templates','Message Templates','civicrm/admin/messageTemplates?reset=1',NULL,'administer CiviCRM','',122,1,NULL,3,NULL),
  (126,1,'Schedule Reminders','Schedule Reminders','civicrm/admin/scheduleReminders?reset=1',NULL,'administer CiviCRM','',122,1,NULL,4,NULL),
