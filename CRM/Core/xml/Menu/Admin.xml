@@ -373,6 +373,7 @@
      <title>Access Control</title>
      <desc>Grant or deny access to actions (view, edit...), features and components.</desc>
      <page_callback>CRM_Admin_Page_Access</page_callback>
+     <access_arguments>administer CiviCRM</access_arguments>
      <adminGroup>Users and Permissions</adminGroup>
   </item>
     <item>
@@ -380,6 +381,7 @@
      <title>WordPress Access Control</title>
      <desc>Grant access to CiviCRM components and other CiviCRM permissions.</desc>
      <page_callback>CRM_ACL_Form_WordPress_Permissions</page_callback>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/synchUser</path>
