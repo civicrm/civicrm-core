@@ -5452,7 +5452,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (99,1,'System Status','System Status','civicrm/a/#/status',NULL,'administer CiviCRM','',98,1,NULL,0,NULL),
  (100,1,'Configuration Checklist','Configuration Checklist','civicrm/admin/configtask?reset=1',NULL,'administer CiviCRM','',98,1,NULL,1,NULL),
  (101,1,'Customize Data and Screens','Customize Data and Screens',NULL,NULL,'administer CiviCRM,administer CiviCRM data','OR',97,1,NULL,3,NULL),
- (102,1,'Custom Fields','Custom Fields','civicrm/admin/custom/group?reset=1',NULL,'administer CiviCRM','',101,1,NULL,1,NULL),
+ (102,1,'Custom Fields','Custom Fields','civicrm/admin/custom/group?reset=1',NULL,'administer CiviCRM data','',101,1,NULL,1,NULL),
  (103,1,'Profiles','Profiles','civicrm/admin/uf/group?reset=1',NULL,'administer CiviCRM','',101,1,NULL,2,NULL),
  (104,1,'Tags','Tags (Categories)','civicrm/tag?reset=1',NULL,'administer CiviCRM','',101,1,NULL,3,NULL),
  (105,1,'Activity Types','Activity Types','civicrm/admin/options/activity_type?reset=1',NULL,'administer CiviCRM','',101,1,NULL,4,NULL),
