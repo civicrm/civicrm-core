@@ -317,5 +317,6 @@ WHERE (
   (`name` = 'CiviMember' AND `url` IS NULL)
   OR `url` LIKE 'civicrm/admin/member/membershipType%'
   OR `url` LIKE 'civicrm/admin/member/membershipStatus%'
+  OR `url` LIKE 'civicrm/admin/setting/preferences/member%'
 )
   AND `permission` = 'access CiviMember,administer CiviCRM';
