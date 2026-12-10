@@ -66,6 +66,7 @@
      <path>civicrm/admin/setting/case</path>
      <title>CiviCase Settings</title>
      <page_callback>CRM_Admin_Form_Setting_Case</page_callback>
+     <access_arguments>administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
   </item>
   <item>
