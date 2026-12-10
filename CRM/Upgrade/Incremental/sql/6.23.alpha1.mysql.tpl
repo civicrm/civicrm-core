@@ -41,3 +41,8 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` LIKE 'civicrm/admin/options/subtype%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/custom/group%'
+  AND `permission` = 'administer CiviCRM';
