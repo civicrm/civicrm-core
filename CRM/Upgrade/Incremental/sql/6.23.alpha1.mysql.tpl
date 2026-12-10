@@ -164,3 +164,11 @@ SET `permission` = 'edit message templates,edit user-driven message templates,ed
     `permission_operator` = 'OR'
 WHERE `url` LIKE 'civicrm/admin/messageTemplates%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE (
+  `url` LIKE 'civicrm/admin/options/site_email_address%'
+  OR `url` LIKE 'civicrm/admin/options/from_email%'
+)
+  AND `permission` = 'administer CiviCRM';

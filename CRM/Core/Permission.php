@@ -1781,6 +1781,11 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'default' => ['administer CiviCRM data'],
     ];
+
+    $permissions['site_email_address'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM system'],
+    ];
     return $permissions;
   }
 
