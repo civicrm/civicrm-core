@@ -527,6 +527,7 @@
      <path>civicrm/admin/setting/preferences/member</path>
      <title>CiviMember Component Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Member</page_callback>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
   </item>
 
   <item>
