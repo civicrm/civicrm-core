@@ -24,7 +24,7 @@ WHERE `url` LIKE 'civicrm/admin/reltype%'
   AND `permission` = 'administer CiviCRM';
 
 UPDATE `civicrm_navigation`
-SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles,edit message templates,edit user-driven message templates,edit system workflow message templates',
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles,edit message templates,edit user-driven message templates,edit system workflow message templates,administer CiviCampaign',
     `permission_operator` = 'OR'
 WHERE `name` = 'Administer'
   AND `url` IS NULL
@@ -247,3 +247,10 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM system'
 WHERE `url` LIKE 'civicrm/admin/setting/date%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCampaign',
+    `permission_operator` = ''
+WHERE `name` = 'CiviCampaign'
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCampaign,administer CiviCRM';

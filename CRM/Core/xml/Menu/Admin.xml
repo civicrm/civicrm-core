@@ -509,6 +509,7 @@
      <path>civicrm/admin/setting/preferences/campaign</path>
      <title>CiviCampaign Component Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
+     <access_arguments>administer CiviCampaign</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/event</path>
