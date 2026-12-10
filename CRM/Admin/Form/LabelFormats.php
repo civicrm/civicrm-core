@@ -40,6 +40,9 @@ class CRM_Admin_Form_LabelFormats extends CRM_Admin_Form {
   public function preProcess() {
     $this->_id = $this->get('id');
     $this->_group = CRM_Utils_Request::retrieve('group', 'String', $this, FALSE, 'label_format');
+    if (!in_array($this->_group, ['label_format', 'name_badge'], TRUE)) {
+      throw new CRM_Core_Exception('Unknown group for label format.');
+    }
     $this->_values = [];
     if (isset($this->_id)) {
       $params = ['id' => $this->_id];
@@ -200,8 +203,7 @@ class CRM_Admin_Form_LabelFormats extends CRM_Admin_Form {
 
     $values = $this->controller->exportValues($this->getName());
 
-    // since we currently support only mailing label format
-    $values['label_type'] = 'label_format';
+    $values['label_type'] = $this->_group;
 
     $values['is_default'] = isset($values['is_default']);
 

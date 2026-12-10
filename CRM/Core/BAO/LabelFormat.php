@@ -483,7 +483,7 @@ class CRM_Core_BAO_LabelFormat extends CRM_Core_DAO_OptionValue {
     }
     // copy the supplied form values to the corresponding Option Value fields in the base class
     foreach ($this->fields() as $name => $field) {
-      $this->$name = trim($values[$name] ?? $this->$name);
+      $this->$name = trim($values[$name] ?? $this->$name ?? '');
       if (empty($this->$name)) {
         $this->$name = 'null';
       }
@@ -510,7 +510,7 @@ class CRM_Core_BAO_LabelFormat extends CRM_Core_DAO_OptionValue {
     $this->save();
 
     // fix duplicate weights
-    $filter = ['option_group_id' => self::_getGid()];
+    $filter = ['option_group_id' => $group_id];
     CRM_Utils_Weight::correctDuplicateWeights('CRM_Core_DAO_OptionValue', $filter);
   }
 
