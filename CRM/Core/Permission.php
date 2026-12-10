@@ -1749,6 +1749,11 @@ class CRM_Core_Permission {
 
     $permissions['report_template']['update'] = 'save Report Criteria';
     $permissions['report_template']['create'] = 'save Report Criteria';
+
+    $permissions['word_replacement'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
     return $permissions;
   }
 
