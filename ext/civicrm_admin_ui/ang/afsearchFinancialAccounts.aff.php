@@ -7,9 +7,7 @@ return [
   'description' => E::ts('Administer Financial Accounts'),
   'server_route' => 'civicrm/admin/financial/financialAccount',
   'permission' => [
-    'administer CiviCRM system',
-    'administer CiviCRM data',
     'access CiviContribute',
-    'view all contacts',
+    'administer CiviCRM data',
   ],
 ];
