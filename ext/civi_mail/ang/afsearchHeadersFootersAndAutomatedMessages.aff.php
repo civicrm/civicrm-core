@@ -1,11 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
+use CRM_Mailing_ExtensionUtil as E;
 
 return [
   'type' => 'search',
   'title' => E::ts('Headers, Footers, and Automated Messages'),
   'server_route' => 'civicrm/admin/component',
   'permission' => [
-    'administer CiviCRM',
+    'access CiviMail',
+    'administer CiviCRM data',
   ],
 ];

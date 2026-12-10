@@ -54,6 +54,13 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'url' => 'civicrm/admin/mapping',
         ],
       ],
+      'CiviMail' => [
+        'MailingComponents' => [
+          'title' => ts('Headers, Footers, and Automated Messages'),
+          'desc' => ts('Configure the header and footer used for mailings. Customize the content of automated Subscribe, Unsubscribe, Resubscribe and Opt-out messages.'),
+          'url' => 'civicrm/admin/component',
+        ],
+      ],
     ];
     foreach ($items as &$groupItems) {
       foreach ($groupItems as $id => &$item) {
