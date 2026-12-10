@@ -234,6 +234,7 @@
      <desc>List of email addresses which can be used when sending emails to contacts.</desc>
      <page_callback>CRM_Core_Page_Redirect</page_callback>
      <page_arguments>url=civicrm/admin/options/site_email_address</page_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
