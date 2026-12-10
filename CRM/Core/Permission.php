@@ -1823,6 +1823,11 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'default' => ['administer CiviCRM data'],
     ];
+
+    $permissions['print_label'] = [
+      'get' => ['access CiviEvent'],
+      'default' => ['access CiviEvent', 'administer CiviCRM data'],
+    ];
     return $permissions;
   }
 

@@ -283,3 +283,12 @@ SET `permission` = 'access CiviContribute,administer CiviCRM data',
     `permission_operator` = 'AND'
 WHERE `url` LIKE 'civicrm/admin/setting/preferences/contribute%'
   AND `permission` IN ('administer CiviCRM', 'access CiviContribute,administer CiviCRM');
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,administer CiviCRM data'
+WHERE (
+  (`name` = 'CiviEvent' AND `url` IS NULL)
+  OR `url` LIKE 'civicrm/admin/badgelayout%'
+  OR `url` LIKE 'civicrm/admin/options/event_badge%'
+)
+  AND `permission` = 'access CiviEvent,administer CiviCRM';
