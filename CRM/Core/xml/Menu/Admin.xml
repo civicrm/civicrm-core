@@ -577,6 +577,7 @@
      <title>Payment Processor Type</title>
      <desc>Payment Processor type information</desc>
      <page_callback>CRM_Admin_Page_PaymentProcessorType</page_callback>
+     <access_arguments>administer payment processors</access_arguments>
   </item>
   <item>
      <path>civicrm/admin</path>
