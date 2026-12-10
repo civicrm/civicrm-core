@@ -242,3 +242,8 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM system'
 WHERE `url` LIKE 'civicrm/admin/setting/localization%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` LIKE 'civicrm/admin/setting/date%'
+  AND `permission` = 'administer CiviCRM';
