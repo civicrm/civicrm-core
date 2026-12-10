@@ -126,12 +126,14 @@
     <title>Financial Accounts</title>
     <page_callback>CRM_Financial_Page_FinancialAccount</page_callback>
     <desc>Financial types are used to categorize contributions for reporting and accounting purposes. These are also referred to as Funds.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
     <path>civicrm/admin/financial/financialAccount/edit</path>
     <title>Edit Financial Accounts</title>
     <page_callback>CRM_Financial_Form_FinancialAccount</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/options/payment_instrument</path>
