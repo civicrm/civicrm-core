@@ -89,7 +89,12 @@ class CRM_Utils_Request {
     }
 
     if (isset($value)) {
-      $value = CRM_Utils_Type::validate($value, $type, $abort, $name);
+      try {
+        $value = CRM_Utils_Type::validate($value, $type, $abort, $name);
+      }
+      catch (CRM_Core_Exception $e) {
+        throw new CRM_Core_Exception_BadRequestException($e->getMessage(), 0, [], $e);
+      }
     }
 
     if (!isset($value) && $store) {
@@ -97,7 +102,7 @@ class CRM_Utils_Request {
     }
 
     if (!isset($value) && $abort) {
-      throw new CRM_Core_Exception(ts('Could not find valid value for %1', [1 => $name]));
+      throw new CRM_Core_Exception_BadRequestException(ts('Could not find valid value for %1', [1 => $name]));
     }
 
     if (!isset($value) && $default) {
