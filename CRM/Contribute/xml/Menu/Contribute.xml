@@ -88,6 +88,7 @@
     <title>Manage Premiums</title>
     <page_callback>CRM_Contribute_Page_ManagePremiums</page_callback>
     <desc>CiviContribute allows you to configure any number of Premiums which can be offered to contributors as incentives / thank-you gifts. Define the premiums you want to offer here.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
@@ -95,6 +96,7 @@
     <title>Manage Premiums</title>
     <page_callback>CRM_Contribute_Form_ManagePremiums</page_callback>
     <page_arguments>imageUpload=1</page_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/financial/financialType</path>
