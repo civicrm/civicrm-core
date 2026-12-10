@@ -1786,6 +1786,11 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'default' => ['administer CiviCRM system'],
     ];
+
+    $permissions['extension'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM system'],
+    ];
     return $permissions;
   }
 
