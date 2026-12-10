@@ -36,3 +36,8 @@ SET `permission` = 'administer CiviCRM,administer CiviCRM data',
 WHERE `name` = 'Customize Data and Screens'
   AND `url` IS NULL
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/options/subtype%'
+  AND `permission` = 'administer CiviCRM';

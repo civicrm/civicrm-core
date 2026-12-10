@@ -388,7 +388,7 @@ class CRM_Core_BAO_NavigationTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test 'administer CiviCRM data' navigation menu visibility for Relationship Types.
+   * Test 'administer CiviCRM data' navigation menu visibility for Relationship Types and Contact Types.
    */
   public function testAdminDataNavigationPermissions(): void {
     $findUrls = static function(array $tree) use (&$findUrls): array {
@@ -406,19 +406,23 @@ class CRM_Core_BAO_NavigationTest extends CiviUnitTestCase {
 
     $rawTree = CRM_Core_BAO_Navigation::buildNavigationTree(CRM_Core_Config::domainID());
 
-    // 'administer CiviCRM data' sees Relationship Types under Administer > Customize Data and Screens.
+    // 'administer CiviCRM data' sees Relationship Types and Contact Types under Administer > Customize Data and Screens.
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM data'];
     $tree = $rawTree;
     CRM_Core_BAO_Navigation::filterByPermission($tree);
     $relTypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/reltype'));
     $this->assertCount(1, $relTypeUrls);
+    $subtypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/options/subtype'));
+    $this->assertCount(1, $subtypeUrls);
 
-    // 'administer CiviCRM system' does not see Relationship Types.
+    // 'administer CiviCRM system' does not see Relationship Types or Contact Types.
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM system'];
     $tree = $rawTree;
     CRM_Core_BAO_Navigation::filterByPermission($tree);
     $relTypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/reltype'));
     $this->assertSame([], $relTypeUrls);
+    $subtypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/options/subtype'));
+    $this->assertSame([], $subtypeUrls);
   }
 
 }
