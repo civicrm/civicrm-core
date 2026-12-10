@@ -262,6 +262,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
       'payment_instrument' => ['access CiviContribute'],
       'accept_creditcard' => ['access CiviContribute'],
       'soft_credit_type' => ['access CiviContribute'],
+      'report_template' => ['administer Reports'],
     ];
     return $permissions[$groupName] ?? [];
   }
