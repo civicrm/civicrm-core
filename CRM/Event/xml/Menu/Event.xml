@@ -88,7 +88,7 @@
      <title>Event Types</title>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <desc>Use Event Types to categorize your events. Event feeds can be filtered by Event Type and participant searches can use Event Type as a criteria.</desc>
-     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -104,7 +104,7 @@
      <title>Participant Role</title>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <desc>Define participant roles for events here (e.g. Attendee, Host, Speaker...). You can then assign roles and search for participants by role.</desc>
-     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -112,6 +112,7 @@
      <title>Participant Listing Templates</title>
      <desc>Template to control participant listing display.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
