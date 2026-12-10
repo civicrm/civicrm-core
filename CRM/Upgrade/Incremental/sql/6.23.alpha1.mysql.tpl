@@ -24,7 +24,7 @@ WHERE `url` LIKE 'civicrm/admin/reltype%'
   AND `permission` = 'administer CiviCRM';
 
 UPDATE `civicrm_navigation`
-SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer payment processors',
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors',
     `permission_operator` = 'OR'
 WHERE `name` = 'Administer'
   AND `url` IS NULL
