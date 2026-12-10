@@ -457,6 +457,14 @@ if (!defined('CIVICRM_DB_CACHE_PASSWORD')) {
 }
 
 /**
+ * Change this if your cache server requires a username (currently only works
+ * with Redis - if you use ACLs)
+ */
+if (!defined('CIVICRM_DB_CACHE_USERNAME')) {
+  define('CIVICRM_DB_CACHE_USERNAME', '');
+}
+
+/**
  * Change this if you wish to use a specific database (currently only
  * available with Redis).
  */
