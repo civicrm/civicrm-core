@@ -31,6 +31,13 @@
     <component>CiviCampaign</component>
   </item>
   <item>
+    <path>civicrm/admin/campaign/surveyType/edit</path>
+    <title>Survey Type</title>
+    <page_callback>CRM_Campaign_Form_SurveyType</page_callback>
+    <access_arguments>administer CiviCampaign,administer CiviCRM data</access_arguments>
+    <component>CiviCampaign</component>
+  </item>
+  <item>
      <path>civicrm/admin/options/campaign_type</path>
      <title>Campaign Types</title>
      <desc>categorize your campaigns using campaign types.</desc>
