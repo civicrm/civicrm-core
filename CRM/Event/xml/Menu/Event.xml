@@ -80,7 +80,7 @@
      <title>Event Templates</title>
      <page_callback>CRM_Admin_Page_EventTemplate</page_callback>
      <desc>Administrators can create Event Templates - which are basically master event records pre-filled with default values</desc>
-     <access_arguments>access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,edit all events</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
