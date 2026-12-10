@@ -283,12 +283,14 @@
      <title>Label Page Formats</title>
      <desc>Configure label sizes and page layouts that are used when printing mailing labels.</desc>
      <page_callback>CRM_Admin_Page_LabelFormats</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
      <path>civicrm/admin/labelFormats/edit</path>
      <title>Label Page Formats</title>
      <page_callback>CRM_Admin_Page_LabelFormats</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/pdfFormats</path>
