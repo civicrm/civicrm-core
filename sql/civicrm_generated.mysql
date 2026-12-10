@@ -5476,7 +5476,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (123,1,'Organization Address and Contact Info','Organization Address and Contact Info','civicrm/admin/domain?action=update&reset=1',NULL,'administer CiviCRM data','',122,1,NULL,1,NULL),
  (124,1,'Site From Email Addresses','Site From Email Addresses','civicrm/admin/options/site_email_address',NULL,'administer CiviCRM','',122,1,NULL,2,NULL),
  (125,1,'Message Templates','Message Templates','civicrm/admin/messageTemplates?reset=1',NULL,'administer CiviCRM','',122,1,NULL,3,NULL),
- (126,1,'Schedule Reminders','Schedule Reminders','civicrm/admin/scheduleReminders?reset=1',NULL,'administer CiviCRM','',122,1,NULL,4,NULL),
+ (126,1,'Schedule Reminders','Schedule Reminders','civicrm/admin/scheduleReminders?reset=1',NULL,'administer CiviCRM data','',122,1,NULL,4,NULL),
  (127,1,'Preferred Communication Methods','Preferred Communication Methods','civicrm/admin/options/preferred_communication_method?reset=1',NULL,'administer CiviCRM data','',122,1,NULL,5,NULL),
  (128,1,'Label Formats','Label Formats','civicrm/admin/labelFormats?reset=1',NULL,'administer CiviCRM','',122,1,NULL,6,NULL),
  (129,1,'Print Page (PDF) Formats','Print Page (PDF) Formats','civicrm/admin/pdfFormats?reset=1',NULL,'administer CiviCRM','',122,1,NULL,7,NULL),
