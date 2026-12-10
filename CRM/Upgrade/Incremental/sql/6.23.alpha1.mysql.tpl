@@ -52,3 +52,42 @@ SET `permission` = 'administer CiviCRM data,manage event profiles',
     `permission_operator` = 'OR'
 WHERE `url` LIKE 'civicrm/admin/uf/group%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE (
+  `url` LIKE 'civicrm/admin/options?%'
+  OR `url` LIKE 'civicrm/admin/options&%'
+  OR `url` = 'civicrm/admin/options'
+  OR (`name` = 'Dropdown Options' AND `url` IS NULL)
+  OR `url` LIKE 'civicrm/admin/options/activity_type%'
+  OR `url` LIKE 'civicrm/admin/options/gender%'
+  OR `url` LIKE 'civicrm/admin/options/individual_prefix%'
+  OR `url` LIKE 'civicrm/admin/options/individual_suffix%'
+  OR `url` LIKE 'civicrm/admin/options/website_type%'
+  OR `url` LIKE 'civicrm/admin/options/instant_messenger_service%'
+  OR `url` LIKE 'civicrm/admin/options/mobile_provider%'
+  OR `url` LIKE 'civicrm/admin/options/phone_type%'
+  OR `url` LIKE 'civicrm/admin/options/preferred_communication_method%'
+  OR `url` LIKE 'civicrm/admin/options/communication_style%'
+  OR `url` LIKE 'civicrm/admin/options/email_greeting%'
+  OR `url` LIKE 'civicrm/admin/options/postal_greeting%'
+  OR `url` LIKE 'civicrm/admin/options/addressee%'
+  OR `url` LIKE 'civicrm/admin/options/languages%'
+  OR `url` LIKE 'civicrm/admin/options/grant_type%'
+)
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system',
+    `permission_operator` = 'OR'
+WHERE `name` IN ('Communications', 'Localization')
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors',
+    `permission_operator` = 'OR'
+WHERE `name` = 'System Settings'
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCRM,administer payment processors';
