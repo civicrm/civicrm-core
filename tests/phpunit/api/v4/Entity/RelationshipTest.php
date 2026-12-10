@@ -23,6 +23,7 @@ use Civi\Api4\Contact;
 use api\v4\Api4TestBase;
 use Civi\Api4\Relationship;
 use Civi\Api4\RelationshipCache;
+use Civi\Api4\RelationshipType;
 use Civi\Test\TransactionalInterface;
 use DateInterval;
 use DateTime;
@@ -353,6 +354,90 @@ class RelationshipTest extends Api4TestBase implements TransactionalInterface {
       ->addClause('OR', ['near_contact_id', '=', $c1], ['far_contact_id', '=', $c1])
       ->execute();
     $this->assertCount(2, $cacheRecordsAfter);
+  }
+
+  /**
+   * Test CRUD permissions on RelationshipType.
+   *
+   * Get works with 'access CiviCRM'. Write actions require 'administer CiviCRM data'.
+   */
+  public function testRelationshipTypeCrudPermissions(): void {
+    $relType = $this->createTestRecord('RelationshipType', [
+      'label_a_b' => uniqid('PermA'),
+      'label_b_a' => uniqid('PermB'),
+    ]);
+
+    try {
+      foreach ([['access CiviCRM'], ['administer CiviCRM system']] as $perms) {
+        \CRM_Core_Config::singleton()->userPermissionClass->permissions = $perms;
+
+        $fetched = RelationshipType::get()
+          ->addWhere('id', '=', $relType['id'])
+          ->execute()
+          ->single();
+        $this->assertSame($relType['id'], $fetched['id']);
+
+        try {
+          RelationshipType::create()
+            ->addValue('name_a_b', uniqid('NoPermA'))
+            ->addValue('name_b_a', uniqid('NoPermB'))
+            ->addValue('label_a_b', uniqid('NoPermA'))
+            ->addValue('label_b_a', uniqid('NoPermB'))
+            ->execute();
+          $this->fail('Expected UnauthorizedException without administer CiviCRM data permission');
+        }
+        catch (UnauthorizedException $e) {
+          $this->assertStringContainsString('RelationshipType::create', $e->getMessage());
+        }
+
+        try {
+          RelationshipType::update()
+            ->addWhere('id', '=', $relType['id'])
+            ->addValue('description', 'Denied')
+            ->execute();
+          $this->fail('Expected UnauthorizedException without administer CiviCRM data permission');
+        }
+        catch (UnauthorizedException $e) {
+          $this->assertStringContainsString('RelationshipType::update', $e->getMessage());
+        }
+
+        try {
+          RelationshipType::delete()
+            ->addWhere('id', '=', $relType['id'])
+            ->execute();
+          $this->fail('Expected UnauthorizedException without administer CiviCRM data permission');
+        }
+        catch (UnauthorizedException $e) {
+          $this->assertStringContainsString('RelationshipType::delete', $e->getMessage());
+        }
+      }
+
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM data'];
+
+      $created = RelationshipType::create()
+        ->addValue('name_a_b', uniqid('AllowedA'))
+        ->addValue('name_b_a', uniqid('AllowedB'))
+        ->addValue('label_a_b', uniqid('AllowedA'))
+        ->addValue('label_b_a', uniqid('AllowedB'))
+        ->execute()
+        ->single();
+      $this->assertNotEmpty($created['id']);
+
+      $updated = RelationshipType::update()
+        ->addWhere('id', '=', $created['id'])
+        ->addValue('description', 'Allowed')
+        ->execute()
+        ->single();
+      $this->assertSame('Allowed', $updated['description']);
+
+      $deleted = RelationshipType::delete()
+        ->addWhere('id', '=', $created['id'])
+        ->execute();
+      $this->assertCount(1, $deleted);
+    }
+    finally {
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+    }
   }
 
 }

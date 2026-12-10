@@ -17,3 +17,22 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMail,administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/component?reset=1'
   AND `permission` = 'access CiviMail,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/reltype%'
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer payment processors',
+    `permission_operator` = 'OR'
+WHERE `name` = 'Administer'
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCRM,administer payment processors';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data',
+    `permission_operator` = 'OR'
+WHERE `name` = 'Customize Data and Screens'
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCRM';
