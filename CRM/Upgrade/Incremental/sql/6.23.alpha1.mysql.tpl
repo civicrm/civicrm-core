@@ -254,3 +254,13 @@ SET `permission` = 'administer CiviCampaign',
 WHERE `name` = 'CiviCampaign'
   AND `url` IS NULL
   AND `permission` = 'administer CiviCampaign,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data'
+WHERE (
+  (`name` = 'CiviContribute' AND `url` IS NULL)
+  OR `url` LIKE 'civicrm/admin/contribute?%'
+  OR `url` LIKE 'civicrm/admin/contribute&%'
+  OR `url` LIKE 'civicrm/admin/contribute/add%'
+)
+  AND `permission` = 'access CiviContribute,administer CiviCRM';

@@ -1797,6 +1797,14 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'default' => ['administer CiviCRM system'],
     ];
+
+    $permissions['contribution_page'] = [
+      'get' => ['access CiviContribute'],
+      'default' => [
+        'access CiviContribute',
+        'administer CiviCRM data',
+      ],
+    ];
     return $permissions;
   }
 
