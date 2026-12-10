@@ -1758,6 +1758,11 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'default' => ['administer CiviCRM data'],
     ];
+
+    $permissions['navigation'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
     return $permissions;
   }
 
