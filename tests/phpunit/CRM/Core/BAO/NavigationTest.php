@@ -348,8 +348,43 @@ class CRM_Core_BAO_NavigationTest extends CiviUnitTestCase {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
     $this->assertFalse(CRM_Core_BAO_Navigation::checkPermission($menuItem));
     CRM_Core_BAO_ConfigSetting::disableComponent('CiviMail');
+    CRM_Core_BAO_ConfigSetting::disableComponent('CiviMail');
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviMail', 'delete in CiviMail'];
     $this->assertFalse(CRM_Core_BAO_Navigation::checkPermission($menuItem));
+  }
+
+  /**
+   * Test Payment Processors navigation menu permissions for standalone and admin roles.
+   */
+  public function testPaymentProcessorNavigationPermissions(): void {
+    $findUrls = static function(array $tree) use (&$findUrls): array {
+      $urls = [];
+      foreach ($tree as $item) {
+        if (!empty($item['attributes']['url'])) {
+          $urls[] = $item['attributes']['url'];
+        }
+        if (!empty($item['child'])) {
+          $urls = array_merge($urls, $findUrls($item['child']));
+        }
+      }
+      return $urls;
+    };
+
+    $rawTree = CRM_Core_BAO_Navigation::buildNavigationTree(CRM_Core_Config::domainID());
+
+    // Standalone 'administer payment processors' sees Payment Processors under Administer > System Settings.
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer payment processors'];
+    $tree = $rawTree;
+    CRM_Core_BAO_Navigation::filterByPermission($tree);
+    $ppUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/paymentProcessor'));
+    $this->assertCount(1, $ppUrls);
+
+    // 'administer CiviCRM' without 'administer payment processors' does not see any Payment Processors links.
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM'];
+    $tree = $rawTree;
+    CRM_Core_BAO_Navigation::filterByPermission($tree);
+    $ppUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/paymentProcessor'));
+    $this->assertSame([], $ppUrls);
   }
 
 }

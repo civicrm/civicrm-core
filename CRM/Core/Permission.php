@@ -950,6 +950,9 @@ class CRM_Core_Permission {
       'administer payment processors' => [
         'label' => $prefix . ts('administer payment processors'),
         'description' => ts('Add, Update, or Disable Payment Processors'),
+        'implies' => [
+          'access CiviCRM',
+        ],
       ],
       'render templates' => [
         'label' => $prefix . ts('render templates'),
@@ -1309,11 +1312,12 @@ class CRM_Core_Permission {
     $permissions['order'] = $permissions['payment'];
 
     $permissions['payment_processor'] = [
-      'default' => [
+      'get' => [
         ['administer payment processors', 'administer CiviCRM'],
       ],
-      'create' => 'administer payment processors',
-      'delete' => 'administer payment processors',
+      'default' => [
+        'administer payment processors',
+      ],
     ];
 
     // Custom field permissions

@@ -88,7 +88,7 @@ class api_v4_OAuthProviderTest extends \PHPUnit\Framework\TestCase implements He
       ->addWhere('name', 'LIKE', 'test_example%')
       ->addOrderBy('name', 'DESC')
       ->execute();
-    $this->assertExamples(['test_example_4_sandbox', 'test_example_3'], $examples);
+    $this->assertExamples(['test_example_4_sandbox', 'test_example_3', 'test_example_2', 'test_example_1'], $examples);
   }
 
   protected function assertExamples(array $expected, \Civi\Api4\Generic\Result $actual) {

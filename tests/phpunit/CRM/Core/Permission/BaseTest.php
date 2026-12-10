@@ -66,8 +66,16 @@ class CRM_Core_Permission_BaseTest extends CiviUnitTestCase {
     $this->assertTrue(CRM_Core_Permission::check('edit system workflow message templates'));
     $this->assertTrue(CRM_Core_Permission::check('edit message templates'));
     $this->assertTrue(CRM_Core_Permission::check('administer dedupe rules'));
-    // administer CiviCRM does NOT imply edit all contacts
+    // administer CiviCRM does NOT imply edit all contacts or administer payment processors
     $this->assertFalse(CRM_Core_Permission::check('edit all contacts'));
+    $this->assertFalse(CRM_Core_Permission::check('administer payment processors'));
+
+    // administer payment processors implies access CiviCRM, not administer CiviCRM
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'administer payment processors',
+    ];
+    $this->assertTrue(CRM_Core_Permission::check('access CiviCRM'));
+    $this->assertFalse(CRM_Core_Permission::check('administer CiviCRM'));
 
     // administer CiviCRM system implies access CiviCRM and its own sub-permissions
     CRM_Core_Config::singleton()->userPermissionClass->permissions = [
