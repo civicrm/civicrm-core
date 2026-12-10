@@ -45,6 +45,7 @@
 !/ext/civi_member
 !/ext/civi_pledge
 !/ext/civi_report
+!/ext/civi_sms
 !/ext/scheduled_communications
 !/ext/user_dashboard
 !/ext/tellafriend

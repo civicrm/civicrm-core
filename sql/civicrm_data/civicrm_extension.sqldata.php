@@ -91,6 +91,10 @@ return CRM_Core_CodeGen_SqlData::create('civicrm_extension', 'INSERT IGNORE INTO
       'is_active' => 0,
     ],
     [
+      'full_name' => 'civi_sms',
+      'name' => 'CiviSMS',
+    ],
+    [
       'full_name' => 'legacybatchentry',
       'name' => 'Legacy Batch Data Entry',
     ],

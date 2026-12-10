@@ -72,6 +72,14 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
         ],
       ],
     ];
+    // The SMS Providers screen is in the civi_sms extension, which can be disabled.
+    if (CRM_Extension_System::singleton()->getMapper()->isActiveModule('civi_sms')) {
+      $items['System Settings']['SmsProviders'] = [
+        'title' => ts('Sms Providers'),
+        'desc' => ts('To configure a sms provider'),
+        'url' => 'civicrm/admin/sms/provider',
+      ];
+    }
     foreach ($items as &$groupItems) {
       foreach ($groupItems as $id => &$item) {
         $item['url'] = CRM_Utils_System::url($item['url'], NULL, FALSE, NULL, TRUE, FALSE, TRUE);
