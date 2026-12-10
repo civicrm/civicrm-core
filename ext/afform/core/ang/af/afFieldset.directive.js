@@ -14,10 +14,11 @@
         self.afFormCtrl = ctrls[1];
         self.afRepeatCtrl = ctrls[2];
       },
-      controller: function($scope, $element, $timeout, crmApi4, afDuplicateContacts) {
+      controller: function($scope, $element, $timeout, $q, crmApi4, afDuplicateContacts) {
         const ctrl = this;
         const localData = [];
         let duplicateCheckTimer;
+        const fieldReadyPromises = [];
         const ts = $scope.ts = CRM.ts('org.civicrm.afform');
 
         // A search fieldset (`af-fieldset=""`) holds its own filter values, even
@@ -207,6 +208,14 @@
         };
 
         /**
+         * Share a pre-fetched list of SearchParamSet records (e.g. from afSearchParamSets)
+         * to avoid a duplicate SearchParamSet.get request when _s is in the URL.
+         */
+        this.setSearchParamSetsPromise = (promise) => {
+          this.searchParamSetsPromise = promise;
+        };
+
+        /**
          * Fetch values for a SearchParamSet from the server
          */
         this.fetchSearchParamSetValues = () => {
@@ -214,26 +223,26 @@
           if (!searchParamSetId) {
             return;
           }
-          crmApi4('SearchParamSet', 'get', {
+          const promise = this.searchParamSetsPromise || crmApi4('SearchParamSet', 'get', {
             where: [
               ['id', '=', searchParamSetId],
               // check the searchParamSet ID is relevant to the current afform
               // (in case multiple on the page)
               ['afform_name', '=', this.getFormName()]
             ],
-            select: ['filters', 'columns'],
-          })
-          .then((result) => {
-            if (result && result[0]) {
-              this.selectedSearchParamSet = result[0];
-            }
-            else {
-              this.selectedSearchParamSet = {};
-            }
+            select: ['id', 'filters', 'columns'],
+          });
+          this.searchParamSetPromise = promise.then((result) => {
+            // searchParamSetsPromise will return multiple results so filter by id
+            this.selectedSearchParamSet = result?.find((set) => set.id == searchParamSetId) || {};
             // reset the form so af-fields read these
             // values into their controllers
             $scope.$broadcast('afFormReset');
-          });
+            // Wait a digest so af-fields finish reacting to afFormReset
+            return $timeout(() => {}, 0);
+          // Swallow rejections so whenReady() still resolves and the search display doesn't hang
+          }, () => {});
+          return this.searchParamSetPromise;
         };
 
         /**
@@ -265,6 +274,27 @@
             return this.facetCounts[fieldName][optionIndex];
           }
           return 0;
+        };
+
+        /**
+         * Register a child af-field's initialization promise so whenReady()
+         * waits for all fields regardless of DOM or $timeout order.
+         *
+         * @param {Promise} promise
+         */
+        this.registerFieldReady = (promise) => {
+          fieldReadyPromises.push(promise);
+        };
+
+        /**
+         * Returns a promise that resolves once initial filter values
+         * (including store-values, routeParams, and any SearchParamSet) are populated.
+         *
+         * @returns {Promise}
+         */
+        this.whenReady = () => {
+          this.readyPromise = this.readyPromise || $timeout(() => $q.all(fieldReadyPromises).then(() => this.searchParamSetPromise), 0);
+          return this.readyPromise;
         };
       }
     };

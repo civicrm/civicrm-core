@@ -241,10 +241,11 @@
         }
 
         // Wait for parent controllers to initialize
-        $timeout(() => {
+        const readyPromise = $timeout(() => {
           initializeValue(true);
           $scope.$watch('$parent.routeParams', setValueFromRouteParams);
         });
+        ctrl.afFieldset?.registerFieldReady?.(readyPromise);
 
         // Sets field value dynamically based on route parameters
         // Note: routeParams might come from the url, or they could be passed via a modal popup
@@ -308,8 +309,8 @@
             }
           }
 
-          // On reset, a loaded SearchParamSet replaces the defaults, as its columns do in crmSearchDisplayTable
-          if (!firstLoad && ctrl.afFieldset?.selectedSearchParamSet?.filters) {
+          // Apply route/SearchParamSet values on first load, or on reset when a SearchParamSet is active
+          if (firstLoad || ctrl.afFieldset?.selectedSearchParamSet?.filters) {
             setValueFromRouteParams($scope.$parent.routeParams);
           }
         }
