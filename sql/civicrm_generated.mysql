@@ -5504,7 +5504,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (151,1,'Misc (Undelete, PDFs, Limits, Logging, etc.)','misc_admin_settings','civicrm/admin/setting/misc?reset=1',NULL,'administer CiviCRM','',142,1,NULL,10,NULL),
  (152,1,'Multi Site Settings','Multi Site Settings','civicrm/admin/setting/preferences/multisite?reset=1',NULL,'administer CiviCRM','',142,1,NULL,11,NULL),
  (153,1,'Option Groups','Option Groups','civicrm/admin/options?reset=1',NULL,'administer CiviCRM data','',142,1,NULL,12,NULL),
- (154,1,'Outbound Email (SMTP/Sendmail)','Outbound Email','civicrm/admin/setting/smtp?reset=1',NULL,'administer CiviCRM','',142,1,NULL,13,NULL),
+ (154,1,'Outbound Email (SMTP/Sendmail)','Outbound Email','civicrm/admin/setting/smtp?reset=1',NULL,'administer CiviCRM system','',142,1,NULL,13,NULL),
  (155,1,'Payment Processors','Payment Processors','civicrm/admin/paymentProcessor?reset=1',NULL,'administer payment processors','',142,1,NULL,14,NULL),
  (156,1,'Resource URLs','Resource URLs','civicrm/admin/setting/url?reset=1',NULL,'administer CiviCRM','',142,1,NULL,15,NULL),
  (157,1,'Safe File Extensions','Safe File Extensions','civicrm/admin/options/safe_file_extension?reset=1',NULL,'administer CiviCRM','',142,1,NULL,16,NULL),
