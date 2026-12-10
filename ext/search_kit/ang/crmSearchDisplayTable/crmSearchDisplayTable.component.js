@@ -35,9 +35,11 @@
             ctrl.tally = null;
             if (status === 'success' && tallyParams) {
               tallyParams.return = 'tally';
-              crmApi4('SearchDisplay', 'run', tallyParams, {priority: 'high'}).then(function (result) {
+              // High priority so potentially slow query is not batched with other api calls
+              const apiConfig = {priority: 'high', signal: ctrl._runAbortController?.signal};
+              crmApi4('SearchDisplay', 'run', tallyParams, apiConfig).then(function (result) {
                 ctrl.tally = result[0];
-              });
+              }, () => {});
             }
           });
         }

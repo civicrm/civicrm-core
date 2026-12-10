@@ -276,4 +276,105 @@ describe('afFieldset.whenReady and searchDisplayBaseTrait startup', function() {
     });
   });
 
+  describe('searchDisplayBaseTrait subsearch caching and batching', function() {
+    var $rootScope, searchDisplayBaseTrait, container;
+
+    beforeEach(function() {
+      jasmine.clock().install();
+      CRM.$(window).trigger('crmFormSuccess');
+      spyOn(CRM, 'url').and.callFake((path) => '/' + path);
+      spyOn(CRM.$, 'post').and.callFake(function(url, data) {
+        var calls = data.calls && JSON.parse(data.calls);
+        var response = Array.isArray(calls) ? calls.map(function(call) {
+          return call[2].return === 'row_count' ? {count: 15} : {values: [{id: 1}], count: 15};
+        }) : {values: [{id: 1}], count: 15};
+        return CRM.$.Deferred().resolve(response).promise();
+      });
+      module('crmSearchDisplay', function($provide) {
+        $provide.value('crmStatus', angular.noop);
+      });
+      inject(function(_$rootScope_, _searchDisplayBaseTrait_) {
+        $rootScope = _$rootScope_;
+        searchDisplayBaseTrait = _searchDisplayBaseTrait_;
+      });
+      container = angular.element('<div class="crm-search-col-type-subsearch"></div>').appendTo(document.body);
+    });
+
+    afterEach(function() {
+      container.remove();
+      CRM.$(window).trigger('crmFormSuccess');
+      jasmine.clock().uninstall();
+    });
+
+    function createSubsearch(options) {
+      var $scope = $rootScope.$new();
+      var $element = angular.element('<div></div>').appendTo(container);
+      var ctrl = angular.extend({
+        search: 'SubSearch',
+        display: 'SubDisplay',
+        settings: Object.assign({columns: []}, options.settings),
+        filters: options.filters || {},
+        afFieldset: null
+      }, CRM.utils.cloneDeep(searchDisplayBaseTrait));
+      $scope.$ctrl = ctrl;
+      ctrl.initializeDisplay($scope, $element);
+      return {$scope: $scope, ctrl: ctrl};
+    }
+
+    async function flushMicrotasks() {
+      await Promise.resolve();
+      await Promise.resolve();
+      $rootScope.$digest();
+    }
+
+    it('batches subsearches, shares a stable seed, and hits cache across recreated instances', async function() {
+      var s1 = createSubsearch({filters: {contact_id: 10}, settings: {limit: 1, pager: {}}});
+      var s2 = createSubsearch({filters: {contact_id: 20}, settings: {limit: 1, pager: {}}});
+      $rootScope.$digest();
+      expect(CRM.$.post).not.toHaveBeenCalled();
+
+      // Primary SearchDisplay.run batch after the API batch interval
+      jasmine.clock().tick(CRM.apiManager.batchInterval);
+      await flushMicrotasks();
+      var primaryBatch = CRM.$.post.calls.allArgs()
+        .map((args) => args[1].calls && JSON.parse(args[1].calls))
+        .find((calls) => Array.isArray(calls) && calls.length === 2 && calls.every((call) =>
+          call[0] === 'SearchDisplay' && call[1] === 'run' && call[2].return !== 'row_count'
+        ));
+      expect(primaryBatch).toBeDefined();
+      if (primaryBatch) {
+        expect(primaryBatch.map((call) => call[2].filters.contact_id).sort()).toEqual([10, 20]);
+        expect(typeof primaryBatch[0][2].seed).toBe('number');
+        expect(primaryBatch[0][2].seed).toBe(primaryBatch[1][2].seed);
+      }
+
+      // Secondary row_count requests are sent at high priority
+      await flushMicrotasks();
+      expect(s1.ctrl.rowCount).toBe(15);
+      expect(s2.ctrl.rowCount).toBe(15);
+
+      // Destroy and recreate subsearch for contact_id: 10 (simulating parent page/sort)
+      var requestCount = CRM.$.post.calls.count();
+      s1.$scope.$destroy();
+      var s1Reloaded = createSubsearch({filters: {contact_id: 10}, settings: {limit: 1, pager: {}}});
+      $rootScope.$digest();
+      await flushMicrotasks();
+      expect(s1Reloaded.ctrl.results.length).toBe(1);
+      await flushMicrotasks();
+      expect(CRM.$.post.calls.count()).toBe(requestCount);
+      expect(s1Reloaded.ctrl.rowCount).toBe(15);
+    });
+
+    it('aborts pending subsearch request on $destroy without setting serverError', async function() {
+      var s = createSubsearch({filters: {contact_id: 30}});
+      $rootScope.$digest();
+      s.$scope.$destroy();
+
+      jasmine.clock().tick(10);
+      await flushMicrotasks();
+      expect(CRM.$.post).not.toHaveBeenCalled();
+      expect(s.ctrl.serverError).toBeUndefined();
+    });
+  });
+
 });

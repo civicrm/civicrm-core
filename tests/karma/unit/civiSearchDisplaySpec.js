@@ -18,13 +18,15 @@ describe('civi-search-display', function() {
   beforeEach(function() {
     jasmine.clock().install();
     CRM.apiManager.clearCache();
+    CRM.$(window).trigger('crmFormSuccess');
     CRM.tabHeader = {
       updateCount: jasmine.createSpy('updateCount'),
       hasCount: (tab) => !CRM.$(tab).hasClass('crm-tab-hide-count'),
     };
     spyOn(CRM, 'url').and.returnValue('/civicrm/ajax/api4');
     spyOn(CRM.$, 'post').and.callFake(function(url, data) {
-      var response = data.calls ? {run: {values: [{}, {}], count: 2}} : {values: [], count: 7};
+      var response = data.calls ? {run: {values: [{}, {}], count: 2}} :
+        JSON.parse(data.params).return === 'row_count' ? {count: 7} : {values: [{}, {}], count: 2};
       return CRM.$.Deferred().resolve(response).promise();
     });
     container = document.createElement('div');
@@ -35,6 +37,7 @@ describe('civi-search-display', function() {
     delete CRM.tabHeader;
     container.remove();
     CRM.apiManager.clearCache();
+    CRM.$(window).trigger('crmFormSuccess');
     jasmine.clock().uninstall();
   });
 
@@ -43,6 +46,10 @@ describe('civi-search-display', function() {
     jasmine.clock().tick(900);
     await Promise.resolve();
     await Promise.resolve();
+  }
+
+  function getApiParams(data) {
+    return data.params ? JSON.parse(data.params) : JSON.parse(data.calls).run[2];
   }
 
   function contactTab(html) {
@@ -139,13 +146,13 @@ describe('civi-search-display', function() {
     afForm.innerHTML = display;
     container.appendChild(afForm);
     await afForm.querySelector('test-civi-search-display').runSearch();
-    expect(JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls).run[2].afform).toBe('submissionForm');
+    expect(getApiParams(CRM.$.post.calls.mostRecent().args[1]).afform).toBe('submissionForm');
   });
 
   it('sends no form name outside any Afform', async function() {
     container.innerHTML = display;
     await container.querySelector('test-civi-search-display').runSearch();
-    expect(JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls).run[2].afform).toBe(null);
+    expect(getApiParams(CRM.$.post.calls.mostRecent().args[1]).afform).toBe(null);
   });
 
   it('runs no search for a display that is not in the document', function() {
@@ -162,7 +169,7 @@ describe('civi-search-display', function() {
     element.setAttribute('filters', '{}');
     container.appendChild(element);
     jasmine.clock().tick(2000);
-    expect(JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls).run[2].savedSearch).toBe('S');
+    expect(getApiParams(CRM.$.post.calls.mostRecent().args[1]).savedSearch).toBe('S');
   });
 
   it('does not update the contact tab count if the tab hides count', async () => {
@@ -178,8 +185,55 @@ describe('civi-search-display', function() {
     element.onTotalCount.push(onTotalCount);
     await tickPastCountFetch();
     expect(CRM.$.post).not.toHaveBeenCalled();
-    await element.runSearch();
+    var runPromise = element.runSearch();
+    jasmine.clock().tick(CRM.apiManager.batchInterval);
+    await runPromise;
     expect(onTotalCount).not.toHaveBeenCalled();
+  });
+
+  it('batches subsearch requests, shares a stable seed, and caches across recreated displays', async () => {
+    container.innerHTML = '<div class="crm-search-col-type-subsearch">' +
+      '<test-civi-search-display search="S" display="D" filters="{&quot;contact_id&quot;:1}"></test-civi-search-display>' +
+      '<test-civi-search-display search="S" display="D" filters="{&quot;contact_id&quot;:2}"></test-civi-search-display>' +
+      '</div>';
+    var displays = container.querySelectorAll('test-civi-search-display');
+    var p1 = displays[0].runSearch();
+    var p2 = displays[1].runSearch();
+    expect(CRM.$.post).not.toHaveBeenCalled();
+
+    jasmine.clock().tick(CRM.apiManager.batchInterval);
+    await Promise.all([p1, p2]);
+    expect(CRM.$.post).toHaveBeenCalledTimes(1);
+    var sentCalls = JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls);
+    expect(sentCalls.length).toBe(2);
+    expect(typeof sentCalls[0][2].seed).toBe('number');
+    expect(sentCalls[0][2].seed).toBe(sentCalls[1][2].seed);
+    expect(sentCalls[0][2].filters).toEqual({contact_id: 1});
+    expect(sentCalls[1][2].filters).toEqual({contact_id: 2});
+
+    // Recreate the subsearch display (simulating parent page/sort) and verify cache hit
+    container.innerHTML = '<div class="crm-search-col-type-subsearch">' +
+      '<test-civi-search-display search="S" display="D" filters="{&quot;contact_id&quot;:1}"></test-civi-search-display>' +
+      '</div>';
+    await container.querySelector('test-civi-search-display').runSearch();
+    expect(CRM.$.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts pending subsearch request when disconnected', async () => {
+    container.innerHTML = '<div class="crm-search-col-type-subsearch">' + display + '</div>';
+    var element = container.querySelector('test-civi-search-display');
+    var onPostRun = jasmine.createSpy('onPostRun');
+    element.onPostRun.push(onPostRun);
+    var err;
+    var p = element.runSearch().catch(function(e) {
+      err = e;
+    });
+    element.remove();
+    jasmine.clock().tick(10);
+    await p;
+    expect(CRM.$.post).not.toHaveBeenCalled();
+    expect(err.name).toBe('AbortError');
+    expect(onPostRun).not.toHaveBeenCalled();
   });
 
 });
