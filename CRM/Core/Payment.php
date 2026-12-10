@@ -1412,7 +1412,8 @@ abstract class CRM_Core_Payment {
    *   the transaction & in fact doTransferCheckout would not traditionally come back.
    * Payment processors should throw exceptions and not return Error objects as they may have done with the old functions.
    *
-   * Payment processors should set payment_status_id (which is really contribution_status_id) in the returned array. The default is assumed to be Pending.
+   * Payment processors should set payment_status (e.g. 'Completed') and payment_status_id (which is really contribution_status_id)
+   *   in the returned array - setStatusPaymentCompleted() and setStatusPaymentPending() set both. The default is assumed to be Pending.
    *   In some cases the IPN will set the payment to "Completed" some time later.
    *
    * @fixme Creating a contribution record is inconsistent! We should always create a contribution BEFORE calling doPayment...
@@ -1424,7 +1425,7 @@ abstract class CRM_Core_Payment {
    * @param string $component
    *
    * @return array
-   *   Result array (containing at least the key payment_status_id)
+   *   Result array (containing at least the keys payment_status and payment_status_id)
    *
    * @throws \Civi\Payment\Exception\PaymentProcessorException
    */
@@ -1489,6 +1490,25 @@ abstract class CRM_Core_Payment {
     $params['payment_status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Completed');
     $params['payment_status'] = 'Completed';
     return $params;
+  }
+
+  /**
+   * Get the payment status name (e.g. 'Completed', 'Pending') from a doPayment() result.
+   *
+   * @param array $result
+   *   Array returned from doPayment().
+   *
+   * @return string|null
+   */
+  public function getPaymentStatusFromResult(array $result): ?string {
+    if (!empty($result['payment_status'])) {
+      return $result['payment_status'];
+    }
+    if (!empty($result['payment_status_id'])) {
+      CRM_Core_Error::deprecatedWarning(get_class($this) . '::doPayment() should return payment_status as well as payment_status_id. See setStatusPaymentCompleted() and setStatusPaymentPending()');
+      return CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $result['payment_status_id']) ?: NULL;
+    }
+    return NULL;
   }
 
   /**
