@@ -33,19 +33,36 @@ class CRM_Admin_Form_LabelFormats extends CRM_Admin_Form {
   protected $_group = NULL;
 
   /**
+   * Original Label Format ID when copying.
+   * @var int
+   */
+  protected $_originalId = NULL;
+
+  /**
    * @var bool
    */
   public $submitOnce = TRUE;
 
   public function preProcess() {
-    $this->_id = $this->get('id');
     $this->_group = CRM_Utils_Request::retrieve('group', 'String', $this, FALSE, 'label_format');
     if (!in_array($this->_group, ['label_format', 'name_badge'], TRUE)) {
       throw new CRM_Core_Exception('Unknown group for label format.');
     }
+
+    if ($this->_action & CRM_Core_Action::COPY) {
+      $this->_originalId = CRM_Utils_Request::retrieve('id', 'Positive', $this, TRUE);
+      if (!$this->_originalId) {
+        throw new CRM_Core_Exception(ts('Could not find valid value for %1', [1 => 'id']));
+      }
+    }
+    else {
+      $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this);
+    }
+
     $this->_values = [];
-    if (isset($this->_id)) {
-      $params = ['id' => $this->_id];
+    $sourceId = ($this->_action & CRM_Core_Action::COPY) ? $this->_originalId : $this->_id;
+    if ($sourceId) {
+      $params = ['id' => $sourceId];
       CRM_Core_BAO_LabelFormat::retrieve($params, $this->_values, $this->_group);
     }
   }
@@ -56,7 +73,7 @@ class CRM_Admin_Form_LabelFormats extends CRM_Admin_Form {
   public function buildQuickForm() {
     parent::buildQuickForm();
 
-    if ($this->_action & (CRM_Core_Action::DELETE | CRM_Core_Action::COPY)) {
+    if ($this->_action & CRM_Core_Action::DELETE) {
       $formatName = CRM_Core_BAO_LabelFormat::getFieldValue('CRM_Core_BAO_LabelFormat', $this->_id, 'label');
       $this->assign('formatName', $formatName);
       return;
@@ -161,6 +178,18 @@ class CRM_Admin_Form_LabelFormats extends CRM_Admin_Form {
       $defaults['bold'] = (stripos($defaults['font-style'], 'B') !== FALSE);
       $defaults['italic'] = (stripos($defaults['font-style'], 'I') !== FALSE);
       unset($defaults['font-style']);
+
+      if ($this->_action & CRM_Core_Action::COPY) {
+        $newLabel = ts('Copy of %1', [1 => $defaults['label']]);
+        $list = CRM_Core_BAO_LabelFormat::getList(TRUE, $this->_group);
+        $count = 1;
+        while (in_array($newLabel, $list)) {
+          $count++;
+          $newLabel = ts('Copy %1 of %2', [1 => $count, 2 => $defaults['label']]);
+        }
+        $defaults['label'] = $newLabel;
+        $defaults['is_default'] = 0;
+      }
     }
 
     $defaults['label_type'] = $this->_group;
@@ -175,29 +204,6 @@ class CRM_Admin_Form_LabelFormats extends CRM_Admin_Form {
       // delete Label Format
       CRM_Core_BAO_LabelFormat::del($this->_id, $this->_group);
       CRM_Core_Session::setStatus(ts('Selected Label Format has been deleted.'), ts('Record Deleted'), 'success');
-      return;
-    }
-    if ($this->_action & CRM_Core_Action::COPY) {
-      // make a copy of the Label Format
-      $labelFormat = CRM_Core_BAO_LabelFormat::getById($this->_id, $this->_group);
-      $newlabel = ts('Copy of %1', [1 => $labelFormat['label']]);
-
-      $list = CRM_Core_BAO_LabelFormat::getList(TRUE, $this->_group);
-      $count = 1;
-
-      while (in_array($newlabel, $list)) {
-        $count++;
-        $newlabel = ts('Copy %1 of %2', [1 => $count, 2 => $labelFormat['label']]);
-      }
-
-      $labelFormat['label'] = $newlabel;
-      $labelFormat['grouping'] = CRM_Core_BAO_LabelFormat::customGroupName();
-      $labelFormat['is_default'] = 0;
-      $labelFormat['is_reserved'] = 0;
-
-      $bao = new CRM_Core_BAO_LabelFormat();
-      $bao->saveLabelFormat($labelFormat, NULL, $this->_group);
-      CRM_Core_Session::setStatus(ts('%1 has been created.', [1 => $labelFormat['label']]), ts('Saved'), 'success');
       return;
     }
 

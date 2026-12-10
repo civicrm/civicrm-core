@@ -17,20 +17,20 @@ class CRM_Admin_Form_LabelFormatsTest extends CiviUnitTestCase {
     $this->useTransaction(TRUE);
   }
 
-  /**
-   * Editing a name badge format must preserve its option_group_id.
-   */
-  public function testEditNameBadgePreservesOptionGroup(): void {
-    $badge = OptionValue::get(FALSE)
-      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label', 'weight')
-      ->addWhere('option_group_id:name', '=', 'name_badge')
-      ->setLimit(1)
-      ->execute()
-      ->single();
+  public function getOptionGroups(): array {
+    return [
+      'name_badge' => ['name_badge'],
+      'label_format' => ['label_format'],
+    ];
+  }
 
-    $submittedValues = [
-      'label' => 'Updated Name Badge',
-      'description' => 'Updated description',
+  /**
+   * Build valid form values for submitting CRM_Admin_Form_LabelFormats.
+   */
+  private function getSubmittedValues(array $overrides = []): array {
+    return $overrides + [
+      'label' => 'Test Label Format',
+      'description' => 'Test description',
       'paper_size' => 'a4',
       'orientation' => 'portrait',
       'font_name' => 'helvetica',
@@ -46,36 +46,18 @@ class CRM_Admin_Form_LabelFormatsTest extends CiviUnitTestCase {
       'SpaceY' => 5,
       'lPadding' => 3,
       'tPadding' => 3,
-      'weight' => $badge['weight'],
+      'weight' => 100,
     ];
-
-    $form = $this->getTestForm('CRM_Admin_Form_LabelFormats', $submittedValues, [
-      'id' => $badge['id'],
-      'group' => 'name_badge',
-    ]);
-    $formObject = Invasive::get([$form, 'form']);
-    $formObject->_action = CRM_Core_Action::UPDATE;
-    $formObject->set('id', $badge['id']);
-    $form->processForm(\Civi\Test\FormWrapper::SUBMITTED);
-
-    $updated = OptionValue::get(FALSE)
-      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label', 'description')
-      ->addWhere('id', '=', $badge['id'])
-      ->execute()
-      ->single();
-
-    $this->assertSame('name_badge', $updated['option_group_id:name']);
-    $this->assertSame($badge['option_group_id'], $updated['option_group_id']);
-    $this->assertSame('Updated Name Badge', $updated['label']);
-    $this->assertSame('Updated description', $updated['description']);
   }
 
   /**
-   * Editing a mailing label format preserves its label_format option group.
+   * Editing a label format or name badge must preserve its option_group_id.
+   *
+   * @dataProvider getOptionGroups
    */
-  public function testEditLabelFormatPreservesOptionGroup(): void {
+  public function testEditPreservesOptionGroup(string $groupName): void {
     $values = [
-      'label' => 'Test Mailing Label',
+      'label' => 'Initial ' . $groupName,
       'description' => 'Initial description',
       'is_default' => FALSE,
       'paper-size' => 'letter',
@@ -97,53 +79,140 @@ class CRM_Admin_Form_LabelFormatsTest extends CiviUnitTestCase {
       'weight' => 100,
     ];
     $bao = new CRM_Core_BAO_LabelFormat();
-    $bao->saveLabelFormat($values, NULL, 'label_format');
+    $bao->saveLabelFormat($values, NULL, $groupName);
 
-    $labelFormat = OptionValue::get(FALSE)
-      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label', 'weight')
+    $original = OptionValue::get(FALSE)
+      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'weight')
       ->addWhere('id', '=', $bao->id)
       ->execute()
       ->single();
 
-    $submittedValues = [
-      'label' => 'Updated Mailing Label',
-      'description' => 'Updated label description',
-      'paper_size' => 'letter',
-      'orientation' => 'portrait',
-      'font_name' => 'helvetica',
-      'font_size' => 10,
-      'metric' => 'mm',
-      'width' => 66.7,
-      'height' => 25.4,
-      'NX' => 3,
-      'NY' => 10,
-      'tMargin' => 12.7,
-      'lMargin' => 4.762,
-      'SpaceX' => 3.175,
-      'SpaceY' => 0,
-      'lPadding' => 2,
-      'tPadding' => 2,
-      'weight' => $labelFormat['weight'],
-    ];
+    $submittedValues = $this->getSubmittedValues([
+      'label' => 'Updated ' . $groupName,
+      'description' => 'Updated description',
+      'weight' => $original['weight'],
+    ]);
 
     $form = $this->getTestForm('CRM_Admin_Form_LabelFormats', $submittedValues, [
-      'id' => $labelFormat['id'],
-      'group' => 'label_format',
+      'id' => $original['id'],
+      'group' => $groupName,
     ]);
     $formObject = Invasive::get([$form, 'form']);
     $formObject->_action = CRM_Core_Action::UPDATE;
-    $formObject->set('id', $labelFormat['id']);
+    $formObject->set('id', $original['id']);
     $form->processForm(\Civi\Test\FormWrapper::SUBMITTED);
 
     $updated = OptionValue::get(FALSE)
-      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label')
-      ->addWhere('id', '=', $labelFormat['id'])
+      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label', 'description')
+      ->addWhere('id', '=', $original['id'])
       ->execute()
       ->single();
 
-    $this->assertSame('label_format', $updated['option_group_id:name']);
-    $this->assertSame($labelFormat['option_group_id'], $updated['option_group_id']);
-    $this->assertSame('Updated Mailing Label', $updated['label']);
+    $this->assertSame($groupName, $updated['option_group_id:name']);
+    $this->assertSame($original['option_group_id'], $updated['option_group_id']);
+    $this->assertSame('Updated ' . $groupName, $updated['label']);
+    $this->assertSame('Updated description', $updated['description']);
+  }
+
+  /**
+   * Copying a label format opens the edit form with copy defaults without saving yet.
+   */
+  public function testCopyLabelFormatOpensEditFormBeforeSaving(): void {
+    $original = OptionValue::get(FALSE)
+      ->addSelect('id', 'label', 'option_group_id:name')
+      ->addWhere('option_group_id:name', '=', 'label_format')
+      ->addWhere('is_reserved', '=', TRUE)
+      ->setLimit(1)
+      ->execute()
+      ->single();
+
+    $initialCount = OptionValue::get(FALSE)
+      ->addWhere('option_group_id:name', '=', 'label_format')
+      ->selectRowCount()
+      ->execute()
+      ->count();
+
+    $form = $this->getTestForm('CRM_Admin_Form_LabelFormats', [], [
+      'id' => $original['id'],
+      'group' => 'label_format',
+    ]);
+    $formObject = Invasive::get([$form, 'form']);
+    $formObject->_action = CRM_Core_Action::COPY;
+    $form->processForm(\Civi\Test\FormWrapper::BUILT);
+
+    $afterBuildCount = OptionValue::get(FALSE)
+      ->addWhere('option_group_id:name', '=', 'label_format')
+      ->selectRowCount()
+      ->execute()
+      ->count();
+    $this->assertSame($initialCount, $afterBuildCount);
+
+    $defaults = $form->getDefaultValues();
+    $this->assertSame('Copy of ' . $original['label'], $defaults['label']);
+    $this->assertSame(0, $defaults['is_default']);
+    $this->assertFalse($formObject->getElement('label')->isFrozen());
+    $this->assertNull($formObject->getElement('label')->getAttribute('disabled'));
+  }
+
+  /**
+   * Submitting the copy form creates a new format and leaves the original untouched.
+   */
+  public function testCopyNameBadgeSavesNewRecordOnSubmit(): void {
+    $original = OptionValue::get(FALSE)
+      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label', 'weight')
+      ->addWhere('option_group_id:name', '=', 'name_badge')
+      ->setLimit(1)
+      ->execute()
+      ->single();
+
+    $submittedValues = $this->getSubmittedValues([
+      'label' => 'Copied Name Badge',
+      'description' => 'Custom copy',
+      'width' => 90,
+      'height' => 60,
+      'weight' => $original['weight'],
+    ]);
+
+    $form = $this->getTestForm('CRM_Admin_Form_LabelFormats', $submittedValues, [
+      'id' => $original['id'],
+      'group' => 'name_badge',
+    ]);
+    $formObject = Invasive::get([$form, 'form']);
+    $formObject->_action = CRM_Core_Action::COPY;
+    $form->processForm(\Civi\Test\FormWrapper::SUBMITTED);
+
+    $copied = OptionValue::get(FALSE)
+      ->addSelect('id', 'option_group_id', 'option_group_id:name', 'label', 'grouping', 'is_reserved')
+      ->addWhere('label', '=', 'Copied Name Badge')
+      ->execute()
+      ->single();
+
+    $this->assertNotSame($original['id'], $copied['id']);
+    $this->assertSame('name_badge', $copied['option_group_id:name']);
+    $this->assertSame($original['option_group_id'], $copied['option_group_id']);
+    $this->assertSame('Custom', $copied['grouping']);
+    $this->assertFalse($copied['is_reserved']);
+
+    $originalAfter = OptionValue::get(FALSE)
+      ->addSelect('label')
+      ->addWhere('id', '=', $original['id'])
+      ->execute()
+      ->single();
+    $this->assertSame($original['label'], $originalAfter['label']);
+  }
+
+  /**
+   * Copying without an id throws an exception referencing id.
+   */
+  public function testCopyWithoutIdThrowsException(): void {
+    $form = $this->getTestForm('CRM_Admin_Form_LabelFormats', [], [
+      'group' => 'label_format',
+    ]);
+    Invasive::get([$form, 'form'])->_action = CRM_Core_Action::COPY;
+
+    $this->expectException(CRM_Core_Exception::class);
+    $this->expectExceptionMessage('Could not find valid value for id');
+    $form->processForm(\Civi\Test\FormWrapper::PREPROCESSED);
   }
 
 }

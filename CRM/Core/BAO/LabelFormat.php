@@ -491,6 +491,9 @@ class CRM_Core_BAO_LabelFormat extends CRM_Core_DAO_OptionValue {
     $this->id = $id;
     $this->option_group_id = $group_id;
     $this->is_active = 1;
+    if (!$id) {
+      $this->is_reserved = 0;
+    }
 
     // serialize label format fields into a single string to store in the 'value' column of the Option Value table
     $v = json_decode($this->value, TRUE);
