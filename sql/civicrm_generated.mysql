@@ -5556,7 +5556,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (203,1,'Site From Email Addresses','CiviMail Admin Site From Email Addresses','civicrm/admin/options/site_email_address',NULL,'administer CiviCRM system','',200,1,NULL,3,NULL),
  (204,1,'Mail Accounts','Mail Accounts','civicrm/admin/mailSettings?reset=1',NULL,'access CiviMail,administer CiviCRM system','AND',200,1,NULL,4,NULL),
  (205,1,'Mailer Settings','Mailer Settings','civicrm/admin/mail?reset=1',NULL,'access CiviMail,administer CiviCRM system','AND',200,1,NULL,5,NULL),
- (206,1,'CiviMail Component Settings','CiviMail Component Settings','civicrm/admin/setting/preferences/mailing?reset=1',NULL,'access CiviMail,administer CiviCRM','AND',200,1,NULL,6,NULL),
+ (206,1,'CiviMail Component Settings','CiviMail Component Settings','civicrm/admin/setting/preferences/mailing?reset=1',NULL,'access CiviMail,administer CiviCRM system','AND',200,1,NULL,6,NULL),
  (207,1,'CiviMember','CiviMember',NULL,NULL,'access CiviMember,administer CiviCRM','AND',97,1,NULL,15,NULL),
  (208,1,'Membership Types','Membership Types','civicrm/admin/member/membershipType?reset=1',NULL,'access CiviMember,administer CiviCRM','AND',207,1,NULL,1,NULL),
  (209,1,'Membership Status Rules','Membership Status Rules','civicrm/admin/member/membershipStatus?reset=1',NULL,'access CiviMember,administer CiviCRM','AND',207,1,1,2,NULL),

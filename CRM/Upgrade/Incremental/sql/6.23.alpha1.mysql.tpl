@@ -307,5 +307,6 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/mail?%'
   OR `url` LIKE 'civicrm/admin/mail&%'
   OR `url` = 'civicrm/admin/mail'
+  OR `url` LIKE 'civicrm/admin/setting/preferences/mailing%'
 )
   AND `permission` = 'access CiviMail,administer CiviCRM';
