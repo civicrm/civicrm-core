@@ -1792,6 +1792,11 @@ class CRM_Core_Permission {
       'get' => ['access CiviCRM'],
       'default' => ['administer CiviCRM system'],
     ];
+
+    $permissions['sms_provider'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM system'],
+    ];
     return $permissions;
   }
 
