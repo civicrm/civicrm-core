@@ -30,7 +30,7 @@
  * @property string|null $receipt_text_signup
  * @property string|null $receipt_text_renewal
  * @property int|string|null $auto_renew
- * @property bool|string|null $is_active
+ * @property bool|string $is_active
  */
 class CRM_Member_DAO_MembershipType extends CRM_Core_DAO_Base {
 }

@@ -294,6 +294,7 @@ return [
       'title' => ts('Is Active'),
       'sql_type' => 'boolean',
       'input_type' => 'CheckBox',
+      'required' => TRUE,
       'description' => ts('Is this membership_type enabled'),
       'add' => '1.5',
       'default' => TRUE,

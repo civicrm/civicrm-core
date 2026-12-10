@@ -224,6 +224,7 @@ return [
       'title' => ts('Allow Partial Payment'),
       'sql_type' => 'boolean',
       'input_type' => 'CheckBox',
+      'required' => TRUE,
       'description' => ts('is partial payment enabled for this online contribution page'),
       'add' => '4.3',
       'default' => FALSE,

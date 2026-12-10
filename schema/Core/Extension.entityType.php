@@ -108,6 +108,7 @@ return [
       'title' => ts('Extension is Active?'),
       'sql_type' => 'boolean',
       'input_type' => 'CheckBox',
+      'required' => TRUE,
       'description' => ts('Is this extension active?'),
       'add' => '4.2',
       'default' => TRUE,
