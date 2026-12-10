@@ -1187,7 +1187,7 @@ class CRM_Core_Permission {
         'access CiviCRM',
       ],
       'default' => [
-        'administer CiviCRM',
+        'administer CiviCRM data',
       ],
     ];
 
