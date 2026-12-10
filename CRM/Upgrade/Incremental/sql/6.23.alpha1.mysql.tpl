@@ -304,5 +304,8 @@ SET `permission` = 'access CiviMail,administer CiviCRM system'
 WHERE (
   (`name` = 'CiviMail' AND `url` IS NULL)
   OR `url` LIKE 'civicrm/admin/mailSettings%'
+  OR `url` LIKE 'civicrm/admin/mail?%'
+  OR `url` LIKE 'civicrm/admin/mail&%'
+  OR `url` = 'civicrm/admin/mail'
 )
   AND `permission` = 'access CiviMail,administer CiviCRM';
