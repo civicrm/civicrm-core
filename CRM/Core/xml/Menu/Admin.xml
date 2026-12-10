@@ -190,7 +190,7 @@
      <path>civicrm/admin/setting/preferences/date/edit</path>
      <title>Date Preferences</title>
      <page_callback>CRM_Admin_Form_PreferencesDate</page_callback>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/menu</path>
