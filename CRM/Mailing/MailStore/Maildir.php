@@ -96,8 +96,24 @@ class CRM_Mailing_MailStore_Maildir extends CRM_Mailing_MailStore {
 
         }
 
+        if (!is_file($path)) {
+          continue;
+        }
+
         $set = new ezcMailFileSet([$path]);
         $single = $parser->parseMail($set);
+        // An unparseable (e.g. empty) file makes parseMail() return [].
+        // Move it to the ignored folder here rather than passing null on.
+        if (!isset($single[0]) || !$single[0] instanceof ezcMail) {
+          echo "Failed Processing: unparseable message at $path\n";
+          try {
+            $this->markIgnored($path);
+          }
+          catch (Exception $e) {
+            echo "Failed to ignore unparseable message at $path. Reason: " . $e->getMessage() . "\n";
+          }
+          continue;
+        }
         $mails[$path] = $single[0];
       }
     }
