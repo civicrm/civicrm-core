@@ -1369,6 +1369,7 @@ class CRM_Core_Permission {
 
     $permissions['job'] = [
       'process_batch_merge' => ['merge duplicate contacts'],
+      'default' => ['administer CiviCRM system'],
     ];
     $permissions['job_log'] = ['default' => 'administer CiviCRM system'];
     $permissions['rule_group']['get'] = [['merge duplicate contacts', 'administer CiviCRM']];
