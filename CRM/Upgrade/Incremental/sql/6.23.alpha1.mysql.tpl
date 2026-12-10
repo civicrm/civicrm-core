@@ -24,7 +24,7 @@ WHERE `url` LIKE 'civicrm/admin/reltype%'
   AND `permission` = 'administer CiviCRM';
 
 UPDATE `civicrm_navigation`
-SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles',
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles,edit message templates,edit user-driven message templates,edit system workflow message templates',
     `permission_operator` = 'OR'
 WHERE `name` = 'Administer'
   AND `url` IS NULL
@@ -79,9 +79,16 @@ WHERE (
   AND `permission` = 'administer CiviCRM';
 
 UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,edit message templates,edit user-driven message templates,edit system workflow message templates',
+    `permission_operator` = 'OR'
+WHERE `name` = 'Communications'
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system',
     `permission_operator` = 'OR'
-WHERE `name` IN ('Communications', 'Localization')
+WHERE `name` = 'Localization'
   AND `url` IS NULL
   AND `permission` = 'administer CiviCRM';
 
@@ -150,4 +157,10 @@ WHERE `url` LIKE 'civicrm/admin/labelFormats%'
 UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` LIKE 'civicrm/admin/pdfFormats%'
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'edit message templates,edit user-driven message templates,edit system workflow message templates',
+    `permission_operator` = 'OR'
+WHERE `url` LIKE 'civicrm/admin/messageTemplates%'
   AND `permission` = 'administer CiviCRM';

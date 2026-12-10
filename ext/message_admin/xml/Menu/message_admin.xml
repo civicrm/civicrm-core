@@ -4,6 +4,6 @@
     <path>civicrm/admin/messageTemplates/edit</path>
     <page_callback>CRM_MessageAdmin_Page_MsgtplBasePage</page_callback>
     <title>Edit Message Template</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>edit message templates;edit user-driven message templates;edit system workflow message templates</access_arguments>
   </item>
 </menu>
