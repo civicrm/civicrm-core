@@ -810,6 +810,10 @@ AND    option_group_id = %2";
     if (!empty($fields['is_required']) && !empty($fields['is_view'])) {
       $errors['is_view'] = ts('Can not set this field Required and View Only at the same time.');
     }
+    $htmlTypes = array_column(Civi::entity('CustomField')->getOptions('html_type'), NULL, 'id');
+    if (!isset($htmlTypes[$htmlType]['data_types'][$dataType])) {
+      $errors['html_type'] = ts('This input type is not available for the selected data type.');
+    }
     // If switching to a new option list, validate existing data
     if (empty($errors) && $self->_id && CRM_Core_BAO_CustomField::hasOptionGroup($htmlType, $dataType)) {
       $oldHtmlType = $self->_values['html_type'];
