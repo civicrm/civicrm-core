@@ -176,6 +176,7 @@
      <path>civicrm/admin/setting/preferences/display</path>
      <title>Display Preferences</title>
      <page_callback>CRM_Admin_Form_Preferences_Display</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
