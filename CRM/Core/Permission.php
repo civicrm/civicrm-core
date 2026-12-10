@@ -1708,20 +1708,11 @@ class CRM_Core_Permission {
       ],
     ];
     $permissions['option_value'] = [
-      'create' => [
-        [
-          'administer CiviCRM',
-          'manage event profiles',
-        ],
-      ],
       'get' => [
         'access CiviCRM',
       ],
-      'update' => [
-        [
-          'administer CiviCRM',
-          'manage event profiles',
-        ],
+      'default' => [
+        'administer CiviCRM data',
       ],
     ];
     $permissions['option_group'] = $permissions['option_value'];
