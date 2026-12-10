@@ -521,6 +521,7 @@
      <path>civicrm/admin/setting/preferences/mailing</path>
      <title>CiviMail Component Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Mailing</page_callback>
+     <access_arguments>access CiviMail,administer CiviCRM system</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/member</path>
