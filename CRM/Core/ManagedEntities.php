@@ -579,6 +579,21 @@ class CRM_Core_ManagedEntities {
   }
 
   /**
+   * Is the module an extension that is installed but whose code is missing.
+   *
+   * Such a module cannot provide its declarations, so the absence of a
+   * declaration must not be treated as a removal.
+   *
+   * @param string $module
+   *
+   * @return bool
+   */
+  protected function isModuleMissing(string $module): bool {
+    $status = CRM_Extension_System::singleton()->getManager()->getStatus($module);
+    return $status === CRM_Extension_Manager::STATUS_INSTALLED_MISSING;
+  }
+
+  /**
    * @param string $moduleName
    * @param string $managedEntityName
    * @param string $actionName
@@ -658,8 +673,17 @@ class CRM_Core_ManagedEntities {
     $plan = [];
     foreach ($managedEntities as $managedEntity) {
       $key = "{$managedEntity['module']}_{$managedEntity['name']}_{$managedEntity['entity_type']}";
-      // Set to disable or delete if module is disabled or missing - it will be overwritten below if module is active.
-      $action = $this->isModuleDisabled($managedEntity['module']) ? 'disable' : 'delete';
+      // Default action if there is no declaration - it will be overwritten below if module is active.
+      if ($this->isModuleDisabled($managedEntity['module'])) {
+        $action = 'disable';
+      }
+      elseif ($this->isModuleMissing($managedEntity['module'])) {
+        // Files are missing but the extension was never uninstalled: leave records alone.
+        $action = 'skip';
+      }
+      else {
+        $action = 'delete';
+      }
       $plan[$key] = array_merge($managedEntity, ['managed_action' => $action]);
       $plan[$key]['checksum'] ??= NULL; /* Pre-upgrade, field may not exist in DB */
     }
