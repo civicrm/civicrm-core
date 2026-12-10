@@ -440,6 +440,7 @@
      <title>Misc (Undelete, PDFs, Limits, Logging, etc.)</title>
      <desc>Enable undelete/move to trash feature, detailed change logging.</desc>
      <page_callback>CRM_Admin_Form_Setting_Miscellaneous</page_callback>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
