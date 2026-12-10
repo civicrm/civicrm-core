@@ -31,48 +31,57 @@
     <title>Manage Contribution Pages</title>
     <page_callback>CRM_Contribute_Page_ContributionPage</page_callback>
     <desc>CiviContribute allows you to create and maintain any number of Online Contribution Pages. You can create different pages for different programs or campaigns - and customize text, amounts, types of information collected from contributors, etc.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
     <path>civicrm/admin/contribute/settings</path>
     <title>Title and Settings</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Settings</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/amount</path>
     <title>Contribution Amounts</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Amount</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/custom</path>
     <title>Include Profiles</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Custom</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/thankyou</path>
     <title>Thank-you and Receipting</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_ThankYou</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/widget</path>
     <title>Configure Widget</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Widget</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/premium</path>
     <title>Premiums</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Premium</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/addProductToPage</path>
     <title>Add Products to This Page</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_AddProduct</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/add</path>
     <title>New Contribution Page</title>
     <page_callback>CRM_Contribute_Controller_ContributionPage</page_callback>
     <path_arguments>action=add</path_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/managePremiums</path>
@@ -167,7 +176,7 @@
     <path>civicrm/admin/contribute/manage</path>
     <title>Manage Contribution Pages</title>
     <page_callback>CRM_Contribute_Page_ContributionPage</page_callback>
-    <access_arguments>administer CiviCRM,access CiviContribute</access_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <page_type>1</page_type>
   </item>
   <item>

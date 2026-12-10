@@ -86,6 +86,7 @@
     <path>civicrm/admin/contribute/membership</path>
     <title>Membership Section</title>
     <page_callback>CRM_Member_Form_MembershipBlock</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <component>CiviMember</component>
   </item>
 </menu>

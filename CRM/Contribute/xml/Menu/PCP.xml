@@ -13,6 +13,7 @@
      <path>civicrm/admin/contribute/pcp</path>
      <title>Personal Campaign Pages</title>
      <page_callback>CRM_PCP_Form_Contribute</page_callback>
+     <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/contribute/campaign</path>
