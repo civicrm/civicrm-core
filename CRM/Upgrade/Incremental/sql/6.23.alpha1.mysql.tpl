@@ -327,3 +327,21 @@ SET `permission` = 'administer Reports',
 WHERE `name` = 'CiviReport'
   AND `url` IS NULL
   AND `permission` = 'access CiviReport,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute',
+    `permission_operator` = ''
+WHERE `url` LIKE 'civicrm/admin/price%'
+  AND `permission` = 'access CiviContribute,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent',
+    `permission_operator` = ''
+WHERE `url` LIKE 'civicrm/admin/price%'
+  AND `permission` IN ('access CiviEvent,administer CiviCRM', 'access CiviEvent,edit all events');
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMember',
+    `permission_operator` = ''
+WHERE `url` LIKE 'civicrm/admin/price%'
+  AND `permission` = 'access CiviMember,administer CiviCRM';

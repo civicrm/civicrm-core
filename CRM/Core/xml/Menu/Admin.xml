@@ -614,7 +614,7 @@
      <title>Price Sets</title>
      <page_callback>CRM_Price_Page_Set</page_callback>
      <desc>Price sets allow you to offer multiple options with associated fees (e.g. pre-conference workshops, additional meals, etc.). Configure Price Sets for events which need more than a single set of fee levels.</desc>
-     <access_arguments>access CiviContribute;access CiviEvent</access_arguments>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
      <adminGroup>Customize</adminGroup>
   </item>
   <item>
@@ -622,40 +622,45 @@
      <title>New Price Set</title>
      <page_callback>CRM_Price_Page_Set</page_callback>
      <desc>Price sets allow you to offer multiple options with associated fees (e.g. pre-conference workshops, additional meals, etc.). Configure Price Sets for events which need more than a single set of fee levels.</desc>
-     <access_arguments>access CiviCRM</access_arguments>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
      <path_arguments>action=add</path_arguments>
   </item>
   <item>
      <path>civicrm/admin/price/edit</path>
      <title>Price Sets</title>
      <page_callback>CRM_Price_Page_Set</page_callback>
-     <access_arguments>access CiviCRM</access_arguments>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/price/copy</path>
      <title>Price Set Copy</title>
      <page_callback>CRM_Price_Page_Set</page_callback>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/price/field</path>
      <title>Price Fields</title>
      <page_callback>CRM_Price_Page_Field</page_callback>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
      <skipBreadcrumb>true</skipBreadcrumb>
   </item>
   <item>
      <path>civicrm/admin/price/field/edit</path>
      <title>Price Fields</title>
      <page_callback>CRM_Price_Page_Field</page_callback>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/price/field/option</path>
      <title>Price Field Options</title>
      <page_callback>CRM_Price_Page_Option</page_callback>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/price/field/option/edit</path>
      <title>Price Field Options</title>
      <page_callback>CRM_Price_Page_Option</page_callback>
+     <access_arguments>access CiviContribute;access CiviEvent;access CiviMember</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/sms/provider</path>
