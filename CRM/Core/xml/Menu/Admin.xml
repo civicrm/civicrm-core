@@ -247,6 +247,7 @@
   <item>
      <path>civicrm/admin/weight</path>
      <page_callback>CRM_Utils_Weight::fixOrder</page_callback>
+     <access_arguments>access CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/preferred_communication_method</path>
@@ -359,6 +360,7 @@
      <page_callback>CRM_Admin_Page_ConfigTaskList</page_callback>
      <return_url>civicrm/admin/configtask</return_url>
      <adminGroup>System Settings</adminGroup>
+     <access_arguments>administer CiviCRM</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/component</path>
@@ -529,7 +531,7 @@
   <item>
      <path>civicrm/admin</path>
      <title>Administer</title>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
+     <access_arguments>administer CiviCRM</access_arguments>
      <page_type>1</page_type>
      <page_callback>CRM_Admin_Page_Admin</page_callback>
      <is_ssl>true</is_ssl>
