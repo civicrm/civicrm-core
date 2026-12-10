@@ -37,10 +37,10 @@
 
           $scope.$parent.afformTitle = meta.title;
 
-          // Prepends a string to the afform title
+          // Prepends a string to the afform title, or resets the title if the string is empty
           // Provides contextual titles to search Afforms in standalone mode
           $scope.addTitle = function(addition) {
-            $scope.$parent.afformTitle = addition + ' ' + meta.title;
+            $scope.$parent.afformTitle = addition ? addition + ' ' + meta.title : meta.title;
           };
 
           $scope.checkLinkPerm = function(permissionName, createdId) {
