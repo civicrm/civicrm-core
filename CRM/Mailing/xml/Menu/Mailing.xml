@@ -22,7 +22,7 @@
     <title>Mailer Settings</title>
     <page_callback>CRM_Admin_Form_Setting_Mail</page_callback>
     <desc>Configure spool period, throttling and other mailer settings.</desc>
-    <access_arguments>access CiviCRM,access CiviMail</access_arguments>
+    <access_arguments>access CiviMail,administer CiviCRM system</access_arguments>
     <adminGroup>CiviMail</adminGroup>
   </item>
   <item>
