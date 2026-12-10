@@ -65,6 +65,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Configure the header and footer used for mailings. Customize the content of automated Subscribe, Unsubscribe, Resubscribe and Opt-out messages.'),
           'url' => 'civicrm/admin/component',
         ],
+        'MailAccounts' => [
+          'title' => ts('Mail Accounts'),
+          'desc' => ts('List email accounts.'),
+          'url' => 'civicrm/admin/mailSettings',
+        ],
       ],
     ];
     foreach ($items as &$groupItems) {
