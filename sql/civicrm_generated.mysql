@@ -5486,7 +5486,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (133,1,'Addressee Formats','Addressee Formats','civicrm/admin/options/addressee?reset=1',NULL,'administer CiviCRM data','',122,1,NULL,11,NULL),
  (134,1,'Localization','Localization',NULL,NULL,'administer CiviCRM,administer CiviCRM data,administer CiviCRM system','OR',97,1,NULL,6,NULL),
  (135,1,'Language and Region','Languages, Currency, Locations','civicrm/admin/setting/localization?reset=1',NULL,'administer CiviCRM','',134,1,NULL,1,NULL),
- (136,1,'Address Settings','Address Settings','civicrm/admin/setting/preferences/address?reset=1',NULL,'administer CiviCRM','',134,1,NULL,2,NULL),
+ (136,1,'Address Settings','Address Settings','civicrm/admin/setting/preferences/address?reset=1',NULL,'administer CiviCRM data','',134,1,NULL,2,NULL),
  (137,1,'Date and Time','Date Formats','civicrm/admin/setting/date?reset=1',NULL,'administer CiviCRM','',134,1,NULL,3,NULL),
  (138,1,'Preferred Language Options','Preferred Language Options','civicrm/admin/options/languages?reset=1',NULL,'administer CiviCRM data','',134,1,1,4,NULL),
  (139,1,'Users and Permissions','Users and Permissions',NULL,NULL,'administer CiviCRM','',97,1,NULL,7,NULL),

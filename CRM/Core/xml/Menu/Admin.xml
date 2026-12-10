@@ -341,6 +341,7 @@
      <path>civicrm/admin/setting/preferences/address</path>
      <title>Address Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Address</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Localization</adminGroup>
   </item>
   <item>
