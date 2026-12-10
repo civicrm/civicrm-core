@@ -471,7 +471,7 @@
      <path>civicrm/admin/mapping/edit</path>
      <title>Import/Export Mappings</title>
      <page_callback>CRM_Admin_Form_Mapping</page_callback>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data</access_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/debug</path>
