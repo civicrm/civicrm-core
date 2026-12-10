@@ -11,3 +11,9 @@ SET `permission` = 'administer CiviCRM,administer payment processors',
 WHERE `name` IN ('Administer', 'System Settings')
   AND `url` IS NULL
   AND `permission` = 'administer CiviCRM';
+
+-- Headers, Footers, and Automated Messages: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMail,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/component?reset=1'
+  AND `permission` = 'access CiviMail,administer CiviCRM';
