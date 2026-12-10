@@ -1616,11 +1616,24 @@ class CRM_Core_Permission {
       ],
     ];
 
-    //CRM-16777: Disable schedule reminder for user that have 'edit all events' and 'administer CiviCRM' permission.
+    //CRM-16777: Disable schedule reminder for user that have 'edit all events' or 'administer CiviCRM data' permission.
     $permissions['action_schedule'] = [
+      'get' => ['access CiviCRM'],
+      'create' => [
+        [
+          'administer CiviCRM data',
+          'edit all events',
+        ],
+      ],
       'update' => [
         [
-          'access CiviCRM',
+          'administer CiviCRM data',
+          'edit all events',
+        ],
+      ],
+      'delete' => [
+        [
+          'administer CiviCRM data',
           'edit all events',
         ],
       ],
