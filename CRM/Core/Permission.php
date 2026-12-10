@@ -1191,6 +1191,15 @@ class CRM_Core_Permission {
       ],
     ];
 
+    $permissions['contact_type'] = [
+      'get' => [
+        'access CiviCRM',
+      ],
+      'default' => [
+        'administer CiviCRM data',
+      ],
+    ];
+
     // Activity permissions
     $permissions['activity'] = [
       'delete' => [

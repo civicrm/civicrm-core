@@ -19,6 +19,7 @@
 
 namespace api\v4\Entity;
 
+use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Contact;
 use api\v4\Api4TestBase;
 use Civi\Api4\ContactType;
@@ -395,6 +396,90 @@ class ContactTypeTest extends Api4TestBase implements TransactionalInterface {
     $this->assertNull($row['icon']);
     $this->assertSame('Individual', $row['parent_id.name']);
     $this->assertSame('Individual', $row['parent_id.label']);
+  }
+
+  /**
+   * Test CRUD permissions on ContactType.
+   *
+   * Get works with 'access CiviCRM'. Write actions require 'administer CiviCRM data'.
+   */
+  public function testCrudPermissions(): void {
+    $this->clearCaches = TRUE;
+    $subtype = $this->createTestRecord('ContactType', [
+      'parent_id.name' => 'Individual',
+      'name' => uniqid('PermSubtype'),
+      'label' => uniqid('Perm Subtype '),
+    ]);
+
+    try {
+      foreach ([['access CiviCRM'], ['administer CiviCRM system']] as $perms) {
+        \CRM_Core_Config::singleton()->userPermissionClass->permissions = $perms;
+
+        $fetched = ContactType::get()
+          ->addWhere('id', '=', $subtype['id'])
+          ->execute()
+          ->single();
+        $this->assertSame($subtype['id'], $fetched['id']);
+
+        try {
+          ContactType::create()
+            ->addValue('parent_id.name', 'Individual')
+            ->addValue('name', uniqid('NoPermSubtype'))
+            ->addValue('label', uniqid('No Perm Subtype '))
+            ->execute();
+          $this->fail('Expected UnauthorizedException without administer CiviCRM data permission');
+        }
+        catch (UnauthorizedException $e) {
+          $this->assertStringContainsString('ContactType::create', $e->getMessage());
+        }
+
+        try {
+          ContactType::update()
+            ->addWhere('id', '=', $subtype['id'])
+            ->addValue('description', 'Denied')
+            ->execute();
+          $this->fail('Expected UnauthorizedException without administer CiviCRM data permission');
+        }
+        catch (UnauthorizedException $e) {
+          $this->assertStringContainsString('ContactType::update', $e->getMessage());
+        }
+
+        try {
+          ContactType::delete()
+            ->addWhere('id', '=', $subtype['id'])
+            ->execute();
+          $this->fail('Expected UnauthorizedException without administer CiviCRM data permission');
+        }
+        catch (UnauthorizedException $e) {
+          $this->assertStringContainsString('ContactType::delete', $e->getMessage());
+        }
+      }
+
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM data'];
+
+      $created = ContactType::create()
+        ->addValue('parent_id.name', 'Individual')
+        ->addValue('name', uniqid('AllowedSubtype'))
+        ->addValue('label', uniqid('Allowed Subtype '))
+        ->execute()
+        ->single();
+      $this->assertNotEmpty($created['id']);
+
+      $updated = ContactType::update()
+        ->addWhere('id', '=', $created['id'])
+        ->addValue('description', 'Allowed')
+        ->execute()
+        ->single();
+      $this->assertSame('Allowed', $updated['description']);
+
+      $deleted = ContactType::delete()
+        ->addWhere('id', '=', $created['id'])
+        ->execute();
+      $this->assertCount(1, $deleted);
+    }
+    finally {
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+    }
   }
 
 }

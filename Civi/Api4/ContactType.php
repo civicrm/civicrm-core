@@ -38,10 +38,4 @@ class ContactType extends Generic\DAOEntity {
       ->setCheckPermissions($checkPermissions);
   }
 
-  public static function permissions(): array {
-    $permissions = parent::permissions();
-    $permissions['get'] = ['access CiviCRM'];
-    return $permissions;
-  }
-
 }
