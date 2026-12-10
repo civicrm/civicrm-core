@@ -1,5 +1,11 @@
 {* file to handle db changes in 6.23.alpha1 during upgrade *}
 
+-- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
+UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
+UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
+UPDATE `civicrm_option_value` SET `is_reserved` = 0 WHERE `is_reserved` IS NULL;
+UPDATE `civicrm_option_value` SET `is_active` = 0 WHERE `is_active` IS NULL;
+
 UPDATE `civicrm_navigation`
 SET `permission` = 'administer payment processors'
 WHERE `url` LIKE 'civicrm/admin/paymentProcessor%'

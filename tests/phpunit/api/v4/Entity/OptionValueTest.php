@@ -44,12 +44,27 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
     $this->assertTrue($this->getTestRecord('OptionValue', $defaultId)['is_default']);
 
     // Now create a second option with is_default set to null.
-    // This should not interfere with the default setting in option one
-    OptionValue::create()
+    // This should result in false (not null) and not interfere with the default setting in option one
+    $twoId = OptionValue::create()
       ->addValue('option_group_id.name', 'myTestGroup')
       ->addValue('label', 'Two')
       ->addValue('value', 2)
       ->addValue('is_default', NULL)
+      ->execute()->first()['id'];
+
+    $two = $this->getTestRecord('OptionValue', $twoId);
+    $this->assertFalse($two['is_default']);
+    $this->assertFalse($two['is_optgroup']);
+    $this->assertFalse($two['is_reserved']);
+    $this->assertTrue($two['is_active']);
+    $this->assertTrue($this->getTestRecord('OptionValue', $defaultId)['is_default']);
+
+    // Creating a third option with is_default set to false should also preserve the existing default
+    OptionValue::create()
+      ->addValue('option_group_id.name', 'myTestGroup')
+      ->addValue('label', 'Three')
+      ->addValue('value', 3)
+      ->addValue('is_default', FALSE)
       ->execute();
 
     $this->assertTrue($this->getTestRecord('OptionValue', $defaultId)['is_default']);

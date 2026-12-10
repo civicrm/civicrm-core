@@ -11,7 +11,4 @@ return CRM_Core_CodeGen_OptionGroup::create('instant_messenger_service', 'a/0004
     ['GTalk', 'Gtalk', 4],
     ['Jabber', 'Jabber', 5],
     ['Skype', 'Skype', 6],
-  ])
-  ->addDefaults([
-    'is_default' => NULL,
   ]);
