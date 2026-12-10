@@ -1504,7 +1504,15 @@ class CRM_Core_Permission {
       ],
     ];
     $permissions['membership_status'] = $permissions['membership'];
-    $permissions['membership_type'] = $permissions['membership'];
+    // Membership types are configuration: reading them is part of using
+    // CiviMember, changing them matches the Membership Types admin screen.
+    $permissions['membership_type'] = [
+      'get' => $permissions['membership']['get'],
+      'default' => [
+        'access CiviMember',
+        'administer CiviCRM data',
+      ],
+    ];
     $permissions['membership_payment'] = [
       'create' => [
         'access CiviCRM',

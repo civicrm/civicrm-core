@@ -23,6 +23,7 @@ function financialacls_civicrm_container($container) {
   $dispatcherDefn = $container->getDefinition('dispatcher');
   $container->addResource(new \Symfony\Component\Config\Resource\FileResource(__FILE__));
   $dispatcherDefn->addMethodCall('addListener', ['civi.api4.authorizeRecord::Contribution', '_financialacls_civi_api4_authorizeContribution']);
+  $dispatcherDefn->addMethodCall('addListener', ['civi.api4.authorizeRecord::MembershipType', '_financialacls_civi_api4_authorizeMembershipType']);
 }
 
 /**
@@ -327,6 +328,29 @@ function _financialacls_civi_api4_authorizeContribution(\Civi\Api4\Event\Authori
         $e->setAuthorized(FALSE);
       }
     }
+  }
+}
+
+/**
+ * Listener for 'civi.api4.authorizeRecord::MembershipType'
+ *
+ * Changing a membership type needs the matching permission for its financial type
+ * (e.g. 'edit contributions of type Member Dues'). This also hides the links on
+ * the Membership Types screen.
+ *
+ * @param \Civi\Api4\Event\AuthorizeRecordEvent $e
+ */
+function _financialacls_civi_api4_authorizeMembershipType(\Civi\Api4\Event\AuthorizeRecordEvent $e) {
+  if (!financialacls_is_acl_limiting_enabled() || !in_array($e->getActionName(), ['create', 'update', 'delete'], TRUE)) {
+    return;
+  }
+  $record = $e->getRecord();
+  $financialTypeID = $record['financial_type_id'] ?? NULL;
+  if (!$financialTypeID && !empty($record['id'])) {
+    $financialTypeID = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipType', $record['id'], 'financial_type_id');
+  }
+  if ($financialTypeID && !CRM_Core_Permission::check(_financialacls_getRequiredPermission((int) $financialTypeID, $e->getActionName()), $e->getUserID())) {
+    $e->setAuthorized(FALSE);
   }
 }
 
