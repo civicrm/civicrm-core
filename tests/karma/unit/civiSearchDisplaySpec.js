@@ -24,7 +24,8 @@ describe('civi-search-display', function() {
     };
     spyOn(CRM, 'url').and.returnValue('/civicrm/ajax/api4');
     spyOn(CRM.$, 'post').and.callFake(function(url, data) {
-      var response = data.calls ? {run: {values: [{}, {}], count: 2}} : {values: [], count: 7};
+      var response = data.calls ? {run: {values: [{}, {}], count: 2}} :
+        JSON.parse(data.params).return === 'row_count' ? {count: 7} : {values: [{}, {}], count: 2};
       return CRM.$.Deferred().resolve(response).promise();
     });
     container = document.createElement('div');
@@ -43,6 +44,10 @@ describe('civi-search-display', function() {
     jasmine.clock().tick(15);
     await Promise.resolve();
     await Promise.resolve();
+  }
+
+  function getApiParams(data) {
+    return data.params ? JSON.parse(data.params) : JSON.parse(data.calls).run[2];
   }
 
   function contactTab(html) {
@@ -139,13 +144,13 @@ describe('civi-search-display', function() {
     afForm.innerHTML = display;
     container.appendChild(afForm);
     await afForm.querySelector('test-civi-search-display').runSearch();
-    expect(JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls).run[2].afform).toBe('submissionForm');
+    expect(getApiParams(CRM.$.post.calls.mostRecent().args[1]).afform).toBe('submissionForm');
   });
 
   it('sends no form name outside any Afform', async function() {
     container.innerHTML = display;
     await container.querySelector('test-civi-search-display').runSearch();
-    expect(JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls).run[2].afform).toBe(null);
+    expect(getApiParams(CRM.$.post.calls.mostRecent().args[1]).afform).toBe(null);
   });
 
   it('runs no search for a display that is not in the document', function() {
@@ -162,7 +167,7 @@ describe('civi-search-display', function() {
     element.setAttribute('filters', '{}');
     container.appendChild(element);
     jasmine.clock().tick(2000);
-    expect(JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls).run[2].savedSearch).toBe('S');
+    expect(getApiParams(CRM.$.post.calls.mostRecent().args[1]).savedSearch).toBe('S');
   });
 
   it('does not update the contact tab count if the tab hides count', async () => {
@@ -178,8 +183,162 @@ describe('civi-search-display', function() {
     element.onTotalCount.push(onTotalCount);
     await tickPastCountFetch();
     expect(CRM.$.post).not.toHaveBeenCalled();
-    await element.runSearch();
+    var runPromise = element.runSearch();
+    jasmine.clock().tick(CRM.api4Manager.defaultDelay);
+    await runPromise;
     expect(onTotalCount).not.toHaveBeenCalled();
+  });
+
+  it('batches subsearch requests, shares a stable seed, and caches across recreated displays', async () => {
+    container.innerHTML = '<div class="crm-search-col-type-subsearch">' +
+      '<test-civi-search-display search="S" display="D" filters="{&quot;contact_id&quot;:1}"></test-civi-search-display>' +
+      '<test-civi-search-display search="S" display="D" filters="{&quot;contact_id&quot;:2}"></test-civi-search-display>' +
+      '</div>';
+    var displays = container.querySelectorAll('test-civi-search-display');
+    var p1 = displays[0].runSearch();
+    var p2 = displays[1].runSearch();
+    expect(CRM.$.post).not.toHaveBeenCalled();
+
+    jasmine.clock().tick(CRM.api4Manager.defaultDelay);
+    await Promise.all([p1, p2]);
+    expect(CRM.$.post).toHaveBeenCalledTimes(1);
+    var sentCalls = JSON.parse(CRM.$.post.calls.mostRecent().args[1].calls);
+    expect(sentCalls.length).toBe(2);
+    expect(typeof sentCalls[0][2].seed).toBe('number');
+    expect(sentCalls[0][2].seed).toBe(sentCalls[1][2].seed);
+    expect(sentCalls[0][2].filters).toEqual({contact_id: 1});
+    expect(sentCalls[1][2].filters).toEqual({contact_id: 2});
+
+    // Recreate the subsearch display (simulating parent page/sort) and verify cache hit
+    container.innerHTML = '<div class="crm-search-col-type-subsearch">' +
+      '<test-civi-search-display search="S" display="D" filters="{&quot;contact_id&quot;:1}"></test-civi-search-display>' +
+      '</div>';
+    await container.querySelector('test-civi-search-display').runSearch();
+    expect(CRM.$.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts pending subsearch request when disconnected', async () => {
+    container.innerHTML = '<div class="crm-search-col-type-subsearch">' + display + '</div>';
+    var element = container.querySelector('test-civi-search-display');
+    var onPostRun = jasmine.createSpy('onPostRun');
+    element.onPostRun.push(onPostRun);
+    var err;
+    var p = element.runSearch().catch(function(e) {
+      err = e;
+    });
+    element.remove();
+    jasmine.clock().tick(10);
+    await p;
+    expect(CRM.$.post).not.toHaveBeenCalled();
+    expect(err.name).toBe('AbortError');
+    expect(onPostRun).not.toHaveBeenCalled();
+  });
+
+  it('aborts pending main display request when disconnected', async () => {
+    container.innerHTML = display;
+    var element = container.querySelector('test-civi-search-display');
+    var onPostRun = jasmine.createSpy('onPostRun');
+    element.onPostRun.push(onPostRun);
+    await tickPastCountFetch();
+
+    var deferred = CRM.$.Deferred();
+    var abortSpy = jasmine.createSpy('abort').and.callFake(function() {
+      deferred.reject({responseJSON: {error_message: 'aborted'}});
+    });
+    CRM.$.post.and.callFake(function() {
+      var promise = deferred.promise();
+      promise.abort = abortSpy;
+      return promise;
+    });
+
+    var err;
+    var p = element.runSearch().catch(function(e) {
+      err = e;
+    });
+    element.remove();
+    await p;
+    expect(abortSpy).toHaveBeenCalledTimes(1);
+    expect(err.name).toBe('AbortError');
+    expect(onPostRun).not.toHaveBeenCalled();
+  });
+
+  describe('row_count AbortSignal', function() {
+    var requests;
+
+    function makePendingPost(url, data) {
+      var deferred = CRM.$.Deferred();
+      var promise = deferred.promise();
+      promise.abort = jasmine.createSpy('abort').and.callFake(function() {
+        deferred.reject({responseJSON: {error_message: 'aborted'}});
+      });
+      requests.push({url: url, data: data, params: JSON.parse(data.params), deferred: deferred, promise: promise});
+      return promise;
+    }
+
+    beforeEach(function() {
+      requests = [];
+      CRM.$.post.and.callFake(makePendingPost);
+    });
+
+    afterEach(function() {
+      requests.forEach(function(r) {
+        if (r.deferred.state() === 'pending') {
+          r.promise.abort();
+        }
+      });
+    });
+
+    it('aborts in-flight row_count when another runSearch starts', async () => {
+      container.innerHTML = '<test-civi-search-display search="S" display="D" settings="{&quot;limit&quot;:1,&quot;pager&quot;:{}}"></test-civi-search-display>';
+      var element = container.querySelector('test-civi-search-display');
+      var p1 = element.runSearch();
+      expect(requests.length).toBe(1);
+      requests[0].deferred.resolve({values: [{}]});
+      await p1;
+
+      expect(requests.length).toBe(2);
+      expect(requests[1].params.return).toBe('row_count');
+
+      element.page = 2;
+      var p2 = element.runSearch();
+      expect(requests[1].promise.abort).toHaveBeenCalledTimes(1);
+      expect(requests.length).toBe(3);
+      requests[2].deferred.resolve({values: [{}]});
+      await p2;
+
+      expect(requests.length).toBe(4);
+      requests[3].deferred.resolve({count: 12});
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(element.rowCount).toBe(12);
+    });
+
+    it('aborts in-flight row_count when filters change and when disconnected', async () => {
+      container.innerHTML = '<test-civi-search-display search="S" display="D" settings="{&quot;limit&quot;:1,&quot;pager&quot;:{},&quot;button&quot;:&quot;Search&quot;}"></test-civi-search-display>';
+      var element = container.querySelector('test-civi-search-display');
+
+      var p1 = element.runSearch();
+      requests[0].deferred.resolve({values: [{}]});
+      await p1;
+      expect(requests.length).toBe(2);
+
+      // Filter change aborts in-flight row_count without aborting future searches
+      element.setAttribute('filters', '{"contact_id":5}');
+      expect(requests[1].promise.abort).toHaveBeenCalledTimes(1);
+      await Promise.resolve();
+      expect(element.rowCount).toBeNull();
+
+      // Disconnect aborts in-flight row_count
+      element.page = 2;
+      var p2 = element.runSearch();
+      requests[2].deferred.resolve({values: [{}]});
+      await p2;
+      expect(requests.length).toBe(4);
+      element.remove();
+      expect(requests[3].promise.abort).toHaveBeenCalledTimes(1);
+      await Promise.resolve();
+      expect(element.rowCount).toBeNull();
+    });
   });
 
 });

@@ -35,9 +35,12 @@
             ctrl.tally = null;
             if (status === 'success' && tallyParams) {
               tallyParams.return = 'tally';
-              crmApi4('SearchDisplay', 'run', tallyParams, {priority: -10, maxBatchSize: 1}).then(function (result) {
+              // Send potentially slow query singly, except in subsearches where there can be one per row
+              const maxBatchSize = ctrl.isSubsearch ? undefined : 1;
+              const apiConfig = {priority: -10, maxBatchSize, cache: true, signal: ctrl._runAbortController?.signal};
+              crmApi4('SearchDisplay', 'run', tallyParams, apiConfig).then(function (result) {
                 ctrl.tally = result[0];
-              });
+              }, () => {});
             }
           });
         }

@@ -1,6 +1,8 @@
 (function (api4, $) {
 
   CRM.components = CRM.components || {};
+  // Shared across display instances so ORDER BY RAND() stays stable and cacheable across paging/sorting
+  const randomSeed = Math.floor(Math.random() * 10e10);
 
   CRM.components.civi_search_display = class CiviSearchDisplay extends HTMLElement {
 
@@ -37,6 +39,12 @@
       }
       clearTimeout(this._countTimer);
       this._countAbortController?.abort();
+      this._runAbortController?.abort();
+      this._postRunAbortController?.abort();
+    }
+
+    get isSubsearch() {
+      return Boolean(this.closest('.crm-search-col-type-subsearch'));
     }
 
     get formContainer() {
@@ -128,7 +136,7 @@
       // Integrations can push a callback to `onTotalCount` to keep track of the number of results returned
       // FIXME: Additional hack to directly update tabHeader for contact summary tab. It would be better to
       // decouple the contactTab code into a separate directive that uses onTotalCount.
-      const isSubsearch = this.closest('.crm-search-col-type-subsearch');
+      const isSubsearch = this.isSubsearch;
       const tabPanel = this.closest('.crm-contact-page .ui-tabs-panel');
       const firstDisplay = tabPanel ? tabPanel.querySelector('[search][display]') : null;
       // Only the first display in a tab gets to control the count; its Angular wrapper element counts as this display
@@ -222,7 +230,7 @@
           const params = this.getApiParams('row_count');
           // Exclude afform filters
           params.filters = this.filters;
-          api4('SearchDisplay', 'run', params, {priority: -10, signal: this._countAbortController.signal}).then(
+          api4('SearchDisplay', 'run', params, {priority: -10, cache: true, signal: this._countAbortController.signal}).then(
             (result) => {
               if (!this.hasAfformFilters()) {
                 this.rowCount = result.count;
@@ -243,6 +251,7 @@
     }
 
     _onChangeFilters() {
+      this._postRunAbortController?.abort();
       clearTimeout(this.filterChangeTimeout);
 
       this.filterChangeTimeout = setTimeout(() => {
@@ -287,13 +296,15 @@
         display: this.display,
         sort: this.sort,
         limit: this.limit,
-        seed: this.uniqueId,
+        seed: randomSeed,
         filters: this.getFilters(),
         afform: this.getAfformName()
       };
     }
 
     onClickSearchButton() {
+      // The user explicitly asked for results, so fetch fresh data rather than serving it from cache
+      CRM.api4Manager.clearCache();
       this.rowCount = null;
       this.page = 1;
       this.getResultsPronto();
@@ -311,40 +322,53 @@
       apiCalls = apiCalls || {};
       apiCalls.run = ['SearchDisplay', 'run', apiParams];
       this.onPreRun.forEach((callback) => callback.call(this, apiCalls));
-      const apiRequest = api4(apiCalls);
+      this._runAbortController?.abort();
+      this._postRunAbortController?.abort();
+      this._runAbortController = new window.AbortController();
+      const postRunSignal = (this._postRunAbortController = new window.AbortController()).signal;
+      const apiConfig = {cache: true};
+      if (!statusParams) {
+        apiConfig.signal = this._runAbortController.signal;
+      }
+      // Run main display at high priority, subsearches at regular priority
+      if (!this.isSubsearch) {
+        apiConfig.priority = 10;
+        apiConfig.maxBatchSize = 1;
+      }
+      // When no other apiCalls provided, run singly.
+      const apiRequest = (Object.keys(apiCalls).length === 1) ?
+        api4(apiCalls.run[0], apiCalls.run[1], apiCalls.run[2], apiConfig).then((run) => ({run})) :
+        api4(apiCalls);
       apiRequest.then((apiResults) => {
         if (requestId < ctrl._runCount) {
           return; // Another request started after this one
         }
         ctrl.results = apiResults.run;
         ctrl.loading = false;
-        // Update rowCount if running for the first time or during an update op
-        if (!ctrl.rowCount || editedRow) {
-          // No need to fetch count if on page 1 and result count is under the limit
-          if (!ctrl.limit || (ctrl.results.length < ctrl.limit && ctrl.page === 1)) {
-            ctrl.rowCount = ctrl.results.length;
-          } else if (ctrl.settings.pager || ctrl.settings.headerCount) {
-            const params = ctrl.getApiParams('row_count');
-            api4('SearchDisplay', apiCalls.run[1], params, {priority: -10, maxBatchSize: 1, cache: false}).then(function(result) {
-              if (requestId < ctrl._runCount) {
-                return; // Another request started after this one
-              }
-
-              ctrl.rowCount = result.count;
-            });
-          }
+        // If on page 1 and result count is under the limit, simply assign rowCount directly
+        if (!ctrl.limit || (ctrl.results.length < ctrl.limit && ctrl.page === 1)) {
+          ctrl.rowCount = ctrl.results.length;
+        }
+        // Fetch rowCount if running for the first time or during an update op
+        else if ((!ctrl.rowCount || editedRow) && (ctrl.settings.pager || ctrl.settings.headerCount)) {
+          const params = ctrl.getApiParams('row_count');
+          // Row counts can be time-consuming so send them singly, except in subsearches where there can be one per row
+          const maxBatchSize = ctrl.isSubsearch ? undefined : 1;
+          api4('SearchDisplay', apiCalls.run[1], params, {priority: -1, maxBatchSize, cache: apiCalls.run[1] === 'run', signal: postRunSignal}).then((result) => {
+            ctrl.rowCount = result.count;
+          }, () => {});
         }
         this.onPostRun.forEach((callback) => callback.call(ctrl, apiResults, 'success', editedRow));
       }, (error) => {
-        if (requestId < ctrl._runCount) {
-          return; // Another request started after this one
+        if (error?.name === 'AbortError' || requestId < ctrl._runCount) {
+          return; // Aborted on disconnect, or another request started after this one
         }
         ctrl.results = [];
         ctrl.loading = false;
         this.onPostRun.forEach((callback) => callback.call(this, error, 'error', editedRow));
       });
       if (statusParams) {
-        CRM.status(statusParams, apiRequest);
+        CRM.status(statusParams, CRM.toJqPromise(apiRequest));
       }
       return apiRequest;
     }
