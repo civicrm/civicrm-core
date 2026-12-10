@@ -36,14 +36,14 @@
     <title>Mail Accounts</title>
     <page_callback>CRM_Admin_Page_MailSettings</page_callback>
     <desc>List email accounts.</desc>
-    <access_arguments>access CiviCRM,access CiviMail</access_arguments>
+    <access_arguments>access CiviMail,administer CiviCRM system</access_arguments>
     <adminGroup>CiviMail</adminGroup>
   </item>
   <item>
     <path>civicrm/admin/mailSettings/edit</path>
     <title>Mail Accounts</title>
     <page_callback>CRM_Admin_Form_MailSettings</page_callback>
-    <access_arguments>access CiviCRM,access CiviMail</access_arguments>
+    <access_arguments>access CiviMail,administer CiviCRM system</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/setting/preferences/mailing</path>

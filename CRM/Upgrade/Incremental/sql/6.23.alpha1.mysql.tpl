@@ -298,3 +298,11 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/setting/preferences/event%'
 )
   AND `permission` = 'access CiviEvent,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMail,administer CiviCRM system'
+WHERE (
+  (`name` = 'CiviMail' AND `url` IS NULL)
+  OR `url` LIKE 'civicrm/admin/mailSettings%'
+)
+  AND `permission` = 'access CiviMail,administer CiviCRM';
