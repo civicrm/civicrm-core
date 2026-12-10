@@ -1355,6 +1355,17 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
     if ($this->getSubmittedValue('contribution_campaign_id')) {
       return $this->getSubmittedValue('contribution_campaign_id');
     }
+    // The campID url parameter overrides the page campaign. Resolve it here -
+    // preProcess() only sets it in $this->_values (which nothing reads for the
+    // saved campaign) and the query string is dropped on the confirm step, so
+    // retrieve() with $this as store keeps it in the form session.
+    $campaignIDFromUrl = $this->get('campID') ?: CRM_Utils_Request::retrieve('campID', 'Positive', $this);
+    if ($campaignIDFromUrl) {
+      if (CRM_Core_DAO::getFieldValue('CRM_Campaign_DAO_Campaign', $campaignIDFromUrl)) {
+        return (int) $campaignIDFromUrl;
+      }
+      $this->set('campID', NULL);
+    }
     return $this->getContributionPageValue('campaign_id');
   }
 
