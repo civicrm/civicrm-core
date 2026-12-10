@@ -62,6 +62,7 @@
      <title>Reports Listing</title>
      <page_callback>CRM_Report_Page_InstanceList</page_callback>
      <desc>Browse existing report, change report criteria and settings.</desc>
+     <access_arguments>access CiviReport</access_arguments>
      <adminGroup>CiviReport</adminGroup>
   </item>
 </menu>
