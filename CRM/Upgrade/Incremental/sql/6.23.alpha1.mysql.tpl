@@ -262,5 +262,6 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/contribute?%'
   OR `url` LIKE 'civicrm/admin/contribute&%'
   OR `url` LIKE 'civicrm/admin/contribute/add%'
+  OR `url` LIKE 'civicrm/admin/contribute/managePremiums%'
 )
   AND `permission` = 'access CiviContribute,administer CiviCRM';
