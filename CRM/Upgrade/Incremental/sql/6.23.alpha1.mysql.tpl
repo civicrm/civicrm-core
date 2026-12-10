@@ -24,14 +24,14 @@ WHERE `url` LIKE 'civicrm/admin/reltype%'
   AND `permission` = 'administer CiviCRM';
 
 UPDATE `civicrm_navigation`
-SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors',
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors,manage event profiles',
     `permission_operator` = 'OR'
 WHERE `name` = 'Administer'
   AND `url` IS NULL
   AND `permission` = 'administer CiviCRM,administer payment processors';
 
 UPDATE `civicrm_navigation`
-SET `permission` = 'administer CiviCRM,administer CiviCRM data',
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,manage event profiles',
     `permission_operator` = 'OR'
 WHERE `name` = 'Customize Data and Screens'
   AND `url` IS NULL
@@ -45,4 +45,10 @@ WHERE `url` LIKE 'civicrm/admin/options/subtype%'
 UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` LIKE 'civicrm/admin/custom/group%'
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data,manage event profiles',
+    `permission_operator` = 'OR'
+WHERE `url` LIKE 'civicrm/admin/uf/group%'
   AND `permission` = 'administer CiviCRM';

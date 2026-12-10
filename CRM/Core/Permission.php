@@ -1682,6 +1682,33 @@ class CRM_Core_Permission {
 
     $permissions['uf_group'] = [
       'create' => [
+        [
+          'administer CiviCRM data',
+          'manage event profiles',
+        ],
+      ],
+      'get' => [
+        'access CiviCRM',
+      ],
+      'update' => [
+        [
+          'administer CiviCRM data',
+          'manage event profiles',
+        ],
+      ],
+      'delete' => [
+        'administer CiviCRM data',
+      ],
+    ];
+    $permissions['uf_field'] = $permissions['uf_join'] = $permissions['uf_group'];
+    $permissions['uf_field']['delete'] = [
+      [
+        'administer CiviCRM data',
+        'manage event profiles',
+      ],
+    ];
+    $permissions['option_value'] = [
+      'create' => [
         'access CiviCRM',
         [
           'administer CiviCRM',
@@ -1699,15 +1726,6 @@ class CRM_Core_Permission {
         ],
       ],
     ];
-    $permissions['uf_field'] = $permissions['uf_join'] = $permissions['uf_group'];
-    $permissions['uf_field']['delete'] = [
-      'access CiviCRM',
-      [
-        'administer CiviCRM',
-        'manage event profiles',
-      ],
-    ];
-    $permissions['option_value'] = $permissions['uf_group'];
     $permissions['option_group'] = $permissions['option_value'];
 
     // User Job permissions - we access these using acls on the get action.
