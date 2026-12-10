@@ -170,6 +170,7 @@ class HierarchicalEntitySubscriber {
 
     if (!$needsExtraDfkQuery) {
       $allRecordIds = array_flip(array_column($records, $idName));
+      $hasParentIds = [];
       foreach ($records as $record) {
         $hasParent = FALSE;
         if (!$dfkValue || $record[$dfkControlName] == $dfkValue) {
@@ -177,6 +178,7 @@ class HierarchicalEntitySubscriber {
             if (isset($allRecordIds[$parentId])) {
               $childrenByParent[$parentId][] = $record;
               $hasParent = TRUE;
+              $hasParentIds[$record[$idName]] = TRUE;
             }
           }
         }
@@ -184,6 +186,8 @@ class HierarchicalEntitySubscriber {
           $topLevel[$record[$idName]] = $record;
         }
       }
+      // Exclude duplicate child rows from top-level if another parent matched in this result set
+      $topLevel = array_diff_key($topLevel, $hasParentIds);
       if ($originalLimit > 0) {
         $topLevel = array_slice($topLevel, 0, $maxRows, TRUE);
       }

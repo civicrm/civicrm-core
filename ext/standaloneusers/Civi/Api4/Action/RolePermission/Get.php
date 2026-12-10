@@ -40,7 +40,41 @@ class Get extends BasicGetAction {
         self::addImpliedPermissions($result, $permissions, $roles, $permissionName, $permission['implies']);
       }
     }
+    // Duplicate child rows for every parent when hierarchical fields are selected
+    if (array_intersect(['_depth', '_descendents'], $this->getSelect())) {
+      return self::expandMultiParentRows($result, $permissions);
+    }
     return $result;
+  }
+
+  /**
+   * Expand each permission row into one row per active, non-synthetic parent.
+   */
+  private static function expandMultiParentRows(array $result, array $permissions): array {
+    $parentsByChild = [];
+    foreach ($permissions as $permissionName => $permission) {
+      if (!empty($permission['parent']) && $permission['parent'] !== $permissionName && isset($result[$permission['parent']])) {
+        $parentsByChild[$permissionName][$permission['parent']] = $permission['parent'];
+      }
+      foreach ($permission['implies'] ?? [] as $impliedName) {
+        if ($impliedName !== $permissionName && isset($result[$impliedName])) {
+          $parentsByChild[$impliedName][$permissionName] = $permissionName;
+        }
+      }
+    }
+    $expanded = [];
+    foreach ($result as $permissionName => $row) {
+      if (empty($parentsByChild[$permissionName])) {
+        $expanded[] = $row;
+      }
+      else {
+        foreach ($parentsByChild[$permissionName] as $parentName) {
+          $row['parent'] = $parentName;
+          $expanded[] = $row;
+        }
+      }
+    }
+    return $expanded;
   }
 
   private static function addImpliedPermissions(array &$result, array $permissions, array $roles, string $permissionName, array $impliedPermissions) {
