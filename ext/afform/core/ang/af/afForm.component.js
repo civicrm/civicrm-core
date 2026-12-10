@@ -258,25 +258,43 @@
         if (conditions[0] === 'NOT') {
           return conditions[1].every((subcondition) => !this.evaluateBooleanExpression(subcondition));
         }
-        return compareValues(this.getTokenValue(conditions[0]), conditions[1], conditions[2]);
+        return checkAfformConditionalClause(conditions[0], conditions[1], conditions[2]);
+      };
+
+      /**
+       * Clientside implementation of AbstractProcessor::checkAfformConditionalClause
+       *
+       * @see AbstractProcessor::checkAfformConditionalClause
+       */
+      const checkAfformConditionalClause = (value1, operator, value2) => {
+        if (operator === '==') {
+          operator = '=';
+        }
+        const submitted = this.getTokenRawValue(value1);
+        const expected = castUnanswered(value2);
+
+        if (submitted === false || expected === false) {
+          switch (operator) {
+            case '=':
+              return submitted === expected;
+
+            case '!=':
+            case '<>':
+              return submitted !== expected;
+          }
+        }
+
+        return compareValues(submitted, operator, expected);
       };
 
       /**
        * Clientside implementation of ArrayQueryActionTrait::compareValues
        *
        * @see ArrayQueryActionTrait::compareValues
-       * @todo this has stricter type comparison than PHP function - bring into line
-       *
-       * @param {mixed} value
-       * @param {string} op
-       * @param {mixed} expected
-       * @returns boolean
        */
       const compareValues = (value, op, expected) => {
         switch (op) {
           case '=':
-          // Legacy operator, changed to '=', but may still exist on older forms.
-          case '==':
             // Case-insensitive string comparisons
             if (typeof value === 'string') {
               value = value.toLowerCase();
@@ -284,7 +302,13 @@
             if (typeof expected === 'string') {
               expected = expected.toLowerCase();
             }
-            return angular.equals(value, expected);
+            if (expected === 0 || expected === '0') {
+              return (value === 0 || value === '0');
+            }
+            if (expected === '') {
+              return (value === '');
+            }
+            return value == expected;
 
           case '!=':
             return !compareValues(value, '=', expected);
@@ -640,24 +664,37 @@
         return tokens.size ? tokens : null;
       };
 
-      this.getTokenValues = (tokens) => {
+      this.getTokenDisplayValues = (tokens) => {
         const values = {};
-        tokens.forEach((token) => values[token] = this.getTokenValue(token));
+        tokens.forEach((token) => values[token] = this.getTokenDisplayValue(token));
         return values;
       };
 
-      this.getTokenValue = (token) => {
+      this.getTokenDisplayValue = (token) => {
+        const raw = this.getTokenRawValue(token);
+        if (raw === null) {
+          return '';
+        }
+        if (Array.isArray(raw)){
+          return raw.map((v) => String(v)).join(', ');
+        }
+        return String(raw);
+      };
+
+      const castUnanswered = (value) => (value === '' || value === undefined) ? null : value;
+
+      this.getTokenRawValue = (token) => {
         const parts = token.slice(1, -1).split('.');
         const entity = parts[0];
         const index = parts[1];
         if (!data || !data[entity] || !data[entity][index]) {
-          return '';
+          return null;
         }
         // remember: custom field fieldnames contain `.`
         const fieldName = parts.slice(2).join('.');
 
         if (data[entity][index].fields && (data[entity][index].fields[fieldName] !== undefined) ) {
-          return data[entity][index].fields[fieldName];
+          return castUnanswered(data[entity][index].fields[fieldName]);
         }
 
         const joinParts = fieldName.split('.');
@@ -671,16 +708,16 @@
           data[entity][index].joins[joinEntity][joinIndex] &&
           (data[entity][index].joins[joinEntity][joinIndex][joinFieldName] !== undefined)
         ) {
-          return data[entity][index].joins[joinEntity][joinIndex][joinFieldName];
+          return castUnanswered(data[entity][index].joins[joinEntity][joinIndex][joinFieldName]);
         }
 
-        return '';
+        return null;
       };
 
       this.replaceTokens = (message) => {
         const tokens = this.identifyTokens(message);
         if (tokens) {
-          const tokenValues = this.getTokenValues(tokens);
+          const tokenValues = this.getTokenDisplayValues(tokens);
           tokens.forEach((token) => message = message.replaceAll(token, tokenValues[token]));
         }
         return message;

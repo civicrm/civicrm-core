@@ -165,7 +165,7 @@
         let tokenDefault;
         const tokens = this.afForm?.identifyTokens(this.defn.afform_default);
         if (tokens && tokens.size) {
-          const calculateValueWatcher = $scope.$watchCollection(() => Object.values(this.afForm.getTokenValues(tokens)), () => {
+          const calculateValueWatcher = $scope.$watchCollection(() => Object.values(this.afForm.getTokenDisplayValues(tokens)), () => {
             if ($element[0].querySelector('.ng-touched')) {
               // user has touched this input, stop calculating
               calculateValueWatcher();

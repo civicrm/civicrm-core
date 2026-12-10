@@ -139,4 +139,56 @@ class AfformConditionalsTest extends \PHPUnit\Framework\TestCase implements Head
     }
   }
 
+  /**
+   */
+  public function testBooleanHandling(): void {
+    $processor = $this->getConditionalProcessor();
+    $check = fn(array $condition, array $fields) => $processor->processConditional(
+      json_encode($condition),
+      ['Individual1' => [0 => ['fields' => $fields]]]
+    );
+
+    foreach ([[], ['do_not_email' => NULL], ['do_not_email' => '']] as $unanswered) {
+      // An unanswered Yes/No field matches neither Yes nor No, as in the browser.
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', FALSE], $unanswered));
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', TRUE], $unanswered));
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', '!=', FALSE], $unanswered));
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', '!=', TRUE], $unanswered));
+
+      // But does match IS NULL / = NULL / = ''
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', 'IS NULL'], $unanswered));
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', '=', NULL], $unanswered));
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', '=', ''], $unanswered));
+
+      // And does not match IS NOT NULL / != NULL / != ''
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', 'IS NOT NULL'], $unanswered));
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', '!=', NULL], $unanswered));
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', '!=', ''], $unanswered));
+    }
+
+    // Explicit answers do match
+    $this->assertTrue($check(['[Individual1.0.do_not_email]', '=', FALSE], ['do_not_email' => FALSE]));
+    $this->assertFalse($check(['[Individual1.0.do_not_email]', '!=', FALSE], ['do_not_email' => FALSE]));
+    $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', TRUE], ['do_not_email' => FALSE]));
+    $this->assertTrue($check(['[Individual1.0.do_not_email]', '=', TRUE], ['do_not_email' => TRUE]));
+    $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', FALSE], ['do_not_email' => TRUE]));
+
+    $this->assertTrue($check(['[Individual1.0.do_not_email]', '=', FALSE], ['do_not_email' => FALSE]));
+    $this->assertFalse($check(['[Individual1.0.do_not_email]', '!=', FALSE], ['do_not_email' => FALSE]));
+    $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', TRUE], ['do_not_email' => FALSE]));
+    $this->assertTrue($check(['[Individual1.0.do_not_email]', '=', TRUE], ['do_not_email' => TRUE]));
+    $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', FALSE], ['do_not_email' => TRUE]));
+
+    // Explicit answers do not match IS NULL, do match IS NULL
+    foreach ([TRUE, FALSE] as $explicit) {
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', 'IS NULL'], ['do_not_email' => $explicit]));
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', NULL], ['do_not_email' => $explicit]));
+      $this->assertFalse($check(['[Individual1.0.do_not_email]', '=', ''], ['do_not_email' => $explicit]));
+
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', 'IS NOT NULL'], ['do_not_email' => $explicit]));
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', '!=', NULL], ['do_not_email' => $explicit]));
+      $this->assertTrue($check(['[Individual1.0.do_not_email]', '!=', ''], ['do_not_email' => $explicit]));
+    }
+  }
+
 }
