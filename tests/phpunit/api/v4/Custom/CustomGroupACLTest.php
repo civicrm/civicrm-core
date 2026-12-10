@@ -372,4 +372,89 @@ class CustomGroupACLTest extends Api4TestBase {
 
   }
 
+  public function testDeleteCustomValueRequiresContactWritePermission(): void {
+    $customGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'AclDeleteMulti',
+      'extends' => 'Individual',
+      'is_multiple' => TRUE,
+    ]);
+    CustomField::create(FALSE)->setValues([
+      'label' => 'MyField',
+      'html_type' => 'Text',
+      'custom_group_id' => $customGroup['id'],
+    ])->execute();
+
+    $editableGroup = $this->createTestRecord('Group', [
+      'title' => 'Editable Contacts',
+    ]);
+    $editableContact = $this->createTestRecord('Individual', [
+      'first_name' => 'Editable',
+      'last_name' => 'Contact',
+    ]);
+    $readonlyContact = $this->createTestRecord('Individual', [
+      'first_name' => 'ReadOnly',
+      'last_name' => 'Contact',
+    ]);
+    $this->createTestRecord('GroupContact', [
+      'group_id' => $editableGroup['id'],
+      'contact_id' => $editableContact['id'],
+      'status' => 'Added',
+    ]);
+
+    $editableValue = CustomValue::create($customGroup['name'], FALSE)
+      ->addValue('entity_id', $editableContact['id'])
+      ->addValue('MyField', 'can delete')
+      ->execute()->single();
+    $readonlyValue = CustomValue::create($customGroup['name'], FALSE)
+      ->addValue('entity_id', $readonlyContact['id'])
+      ->addValue('MyField', 'cannot delete')
+      ->execute()->single();
+
+    // Grant Edit ACL only to $editableGroup, and omit 'edit all contacts' from user permissions.
+    $this->createLoggedInUser();
+    $this->saveTestRecords('ACL', [
+      'defaults' => [
+        'entity_id' => 0,
+        'operation' => 'Edit',
+        'object_table' => 'civicrm_group',
+      ],
+      'records' => [
+        [
+          'name' => 'Edit EditableGroup',
+          'object_id' => $editableGroup['id'],
+        ],
+      ],
+    ]);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'access all custom data',
+      'view all contacts',
+    ];
+
+    // Deleting custom data on a contact without write access must be denied.
+    try {
+      CustomValue::delete($customGroup['name'])
+        ->addWhere('id', '=', $readonlyValue['id'])
+        ->execute();
+      $this->fail('Expected UnauthorizedException when deleting custom value on non-editable contact');
+    }
+    catch (\Civi\API\Exception\UnauthorizedException $e) {
+      // Expected
+    }
+
+    $remaining = CustomValue::get($customGroup['name'], FALSE)
+      ->addWhere('id', '=', $readonlyValue['id'])
+      ->execute();
+    $this->assertCount(1, $remaining);
+
+    // Deleting custom data on the contact with Edit ACL must succeed.
+    CustomValue::delete($customGroup['name'])
+      ->addWhere('id', '=', $editableValue['id'])
+      ->execute();
+    $remaining = CustomValue::get($customGroup['name'], FALSE)
+      ->addWhere('id', '=', $editableValue['id'])
+      ->execute();
+    $this->assertCount(0, $remaining);
+  }
+
 }

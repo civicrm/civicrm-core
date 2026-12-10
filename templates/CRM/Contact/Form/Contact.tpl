@@ -235,12 +235,14 @@
         msg = '{/literal}{ts escape="js"}The record will be deleted immediately. This action cannot be undone.{/ts}{literal}';
       CRM.confirm({title: $el.attr('title'), message: msg})
         .on('crmConfirm:yes', function() {
-          var url = CRM.url('civicrm/ajax/customvalue');
-          var request = $.post(url, $el.data('post'));
-          CRM.status({success: '{/literal}{ts escape="js"}Record Deleted{/ts}{literal}'}, request);
-          var addClass = '.add-more-link-' + $el.data('post').groupID;
-          $el.closest('div.crm-custom-accordion').remove();
-          $('div' + addClass).last().show();
+          var request = CRM.api4($el.data('entity'), 'delete', {
+            where: [['id', '=', $el.data('id')]]
+          }).then(function() {
+            var addClass = '.add-more-link-' + $el.data('groupId');
+            $el.closest('div.crm-custom-accordion').remove();
+            $('div' + addClass).last().show();
+          });
+          CRM.status({success: '{/literal}{ts escape="js"}Record Deleted{/ts}{literal}'}, CRM.toJqPromise(request));
         });
     });
 

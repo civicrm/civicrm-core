@@ -224,13 +224,6 @@
      <is_ajax>true</is_ajax>
 </item>
 <item>
-     <path>civicrm/ajax/customvalue</path>
-     <page_callback>CRM_Contact_Page_AJAX::deleteCustomValue</page_callback>
-     <access_arguments>access CiviCRM</access_arguments>
-     <page_type>3</page_type>
-     <is_ajax>true</is_ajax>
-</item>
-<item>
      <path>civicrm/ajax/cmsuser</path>
      <page_callback>CRM_Contact_Page_AJAX::checkUserName</page_callback>
      <access_callback>1</access_callback>
