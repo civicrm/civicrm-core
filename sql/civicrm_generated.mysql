@@ -5500,7 +5500,7 @@ INSERT INTO `civicrm_navigation` (`id`, `domain_id`, `label`, `name`, `url`, `ic
  (147,1,'Debugging and Error Handling','Debugging and Error Handling','civicrm/admin/setting/debug?reset=1',NULL,'administer CiviCRM system','',142,1,NULL,6,NULL),
  (148,1,'Directories','Directories','civicrm/admin/setting/path?reset=1',NULL,'administer CiviCRM system','',142,1,NULL,7,NULL),
  (149,1,'Import/Export Mappings','Import/Export Mappings','civicrm/admin/mapping?reset=1',NULL,'administer CiviCRM data','',142,1,NULL,8,NULL),
- (150,1,'Mapping and Geocoding','Mapping and Geocoding','civicrm/admin/setting/mapping?reset=1',NULL,'administer CiviCRM','',142,1,NULL,9,NULL),
+ (150,1,'Mapping and Geocoding','Mapping and Geocoding','civicrm/admin/setting/mapping?reset=1',NULL,'administer CiviCRM system','',142,1,NULL,9,NULL),
  (151,1,'Misc (Undelete, PDFs, Limits, Logging, etc.)','misc_admin_settings','civicrm/admin/setting/misc?reset=1',NULL,'administer CiviCRM','',142,1,NULL,10,NULL),
  (152,1,'Multi Site Settings','Multi Site Settings','civicrm/admin/setting/preferences/multisite?reset=1',NULL,'administer CiviCRM','',142,1,NULL,11,NULL),
  (153,1,'Option Groups','Option Groups','civicrm/admin/options?reset=1',NULL,'administer CiviCRM data','',142,1,NULL,12,NULL),
