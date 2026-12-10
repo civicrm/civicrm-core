@@ -1,16 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_member extension.
-if (!CRM_Core_Component::isEnabled('CiviMember')) {
-  return [];
-}
+use CRM_Member_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Membership_Types',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -53,7 +49,8 @@ return [
   [
     'name' => 'SavedSearch_Administer_Membership_Types_SearchDisplay_Membership_Types_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,

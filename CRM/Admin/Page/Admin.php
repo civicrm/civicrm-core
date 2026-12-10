@@ -78,6 +78,13 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'url' => 'civicrm/admin/eventTemplate',
         ],
       ],
+      'CiviMember' => [
+        'MembershipTypes' => [
+          'title' => ts('Membership Types'),
+          'desc' => ts("Define the types of memberships you want to offer. For each type, you can specify a 'name' (Gold Member, Honor Society Member...), a description, duration, and a minimum fee."),
+          'url' => 'civicrm/admin/member/membershipType',
+        ],
+      ],
     ];
     foreach ($items as &$groupItems) {
       foreach ($groupItems as $id => &$item) {

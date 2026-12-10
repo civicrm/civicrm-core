@@ -33,3 +33,9 @@ SET `permission` = 'access CiviEvent,view event info,administer CiviCRM data',
     `permission_operator` = 'AND'
 WHERE `url` = 'civicrm/admin/eventTemplate?reset=1'
   AND `permission` IN ('access CiviEvent,edit all events', 'access CiviEvent,administer CiviCRM');
+
+-- Membership Types: menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMember,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/member/membershipType?reset=1'
+  AND `permission` = 'access CiviMember,administer CiviCRM';

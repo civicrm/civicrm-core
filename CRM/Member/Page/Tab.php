@@ -615,7 +615,7 @@ class CRM_Member_Page_Tab extends CRM_Core_Page {
         ],
         CRM_Core_Action::UPDATE => [
           'name' => ts('Edit'),
-          'url' => 'civicrm/admin/member/membershipType',
+          'url' => 'civicrm/admin/member/membershipType/add',
           'qs' => 'action=update&id=%%id%%&reset=1',
           'title' => ts('Edit Membership Type'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::UPDATE),

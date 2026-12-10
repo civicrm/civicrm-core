@@ -1,5 +1,5 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
+use CRM_Member_ExtensionUtil as E;
 
 return [
   'type' => 'search',
@@ -7,8 +7,7 @@ return [
   'icon' => 'fa-id-badge',
   'server_route' => 'civicrm/admin/member/membershipType',
   'permission' => [
-    'administer CiviCRM system',
-    'administer CiviCRM data',
     'access CiviMember',
+    'administer CiviCRM data',
   ],
 ];
