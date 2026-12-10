@@ -177,3 +177,8 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM system'
 WHERE `url` LIKE 'civicrm/admin/extensions%'
   AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` LIKE 'civicrm/admin/job%'
+  AND `permission` = 'administer CiviCRM';
