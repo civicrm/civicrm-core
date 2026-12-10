@@ -600,14 +600,6 @@
      <page_callback>CRM_Price_Page_Option</page_callback>
   </item>
   <item>
-     <path>civicrm/admin/sms/provider</path>
-     <title>Sms Providers</title>
-     <desc>To configure a sms provider</desc>
-     <page_callback>CRM_SMS_Page_Provider</page_callback>
-     <access_arguments>administer CiviCRM</access_arguments>
-     <adminGroup>System Settings</adminGroup>
-  </item>
-  <item>
      <path>civicrm/admin/sms/provider/edit</path>
      <title>Sms Providers</title>
      <desc>To configure a sms provider</desc>

@@ -58,6 +58,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Payment Processor setup for CiviCRM transactions'),
           'url' => 'civicrm/admin/paymentProcessor',
         ],
+        'SmsProviders' => [
+          'title' => ts('Sms Providers'),
+          'desc' => ts('To configure a sms provider'),
+          'url' => 'civicrm/admin/sms/provider',
+        ],
       ],
       'CiviMail' => [
         'MailingComponents' => [
