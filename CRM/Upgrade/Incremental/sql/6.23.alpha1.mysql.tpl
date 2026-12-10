@@ -91,3 +91,8 @@ SET `permission` = 'administer CiviCRM data,administer CiviCRM system,administer
 WHERE `name` = 'System Settings'
   AND `url` IS NULL
   AND `permission` = 'administer CiviCRM,administer payment processors';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/options/wordreplacements%'
+  AND `permission` = 'administer CiviCRM';
