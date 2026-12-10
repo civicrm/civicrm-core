@@ -18,7 +18,7 @@
  * @property int|string $saved_search_id
  * @property string $type
  * @property string|null $settings
- * @property bool|string|null $acl_bypass
+ * @property bool|string $acl_bypass
  */
 class CRM_Search_DAO_SearchDisplay extends CRM_Core_DAO_Base {
 }
