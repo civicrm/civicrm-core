@@ -312,6 +312,11 @@
           if (!firstLoad && ctrl.afFieldset?.selectedSearchParamSet?.filters) {
             setValueFromRouteParams($scope.$parent.routeParams);
           }
+
+          // Ensure boolean checkboxes/toggles are explicit booleans
+          if (ctrl.isSingleCheckboxOrToggle()) {
+            $scope.getSetValue(!!$scope.getSetValue());
+          }
         }
 
         // Reinitialize value when resetting form
@@ -706,6 +711,11 @@
       }
 
       this.getFacetCount = (optionId) => this.afFieldset?.getFacetCount(this.fieldName, optionId);
+
+      /**
+       * @todo utils like this should be refactored into a common model that can be shared between afField and afGuiField
+       */
+      this.isSingleCheckboxOrToggle = () => ['CheckBox',  'Toggle'].includes(this.defn.input_type) && this.defn.data_type === 'Boolean';
 
     }
   });
