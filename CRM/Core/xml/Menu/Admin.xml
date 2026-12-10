@@ -219,6 +219,7 @@
      <desc>Configure primary contact name, email, return-path and address information. This information is used by CiviMail to identify the sending organization.</desc>
      <path_arguments>action=update</path_arguments>
      <page_callback>CRM_Contact_Form_Domain</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
