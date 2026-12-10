@@ -316,5 +316,6 @@ SET `permission` = 'access CiviMember,administer CiviCRM data'
 WHERE (
   (`name` = 'CiviMember' AND `url` IS NULL)
   OR `url` LIKE 'civicrm/admin/member/membershipType%'
+  OR `url` LIKE 'civicrm/admin/member/membershipStatus%'
 )
   AND `permission` = 'access CiviMember,administer CiviCRM';

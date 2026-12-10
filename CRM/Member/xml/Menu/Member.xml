@@ -30,12 +30,14 @@
      <title>Membership Status Rules</title>
      <page_callback>CRM_Member_Page_MembershipStatus</page_callback>
      <desc>Status 'rules' define the current status for a membership based on that membership's start and end dates. You can adjust the default status options and rules as needed to meet your needs.</desc>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
      <adminGroup>CiviMember</adminGroup>
   </item>
   <item>
      <path>civicrm/admin/member/membershipStatus/add</path>
      <title>Membership Status Rules</title>
      <page_callback>CRM_Member_Page_MembershipStatus</page_callback>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/member</path>

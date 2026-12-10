@@ -1527,7 +1527,6 @@ class CRM_Core_Permission {
         'edit memberships',
       ],
     ];
-    $permissions['membership_status'] = $permissions['membership'];
     $permissions['membership_type'] = [
       'get' => [
         'access CiviCRM',
@@ -1542,6 +1541,7 @@ class CRM_Core_Permission {
         ['edit memberships', 'administer CiviCRM data'],
       ],
     ];
+    $permissions['membership_status'] = $permissions['membership_type'];
     $permissions['membership_payment'] = [
       'create' => [
         'access CiviCRM',
