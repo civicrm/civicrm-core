@@ -858,6 +858,10 @@ COLS;
     // - add log-specific columns (at the end of the table)
     $query = preg_replace("/^CREATE TABLE `$table`/i", "CREATE TABLE `{$this->db}`.log_$table", $query);
     $query = preg_replace("/ AUTO_INCREMENT/i", '', $query);
+    // Strip MySQL 8 SHOW CREATE TABLESPACE clause so ENGINE regexes match.
+    $query = preg_replace('/\s*\/\*!50100 TABLESPACE [`\']?[^`\']+[`\']? \*\//', '', $query);
+    // Flatten GENERATED columns so log-table Initialization INSERT can write values.
+    $query = preg_replace('/\s+GENERATED ALWAYS AS \([^)]*(?:\([^)]*\)[^)]*)*\)\s+(?:STORED|VIRTUAL)/i', '', $query);
     $query = preg_replace("/^  [^`].*$/m", '', $query);
     $engine = strtoupper(empty($this->logTableSpec[$table]['engine']) ? self::ENGINE : $this->logTableSpec[$table]['engine']);
     $engine .= " " . ($this->logTableSpec[$table]['engine_config'] ?? '');
