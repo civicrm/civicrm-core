@@ -544,7 +544,8 @@
           }
           return null;
         },
-        // Find all possible search columns that could serve as contact_id for a smart group
+        // Find all possible search columns that could serve as contact_id for a smart group.
+        // Each entity lists its own contact (a contact's id, otherwise contact_id) first, whatever the labels sort to.
         getSmartGroupColumns: function(savedSearch) {
           const joins = (savedSearch.api_params.join || []).map(j => j[0]);
           return [savedSearch.api_entity].concat(joins).reduce((columns, joinExpr) => {
@@ -552,13 +553,22 @@
             const joinInfo = joinName[1] ? getJoin(savedSearch, joinName[1]) : {entity: joinName[0]};
             const entity = getEntity(joinInfo.entity);
             const prefix = joinInfo.alias ? joinInfo.alias + '.' : '';
+            const start = columns.length;
             entity?.fields?.forEach(field => {
-              if (field && (((entity.name === 'Contact' || entity.facade_of === 'Contact') && field.name === 'id') || field.fk_entity === 'Contact')) {
-                columns.push({
+              const isContactId = (entity.name === 'Contact' || entity.facade_of === 'Contact') && field?.name === 'id';
+              if (field && (isContactId || field.fk_entity === 'Contact')) {
+                const isOwnContact = isContactId || field.name === 'contact_id';
+                const column = {
                   id: prefix + field.name,
                   text: (joinInfo.label ? joinInfo.label + ': ' : '') + field.label,
                   icon: entity.icon
-                });
+                };
+                if (isOwnContact) {
+                  columns.splice(start, 0, column);
+                }
+                else {
+                  columns.push(column);
+                }
               }
             });
             return columns;
