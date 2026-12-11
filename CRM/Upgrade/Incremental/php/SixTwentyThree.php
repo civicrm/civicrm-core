@@ -121,6 +121,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     // The SMS Providers screen moved to the new civi_sms extension; enable it so existing sites keep it.
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
+    $this->addTask('Migrate version check Job to setting', 'migrateVersionCheckJobToSetting');
   }
 
   public static function deleteNavigationSettingValues(): bool {
@@ -158,6 +159,24 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
         $settings->set('member_use_civicrm_membership_payment_table', TRUE);
       }
     }
+    return TRUE;
+  }
+
+  /**
+   * Convert each domain's "version_check" job to the core_version_check setting.
+   *
+   * @internal
+   */
+  public static function migrateVersionCheckJobToSetting(): bool {
+    $jobs = CRM_Core_DAO::executeQuery('SELECT domain_id, MAX(is_active) AS is_active FROM civicrm_job WHERE api_entity LIKE "job" AND api_action LIKE "version_check" GROUP BY domain_id')
+      ->fetchMap('domain_id', 'is_active');
+    foreach ($jobs as $domainID => $isActive) {
+      $settings = Civi::settings((int) $domainID);
+      if (!$settings->hasExplicit('core_version_check')) {
+        $settings->set('core_version_check', (bool) $isActive);
+      }
+    }
+    CRM_Core_DAO::executeQuery('DELETE FROM civicrm_job WHERE api_entity LIKE "job" AND api_action LIKE "version_check"');
     return TRUE;
   }
 
