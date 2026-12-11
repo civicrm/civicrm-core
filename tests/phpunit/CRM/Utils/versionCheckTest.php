@@ -17,8 +17,6 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
   public function setUp(): void {
     parent::setUp();
     $this->useTransaction();
-    $this->tempDir = sys_get_temp_dir() . '/VersionCheck-' . rand() . rand();
-    mkdir($this->tempDir);
   }
 
   /**
@@ -102,50 +100,6 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
 
   public function tearDown(): void {
     parent::tearDown();
-    $vc = new CRM_Utils_VersionCheck();
-    if (file_exists($vc->cacheFile)) {
-      unlink($vc->cacheFile);
-    }
-    if (file_exists($this->tempDir)) {
-      CRM_Utils_File::cleanDir($this->tempDir, TRUE, FALSE);
-    }
-  }
-
-  public function testCronFallback(): void {
-    // Fake "remote" source data
-    $tmpSrc = $this->tempDir . '/versionCheckTestFile.json';
-    file_put_contents($tmpSrc, json_encode($this->sampleVersionInfo));
-
-    $vc = new CRM_Utils_VersionCheck();
-    $vc->pingbackUrl = $tmpSrc;
-
-    // If the cachefile doesn't exist, fallback should kick in
-    if (file_exists($vc->cacheFile)) {
-      unlink($vc->cacheFile);
-    }
-    $vc->initialize();
-    $this->assertEquals($this->sampleVersionInfo, $vc->versionInfo);
-    unset($vc);
-
-    // Update "remote" source data
-    $remoteData = ['4.3' => $this->sampleVersionInfo['4.3']];
-    file_put_contents($tmpSrc, json_encode($remoteData));
-
-    // Cache was just updated, so fallback should not happen - assert we are still using cached data
-    $vc = new CRM_Utils_VersionCheck();
-    $vc->pingbackUrl = $tmpSrc;
-    $vc->initialize();
-    $this->assertEquals($this->sampleVersionInfo, $vc->versionInfo);
-    unset($vc);
-
-    // Ensure fallback happens if file is too old
-    $vc = new CRM_Utils_VersionCheck();
-    $vc->pingbackUrl = $tmpSrc;
-    // Set cachefile to be 1 minute older than expire time
-    touch($vc->cacheFile, time() - 60 - $vc::CACHEFILE_EXPIRE);
-    clearstatcache();
-    $vc->initialize();
-    $this->assertEquals($remoteData, $vc->versionInfo);
   }
 
   public function testGetSiteStats(): void {
@@ -172,9 +126,10 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
     $this->createTestEntity('Address', $address_params);
 
     // Build stats and test them.
-    $vc = new CRM_Utils_VersionCheck();
-    Invasive::call([$vc, 'getSiteStats']);
-    $stats = Invasive::get([$vc, 'stats']);
+    $checker = new CRM_Utils_VersionCheck();
+    Invasive::call([$checker, 'collectVersionInfo']);
+    Invasive::call([$checker, 'collectStats']);
+    $stats = Invasive::get([$checker, 'stats']);
 
     // Stats array should have correct elements.
     $this->assertArrayHasKey('version', $stats);

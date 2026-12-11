@@ -30,6 +30,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
   public function upgrade_6_23_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
     $this->addTask('Add Legal Name to the individual name fields in Display Preferences', 'addLegalNameEditOption');
+    $this->addTask('Migrate version check Job to setting', 'migrateVersionCheckJobToSetting');
   }
 
   /**
@@ -44,6 +45,18 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
       'filter' => 2,
       'is_reserved' => 1,
     ]);
+    return TRUE;
+  }
+
+  public static function migrateVersionCheckJobToSetting(): bool {
+    $alreadyMigrated = \CRM_Core_DAO::singleValueQuery('SELECT COUNT(id) FROM civicrm_setting WHERE name = "core_version_check"');
+    if ($alreadyMigrated) {
+      // if there is already an explicit value for the setting (true or false) then dont migrate again
+      // (maintains idempotency)
+      return TRUE;
+    }
+    \CRM_Core_DAO::executeQuery('INSERT INTO civicrm_setting (name, value, domain_id) SELECT "core_version_check", is_active, domain_id FROM civicrm_job WHERE api_entity LIKE "job" AND api_action LIKE "version_check"');
+    \CRM_Core_DAO::executeQuery('DELETE FROM civicrm_job WHERE api_entity LIKE "job" AND api_action LIKE "version_check"');
     return TRUE;
   }
 
