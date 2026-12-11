@@ -115,7 +115,13 @@ class CRM_Core_ManagedEntities {
       $item = ['update' => 'always'] + $declarations[0] + $mgd->toArray();
       $item['declaration_checksum'] = $declarations[0]['checksum'];
       $this->backfillDefaults($item);
-      $this->updateExistingEntity($item);
+      try {
+        $this->updateExistingEntity($item);
+      }
+      catch (Throwable $e) {
+        $this->onApiError($item['module'], $item['name'], 'update', $e->getMessage(), $e);
+        return FALSE;
+      }
       return TRUE;
     }
     return FALSE;
@@ -152,34 +158,59 @@ class CRM_Core_ManagedEntities {
    * @param array[] $plan
    */
   private function reconcileEntities(array $plan): void {
-    foreach ($this->filterPlanByAction($plan, 'migrate') as $item) {
+    $byAction = [];
+    foreach ($plan as $item) {
+      $byAction[$item['managed_action']][] = $item;
+    }
+    foreach ($byAction['migrate'] ?? [] as $item) {
       $this->migrateManagedRecord($item);
     }
-    foreach ($this->filterPlanByAction($plan, 'update') as $item) {
-      $this->updateExistingEntity($item);
+    // Create each item in its own transaction which can be rolled back on failure.
+    // Retry deferred items until a pass makes no progress so declaration order does not matter.
+    $queue = array_merge(
+      $byAction['update'] ?? [],
+      array_reverse($byAction['delete'] ?? []),
+      $byAction['create'] ?? []
+    );
+    while ($queue) {
+      $deferred = [];
+      foreach ($queue as $item) {
+        $done = TRUE;
+        $error = NULL;
+        $tx = CRM_Core_Transaction::create(TRUE);
+        try {
+          $done = match ($item['managed_action']) {
+            'update' => $this->updateExistingEntity($item),
+            'delete' => $this->removeStaleEntity($item),
+            'create' => $this->insertNewEntity($item),
+          } ?? TRUE;
+          $tx->commit();
+        }
+        catch (Throwable $e) {
+          $tx->rollback()->commit();
+          $done = FALSE;
+          $error = $e;
+        }
+        if (!$done) {
+          $deferred[] = [$item, $error];
+        }
+      }
+      if (count($deferred) === count($queue)) {
+        foreach ($deferred as [$item, $error]) {
+          if ($error) {
+            $this->onApiError($item['module'], $item['name'], $item['managed_action'], $error->getMessage(), $error);
+            if ($item['managed_action'] === 'delete') {
+              $this->deleteManagedRecord($item['id']);
+            }
+          }
+        }
+        break;
+      }
+      $queue = array_column($deferred, 0);
     }
-    // reverse-order so that child entities are cleaned up before their parents
-    foreach (array_reverse($this->filterPlanByAction($plan, 'delete')) as $item) {
-      $this->removeStaleEntity($item);
-    }
-    foreach ($this->filterPlanByAction($plan, 'create') as $item) {
-      $this->insertNewEntity($item);
-    }
-    foreach ($this->filterPlanByAction($plan, 'disable') as $item) {
+    foreach ($byAction['disable'] ?? [] as $item) {
       $this->disableEntity($item);
     }
-  }
-
-  /**
-   * Get the managed entities that fit the criteria.
-   *
-   * @param array[] $plan
-   * @param string $action
-   *
-   * @return array
-   */
-  private function filterPlanByAction(array $plan, string $action): array {
-    return array_filter($plan, fn($item) => $item['managed_action'] === $action);
   }
 
   /**
@@ -253,21 +284,13 @@ class CRM_Core_ManagedEntities {
       // Use "save" instead of "create" action to accommodate a "match" param
       $params['records'] = [$params['values']];
       unset($params['values']);
-      try {
-        $result = civicrm_api4($item['entity_type'], 'save', $params);
-      }
-      catch (Throwable $e) {
-        $this->onApiError($item['module'], $item['name'], 'save', $e->getMessage(), $e);
-        return;
-      }
-      $id = $result->first()['id'];
+      $id = civicrm_api4($item['entity_type'], 'save', $params)->first()['id'];
     }
     // APIv3
     else {
       $result = civicrm_api($item['entity_type'], 'create', $params);
       if (!empty($result['is_error'])) {
-        $this->onApiError($item['module'], $item['name'], 'create', $result['error_message']);
-        return;
+        throw new CRM_Core_Exception($result['error_message']);
       }
       $id = $result['id'];
     }
@@ -305,9 +328,7 @@ class CRM_Core_ManagedEntities {
       // And they point to the same entity id.
       // Delete the old managed record so it doesn't trigger the new entity to be deleted.
       elseif (!empty($newItem['entity_id'])) {
-        CRM_Core_DAO::executeQuery('DELETE FROM civicrm_managed WHERE id = %1', [
-          1 => [$oldItem['id'], 'Integer'],
-        ]);
+        $this->deleteManagedRecord($oldItem['id']);
       }
     }
   }
@@ -355,9 +376,8 @@ class CRM_Core_ManagedEntities {
       }
 
       $result = civicrm_api($item['entity_type'], 'create', $params);
-      if ($result['is_error']) {
-        $this->onApiError($item['module'], $item['name'], 'create', $result['error_message']);
-        return;
+      if (!empty($result['is_error'])) {
+        throw new CRM_Core_Exception($result['error_message']);
       }
     }
     elseif ($doUpdate && $item['params']['version'] == 4) {
@@ -371,13 +391,7 @@ class CRM_Core_ManagedEntities {
       }
       // 'match' param doesn't apply to "update" action
       unset($params['match']);
-      try {
-        civicrm_api4($item['entity_type'], 'update', $params);
-      }
-      catch (Throwable $e) {
-        $this->onApiError($item['module'], $item['name'], 'update', $e->getMessage(), $e);
-        return;
-      }
+      civicrm_api4($item['entity_type'], 'update', $params);
     }
 
     if (isset($item['cleanup']) || $doUpdate) {
@@ -413,102 +427,72 @@ class CRM_Core_ManagedEntities {
         $this->onApiError($item['module'], $item['name'], 'create', $result['error_message']);
         return;
       }
-      // Reset the `entity_modified_date` timestamp to indicate that the entity has not been modified by the user.
-      $dao = new CRM_Core_DAO_Managed();
-      $dao->id = $item['id'];
+    }
+    $dao = new CRM_Core_DAO_Managed();
+    $dao->id = $item['id'];
+    // Reset the `entity_modified_date` timestamp to indicate that the entity has not been modified by the user.
+    if ($this->isActivationSupported($entity_type)) {
       $dao->entity_modified_date = 'null';
-      $dao->checksum = 'disabled';
-      $dao->update();
     }
-    else {
-      $dao = new CRM_Core_DAO_Managed();
-      $dao->id = $item['id'];
-      $dao->checksum = 'disabled';
-      $dao->update();
-    }
+    $dao->checksum = 'disabled';
+    $dao->update();
   }
 
   /**
    * Remove a stale entity (if policy allows).
    *
    * @param array $item
+   * @return bool
+   *   FALSE if skipped because the entity is currently still in use (cleanup => unused).
    * @throws CRM_Core_Exception
    */
-  protected function removeStaleEntity(array $item) {
+  protected function removeStaleEntity(array $item): bool {
     $policy = empty($item['cleanup']) ? 'always' : $item['cleanup'];
-    switch ($policy) {
-      case 'always':
-        $doDelete = TRUE;
-        break;
-
-      case 'never':
-        $doDelete = FALSE;
-        break;
-
-      case 'unused':
-        if (!$item['entity_id']) {
-          $getRefCount = [];
-        }
-        elseif (CRM_Core_BAO_Managed::isApi4ManagedType($item['entity_type'])) {
-          $getRefCount = CoreUtil::getRefCount($item['entity_type'], $item['entity_id']);
-        }
-        else {
-          $getRefCount = civicrm_api3($item['entity_type'], 'getrefcount', [
-            'id' => $item['entity_id'],
-          ])['values'];
-        }
-
-        // FIXME: This extra counting should be unnecessary, because getRefCount only returns values if count > 0
-        $total = 0;
-        foreach ($getRefCount as $refCount) {
-          // For now, getRefCount includes references from the Log table...
-          // TODO: that's probably something we should consider excluding from refCounts!
-          if ($refCount['name'] !== 'Log') {
-            $total += $refCount['count'];
-          }
-        }
-
-        $doDelete = ($total == 0);
-        break;
-
-      default:
-        throw new CRM_Core_Exception('Unrecognized cleanup policy: ' . $policy);
+    if ($policy === 'never') {
+      return TRUE;
+    }
+    if ($policy === 'unused') {
+      // Check reference count before deleting
+      $getRefCount = match (TRUE) {
+        !$item['entity_id'] => [],
+        CoreUtil::entityExists($item['entity_type']) => CoreUtil::getRefCount($item['entity_type'], $item['entity_id']),
+        default => civicrm_api3($item['entity_type'], 'getrefcount', ['id' => $item['entity_id']])['values'],
+      };
+      // Ignore Log table references; return FALSE so caller can retry if another deletion frees it.
+      if (array_filter($getRefCount, fn($ref) => $ref['name'] !== 'Log' && !empty($ref['count']))) {
+        return FALSE;
+      }
+    }
+    elseif ($policy !== 'always') {
+      throw new CRM_Core_Exception('Unrecognized cleanup policy: ' . $policy);
     }
 
     // Delete the entity and the managed record
-    if ($doDelete) {
-      // APIv4 delete
-      if (CRM_Core_BAO_Managed::isApi4ManagedType($item['entity_type'])) {
-        try {
-          civicrm_api4($item['entity_type'], 'delete', [
-            'checkPermissions' => FALSE,
-            'where' => [['id', '=', $item['entity_id']]],
-          ]);
-        }
-        catch (Throwable $e) {
-          $this->onApiError($item['module'], $item['name'], 'delete', $e->getMessage(), $e);
-        }
-      }
-      // APIv3 delete
-      else {
-        try {
-          $check = civicrm_api3($item['entity_type'], 'get', ['id' => $item['entity_id']]);
-          if ($check['count']) {
-            civicrm_api3($item['entity_type'], 'delete', ['id' => $item['entity_id']]);
-          }
-        }
-        catch (CRM_Core_Exception $e) {
-          $this->onApiError($item['module'], $item['name'], 'delete', $e->getMessage(), $e);
-        }
-      }
-      // Ensure managed record is deleted.
-      // Note: in many cases CRM_Core_BAO_Managed::on_hook_civicrm_post() will take care of
-      // deleting it, but there may be edge cases, such as the source record no longer existing,
-      // so just to be sure - we need to do this as the final step.
-      CRM_Core_DAO::executeQuery('DELETE FROM civicrm_managed WHERE id = %1', [
-        1 => [$item['id'], 'Integer'],
+    if (CoreUtil::entityExists($item['entity_type']) && $item['entity_id']) {
+      civicrm_api4($item['entity_type'], 'delete', [
+        'checkPermissions' => FALSE,
+        'where' => [['id', '=', $item['entity_id']]],
       ]);
     }
+    // APIv3 delete
+    elseif ($item['entity_id']) {
+      $check = civicrm_api3($item['entity_type'], 'get', ['id' => $item['entity_id']]);
+      if ($check['count']) {
+        civicrm_api3($item['entity_type'], 'delete', ['id' => $item['entity_id']]);
+      }
+    }
+    // Ensure managed record is deleted.
+    // Note: in many cases CRM_Core_BAO_Managed::on_hook_civicrm_post() will take care of
+    // deleting it, but there may be edge cases, such as the source record no longer existing,
+    // so just to be sure - we need to do this as the final step.
+    $this->deleteManagedRecord($item['id']);
+    return TRUE;
+  }
+
+  private function deleteManagedRecord(int $id): void {
+    CRM_Core_DAO::executeQuery('DELETE FROM civicrm_managed WHERE id = %1', [
+      1 => [$id, 'Integer'],
+    ]);
   }
 
   /**
@@ -662,7 +646,8 @@ class CRM_Core_ManagedEntities {
    * @return array[]
    */
   protected function createPlan(array $declarations, ?array $scope = NULL): array {
-    $managedFetch = Managed::get(FALSE);
+    // Set orderBy for deterministic sorting (important esp for deleting records in correct order)
+    $managedFetch = Managed::get(FALSE)->addOrderBy('id');
 
     if ($scope) {
       $managedFetch->setWhere($scope);
