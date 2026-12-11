@@ -35,6 +35,8 @@
       if (this.afFieldset) {
         this.afFieldset.removeEventListener('crmFormChangeFilters', this._onChangeFiltersListener, true);
       }
+      clearTimeout(this._countTimer);
+      this._countAbortController?.abort();
     }
 
     get formContainer() {
@@ -213,17 +215,31 @@
       // - there is a counter (e.g. a contact summary tab)
       // - and the search is hidden or not set to auto-run
       // - or afform filters are present which would interfere with an accurate total
-      // (wait a brief timeout to allow more important things to happen first)
-      setTimeout(() => {
+      // (scheduled after connect so `onTotalCount` callbacks registered immediately after connect are seen)
+      this._countAbortController = new window.AbortController();
+      this._countTimer = setTimeout(() => {
         if (hasCounter() && (!(this.loading || this.results) || this.hasAfformFilters())) {
           const params = this.getApiParams('row_count');
           // Exclude afform filters
           params.filters = this.filters;
-          api4('SearchDisplay', 'run', params).then(function(result) {
-            setTotalCount(result.count);
-          });
+          api4('SearchDisplay', 'run', params, {priority: -10, signal: this._countAbortController.signal}).then(
+            (result) => {
+              if (!this.hasAfformFilters()) {
+                this.rowCount = result.count;
+              }
+              setTotalCount(result.count);
+            },
+            () => {}
+          );
         }
-      }, 900);
+      }, 0);
+      // Without afform filters, running the search gives the total count so a separate request isn't needed.
+      this.onPreRun.push(() => {
+        if (!this.hasAfformFilters()) {
+          clearTimeout(this._countTimer);
+          this._countAbortController.abort();
+        }
+      });
     }
 
     _onChangeFilters() {
@@ -309,7 +325,7 @@
             ctrl.rowCount = ctrl.results.length;
           } else if (ctrl.settings.pager || ctrl.settings.headerCount) {
             const params = ctrl.getApiParams('row_count');
-            api4('SearchDisplay', apiCalls.run[1], params).then(function(result) {
+            api4('SearchDisplay', apiCalls.run[1], params, {priority: -10, maxBatchSize: 1, cache: false}).then(function(result) {
               if (requestId < ctrl._runCount) {
                 return; // Another request started after this one
               }
