@@ -64,7 +64,7 @@ class PreEvent extends GenericHookEvent {
     return [$this->action, $this->entity, $this->id, &$this->params];
   }
 
-  protected function getEntityId(): ?int {
+  public function getEntityId(): ?int {
     return $this->id ? (int) $this->id : NULL;
   }
 
