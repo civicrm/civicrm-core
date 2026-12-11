@@ -36,6 +36,7 @@ class CRM_Member_Page_RecurringContributionsTest extends CiviUnitTestCase {
    * A recurring contribution linked only by a legacy membership payment is listed.
    */
   public function testLegacyMembershipPaymentOnly(): void {
+    Civi::settings()->set('member_use_civicrm_membership_payment_table', TRUE);
     $membershipID = $this->createTestEntity('Membership', [
       'contact_id' => $this->ids['Contact']['member'],
       'membership_type_id' => $this->ids['MembershipType']['general'],
@@ -49,6 +50,7 @@ class CRM_Member_Page_RecurringContributionsTest extends CiviUnitTestCase {
    * Recurring contributions linked by line item and by legacy membership payment are both listed.
    */
   public function testLineItemAndLegacyMembershipPayment(): void {
+    Civi::settings()->set('member_use_civicrm_membership_payment_table', TRUE);
     [$membershipID, $lineItemRecurID] = $this->createMembershipOrder();
     $legacyRecurID = $this->createLegacyRecurringContribution($membershipID);
 
