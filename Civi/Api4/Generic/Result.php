@@ -260,15 +260,17 @@ class Result extends \ArrayObject implements \JsonSerializable {
    * Helper function to get the maximum severity of error
    *
    * @return string|null
+   *   A Psr\Log\LogLevel, or NULL if there are no errors.
    */
   public function getMaxErrorLevel(): ?string {
     $levels = [];
     foreach ($this->errors as $error) {
       $levels[] = $error->getLevel();
     }
+    $allLevels = array_merge($this->errorLevels, [LogLevel::WARNING, LogLevel::NOTICE, LogLevel::INFO, LogLevel::DEBUG]);
     // Returns the first match (ie. the most severe)
     return current(array_filter(
-      $this->errorLevels,
+      $allLevels,
       fn($level) => in_array($level, $levels)
     )) ?: NULL;
   }

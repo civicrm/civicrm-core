@@ -8,7 +8,7 @@
     require: {
       ngForm: 'form'
     },
-    controller: function($scope, $element, $timeout, crmApi4, crmStatus, $window, $location, $parse, FileUploader) {
+    controller: function($scope, $element, $timeout, crmApi4, crmApiErrors, crmStatus, $window, $location, $parse, FileUploader) {
       const
         ctrl = this,
         ts = CRM.ts('org.civicrm.afform');
@@ -433,26 +433,44 @@
 
       const handleError = (error) => {
         // see: CRM/Api4/Page/AJAX.php
+        const message = crmApiErrors.normalizeError(error).message;
         if (error && error.error_code !== '1') {
-          CRM.alert(error.error_message, ts('Please resolve these issues'), 'warning');
+          CRM.alert(message, ts('Please resolve these issues'), 'warning');
         }
         else {
-          const message = error?.error_message ? error.error_message : ts('Unknown error');
           CRM.alert(message, ts('There is a problem'), 'error');
         }
       };
 
+      // Resolves with the Afform.validate response, or a response of the same shape if the
+      // form fails client-side validation. Rejects if the request fails.
       this.validate = () => {
         if (!ctrl.ngForm.$valid || !validateFileFields()) {
-          return new Promise((resolve) => resolve({
-            is_error: true,
-            message: ts('Please fill all required fields.'),
-          }));
+          return Promise.resolve({
+            is_blocking_error: true,
+            max_error_level: 'error',
+            errors: [{message: ts('Please fill all required fields.'), level: 'error'}],
+          });
         }
         return crmApi4('Afform', 'validate', {
           name: this.getFormMeta().name,
           args: args,
           values: data,
+        }).then((response) => {
+          if (response.errors?.length) {
+            crmApiErrors.showErrors(response.errors, response.max_error_level);
+          }
+          return response;
+        })
+        .catch((error) => {
+          $element.unblock();
+          handleError(error);
+          $element.trigger('crmFormError', {
+            afform: ctrl.getFormMeta(),
+            data: data,
+            error: error
+          });
+          throw error;
         });
       };
 
@@ -509,6 +527,14 @@
           args: args,
           values: data,
         }).then((response) => {
+          if (response.is_blocking_error) {
+            this.handleSubmitError(response);
+            return;
+          }
+          // Non-blocking errors (e.g. warnings) are shown, and the submission goes ahead.
+          if (response.errors?.length) {
+            crmApiErrors.showErrors(response.errors, response.max_error_level);
+          }
           submissionResponse = response;
           if (ctrl.fileUploader.getNotUploadedItems().length) {
             ctrl.fileUploader.getNotUploadedItems().forEach((file) => {
@@ -527,9 +553,7 @@
         })
         .catch((error) => {
           $element.unblock();
-
           handleError(error);
-
           $element.trigger('crmFormError', {
             afform: ctrl.getFormMeta(),
             data: data,
@@ -542,6 +566,20 @@
           // Defaults for `start` and `success` are 'Saving...' and 'Saved' .
           error: ts('Not Saved'),
         }, submitApi);
+      };
+
+      // Handles a graceful is_blocking_error response (a thrown exception goes through the .catch() above).
+      this.handleSubmitError = function(response) {
+        $element.unblock();
+
+        crmApiErrors.showErrors(response.errors, response.max_error_level);
+
+        $element.trigger('crmFormError', {
+          afform: ctrl.getFormMeta(),
+          data: data,
+          submissionResponse: submissionResponse,
+          error: crmApiErrors.normalizeErrors(response.errors)[0]
+        });
       };
 
       this.submitDraft = function() {

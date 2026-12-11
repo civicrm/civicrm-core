@@ -2,7 +2,10 @@
 namespace Civi\ext\afform\mock\tests\phpunit\api\v4\Afform;
 
 use api\v4\Afform\AfformUsageTestCase;
+use Civi\Afform\Event\AfformValidateEvent;
 use Civi\Api4\Afform;
+use Civi\Api4\Contact;
+use Psr\Log\LogLevel;
 
 /**
  * Test case for Afform with validation.
@@ -33,18 +36,13 @@ EOHTML;
     $submission = [
       ['fields' => ['middle_name' => 'Person']],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Individual1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('First Name is a required field', $msg);
-      $this->assertStringContainsString('Last Name is a required field', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('First Name is a required field', $msg);
+    $this->assertStringContainsString('Last Name is a required field', $msg);
   }
 
   public function testSubmitWithMaxLengthValidation(): void {
@@ -67,18 +65,13 @@ EOHTML;
     $submission = [
       ['fields' => ['first_name' => 'TooLongName']],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Individual1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('First Name', $msg);
-      $this->assertStringContainsString('length of 5', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('First Name', $msg);
+    $this->assertStringContainsString('length of 5', $msg);
 
     Afform::submit()
       ->setName($this->formName)
@@ -129,17 +122,13 @@ EOHTML;
 
     // Under the form's 100 but over the field's 20.
     $tooLong = str_repeat('a', 50);
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Individual1' => [['fields' => ['last_name' => $lastName, 'LengthTest.notes' => $tooLong]]]])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $this->assertStringContainsString('Notes', $e->getMessage());
-      $this->assertStringContainsString('length of 20', $e->getMessage());
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => [['fields' => ['last_name' => $lastName, 'LengthTest.notes' => $tooLong]]]])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('Notes', $msg);
+    $this->assertStringContainsString('length of 20', $msg);
 
     // Nothing was written, so a value that fits can still be submitted.
     Afform::submit()
@@ -175,18 +164,13 @@ EOHTML;
     $submission = [
       ['fields' => ['first_name' => 'Al']],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Individual1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('First Name', $msg);
-      $this->assertStringContainsString('length of 3', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('First Name', $msg);
+    $this->assertStringContainsString('length of 3', $msg);
 
     Afform::submit()
       ->setName($this->formName)
@@ -214,35 +198,25 @@ EOHTML;
     $submission = [
       ['fields' => ['external_identifier' => 5]],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Individual1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('External', $msg);
-      $this->assertStringContainsString('to 10', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('External', $msg);
+    $this->assertStringContainsString('to 10', $msg);
 
     // Submit with value above maximum. Should get validation error.
     $submission = [
       ['fields' => ['external_identifier' => 150]],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Individual1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('External', $msg);
-      $this->assertStringContainsString('to 100', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('External', $msg);
+    $this->assertStringContainsString('to 100', $msg);
 
     // Submit with valid value. Should succeed.
     Afform::submit()
@@ -273,35 +247,25 @@ EOHTML;
     $submission = [
       ['fields' => ['role_id' => [1]]],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Participant1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('Participant Role', $msg);
-      $this->assertStringContainsString('at least 2', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Participant1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('Participant Role', $msg);
+    $this->assertStringContainsString('at least 2', $msg);
 
     // Submit with more selections than maximum. Should get validation error.
     $submission = [
       ['fields' => ['role_id' => [1, 2, 3, 4]]],
     ];
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues(['Participant1' => $submission])
-        ->execute();
-      $this->fail('Should have thrown exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-      $msg = $e->getMessage();
-      $this->assertStringContainsString('Participant Role', $msg);
-      $this->assertStringContainsString('at most 3', $msg);
-    }
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Participant1' => $submission])
+      ->execute();
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('Participant Role', $msg);
+    $this->assertStringContainsString('at most 3', $msg);
 
     // Submit with valid number of selections. Should succeed.
     Afform::submit()
@@ -340,11 +304,10 @@ EOHTML;
       ->execute();
 
     $this->assertCount(1, $result);
-    $response = $result->first();
-    $this->assertTrue($response['is_error'] ?? FALSE);
-    $this->assertCount(2, $response['errors']);
-    $this->assertStringContainsString('First Name is a required field', implode("\n", $response['errors']));
-    $this->assertStringContainsString('Last Name is a required field', implode("\n", $response['errors']));
+    $this->assertCount(2, $result->first()['errors']);
+    $msg = $this->getBlockingErrorMessages($result);
+    $this->assertStringContainsString('First Name is a required field', $msg);
+    $this->assertStringContainsString('Last Name is a required field', $msg);
 
     // Validate with valid values. Should return no errors.
     $validSubmission = [
@@ -359,5 +322,65 @@ EOHTML;
     $validResponse = $validResult->first();
     $this->assertEmpty($validResponse);
   }
+
+  public function testNonBlockingErrorDoesNotStopSubmission(): void {
+    $this->useValues([
+      'layout' => self::$simpleLayout,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    \Civi::dispatcher()->addListener('civi.afform.validate', function(AfformValidateEvent $event) {
+      $event->getResult()->addError('Just a warning', FALSE, 'test_warning', '', LogLevel::WARNING);
+    });
+    $values = ['Individual1' => [['fields' => ['first_name' => 'Warned', 'last_name' => 'Person']]]];
+
+    $response = Afform::validate()
+      ->setName($this->formName)
+      ->setValues($values)
+      ->execute()->first();
+    $this->assertFalse($response['is_blocking_error']);
+    $this->assertSame(LogLevel::WARNING, $response['max_error_level']);
+    $this->assertSame('Just a warning', $response['errors'][0]->getMessage());
+
+    $response = Afform::submit()
+      ->setName($this->formName)
+      ->setValues($values)
+      ->execute()->first();
+    $this->assertFalse($response['is_blocking_error']);
+    $this->assertSame(LogLevel::WARNING, $response['max_error_level']);
+    $this->assertSame('Just a warning', $response['errors'][0]->getMessage());
+    $this->assertCount(1, Contact::get(FALSE)->addWhere('first_name', '=', 'Warned')->execute());
+  }
+
+  public function testDeprecatedEventErrorMethods(): void {
+    $this->useValues([
+      'layout' => self::$simpleLayout,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    $errorsSeen = NULL;
+    \Civi::dispatcher()->addListener('civi.afform.validate', function(AfformValidateEvent $event) use (&$errorsSeen) {
+      @$event->setErrors(['Old style error']);
+      @$event->addError('Another old style error');
+      $errorsSeen = @$event->getErrors();
+    });
+
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues(['Individual1' => [['fields' => ['first_name' => 'Blocked', 'last_name' => 'Person']]]])
+      ->execute();
+    $this->assertSame(['Old style error', 'Another old style error'], $errorsSeen);
+    $this->assertSame("Old style error\nAnother old style error", $this->getBlockingErrorMessages($result));
+    $this->assertCount(0, Contact::get(FALSE)->addWhere('first_name', '=', 'Blocked')->execute());
+  }
+
+  private static string $simpleLayout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity data="{contact_type: 'Individual'}" type="Contact" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="RBAC" />
+  <fieldset af-fieldset="Individual1" class="af-container" af-title="Individual 1">
+    <af-field name="first_name" />
+    <af-field name="last_name" />
+  </fieldset>
+  <button class="af-button btn btn-primary" crm-icon="fa-check" ng-click="afform.submit()">Submit</button>
+</af-form>
+EOHTML;
 
 }
