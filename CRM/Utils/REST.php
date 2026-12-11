@@ -446,6 +446,17 @@ class CRM_Utils_REST {
       CRM_Utils_JSON::output($error);
     }
 
+    // This header is sent by deprecated clientside functions.
+    if (($_SERVER['HTTP_X_CIVICRM_LEGACY_API'] ?? NULL) === 'CRM.api') {
+      $entity = is_string($requestParams['entity'] ?? NULL) ? $requestParams['entity'] : '';
+      $action = is_string($requestParams['action'] ?? NULL) ? $requestParams['action'] : '';
+      Civi::log('deprecated')->warning("Deprecated javascript CRM.api() called for {$entity}.{$action}, use CRM.api3() or CRM.api4() (preferred).", [
+        'entity' => $entity,
+        'action' => $action,
+        'civi.tag' => 'deprecated',
+      ]);
+    }
+
     if (isset($requestParams['className'])) {
       echo self::output(self::error('Class function invocation via ajax is not allowed.'));
       CRM_Utils_System::civiExit();
