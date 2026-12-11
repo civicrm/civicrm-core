@@ -55,7 +55,6 @@ A migration deletes the legacy page, so anything the SearchKit screen doesn't do
 **Access and visibility**
 - Compare the route permission exactly. The legacy `<access_arguments>` (including any inherited from a parent path) may be an AND list such as `administer CiviCRM system,administer CiviCRM data,access CiviCRM`. That is not the same as the synthetic `administer CiviCRM` in the Afform's `permission`.
 - Check that the legacy `WHERE`/ACL clauses (e.g. `getPermissionClause()`, `hook_civicrm_aclGroup`) are replaced by the BAO's `addSelectWhereClause()`. Also check edge cases such as a user who can see a child record but not its parent.
-- For hierarchical displays, check records with more than one parent (groups). `HierarchicalEntitySubscriber` places each record under its first visible parent only.
 
 **Extension compatibility** (list any breaks in the PR description for the release notes)
 - `hook_civicrm_links` ops used by the legacy page (e.g. `group.selector.row`, `contactType.manage.action`) are no longer fired. Hard-coded display links can't be changed through `civi.api4.getLinks` either.
