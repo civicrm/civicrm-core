@@ -803,8 +803,17 @@ function civicrm_api3_job_acl_cache_flush(array $params): array {
  * Check for CiviCRM software updates.
  *
  * Anonymous site statistics are sent back to civicrm.org during this check.
+ *
+ * This api call is now redundant, but preserved as:
+ * - current messages from latest.civicrm.org hard code a button that calls it
+ * - folks might have leftover scheduled jobs if the upgrader doesnt catch all of them
+ * - folks might call it externally
  */
 function civicrm_api3_job_version_check() {
+  \CRM_Core_Error::deprecatedWarning("Job.version_check is now redundant and will be removed in a future release. Version checking is automatic based on the `core_version_check` setting.");
+  if (!\Civi::settings()->get('core_version_check')) {
+    return civicrm_api3_create_error(ts('Version checking is disabled with core_version_check setting'));
+  }
   \CRM_Utils_VersionCheck::clearCache();
   \CRM_Utils_VersionCheck::getMessages();
   return civicrm_api3_create_success();
