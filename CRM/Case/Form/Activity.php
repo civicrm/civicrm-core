@@ -592,11 +592,6 @@ class CRM_Case_Form_Activity extends CRM_Activity_Form_Activity {
         $followupActivity = CRM_Activity_BAO_Activity::createFollowupActivity($vval['actId'], $params);
 
         if ($followupActivity) {
-          $caseParams = [
-            'activity_id' => $followupActivity->id,
-            'case_id' => $vval['case_id'],
-          ];
-          CRM_Case_BAO_Case::processCaseActivity($caseParams);
           $followupStatus = ts("A followup activity has been scheduled.") . '<br /><br />';
 
           //dev/core#1721
