@@ -419,6 +419,109 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
   }
 
   /**
+   * Ensure the order of managed entity declarations does not matter
+   * (e.g. an OptionValue can be declared before its OptionGroup).
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testDeclarationOrder(): void {
+    $optionValue = [
+      'module' => 'civicrm',
+      'name' => 'testManagedOrderOptionValue',
+      'entity' => 'OptionValue',
+      'cleanup' => 'unused',
+      'update' => 'always',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'option_group_id.name' => 'testManagedOrderOptionGroup',
+          'value' => 1,
+          'label' => 'Option Value 1',
+          'is_active' => TRUE,
+        ],
+      ],
+    ];
+    $optionGroup = [
+      'module' => 'civicrm',
+      'name' => 'testManagedOrderOptionGroup',
+      'entity' => 'OptionGroup',
+      'cleanup' => 'unused',
+      'update' => 'always',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'name' => 'testManagedOrderOptionGroup',
+          'title' => 'Test Managed Order Option Group',
+          'is_active' => TRUE,
+        ],
+      ],
+    ];
+    $navChild = [
+      'module' => 'civicrm',
+      'name' => 'testManagedOrderNavChild',
+      'entity' => 'Navigation',
+      'cleanup' => 'unused',
+      'update' => 'always',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'label' => 'Order Child',
+          'name' => 'Test_Order_Child',
+          'url' => 'civicrm/test-order-child',
+          'parent_id.name' => 'Test_Order_Parent',
+          'is_active' => TRUE,
+        ],
+      ],
+    ];
+    $navParent = [
+      'module' => 'civicrm',
+      'name' => 'testManagedOrderNavParent',
+      'entity' => 'Navigation',
+      'cleanup' => 'unused',
+      'update' => 'always',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'label' => 'Order Parent',
+          'name' => 'Test_Order_Parent',
+          'is_active' => TRUE,
+        ],
+      ],
+    ];
+
+    // Declare dependents before their parents
+    $this->_managedEntities = [$optionValue, $optionGroup, $navChild, $navParent];
+    CRM_Core_ManagedEntities::singleton(TRUE)->reconcile();
+
+    $groups = OptionGroup::get(FALSE)
+      ->addWhere('name', '=', 'testManagedOrderOptionGroup')
+      ->execute();
+    $this->assertCount(1, $groups);
+
+    $values = OptionValue::get(FALSE)
+      ->addWhere('option_group_id.name', '=', 'testManagedOrderOptionGroup')
+      ->execute();
+    $this->assertCount(1, $values);
+    $this->assertSame('Option Value 1', $values[0]['label']);
+    $this->assertSame($groups[0]['id'], $values[0]['option_group_id']);
+
+    $navItems = Navigation::get(FALSE)
+      ->addWhere('name', 'IN', ['Test_Order_Parent', 'Test_Order_Child'])
+      ->execute()
+      ->indexBy('name');
+    $this->assertCount(2, $navItems);
+    $this->assertSame($navItems['Test_Order_Parent']['id'], $navItems['Test_Order_Child']['parent_id']);
+
+    // Clean up all declarations regardless of order
+    $this->_managedEntities = [];
+    CRM_Core_ManagedEntities::singleton(TRUE)->reconcile();
+
+    $this->assertCount(0, OptionValue::get(FALSE)->addWhere('id', '=', $values[0]['id'])->execute());
+    $this->assertCount(0, OptionGroup::get(FALSE)->addWhere('name', '=', 'testManagedOrderOptionGroup')->execute());
+    $this->assertCount(0, Navigation::get(FALSE)->addWhere('name', 'IN', ['Test_Order_Parent', 'Test_Order_Child'])->execute());
+  }
+
+  /**
    * @throws \CRM_Core_Exception
    */
   public function testManagedNavigationWeights(): void {
