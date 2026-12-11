@@ -210,7 +210,7 @@
         <details class="crm-accordion-bold" open>
           <summary>{ts}Related Contributions{/ts}</summary>
           <div class="crm-accordion-body">
-            {include file="CRM/Contribute/Form/Selector.tpl" context="Search"}
+            {include file="CRM/Contribute/Form/Selector.tpl" context="dashboard" single=false}
             <script type="text/javascript">
               var membershipID = {$entityID};
               var contactID = {$contactId};
