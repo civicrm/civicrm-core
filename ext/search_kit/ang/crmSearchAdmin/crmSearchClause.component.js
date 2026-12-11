@@ -22,6 +22,7 @@
       const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
         ctrl = this,
         functionCache = {},
+        optionIds = {},
         meta = {};
       this.conjunctions = {AND: ts('And'), OR: ts('Or'), NOT: ts('Not')};
       this.sortOptions = {
@@ -79,6 +80,24 @@
 
       this.hasFunction = function(expr) {
         return expr.indexOf('(') > -1;
+      };
+
+      // Option id for a stored field: `groups` matches the option `groups:name`.
+      // The stored clause keeps its form until the user picks another field.
+      const getOptionId = (expr) => {
+        if (!(expr in optionIds)) {
+          const data = typeof this.fields === 'function' ? this.fields() : this.fields;
+          const ids = (data?.results || data || []).flatMap((item) => item.children ? item.children.map((child) => child.id) : [item.id]);
+          optionIds[expr] = ids.includes(expr) ? expr : (ids.find((id) => id.split(':')[0] === expr) || expr);
+        }
+        return optionIds[expr];
+      };
+
+      this.getSetClauseField = (clause) => (...value) => {
+        if (value.length) {
+          clause[0] = value[0];
+        }
+        return getOptionId(clause[0]);
       };
 
       this.areFunctionsAllowed = function(expr) {
