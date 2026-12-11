@@ -1,5 +1,7 @@
 <?php
 
+use Civi\Test\Invasive;
+
 /**
  * Class CRM_Logging_SchmeaTest
  * @group headless
@@ -390,24 +392,24 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
       CHANGE COLUMN test_decimal test_decimal decimal(22,2) NULL"
     );
     $schema->fixSchemaDifferences();
-    $ci = Civi::$statics['CRM_Logging_Schema']['columnSpecs'];
+    $ci = Invasive::call([$schema, 'columnSpecsOf'], ['log_civicrm_test_length_change']);
     // length should increase
     if (!$this->isMySQL8()) {
-      $this->assertSame('6', $ci['log_civicrm_test_length_change']['test_integer']['LENGTH']);
+      $this->assertSame('6', $ci['test_integer']['LENGTH']);
     }
-    $this->assertSame('22,2', $ci['log_civicrm_test_length_change']['test_decimal']['LENGTH']);
+    $this->assertSame('22,2', $ci['test_decimal']['LENGTH']);
     CRM_Core_DAO::executeQuery(
       "ALTER TABLE civicrm_test_length_change
       CHANGE COLUMN test_integer test_integer int(4) NULL,
       CHANGE COLUMN test_decimal test_decimal decimal(20,2) NULL"
     );
     $schema->fixSchemaDifferences();
-    $ci = Civi::$statics['CRM_Logging_Schema']['columnSpecs'];
+    $ci = Invasive::call([$schema, 'columnSpecsOf'], ['log_civicrm_test_length_change']);
     // length should not decrease
     if (!$this->isMySQL8()) {
-      $this->assertSame('6', $ci['log_civicrm_test_length_change']['test_integer']['LENGTH']);
+      $this->assertSame('6', $ci['test_integer']['LENGTH']);
     }
-    $this->assertSame('22,2', $ci['log_civicrm_test_length_change']['test_decimal']['LENGTH']);
+    $this->assertSame('22,2', $ci['test_decimal']['LENGTH']);
   }
 
   /**
@@ -531,6 +533,68 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
     $log_tables = (new CRM_Logging_Schema())->getLogTableNames();
     $this->assertIsArray($log_tables);
     $this->assertNotEmpty($log_tables);
+  }
+
+  /**
+   * Verify fixSchemaDifferencesForAll() scans INFORMATION_SCHEMA.COLUMNS once
+   * when no tables have diffs, and only reloads invalidated tables individually.
+   */
+  public function testFixSchemaDifferencesForAllQueryCount(): void {
+    CRM_Core_DAO::executeQuery("CREATE TABLE `civicrm_test_table` (
+      id int(10) unsigned NOT NULL AUTO_INCREMENT,
+      test_varchar varchar(64) DEFAULT NULL,
+      PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    Civi::settings()->set('logging', TRUE);
+
+    $schema = new CRM_Logging_Schema();
+
+    $infoSchemaQueries = [];
+    $showCreateQueries = [];
+    $listener = function ($e) use (&$infoSchemaQueries, &$showCreateQueries): void {
+      if (stripos($e->query, 'INFORMATION_SCHEMA.COLUMNS') !== FALSE) {
+        $infoSchemaQueries[] = $e->query;
+      }
+      elseif (stripos($e->query, 'SHOW CREATE TABLE') !== FALSE) {
+        $showCreateQueries[] = $e->query;
+      }
+    };
+
+    Civi::dispatcher()->addListener('civi.db.query', $listener);
+    try {
+      // No schema differences: one full INFORMATION_SCHEMA.COLUMNS scan and no SHOW CREATE TABLE queries.
+      $schema->fixSchemaDifferencesForAll();
+      $this->assertCount(1, $infoSchemaQueries);
+      $this->assertCount(0, $showCreateQueries);
+
+      // Alter one table: one full scan in fixSchemaDifferencesForAll(), one single-table
+      // lookup for log_civicrm_test_table during ADD handling, and one SHOW CREATE TABLE.
+      CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_test_table ADD COLUMN test_added varchar(64) DEFAULT NULL');
+      $infoSchemaQueries = [];
+      $showCreateQueries = [];
+
+      $schema->fixSchemaDifferencesForAll();
+      $fullScans = array_filter($infoSchemaQueries, fn(string $q): bool => stripos($q, 'table_name =') === FALSE);
+      $singleTableScans = array_filter($infoSchemaQueries, fn(string $q): bool => stripos($q, 'table_name =') !== FALSE);
+      $this->assertCount(1, $fullScans);
+      $this->assertCount(1, $singleTableScans);
+      $this->assertCount(1, $showCreateQueries);
+
+      // Direct single-table call with warm cache and $resetTableCache = TRUE
+      // should not trigger a full-schema scan or SHOW CREATE TABLE when up to date.
+      $infoSchemaQueries = [];
+      $showCreateQueries = [];
+      $schema->fixSchemaDifferencesFor('civicrm_test_table', [], TRUE);
+      $fullScans = array_filter($infoSchemaQueries, fn(string $q): bool => stripos($q, 'table_name =') === FALSE);
+      $this->assertCount(0, $fullScans);
+      $this->assertCount(0, $showCreateQueries);
+    }
+    finally {
+      Civi::dispatcher()->removeListener('civi.db.query', $listener);
+    }
+
+    $logSpecs = Invasive::call([$schema, 'columnSpecsOf'], ['log_civicrm_test_table']);
+    $this->assertArrayHasKey('test_added', $logSpecs);
   }
 
   /**
