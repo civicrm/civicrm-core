@@ -7,12 +7,14 @@
      <page_callback>CRM_PCP_Page_PCP</page_callback>
      <path_arguments>context=contribute</path_arguments>
      <desc>View and manage existing personal campaign pages.</desc>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
      <path>civicrm/admin/contribute/pcp</path>
      <title>Personal Campaign Pages</title>
      <page_callback>CRM_PCP_Form_Contribute</page_callback>
+     <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/contribute/campaign</path>

@@ -106,7 +106,7 @@ class StyleLoader extends AutoService {
     $bundle = $e->bundle;
 
     if ($bundle->name === 'coreResources') {
-      if (\CRM_Core_Permission::check('administer CiviCRM')) {
+      if (\CRM_Core_Permission::check('administer CiviCRM data')) {
         $bundle->addScriptFile('riverlea', 'js/previewer.js');
         // Variable needed by the previewer.js script.
         $bundle->addVars(E::LONG_NAME, ['resourceUrl' => E::url()]);
@@ -208,7 +208,7 @@ class StyleLoader extends AutoService {
     $streamMeta = $this->getStreams();
 
     // admins can preview other streams using a url param
-    if (\CRM_Core_Permission::check('administer CiviCRM')) {
+    if (\CRM_Core_Permission::check('administer CiviCRM data')) {
       $streamOverride = \CRM_Utils_Request::retrieve('stream_override', 'String') ?? '';
       // check override is a valid key before using
       if (isset($streamMeta[$streamOverride])) {

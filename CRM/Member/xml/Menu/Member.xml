@@ -22,6 +22,7 @@
      <title>Membership Types</title>
      <page_callback>CRM_Member_Page_MembershipType</page_callback>
      <desc>Define the types of memberships you want to offer. For each type, you can specify a 'name' (Gold Member, Honor Society Member...), a description, duration, and a minimum fee.</desc>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
      <adminGroup>CiviMember</adminGroup>
   </item>
   <item>
@@ -29,19 +30,21 @@
      <title>Membership Status Rules</title>
      <page_callback>CRM_Member_Page_MembershipStatus</page_callback>
      <desc>Status 'rules' define the current status for a membership based on that membership's start and end dates. You can adjust the default status options and rules as needed to meet your needs.</desc>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
      <adminGroup>CiviMember</adminGroup>
   </item>
   <item>
      <path>civicrm/admin/member/membershipStatus/add</path>
      <title>Membership Status Rules</title>
      <page_callback>CRM_Member_Page_MembershipStatus</page_callback>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/member</path>
      <title>CiviMember Component Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Member</page_callback>
      <desc>Configure global CiviMember behaviors.</desc>
-     <access_arguments>access CiviMember,administer CiviCRM</access_arguments>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
      <adminGroup>CiviMember</adminGroup>
   </item>
   <item>
@@ -75,7 +78,7 @@
     <path>civicrm/admin/member/membershipType/add</path>
     <title>Membership Types</title>
     <page_callback>CRM_Member_Form_MembershipType</page_callback>
-    <access_arguments>access CiviMember,administer CiviCRM</access_arguments>
+    <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/member/task/email</path>
@@ -86,6 +89,7 @@
     <path>civicrm/admin/contribute/membership</path>
     <title>Membership Section</title>
     <page_callback>CRM_Member_Form_MembershipBlock</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <component>CiviMember</component>
   </item>
 </menu>

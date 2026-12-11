@@ -387,4 +387,134 @@ class CRM_Core_BAO_NavigationTest extends CiviUnitTestCase {
     $this->assertSame([], $ppUrls);
   }
 
+  /**
+   * Test 'administer CiviCRM data' navigation menu visibility for Relationship Types and Contact Types.
+   */
+  public function testAdminDataNavigationPermissions(): void {
+    $findUrls = static function(array $tree) use (&$findUrls): array {
+      $urls = [];
+      foreach ($tree as $item) {
+        if (!empty($item['attributes']['url'])) {
+          $urls[] = $item['attributes']['url'];
+        }
+        if (!empty($item['child'])) {
+          $urls = array_merge($urls, $findUrls($item['child']));
+        }
+      }
+      return $urls;
+    };
+
+    $rawTree = CRM_Core_BAO_Navigation::buildNavigationTree(CRM_Core_Config::domainID());
+
+    // 'administer CiviCRM data' sees Relationship Types and Contact Types under Administer > Customize Data and Screens.
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM data'];
+    $tree = $rawTree;
+    CRM_Core_BAO_Navigation::filterByPermission($tree);
+    $relTypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/reltype'));
+    $this->assertCount(1, $relTypeUrls);
+    $subtypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/options/subtype'));
+    $this->assertCount(1, $subtypeUrls);
+
+    // 'administer CiviCRM system' does not see Relationship Types or Contact Types.
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM system'];
+    $tree = $rawTree;
+    CRM_Core_BAO_Navigation::filterByPermission($tree);
+    $relTypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/reltype'));
+    $this->assertSame([], $relTypeUrls);
+    $subtypeUrls = array_filter($findUrls($tree), fn($u) => str_contains($u, 'civicrm/admin/options/subtype'));
+    $this->assertSame([], $subtypeUrls);
+  }
+
+  /**
+   * Verify data/system separation across admin navigation items.
+   */
+  public function testAdminDataAndSystemNavigationPermissions(): void {
+    $findUrls = function (array $items) use (&$findUrls): array {
+      $urls = [];
+      foreach ($items as $item) {
+        if (!empty($item['attributes']['url'])) {
+          $urls[] = $item['attributes']['url'];
+        }
+        if (!empty($item['child'])) {
+          $urls = array_merge($urls, $findUrls($item['child']));
+        }
+      }
+      return $urls;
+    };
+    $hasUrlPrefix = fn(array $urls, string $prefix): bool => !empty(array_filter(
+      $urls,
+      fn($u) => str_starts_with(strtok($u, '?&'), $prefix) && strtok($u, '?&') === $prefix
+    ));
+
+    $rawTree = CRM_Core_BAO_Navigation::buildNavigationTree(CRM_Core_Config::domainID());
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM data'];
+    $dataTree = $rawTree;
+    CRM_Core_BAO_Navigation::filterByPermission($dataTree);
+    $dataUrls = $findUrls($dataTree);
+    foreach ([
+      'civicrm/admin/custom/group',
+      'civicrm/admin/uf/group',
+      'civicrm/admin/options',
+      'civicrm/admin/locationType',
+      'civicrm/admin/menu',
+      'civicrm/admin/domain',
+      'civicrm/admin/scheduleReminders',
+      'civicrm/admin/labelFormats',
+      'civicrm/admin/pdfFormats',
+      'civicrm/admin/mapping',
+      'civicrm/admin/setting/preferences/address',
+      'civicrm/admin/setting/preferences/display',
+      'civicrm/admin/setting/preferences/date',
+      'civicrm/admin/setting/search',
+      'civicrm/admin/options/wordreplacements',
+    ] as $url) {
+      $this->assertTrue($hasUrlPrefix($dataUrls, $url), "Expected 'administer CiviCRM data' to see $url");
+    }
+    foreach ([
+      'civicrm/admin/extensions',
+      'civicrm/admin/job',
+      'civicrm/admin/setting/smtp',
+      'civicrm/admin/options/site_email_address',
+      'civicrm/admin/access',
+      'civicrm/admin/synchUser',
+    ] as $url) {
+      $this->assertFalse($hasUrlPrefix($dataUrls, $url), "Did not expect 'administer CiviCRM data' to see $url");
+    }
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['administer CiviCRM system'];
+    $systemTree = $rawTree;
+    CRM_Core_BAO_Navigation::filterByPermission($systemTree);
+    $systemUrls = $findUrls($systemTree);
+    foreach ([
+      'civicrm/admin/extensions',
+      'civicrm/admin/job',
+      'civicrm/admin/setting/smtp',
+      'civicrm/admin/setting/debug',
+      'civicrm/admin/setting/path',
+      'civicrm/admin/setting/url',
+      'civicrm/admin/setting/uf',
+      'civicrm/admin/setting/mapping',
+      'civicrm/admin/setting/misc',
+      'civicrm/admin/setting/preferences/multisite',
+      'civicrm/admin/setting/localization',
+      'civicrm/admin/setting/date',
+      'civicrm/admin/options/safe_file_extension',
+      'civicrm/admin/options/site_email_address',
+      'civicrm/admin/sms/provider',
+    ] as $url) {
+      $this->assertTrue($hasUrlPrefix($systemUrls, $url), "Expected 'administer CiviCRM system' to see $url");
+    }
+    foreach ([
+      'civicrm/admin/reltype',
+      'civicrm/admin/uf/group',
+      'civicrm/admin/locationType',
+      'civicrm/admin/domain',
+      'civicrm/admin/access',
+      'civicrm/admin/synchUser',
+    ] as $url) {
+      $this->assertFalse($hasUrlPrefix($systemUrls, $url), "Did not expect 'administer CiviCRM system' to see $url");
+    }
+  }
+
 }

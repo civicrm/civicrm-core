@@ -24,5 +24,6 @@
      <title>Personal Campaign Pages</title>
      <page_callback>CRM_PCP_Page_PCP</page_callback>
      <desc>View and manage existing personal campaign pages.</desc>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
 </menu>

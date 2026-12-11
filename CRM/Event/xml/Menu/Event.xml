@@ -80,7 +80,7 @@
      <title>Event Templates</title>
      <page_callback>CRM_Admin_Page_EventTemplate</page_callback>
      <desc>Administrators can create Event Templates - which are basically master event records pre-filled with default values</desc>
-     <access_arguments>access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,edit all events</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -88,7 +88,7 @@
      <title>Event Types</title>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <desc>Use Event Types to categorize your events. Event feeds can be filtered by Event Type and participant searches can use Event Type as a criteria.</desc>
-     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -96,7 +96,7 @@
      <title>Participant Status</title>
      <page_callback>CRM_Admin_Page_ParticipantStatusType</page_callback>
      <desc>Define statuses for event participants here (e.g. Registered, Attended, Cancelled...). You can then assign statuses and search for participants by status.</desc>
-     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -104,7 +104,7 @@
      <title>Participant Role</title>
      <page_callback>CRM_Admin_Page_Options</page_callback>
      <desc>Define participant roles for events here (e.g. Attendee, Host, Speaker...). You can then assign roles and search for participants by role.</desc>
-     <access_arguments>administer CiviCRM,access CiviEvent</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -112,6 +112,7 @@
      <title>Participant Listing Templates</title>
      <desc>Template to control participant listing display.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -120,6 +121,7 @@
      <desc>Configure name badge layouts for event participants, including logos and what data to include on the badge.</desc>
      <path_arguments>action=browse</path_arguments>
      <page_callback>CRM_Badge_Page_Layout</page_callback>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
@@ -127,7 +129,7 @@
      <title>CiviEvent Component Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
      <desc>Configure global CiviEvent behaviors.</desc>
-     <access_arguments>access CiviEvent,administer CiviCRM</access_arguments>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>

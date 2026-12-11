@@ -6,6 +6,7 @@
      <page_callback>CRM_PCP_Page_PCP</page_callback>
      <path_arguments>context=event</path_arguments>
      <desc>View and manage existing personal campaign pages.</desc>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>

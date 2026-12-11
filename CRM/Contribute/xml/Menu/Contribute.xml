@@ -31,54 +31,64 @@
     <title>Manage Contribution Pages</title>
     <page_callback>CRM_Contribute_Page_ContributionPage</page_callback>
     <desc>CiviContribute allows you to create and maintain any number of Online Contribution Pages. You can create different pages for different programs or campaigns - and customize text, amounts, types of information collected from contributors, etc.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
     <path>civicrm/admin/contribute/settings</path>
     <title>Title and Settings</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Settings</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/amount</path>
     <title>Contribution Amounts</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Amount</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/custom</path>
     <title>Include Profiles</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Custom</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/thankyou</path>
     <title>Thank-you and Receipting</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_ThankYou</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/widget</path>
     <title>Configure Widget</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Widget</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/premium</path>
     <title>Premiums</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_Premium</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/addProductToPage</path>
     <title>Add Products to This Page</title>
     <page_callback>CRM_Contribute_Form_ContributionPage_AddProduct</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/add</path>
     <title>New Contribution Page</title>
     <page_callback>CRM_Contribute_Controller_ContributionPage</page_callback>
     <path_arguments>action=add</path_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/contribute/managePremiums</path>
     <title>Manage Premiums</title>
     <page_callback>CRM_Contribute_Page_ManagePremiums</page_callback>
     <desc>CiviContribute allows you to configure any number of Premiums which can be offered to contributors as incentives / thank-you gifts. Define the premiums you want to offer here.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
@@ -86,18 +96,21 @@
     <title>Manage Premiums</title>
     <page_callback>CRM_Contribute_Form_ManagePremiums</page_callback>
     <page_arguments>imageUpload=1</page_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/financial/financialType</path>
     <title>Financial Types</title>
     <page_callback>CRM_Financial_Page_FinancialType</page_callback>
     <desc>Formerly civicrm_contribution_type merged into this table in 4.1</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
     <path>civicrm/admin/financial/financialType/edit</path>
     <title>Edit Financial Type</title>
     <page_callback>CRM_Financial_Form_FinancialType</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/payment</path>
@@ -113,18 +126,21 @@
     <title>Financial Accounts</title>
     <page_callback>CRM_Financial_Page_FinancialAccount</page_callback>
     <desc>Financial types are used to categorize contributions for reporting and accounting purposes. These are also referred to as Funds.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
     <path>civicrm/admin/financial/financialAccount/edit</path>
     <title>Edit Financial Accounts</title>
     <page_callback>CRM_Financial_Form_FinancialAccount</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/admin/options/payment_instrument</path>
     <title>Payment Methods</title>
     <page_callback>CRM_Admin_Page_Options</page_callback>
     <desc>You may choose to record the payment instrument used for each contribution. Common payment methods are installed by default (e.g. Check, Cash, Credit Card...). If your site requires additional payment methods, add them here.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
@@ -132,6 +148,7 @@
     <title>Accepted Credit Cards</title>
     <page_callback>CRM_Admin_Page_Options</page_callback>
     <desc>Credit card options that will be offered to contributors using your Online Contribution pages.</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
@@ -139,6 +156,7 @@
     <title>Soft Credit Types</title>
     <page_callback>CRM_Admin_Page_Options</page_callback>
     <desc>Soft Credit Types that will be offered to contributors during soft credit contribution</desc>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>
@@ -167,7 +185,7 @@
     <path>civicrm/admin/contribute/manage</path>
     <title>Manage Contribution Pages</title>
     <page_callback>CRM_Contribute_Page_ContributionPage</page_callback>
-    <access_arguments>administer CiviCRM,access CiviContribute</access_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <page_type>1</page_type>
   </item>
   <item>
@@ -213,6 +231,7 @@
     <path>civicrm/admin/financial/financialType/accounts</path>
     <title>Financial Type Accounts</title>
     <page_callback>CRM_Financial_Page_FinancialTypeAccount</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/financial/batch</path>
@@ -249,7 +268,7 @@
     <title>CiviContribute Component Settings</title>
     <page_callback>CRM_Admin_Form_Preferences_Contribute</page_callback>
     <desc>Configure global CiviContribute behaviors.</desc>
-    <access_arguments>access CiviContribute,administer CiviCRM</access_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
     <adminGroup>CiviContribute</adminGroup>
   </item>
   <item>

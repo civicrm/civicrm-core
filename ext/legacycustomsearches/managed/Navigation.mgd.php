@@ -35,7 +35,7 @@ return [
         'label' => E::ts('Manage Custom Searches'),
         'name' => 'Manage Custom Searches',
         'url' => 'civicrm/admin/options/custom_search?reset=1',
-        'permission' => 'administer CiviCRM',
+        'permission' => 'administer CiviCRM data',
         'permission_operator' => 'OR',
         'parent_id.name' => 'Customize Data and Screens',
         'is_active' => TRUE,

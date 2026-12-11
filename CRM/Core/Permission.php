@@ -988,7 +988,7 @@ class CRM_Core_Permission {
       ],
       'administer CiviCRM system' => [
         'label' => $prefix . ts('administer CiviCRM System'),
-        'description' => ts('Perform all system administration tasks in CiviCRM'),
+        'description' => ts('Configure CiviCRM infrastructure, e.g: extensions, scheduled jobs and queues, SMTP and email accounts, paths, caches, debugging.'),
         'implies' => [
           'access CiviCRM',
           'edit system workflow message templates',
@@ -996,7 +996,7 @@ class CRM_Core_Permission {
       ],
       'administer CiviCRM data' => [
         'label' => $prefix . ts('administer CiviCRM Data'),
-        'description' => ts('Permit altering all restricted data options'),
+        'description' => ts('Configure all option lists, e.g. custom fields, relationship types, option groups, location types, contact types, tags, dedupe rules, message templates.'),
         'implies' => [
           'access CiviCRM',
           'edit message templates',
@@ -1187,7 +1187,16 @@ class CRM_Core_Permission {
         'access CiviCRM',
       ],
       'default' => [
-        'administer CiviCRM',
+        'administer CiviCRM data',
+      ],
+    ];
+
+    $permissions['contact_type'] = [
+      'get' => [
+        'access CiviCRM',
+      ],
+      'default' => [
+        'administer CiviCRM data',
       ],
     ];
 
@@ -1267,16 +1276,29 @@ class CRM_Core_Permission {
       ],
     ];
     $permissions['line_item'] = $permissions['contribution'];
-    $permissions['product'] = $permissions['premiums'] = $permissions['premiums_product'] = $permissions['contribution'];
-    // Add 'make online contributions' permissions to allow anon users to access these entities
-    // (permissions are controlled by financial ACLs)
-    $permissions['product']['get'] = $permissions['premium']['get'] = $permissions['premiums_product']['get'] = [['access CiviCRM', 'access CiviContribute', 'make online contributions']];
-    $permissions['product']['meta'] = $permissions['premium']['meta'] = $permissions['premiums_product']['meta'] = [['access CiviCRM', 'access CiviContribute', 'make online contributions']];
+    $permissions['product'] = $permissions['premiums'] = $permissions['premiums_product'] = [
+      // Add 'make online contributions' permissions to allow anon users to access these entities
+      // (permissions are controlled by financial ACLs)
+      'get' => [['access CiviCRM', 'access CiviContribute', 'make online contributions']],
+      'meta' => [['access CiviCRM', 'access CiviContribute', 'make online contributions']],
+      'delete' => [
+        'access CiviContribute',
+        ['delete in CiviContribute', 'administer CiviCRM data'],
+      ],
+      'default' => [
+        'access CiviContribute',
+        ['edit contributions', 'administer CiviCRM data'],
+      ],
+    ];
+    $permissions['premium'] = $permissions['product'];
 
     $permissions['financial_item'] = $permissions['contribution'];
     $permissions['financial_type']['get'] = $permissions['contribution']['get'];
+    $permissions['financial_type']['default'] = ['access CiviContribute', 'administer CiviCRM data'];
     $permissions['entity_financial_account']['get'] = $permissions['contribution']['get'];
+    $permissions['entity_financial_account']['default'] = ['access CiviContribute', 'administer CiviCRM data'];
     $permissions['financial_account']['get'] = $permissions['contribution']['get'];
+    $permissions['financial_account']['default'] = ['access CiviContribute', 'administer CiviCRM data'];
     $permissions['financial_trxn']['get'] = $permissions['contribution']['get'];
     $permissions['contribution_soft'] = $permissions['contribution'];
     $permissions['contribution_product'] = $permissions['contribution'];
@@ -1360,6 +1382,7 @@ class CRM_Core_Permission {
 
     $permissions['job'] = [
       'process_batch_merge' => ['merge duplicate contacts'],
+      'default' => ['administer CiviCRM system'],
     ];
     $permissions['job_log'] = ['default' => 'administer CiviCRM system'];
     $permissions['rule_group']['get'] = [['merge duplicate contacts', 'administer CiviCRM']];
@@ -1462,6 +1485,14 @@ class CRM_Core_Permission {
       ],
     ];
 
+    $permissions['mail_settings'] = [
+      'get' => ['access CiviMail'],
+      'default' => [
+        'access CiviMail',
+        'administer CiviCRM system',
+      ],
+    ];
+
     $permissions['mailing_a_b'] = [
       'get' => [
         'access CiviCRM',
@@ -1496,8 +1527,21 @@ class CRM_Core_Permission {
         'edit memberships',
       ],
     ];
-    $permissions['membership_status'] = $permissions['membership'];
-    $permissions['membership_type'] = $permissions['membership'];
+    $permissions['membership_type'] = [
+      'get' => [
+        'access CiviCRM',
+        'access CiviMember',
+      ],
+      'delete' => [
+        'access CiviMember',
+        ['delete in CiviMember', 'administer CiviCRM data'],
+      ],
+      'default' => [
+        'access CiviMember',
+        ['edit memberships', 'administer CiviCRM data'],
+      ],
+    ];
+    $permissions['membership_status'] = $permissions['membership_type'];
     $permissions['membership_payment'] = [
       'create' => [
         'access CiviCRM',
@@ -1607,11 +1651,24 @@ class CRM_Core_Permission {
       ],
     ];
 
-    //CRM-16777: Disable schedule reminder for user that have 'edit all events' and 'administer CiviCRM' permission.
+    //CRM-16777: Disable schedule reminder for user that have 'edit all events' or 'administer CiviCRM data' permission.
     $permissions['action_schedule'] = [
+      'get' => ['access CiviCRM'],
+      'create' => [
+        [
+          'administer CiviCRM data',
+          'edit all events',
+        ],
+      ],
       'update' => [
         [
-          'access CiviCRM',
+          'administer CiviCRM data',
+          'edit all events',
+        ],
+      ],
+      'delete' => [
+        [
+          'administer CiviCRM data',
           'edit all events',
         ],
       ],
@@ -1673,9 +1730,8 @@ class CRM_Core_Permission {
 
     $permissions['uf_group'] = [
       'create' => [
-        'access CiviCRM',
         [
-          'administer CiviCRM',
+          'administer CiviCRM data',
           'manage event profiles',
         ],
       ],
@@ -1683,22 +1739,30 @@ class CRM_Core_Permission {
         'access CiviCRM',
       ],
       'update' => [
-        'access CiviCRM',
         [
-          'administer CiviCRM',
+          'administer CiviCRM data',
           'manage event profiles',
         ],
+      ],
+      'delete' => [
+        'administer CiviCRM data',
       ],
     ];
     $permissions['uf_field'] = $permissions['uf_join'] = $permissions['uf_group'];
     $permissions['uf_field']['delete'] = [
-      'access CiviCRM',
       [
-        'administer CiviCRM',
+        'administer CiviCRM data',
         'manage event profiles',
       ],
     ];
-    $permissions['option_value'] = $permissions['uf_group'];
+    $permissions['option_value'] = [
+      'get' => [
+        'access CiviCRM',
+      ],
+      'default' => [
+        'administer CiviCRM data',
+      ],
+    ];
     $permissions['option_group'] = $permissions['option_value'];
 
     // User Job permissions - we access these using acls on the get action.
@@ -1719,8 +1783,7 @@ class CRM_Core_Permission {
 
     $permissions['location_type'] = [
       'get' => ['access CiviCRM'],
-      'update' => ['administer CiviCRM data'],
-      'delete' => ['administer CiviCRM data'],
+      'default' => ['administer CiviCRM data'],
     ];
 
     $permissions['message_template'] = [
@@ -1733,6 +1796,59 @@ class CRM_Core_Permission {
 
     $permissions['report_template']['update'] = 'save Report Criteria';
     $permissions['report_template']['create'] = 'save Report Criteria';
+
+    $permissions['word_replacement'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
+
+    $permissions['preferences_date'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
+
+    $permissions['navigation'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
+
+    $permissions['domain'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
+
+    $permissions['site_email_address'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM system'],
+    ];
+
+    $permissions['extension'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM system'],
+    ];
+
+    $permissions['sms_provider'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM system'],
+    ];
+
+    $permissions['contribution_page'] = [
+      'get' => ['access CiviContribute'],
+      'default' => [
+        'access CiviContribute',
+        'administer CiviCRM data',
+      ],
+    ];
+
+    $permissions['pcp'] = [
+      'get' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM data'],
+    ];
+
+    $permissions['print_label'] = [
+      'get' => ['access CiviEvent'],
+      'default' => ['access CiviEvent', 'administer CiviCRM data'],
+    ];
     return $permissions;
   }
 

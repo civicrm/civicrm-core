@@ -46,7 +46,7 @@
      <title>Create New Report from Template</title>
      <page_callback>CRM_Report_Page_TemplateList</page_callback>
      <desc>Component wise listing of all available templates</desc>
-     <access_arguments>access CiviCRM,access CiviReport</access_arguments>
+     <access_arguments>administer Reports</access_arguments>
      <adminGroup>CiviReport</adminGroup>
   </item>
   <item>
@@ -54,7 +54,7 @@
      <title>Manage Templates</title>
      <page_callback>CRM_Report_Page_Options</page_callback>
      <desc>Browse, Edit and Delete the Report templates.</desc>
-     <access_arguments>access CiviCRM,access CiviReport</access_arguments>
+     <access_arguments>administer Reports</access_arguments>
      <adminGroup>CiviReport</adminGroup>
   </item>
   <item>
@@ -62,6 +62,7 @@
      <title>Reports Listing</title>
      <page_callback>CRM_Report_Page_InstanceList</page_callback>
      <desc>Browse existing report, change report criteria and settings.</desc>
+     <access_arguments>access CiviReport</access_arguments>
      <adminGroup>CiviReport</adminGroup>
   </item>
 </menu>

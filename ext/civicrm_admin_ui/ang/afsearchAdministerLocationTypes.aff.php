@@ -6,7 +6,6 @@ return [
   'title' => E::ts('Location Types'),
   'server_route' => 'civicrm/admin/locationType',
   'permission' => [
-    'administer CiviCRM system',
     'administer CiviCRM data',
   ],
 ];
