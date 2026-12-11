@@ -9,9 +9,12 @@ use Civi\Checkout\CheckoutSession;
 
 class TestCheckoutOption extends CheckoutOption implements AfformCheckoutOptionInterface {
 
-  public function getLabel(): string {
-    return 'TEST';
-  }
+  /**
+   * Set by tests that need the option to resolve to a real PaymentProcessor.
+   *
+   * @var int|null
+   */
+  public ?int $paymentProcessorID = NULL;
 
   /**
    * Whether the last checkout started inside a database transaction.
@@ -19,6 +22,14 @@ class TestCheckoutOption extends CheckoutOption implements AfformCheckoutOptionI
    * @var bool|null
    */
   public static ?bool $startedInTransaction = NULL;
+
+  public function getLabel(): string {
+    return 'TEST';
+  }
+
+  public function getPaymentProcessorId(bool $testMode = FALSE): ?int {
+    return $this->paymentProcessorID;
+  }
 
   public function startCheckout(CheckoutSession $session): void {
     self::$startedInTransaction = \CRM_Core_Transaction::isActive();
