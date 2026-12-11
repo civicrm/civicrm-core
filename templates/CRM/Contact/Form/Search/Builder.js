@@ -146,23 +146,23 @@
       CRM.searchBuilder.fieldOptions[field] = [{key: 1, value: ts('Yes')}, {key: 0, value: ts('No')}];
     }
     if (typeof(CRM.searchBuilder.fieldOptions[field]) == 'string') {
-      CRM.api(CRM.searchBuilder.fieldOptions[field], 'getoptions', {field: field, sequential: 1}, {
-        success: function(result, settings) {
-          var field = settings.field;
+      CRM.api3(CRM.searchBuilder.fieldOptions[field], 'getoptions', {field: field, sequential: 1})
+        .done(function(result) {
+          if (result.is_error) {
+            removeSelect(row);
+            return;
+          }
           if (result.count) {
             CRM.searchBuilder.fieldOptions[field] = result.values;
-            buildOptions(settings.row, field, multiSelect);
+            buildOptions(row, field, multiSelect);
           }
           else {
-            removeSelect(settings.row);
+            removeSelect(row);
           }
-        },
-        error: function(result, settings) {
-          removeSelect(settings.row);
-        },
-        row: row,
-        field: field
-      });
+        })
+        .fail(function() {
+          removeSelect(row);
+        });
     }
     else {
       buildOptions(row, field, multiSelect);

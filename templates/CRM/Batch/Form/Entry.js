@@ -314,12 +314,12 @@ function updateContactInfo(blockNo, prefix) {
   var profileFields = (CRM.contact && CRM.contact.fieldmap) ? CRM.contact.fieldmap : {};
   var returnProperties = (CRM.contact && CRM.contact.return) ? CRM.contact.return : '';
 
-  CRM.api('Contact', 'get', {
+  CRM.api3('Contact', 'get', {
     'sequential': '1',
     'contact_id': contactId,
     'return': returnProperties
-  }, {
-    success: function (data) {
+  }).done(function (data) {
+    if (!data.is_error) {
       if (data.values && data.values[0]) {
         cj.each(data.values[0], function (key, value) {
           // set the values
@@ -335,21 +335,21 @@ function updateContactInfo(blockNo, prefix) {
       // for membership batch entry based on contact we need to enable / disable
       // add membership select
       if (CRM.batch.type_id == 2) {
-        CRM.api('Membership', 'get', {
+        CRM.api3('Membership', 'get', {
           'sequential': '1',
           'contact_id': contactId
-        }, {
-          success: function (data) {
+        }).done(function (data) {
+          if (!data.is_error) {
             if (data.count > 0) {
               //get the information on membership type
               var membershipTypeId = data.values[0].membership_type_id;
               var membershipJoinDate = data.values[0].join_date;
               var membershipStartDate = data.values[0].start_date;
-              CRM.api('MembershipType', 'get', {
+              CRM.api3('MembershipType', 'get', {
                 'sequential': '1',
                 'id': membershipTypeId
-              }, {
-                success: function (data) {
+              }).done(function (data) {
+                if (!data.is_error) {
                   var memTypeContactId = data.values[0].member_of_contact_id;
                   cj('select[id="member_option_' + blockNo + '"]').prop('disabled', false).val(2);
                   cj('select[id="field_' + blockNo + '_membership_type_0"]').val(memTypeContactId).change();
@@ -368,11 +368,11 @@ function updateContactInfo(blockNo, prefix) {
           value: '',
           text: '-select-'
         }));
-        CRM.api('Pledge', 'get', {
+        CRM.api3('Pledge', 'get', {
           'sequential': 1,
           'contact_id': contactId || 0
-        }, {
-          success: function (data) {
+        }).done(function (data) {
+          if (!data.is_error) {
             cj.each(data.values, function (key, value) {
               if (value.pledge_status != 'Completed') {
                 var date = cj.datepicker.parseDate('yy-mm-dd', value.pledge_next_pay_date);
