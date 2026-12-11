@@ -242,10 +242,10 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
 
       //truly spaces are less than required.
       if (is_numeric($spaces) && $spaces <= ($processedCnt + $currentPageMaxCount)) {
-        if (($this->_params[0]['amount'] ?? 0) == 0 || $this->_requireApproval) {
+        if (($this->_params[0]['amount'] ?? 0) == 0 || $this->isRequireApproval()) {
           $this->_allowWaitlist = FALSE;
           $this->set('allowWaitlist', $this->_allowWaitlist);
-          if ($this->_requireApproval) {
+          if ($this->isRequireApproval()) {
             $statusMessage = ts("It looks like you are now registering a group of %1 participants. The event has %2 available spaces (you will not be wait listed). Registration for this event requires approval. You will receive an email once your registration has been reviewed.", [
               1 => ++$processedCnt,
               2 => $spaces,
@@ -269,10 +269,10 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
       }
       elseif ($processedCnt == $spaces) {
         if (($this->_params[0]['amount'] ?? 0) == 0
-          || $realPayLater || $this->_requireApproval
+          || $realPayLater || $this->isRequireApproval()
         ) {
           $this->_resetAllowWaitlist = TRUE;
-          if ($this->_requireApproval) {
+          if ($this->isRequireApproval()) {
             $statusMessage = ts("If you skip this participant there will be enough spaces in the event for your group (you will not be wait listed). Registration for this event requires approval. You will receive an email once your registration has been reviewed.");
           }
           else {
@@ -303,7 +303,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
 
         $waitingMsg = ts('It looks like you are registering more participants than there are spaces available. All participants will be added to the waiting list. You will be notified if spaces become available.');
         $confirmedMsg = ts('It looks like there are enough spaces in this event for your group (you will not be wait listed).');
-        if ($this->_requireApproval) {
+        if ($this->isRequireApproval()) {
           $confirmedMsg = ts('It looks like there are enough spaces in this event for your group (you will not be wait listed). Registration for this event requires approval. You will receive an email once your registration has been reviewed.');
         }
 
@@ -318,7 +318,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
         if (!empty($this->_params[0]['bypass_payment']) &&
           !$this->_allowWaitlist &&
           !$realPayLater &&
-          !$this->_requireApproval &&
+          !$this->isRequireApproval() &&
           !(($this->_params[0]['amount'] ?? 0) == 0)
         ) {
           $paymentBypassed = ts('Please go back to the main registration page, to complete payment information.');
@@ -470,7 +470,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
           if (!empty($self->_params[0]['bypass_payment']) &&
             !$self->_allowWaitlist &&
             !$realPayLater &&
-            !$self->_requireApproval &&
+            !$self->isRequireApproval() &&
             !(($self->_params[0]['amount'] ?? 0) == 0) &&
             $totalParticipants < $self->_availableRegistrations
           ) {
@@ -498,7 +498,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
       if (!empty($self->_values['event']['has_waitlist']) && !empty($self->_params[0]['bypass_payment']) &&
         !$self->_allowWaitlist &&
         !$realPayLater &&
-        !$self->_requireApproval &&
+        !$self->isRequireApproval() &&
         !(($self->_params[0]['amount'] ?? 0) == 0)
       ) {
         $errors['_qf_default'] = ts("You are going to skip the last participant, your event registration will be confirmed. Please go back to the main registration page, to complete payment information.");
@@ -634,7 +634,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
       if ($this->_resetAllowWaitlist) {
         $this->_allowWaitlist = FALSE;
         $this->set('allowWaitlist', FALSE);
-        if ($this->_requireApproval) {
+        if ($this->isRequireApproval()) {
           $status = ts("You have skipped last participant and which result into event having enough spaces, but your registration require approval, Once your registration has been reviewed, you will receive an email with a link to a web page where you can complete the registration process.");
         }
         else {

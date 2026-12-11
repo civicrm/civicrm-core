@@ -250,7 +250,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
     if ($this->isPaidEvent() &&
       (isset($this->_params[0]['amount']) && is_numeric($this->_params[0]['amount'])) &&
-      (!$this->_requireApproval || ($this->getEventValue('is_pay_later') && Civi::settings()->get('allow_price_selection_during_approval_registration')))
+      (!$this->isRequireApproval() || $this->isPriceSelectionDuringApproval())
     ) {
 
       [$participantDetails, $amountArray] = $this->calculateAmounts();
@@ -338,7 +338,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
     //lets give meaningful status message, CRM-4320.
     $this->assign('isOnWaitlist', $this->_allowWaitlist);
-    $this->assign('isRequireApproval', $this->_requireApproval);
+    $this->assign('isRequireApproval', $this->isRequireApproval());
 
     // Assign Participant Count to Lineitem Table
     $this->assign('pricesetFieldsCount', CRM_Price_BAO_PriceSet::getPricesetCount($this->_priceSetId));
@@ -365,7 +365,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     if ($form->isPaidEvent()) {
 
       if (!empty($form->_priceSetId) &&
-        !$form->_requireApproval && !$form->_allowWaitlist
+        !$form->isRequireApproval() && !$form->_allowWaitlist
       ) {
         $errors = $form->validatePriceSet($form->_params, $form->_priceSetId, $form->get('priceSet'));
         if (!empty($errors)) {
@@ -376,7 +376,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       }
     }
 
-    if ($form->showPaymentOnConfirm && empty($form->_requireApproval) && $form->getOrderTotalAmount() > 0
+    if ($form->showPaymentOnConfirm && !$form->isRequireApproval() && $form->getOrderTotalAmount() > 0
       && !isset($fields['payment_processor_id'])
     ) {
       $errors['payment_processor_id'] = ts('Please select a Payment Method');
@@ -429,7 +429,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       $contacts[$participantNum] = $contactID;
     }
 
-    if (!($this->_allowWaitlist || $this->_requireApproval) && $this->isPaidEvent()
+    if (!($this->_allowWaitlist || $this->isRequireApproval()) && $this->isPaidEvent()
       && $this->getLineItems() && $this->isProcessRegistrationInRealTime()
     ) {
       $contribution = $this->saveOrder($contacts);
@@ -540,7 +540,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     }
     else {
       //let's send mails to all with meaningful text, CRM-4320.
-      $this->assign('isRequireApproval', $this->_requireApproval);
+      $this->assign('isRequireApproval', $this->isRequireApproval());
 
       //let's carry all participant params w/ values.
       foreach ($this->_participantIDS as $participantNum => $participantID) {
@@ -556,7 +556,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       }
       foreach ($this->_participantIDS as $participantNum => $participantID) {
         //pass these variables since these are run time calculated.
-        $this->_values['params']['isRequireApproval'] = $this->_requireApproval;
+        $this->_values['params']['isRequireApproval'] = $this->isRequireApproval();
 
         //send mail to primary as well as additional participants.
         CRM_Event_BAO_Event::sendMail(NULL, $this->_values, $participantID, $this->isTest());
@@ -658,7 +658,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     if (empty($params['email-Primary']) && (!empty($params['is_pay_later']) || empty($params['is_primary']) ||
         !$form->isPaidEvent() ||
         $form->_allowWaitlist ||
-        $form->_requireApproval
+        $form->isRequireApproval()
       ) && !empty($params["email-{$billingLocationTypeID}"])
     ) {
       $params['email-Primary'] = $params["email-{$billingLocationTypeID}"];

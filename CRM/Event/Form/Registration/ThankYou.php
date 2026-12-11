@@ -58,6 +58,22 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   }
 
   /**
+   * Is the registration left awaiting approval?
+   *
+   * The participant has been saved by the time this page loads, so its status
+   * gives the answer. A participant who completed an approved registration
+   * has moved out of the Pending class, so the event setting and
+   * $_allowConfirmation no longer reflect it.
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  public function isRequireApproval(): bool {
+    $this->_requireApproval = $this->getParticipantValue('status_id:name') === 'Awaiting approval';
+    return $this->_requireApproval;
+  }
+
+  /**
    * Overwrite action, since we are only showing elements in frozen mode
    * no help display needed
    *
@@ -158,15 +174,12 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $this->freeze();
 
     //lets give meaningful status message, CRM-4320.
-    $isOnWaitlist = $isRequireApproval = FALSE;
+    $isOnWaitlist = FALSE;
     if ($this->_allowWaitlist && !$this->_allowConfirmation) {
       $isOnWaitlist = TRUE;
     }
-    if ($this->_requireApproval && !$this->_allowConfirmation) {
-      $isRequireApproval = TRUE;
-    }
     $this->assign('isOnWaitlist', $isOnWaitlist);
-    $this->assign('isRequireApproval', $isRequireApproval);
+    $this->assign('isRequireApproval', $this->isRequireApproval());
     $this->assign('pcpLink', $this->getPCPBlockID() ? CRM_Utils_System::url('civicrm/contribute/campaign', 'action=add&reset=1&pageId=' . $this->getEventID() . '&component=event') : NULL);
     $this->assign('pcpLinkText', $this->getPCPBlockID() ? $this->getPCPBlockValue('link_text') : NULL);
 

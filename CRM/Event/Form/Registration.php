@@ -50,6 +50,35 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   private array $lineItems;
 
+  /**
+   * Does this registration need approval before it can be completed?
+   *
+   * A participant returning to complete an approved registration
+   * ($_allowConfirmation) no longer needs it.
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  public function isRequireApproval(): bool {
+    $this->_requireApproval = $this->getEventValue('requires_approval') && !$this->_allowConfirmation;
+    return $this->_requireApproval;
+  }
+
+  /**
+   * Does this registration choose its prices while awaiting approval?
+   *
+   * Pay-later events can let participants pick their price options when they
+   * first register, with payment following once they are approved.
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  protected function isPriceSelectionDuringApproval(): bool {
+    return $this->isRequireApproval()
+      && $this->getEventValue('is_pay_later')
+      && Civi::settings()->get('allow_price_selection_during_approval_registration');
+  }
+
   protected function getOrder(): CRM_Financial_BAO_Order {
     if (!isset($this->order)) {
       $this->initializeOrder();
@@ -265,6 +294,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Is participant requires approval.
    *
    * @var bool
+   *
+   * @deprecated since 6.23 will be removed around 6.29. Use isRequireApproval().
    */
   public $_requireApproval;
 
@@ -426,8 +457,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     //check if participant allow to walk registration wizard.
     $this->_allowConfirmation = $this->_participantId && $this->getParticipantValue('status_id.class') === 'Pending';
     $this->assign('currency', $this->getCurrency());
-    // check for Approval
-    $this->_requireApproval = $this->get('requireApproval');
+    // Populates the deprecated $_requireApproval property for code still reading it.
+    $this->isRequireApproval();
 
     // check for waitlisting.
     $this->_allowWaitlist = $this->get('allowWaitlist');
@@ -486,13 +517,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
       }
       $this->set('isEventFull', $this->_isEventFull);
       $this->set('allowWaitlist', $this->_allowWaitlist);
-
-      //check for require requires approval.
-      $this->_requireApproval = FALSE;
-      if (!empty($this->_values['event']['requires_approval']) && !$this->_allowConfirmation) {
-        $this->_requireApproval = TRUE;
-      }
-      $this->set('requireApproval', $this->_requireApproval);
 
       if (isset($this->_values['event']['default_role_id'])) {
         $participant_role = CRM_Core_OptionGroup::values('participant_role');
@@ -619,7 +643,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @return bool
    */
   protected function isProcessRegistrationInRealTime(): bool {
-    return !$this->_allowWaitlist && !$this->_requireApproval;
+    return !$this->_allowWaitlist && !$this->isRequireApproval();
   }
 
   /**
@@ -940,7 +964,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
       // 2. waiting list participant.
       // 3. require approval participant.
       if (!empty($participantRecord['is_pay_later']) ||
-        $this->_allowWaitlist || $this->_requireApproval
+        $this->_allowWaitlist || $this->isRequireApproval()
       ) {
         $mail = 'email-Primary';
       }
@@ -1001,7 +1025,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     if (empty($params['email-Primary']) && (!empty($params['is_pay_later']) || empty($params['is_primary']) ||
         !$this->isPaidEvent() ||
         $this->_allowWaitlist ||
-        $this->_requireApproval
+        $this->isRequireApproval()
       ) && !empty($params["email-{$billingLocationTypeID}"])
     ) {
       $params['email-Primary'] = $params["email-{$billingLocationTypeID}"];
@@ -1995,7 +2019,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     if ($this->_allowWaitlist) {
       return CRM_Core_PseudoConstant::getKey('CRM_Event_DAO_Participant', 'status_id', 'On waitlist');
     }
-    if ($this->_requireApproval) {
+    if ($this->isRequireApproval()) {
       return CRM_Core_PseudoConstant::getKey('CRM_Event_DAO_Participant', 'status_id', 'Awaiting approval');
     }
     return NULL;
@@ -2035,7 +2059,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @return bool
    */
   protected function getIsPayLaterForParticipant(int $participantNumber): bool {
-    if ($this->_allowWaitlist || $this->_requireApproval) {
+    if ($this->_allowWaitlist || $this->isRequireApproval()) {
       return FALSE;
     }
     if ($this->isShowPaymentOnConfirm()) {
@@ -2259,7 +2283,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     }
 
     //lets send  mails to all with meanigful text, CRM-4320.
-    $this->assign('isRequireApproval', $this->_requireApproval);
+    // @todo - confirm this is handled in workflow message, remove.
+    $this->assign('isRequireApproval', $this->isRequireApproval());
 
     foreach ($this->_participantIDS as $participantID) {
       // Send Confirmation mail to Primary & additional Participants if exists
