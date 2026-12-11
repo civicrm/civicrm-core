@@ -93,6 +93,10 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     /** @var \CRM_Core_Payment_Dummy $processor */
     $processor = Civi\Payment\System::singleton()->getById($paymentProcessorID);
     $processor->setDoDirectPaymentResult(['payment_status_id' => 1, 'payment_status' => 'Completed', 'fee_amount' => 1.67]);
+    $descriptions = [];
+    $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', function ($paymentObj, &$rawParams) use (&$descriptions) {
+      $descriptions[] = $rawParams['description'] ?? NULL;
+    });
     $event = $this->eventCreatePaid([
       'payment_processor' => [$paymentProcessorID],
       'selfcancelxfer_time' => 72,
@@ -104,6 +108,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
     ] + $this->getCreditCardParameters($paymentProcessorID), $event['id']);
     $form->processForm();
+    $this->assertSame(['Online Event Registration: ' . $event['title']], $descriptions);
     $this->assertNotEmpty($form->getLineItems());
     $this->assertSame(300.0, $form->getTotalAmount());
     $this->callAPISuccessGetCount('Participant', [], 1);
