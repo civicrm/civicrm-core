@@ -197,6 +197,9 @@ class SettingsBag {
    * @return mixed
    */
   public function get($key) {
+    if ($key === 'invoicing') {
+      \CRM_Core_Error::deprecatedWarning("The 'invoicing' setting is deprecated. Use 'tax_enabled' or 'invoicing_enabled'.");
+    }
     $all = $this->all();
     return $all[$key] ?? NULL;
   }
@@ -298,6 +301,11 @@ class SettingsBag {
         : 'in civicrm.settings.php';
       throw new \CRM_Core_Exception("{$key} is a system constant. It can only be set {$where}.");
     }
+    if ($key === 'invoicing' && $this->contactId === NULL) {
+      \CRM_Core_Error::deprecatedWarning("The 'invoicing' setting is deprecated. Use 'tax_enabled' or 'invoicing_enabled'.");
+      $this->setLegacyInvoicing($value);
+      return $this;
+    }
     $this->setDb($key, $value);
     return $this;
   }
@@ -369,10 +377,41 @@ class SettingsBag {
    */
   public function computeVirtual() {
     return array_merge(
+        $this->computeLegacyInvoicing(),
         $this->interpolateDsnSettings('civicrm'),
         // TODO: provide equivalent component settings for CIVICRM_UF_DSN
         // $this->interpolateDsnSettings('civicrm_uf')
     );
+  }
+
+  /**
+   * Compute the deprecated 'invoicing' setting.
+   *
+   * It used to turn on both tax and invoicing, so it is TRUE if either
+   * 'tax_enabled' or 'invoicing_enabled' is.
+   *
+   * @deprecated since 6.23, will be removed around 6.29.
+   * @return array
+   */
+  private function computeLegacyInvoicing(): array {
+    if ($this->contactId !== NULL) {
+      return [];
+    }
+    return ['invoicing' => !empty($this->combined['tax_enabled']) || !empty($this->combined['invoicing_enabled'])];
+  }
+
+  /**
+   * Set the deprecated 'invoicing' setting.
+   *
+   * It is not stored: as it used to turn on both tax and invoicing, setting it
+   * sets both 'tax_enabled' and 'invoicing_enabled'.
+   *
+   * @deprecated since 6.23, will be removed around 6.29.
+   * @param mixed $value
+   */
+  private function setLegacyInvoicing($value): void {
+    $this->set('tax_enabled', $value);
+    $this->set('invoicing_enabled', $value);
   }
 
   /**

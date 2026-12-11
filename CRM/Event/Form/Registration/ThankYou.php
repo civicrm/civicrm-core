@@ -93,7 +93,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
 
     $this->assignToTemplate();
 
-    $invoicing = \Civi::settings()->get('invoicing');
+    $isShowTax = \Civi::settings()->get('tax_enabled');
 
     $totalAmount = 0;
     if ($this->hasOrder()) {
@@ -105,7 +105,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
       if ($lineItems && !CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceSet', $order->getPriceSetID(), 'is_quick_config')) {
         $this->assign('lineItem', [$order->getPriceSetID() => $lineItems]);
       }
-      if ($invoicing) {
+      if ($isShowTax) {
         $this->assign('taxTerm', \Civi::settings()->get('tax_term'));
         $this->assign('totalTaxAmount', $order->getTotalTaxAmount());
       }

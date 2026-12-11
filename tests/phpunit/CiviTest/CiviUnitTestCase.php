@@ -2946,7 +2946,8 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     // Enable component contribute setting
     $contributeSetting = array_merge($params,
       [
-        'invoicing' => 1,
+        'tax_enabled' => 1,
+        'invoicing_enabled' => 1,
         'invoice_prefix' => 'INV_',
         'invoice_due_date' => 10,
         'invoice_due_date_period' => 'days',
@@ -2978,7 +2979,8 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       unset(\Civi::$statics['CRM_Core_PseudoConstant']['taxRates']);
     }
     Civi::settings()->set('invoice_is_email_pdf', FALSE);
-    Civi::settings()->set('invoicing', FALSE);
+    Civi::settings()->set('tax_enabled', FALSE);
+    Civi::settings()->set('invoicing_enabled', FALSE);
   }
 
   /**
@@ -2993,7 +2995,8 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @noinspection PhpDocMissingThrowsInspection
    */
   protected function addTaxAccountToFinancialType(int $financialTypeID, array $accountParams = []): CRM_Financial_DAO_EntityFinancialAccount {
-    Civi::settings()->set('invoicing', TRUE);
+    Civi::settings()->set('tax_enabled', TRUE);
+    Civi::settings()->set('invoicing_enabled', TRUE);
     unset(\Civi::$statics['CRM_Price_BAO_PriceField']);
     $params = array_merge([
       'name' => 'Sales tax account - test - ' . $financialTypeID,

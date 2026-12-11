@@ -113,7 +113,7 @@ trait CRM_Financial_Form_FrontEndPaymentFormTrait {
    * @param array $tplLineItems
    */
   protected function alterLineItemsForTemplate(&$tplLineItems) {
-    if (!\Civi::settings()->get('invoicing')) {
+    if (!\Civi::settings()->get('tax_enabled')) {
       return;
     }
     // @todo this should really be the first time we are determining

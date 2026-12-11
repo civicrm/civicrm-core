@@ -109,9 +109,17 @@ class CRM_Core_BAO_Setting extends CRM_Core_DAO_Setting {
     $fieldsToGet = self::validateSettingsInput(array_flip($settingsToReturn), $fields, FALSE);
     foreach ($domains as $domainID) {
       $result[$domainID] = [];
+      $contactID = $params['contact_id'] ?? NULL;
+      // When returning all settings, read them together, so that deprecated
+      // settings only warn when they are asked for by name.
+      $allSettings = NULL;
+      if (empty($settingsToReturn)) {
+        $manager = \Civi::service('settings_manager');
+        $bag = ($contactID === NULL) ? $manager->getBagByDomain($domainID) : $manager->getBagByContact($domainID, $contactID);
+        $allSettings = $bag->all();
+      }
       foreach ($fieldsToGet as $name => $value) {
-        $contactID = $params['contact_id'] ?? NULL;
-        $setting = CRM_Core_BAO_Setting::getItem(NULL, $name, NULL, NULL, $contactID, $domainID);
+        $setting = $allSettings === NULL ? CRM_Core_BAO_Setting::getItem(NULL, $name, NULL, NULL, $contactID, $domainID) : ($allSettings[$name] ?? NULL);
         if (!is_null($setting)) {
           // we won't return if not set - helps in return all scenario - otherwise we can't indentify the missing ones
           // e.g for revert of fill actions

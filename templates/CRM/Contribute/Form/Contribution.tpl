@@ -569,7 +569,7 @@
     cj('#total_amount').trigger("change");
   })
 
-  {/literal}{if $taxRates && $invoicing}{literal}
+  {/literal}{if $taxRates && $isShowTax}{literal}
   CRM.$(function($) {
     $('#total_amount').on("change", function(event) {
       if (event.handled !== true) {

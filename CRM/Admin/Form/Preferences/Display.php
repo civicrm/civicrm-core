@@ -49,7 +49,7 @@ class CRM_Admin_Form_Preferences_Display extends CRM_Admin_Form_Generic {
    */
   public function buildQuickForm() {
     //changes for freezing the invoices/credit notes checkbox if invoicing is uncheck
-    $this->assign('invoicing', Civi::settings()->get('invoicing'));
+    $this->assign('invoicing', Civi::settings()->get('invoicing_enabled'));
 
     $editOptions = CRM_Core_OptionGroup::values('contact_edit_options', FALSE, FALSE, FALSE, 'AND v.filter = 0');
     $this->assign('editOptions', $editOptions);
