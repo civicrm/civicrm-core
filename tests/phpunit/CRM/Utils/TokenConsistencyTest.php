@@ -191,6 +191,8 @@ case.Custom_Group.Life_Cycle_Status :
    * Test that contribution recur tokens are consistently rendered.
    */
   public function testContributionRecurTokenConsistency(): void {
+    putenv('TIME_FUNC=frozen');
+    CRM_Utils_Time::setTime('2021-09-18 23:58:00');
     $this->createLoggedInUser();
     $tokenProcessor = new TokenProcessor(\Civi::dispatcher(), [
       'controller' => __CLASS__,
@@ -517,7 +519,25 @@ Czech Republic
       'financial_type_id:name' => 'Machine name: Financial Type',
       'payment_instrument_id:label' => 'Payment Method',
       'payment_instrument_id:name' => 'Machine name: Payment Method',
+      'cancel_url' => 'Cancel Recurring Contribution URL',
+      'update_billing_url' => 'Update Recurring Contribution Billing URL',
+      'update_url' => 'Update Recurring Contribution URL',
     ];
+  }
+
+  /**
+   * Get the expected url for the contact to manage their recurring contribution.
+   *
+   * The checksum is included because the logged-in user is not the recurring
+   * contribution's contact.
+   *
+   * @param string $path
+   *
+   * @return string
+   */
+  protected function getExpectedSubscriptionUrl(string $path): string {
+    $checksum = CRM_Contact_BAO_Contact_Utils::generateChecksum($this->getContactID(), NULL, 'inf');
+    return CRM_Utils_System::url($path, 'reset=1&crid=' . $this->getContributionRecurID() . '&cs=' . $checksum, TRUE, NULL, FALSE, TRUE);
   }
 
   /**
@@ -606,6 +626,9 @@ contribution_recur.financial_type_id:label :Member Dues
 contribution_recur.financial_type_id:name :Member Dues
 contribution_recur.payment_instrument_id:label :Check
 contribution_recur.payment_instrument_id:name :Check
+contribution_recur.cancel_url :' . $this->getExpectedSubscriptionUrl('civicrm/contribute/unsubscribe') . '
+contribution_recur.update_billing_url :' . $this->getExpectedSubscriptionUrl('civicrm/contribute/updatebilling') . '
+contribution_recur.update_url :' . $this->getExpectedSubscriptionUrl('civicrm/contribute/updaterecur') . '
 ';
 
   }
