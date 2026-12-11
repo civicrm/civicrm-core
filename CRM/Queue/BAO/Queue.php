@@ -24,7 +24,7 @@ class CRM_Queue_BAO_Queue extends CRM_Queue_DAO_Queue {
     $clauses = [];
     if (!\CRM_Core_Permission::check('administer queues')) {
       $cid = (int) CRM_Core_Session::getLoggedInContactID();
-      $clauses['id'] = "IN (SELECT queue_id FROM `civicrm_user_job` WHERE created_id = $cid)";
+      $clauses['id'][] = "IN (SELECT queue_id FROM `civicrm_user_job` WHERE created_id = $cid)";
     }
     CRM_Utils_Hook::selectWhereClause($this, $clauses, $userId, $conditions);
     return $clauses;

@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Queues',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Queues',
-        'label' => E::ts('Queues'),
+        'label' => ts('Queues'),
         'api_entity' => 'Queue',
         'api_params' => [
           'version' => 4,
@@ -29,13 +29,14 @@ return [
   [
     'name' => 'SavedSearch_Queues_SearchDisplay_Queues_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Queues_Table_1',
-        'label' => E::ts('Queues'),
+        'label' => ts('Queues'),
         'saved_search_id.name' => 'Queues',
         'type' => 'table',
         'settings' => [
