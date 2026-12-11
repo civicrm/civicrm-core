@@ -9,40 +9,15 @@
  +--------------------------------------------------------------------+
  */
 
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
+
 /**
  *
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 class CRM_Utils_VersionCheck {
-  const
-    CACHEFILE_NAME = 'version-msgs-cache.json',
-    // After which length of time we expire the cached version info (3 days).
-    CACHEFILE_EXPIRE = 259200;
-
-  /**
-   * The version of the current (local) installation
-   *
-   * @var string
-   */
-  public $localVersion = NULL;
-
-  /**
-   * Info about available versions
-   *
-   * @var array
-   */
-  public $versionInfo = [];
-
-  /**
-   * @var bool
-   */
-  public $isInfoAvailable;
-
-  /**
-   * @var array
-   */
-  public $cronJob = [];
 
   /**
    * @var string
@@ -57,106 +32,128 @@ class CRM_Utils_VersionCheck {
   protected $stats = [];
 
   /**
-   * Path to cache file
-   *
-   * @var string
-   */
-  public $cacheFile;
-
-  /**
-   * Class constructor.
-   */
-  public function __construct() {
-    $this->localVersion = CRM_Utils_System::version();
-    $this->cacheFile = CRM_Core_Config::singleton()->uploadDir . self::CACHEFILE_NAME;
-  }
-
-  /**
-   * Self-populates version info
-   *
-   * @param bool $force
-   * @throws Exception
-   */
-  public function initialize($force = FALSE) {
-    $this->getJob();
-
-    // Populate remote $versionInfo from cache file
-    $this->isInfoAvailable = $this->readCacheFile();
-
-    // Fallback if scheduled job is enabled but has failed to run.
-    $expiryTime = time() - self::CACHEFILE_EXPIRE;
-    if ($force || (!empty($this->cronJob['is_active']) &&
-      (!$this->isInfoAvailable || filemtime($this->cacheFile) < $expiryTime)
-    )) {
-      // First try updating the files modification time, for 2 reasons:
-      //  - if the file is not writeable, this saves the trouble of pinging back
-      //  - if the remote server is down, this will prevent an immediate retry
-      if (touch($this->cacheFile) === FALSE) {
-        throw new Exception('File not writable');
-      }
-      $this->fetch();
-    }
-  }
-
-  /**
-   * Sets $versionInfo
-   *
-   * @param $info
-   */
-  protected function setVersionInfo($info) {
-    $this->versionInfo = $info;
-  }
-
-  /**
    * @return array|NULL
    *   message: string
    *   title: string
    *   severity: string
    *     Ex: 'info', 'notice', 'warning', 'critical'.
    */
-  public function getVersionMessages() {
-    return $this->isInfoAvailable ? $this->versionInfo : NULL;
+  public static function getMessages(): ?array {
+    return (new self())->getOrFetch();
+  }
+
+  public static function clearCache(): void {
+    (new self())->clear();
+  }
+
+  public function clear(): void {
+    $this->collectVersionInfo();
+    $cacheKey = $this->getCacheKey();
+    Civi::cache('long')->delete($cacheKey);
+  }
+
+  protected function getOrFetch(): ?array {
+    $this->collectVersionInfo();
+    $cacheKey = $this->getCacheKey();
+
+    // see if we have cached messages
+    $messages = Civi::cache('long')->get($cacheKey);
+
+    if (!is_array($messages)) {
+      $this->collectStats();
+
+      try {
+        $messages = $this->fetch();
+      }
+      catch (\Throwable $e) {
+        \Civi::log()->error('Version check failure: ' . $e->getMessage());
+        throw $e;
+      }
+
+      // cache for 12 hours keyed by version info hash
+      \Civi::cache('long')->set($cacheKey, $messages, \DateInterval::createFromDateString('12 hours'));
+    }
+
+    return $messages;
   }
 
   /**
-   * Called by version_check cron job
+   * Send the request to civicrm.org
    */
-  public function fetch() {
-    $this->getSiteStats();
-    $this->pingBack();
+  private function fetch(): array {
+    $client = new Client();
+    $request = new Request('POST', $this->pingbackUrl, [
+      'Content-type' => 'application/x-www-form-urlencoded',
+    ], http_build_query($this->stats));
+    $response = $client->send($request);
+
+    if ($response->getStatusCode() >= 300) {
+      throw new \CRM_Core_Exception("Error fetching version check from " . $this->pingbackUrl);
+    }
+    $body = $response->getBody()->getContents();
+
+    $messages = json_decode($body, TRUE);
+
+    if (!is_array($messages)) {
+      throw new \CRM_Core_Exception("Error parsing version check response from " . $this->pingbackUrl);
+    }
+
+    return $messages;
+  }
+
+  private function getCacheKey(): string {
+    $includedKeys = ['version', 'extensions', 'PHP', 'MySQL', 'Smarty'];
+    $cacheKeyParams = array_intersect_key($this->stats, array_flip($includedKeys));
+    return "versioncheck_" . md5(json_encode($cacheKeyParams));
   }
 
   /**
    * Collect info about the site to be sent as pingback data.
    */
-  private function getSiteStats() {
-    $config = CRM_Core_Config::singleton();
-    $siteKey = md5(defined('CIVICRM_SITE_KEY') ? CIVICRM_SITE_KEY : '');
+  private function collectVersionInfo(): void {
+    $localVersion = CRM_Utils_System::version();
 
     // Calorie-free pingback for alphas
-    $this->stats = ['version' => $this->localVersion];
+    $this->stats['version'] = $localVersion;
 
     // Non-alpha versions get the full treatment
-    if ($this->localVersion && !strpos($this->localVersion, 'alpha')) {
+    if ($localVersion && !strpos($localVersion, 'alpha')) {
+      $config = CRM_Core_Config::singleton();
       $this->stats += [
-        // Remove the hash after 2024-09-01 to allow the transition to sid
-        'hash' => md5($siteKey . $config->userFrameworkBaseURL),
-        'sid' => Civi::settings()->get('site_id'),
         'uf' => $config->userFramework,
-        'environment' => CRM_Core_Config::environment(),
-        'lang' => $config->lcMessages,
-        'co' => $config->defaultContactCountry,
         'ufv' => $config->userSystem->getVersion(),
         'PHP' => phpversion(),
         'MySQL' => CRM_Core_DAO::singleValueQuery('SELECT VERSION()'),
-        'communityMessagesUrl' => Civi::settings()->get('communityMessagesUrl'),
         'Smarty' => CRM_Core_Smarty::singleton()->getVersion(),
       ];
-      $this->getDomainStats();
-      $this->getPayProcStats();
-      $this->getEntityStats();
-      $this->getExtensionStats();
+
+      $this->getExtensionVersions();
     }
+  }
+
+  /**
+   * Collect info about the site to be sent as pingback data.
+   */
+  private function collectStats() {
+    $localVersion = CRM_Utils_System::version();
+
+    // Non-alpha versions dont report stats
+    if (strpos($localVersion, 'alpha')) {
+      return;
+    }
+
+    $settings = Civi::settings();
+    $this->stats += [
+      'sid' => $settings->get('site_id'),
+      'environment' => CRM_Core_Config::environment(),
+      'lang' => $settings->get('lcMessages'),
+      'co' => $settings->get('defaultContactCountry'),
+      'communityMessagesUrl' => $settings->get('communityMessagesUrl'),
+    ];
+
+    $this->getDomainStats();
+    $this->getPayProcStats();
+    $this->getEntityStats();
   }
 
   /**
@@ -237,7 +234,7 @@ class CRM_Utils_VersionCheck {
    * Fetch stats about enabled components/extensions
    * Add info to the 'extensions' array
    */
-  private function getExtensionStats() {
+  private function getExtensionVersions() {
     // Core components
     foreach (Civi::settings()->get('enable_components') as $comp) {
       $this->stats['extensions'][] = [
@@ -288,74 +285,6 @@ class CRM_Utils_VersionCheck {
         }
       }
     }
-  }
-
-  /**
-   * Send the request to civicrm.org
-   * Store results in the cache file
-   */
-  private function pingBack() {
-    $params = [
-      'http' => [
-        'method' => 'POST',
-        'header' => 'Content-type: application/x-www-form-urlencoded',
-        'content' => http_build_query($this->stats),
-      ],
-    ];
-    $ctx = stream_context_create($params);
-    $rawJson = file_get_contents($this->pingbackUrl, FALSE, $ctx);
-    $versionInfo = $rawJson ? json_decode($rawJson, TRUE) : NULL;
-    // If we couldn't fetch or parse the data $versionInfo will be NULL
-    // Otherwise it will be an array and we'll cache it.
-    // Note the array may be empty e.g. in the case of a pre-alpha with no releases
-    $this->isInfoAvailable = $versionInfo !== NULL;
-    if ($this->isInfoAvailable) {
-      $this->writeCacheFile($rawJson);
-      $this->setVersionInfo($versionInfo);
-    }
-  }
-
-  /**
-   * @return bool
-   */
-  private function readCacheFile() {
-    if (file_exists($this->cacheFile)) {
-      $this->setVersionInfo(json_decode(file_get_contents($this->cacheFile), TRUE));
-      return TRUE;
-    }
-    return FALSE;
-  }
-
-  /**
-   * Save version info to file.
-   * @param string $contents
-   * @throws \Exception
-   */
-  private function writeCacheFile($contents) {
-    if (file_put_contents($this->cacheFile, $contents) === FALSE) {
-      throw new Exception('File not writable');
-    }
-  }
-
-  /**
-   * Removes cached version info.
-   */
-  public function flushCache() {
-    if (file_exists($this->cacheFile)) {
-      unlink($this->cacheFile);
-    }
-  }
-
-  /**
-   * Lookup version_check scheduled job
-   */
-  private function getJob() {
-    $jobs = civicrm_api3('Job', 'get', [
-      'sequential' => 1,
-      'api_action' => "version_check",
-      'api_entity' => "job",
-    ]);
-    $this->cronJob = $jobs['values'][0] ?? [];
   }
 
 }

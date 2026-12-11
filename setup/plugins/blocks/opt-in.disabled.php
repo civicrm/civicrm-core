@@ -52,8 +52,7 @@ if (!defined('CIVI_SETUP')) {
 
     if (isset($m->extras['opt-in']['versionCheck'])) {
       \Civi\Setup::log()->info(sprintf('[%s] Set versionCheck', basename(__FILE__)));
-      \CRM_Core_DAO::executeQuery('UPDATE civicrm_job SET is_active = %1 WHERE api_entity LIKE "job" AND api_action LIKE "version_check"', [
-        1 => [$m->extras['opt-in']['versionCheck'] ? 1 : 0, 'Int'],
-      ]);
+      \Civi::settings()->set('core_version_check', (bool) $m->extras['opt-in']['versionCheck']);
     }
+
   }, \Civi\Setup::PRIORITY_LATE + 100);

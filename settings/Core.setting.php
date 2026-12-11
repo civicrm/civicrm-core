@@ -1251,4 +1251,16 @@ return [
     'description' => ts('If enabled, CiviCRM will not process background queues.'),
     'help_text' => ts('This setting will only affect sites that have background queue processing enabled (eg. coworker)'),
   ],
+  'core_version_check' => [
+    'name' => 'core_version_check',
+    'type' => 'Boolean',
+    'default' => TRUE,
+    'html_type' => 'toggle',
+    'add' => '6.23',
+    'title' => ts('Enable Version Check'),
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'description' => ts('If enabled, CiviCRM will check periodically for important release announcements. Note that some anonymous system stats are sent to civicrm.org during this check.'),
+    'settings_pages' => ['debug' => ['weight' => 30]],
+  ],
 ];
