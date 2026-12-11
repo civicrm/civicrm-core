@@ -15,7 +15,7 @@
  * @property string|null $label
  * @property string|null $file
  * @property string|null $schema_version
- * @property bool|string|null $is_active
+ * @property bool|string $is_active
  */
 class CRM_Core_DAO_Extension extends CRM_Core_DAO_Base {
 }

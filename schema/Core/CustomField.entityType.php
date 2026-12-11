@@ -196,6 +196,7 @@ return [
       'title' => ts('Enabled'),
       'sql_type' => 'boolean',
       'input_type' => 'Toggle',
+      'required' => TRUE,
       'description' => ts('Is this property active?'),
       'add' => '1.1',
       'default' => TRUE,

@@ -165,8 +165,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
     $id = $optionValue->id;
     // When setting a default option, unset other options in this group as default
     // FIXME: The extra CRM_Utils_System::isNull is because the API will pass the string 'null'
-    // FIXME: It would help to make this column NOT NULL DEFAULT 0
-    if (!CRM_Utils_System::isNull($params['is_default'] ?? NULL)) {
+    if (!empty($params['is_default']) && !CRM_Utils_System::isNull($params['is_default'])) {
       $optionValue->find(TRUE);
       self::updateOptionDefaults($params['option_group_id'], $optionValue->id, $optionValue, $groupName);
     }
