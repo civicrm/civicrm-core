@@ -845,6 +845,10 @@ WHERE  civicrm_participant.id = {$participantId}
    *   Either "admin" or "public" depending on the context of the validation/form.
    * @param bool $isAdditional
    *   Whether to validate for an additional participant.
+   * @param int|null $participantRoleId
+   *   The participant role being registered, if known. Public registrations
+   *   are only checked against existing participants with the same role.
+   *   Defaults to the event's default role.
    *
    * @return array<int|string,string>
    *   A list of validation errors, possibly keyed by attribute name the error corresponds to.
@@ -858,7 +862,8 @@ WHERE  civicrm_participant.id = {$participantId}
     int $contactId,
     int $eventId,
     string $context = 'public',
-    bool $isAdditional = FALSE
+    bool $isAdditional = FALSE,
+    ?int $participantRoleId = NULL
   ): array {
     $event = \Civi\Api4\Event::get(FALSE)
       ->addSelect(
@@ -1009,6 +1014,7 @@ WHERE  civicrm_participant.id = {$participantId}
   /**
    * @param array $values
    *   A list of values to validate, keyed by participant properties/field names.
+   *   May include 'role_id' to check against registrations with that role.
    * @param string $context
    *   The context for which to create error messages. Either "public" or "admin".
    * @param bool $isAdditional
@@ -1040,7 +1046,13 @@ WHERE  civicrm_participant.id = {$participantId}
     $errors += self::validateEvent($values['event_id']);
 
     // Validate existing participants for the registering contact.
-    $errors += self::validateExistingRegistration($values['contact_id'], $values['event_id'], $context, $isAdditional);
+    $errors += self::validateExistingRegistration(
+      $values['contact_id'],
+      $values['event_id'],
+      $context,
+      $isAdditional,
+      isset($values['role_id']) ? (int) $values['role_id'] : NULL
+    );
 
     // Validate available spaces.
     $errors += self::validateAvailableSpaces($values, $context);
