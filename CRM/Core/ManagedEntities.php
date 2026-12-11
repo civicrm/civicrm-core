@@ -152,34 +152,26 @@ class CRM_Core_ManagedEntities {
    * @param array[] $plan
    */
   private function reconcileEntities(array $plan): void {
-    foreach ($this->filterPlanByAction($plan, 'migrate') as $item) {
+    $byAction = [];
+    foreach ($plan as $item) {
+      $byAction[$item['managed_action']][] = $item;
+    }
+    foreach ($byAction['migrate'] ?? [] as $item) {
       $this->migrateManagedRecord($item);
     }
-    foreach ($this->filterPlanByAction($plan, 'update') as $item) {
+    foreach ($byAction['update'] ?? [] as $item) {
       $this->updateExistingEntity($item);
     }
     // reverse-order so that child entities are cleaned up before their parents
-    foreach (array_reverse($this->filterPlanByAction($plan, 'delete')) as $item) {
+    foreach (array_reverse($byAction['delete'] ?? []) as $item) {
       $this->removeStaleEntity($item);
     }
-    foreach ($this->filterPlanByAction($plan, 'create') as $item) {
+    foreach ($byAction['create'] ?? [] as $item) {
       $this->insertNewEntity($item);
     }
-    foreach ($this->filterPlanByAction($plan, 'disable') as $item) {
+    foreach ($byAction['disable'] ?? [] as $item) {
       $this->disableEntity($item);
     }
-  }
-
-  /**
-   * Get the managed entities that fit the criteria.
-   *
-   * @param array[] $plan
-   * @param string $action
-   *
-   * @return array
-   */
-  private function filterPlanByAction(array $plan, string $action): array {
-    return array_filter($plan, fn($item) => $item['managed_action'] === $action);
   }
 
   /**
@@ -305,9 +297,7 @@ class CRM_Core_ManagedEntities {
       // And they point to the same entity id.
       // Delete the old managed record so it doesn't trigger the new entity to be deleted.
       elseif (!empty($newItem['entity_id'])) {
-        CRM_Core_DAO::executeQuery('DELETE FROM civicrm_managed WHERE id = %1', [
-          1 => [$oldItem['id'], 'Integer'],
-        ]);
+        $this->deleteManagedRecord($oldItem['id']);
       }
     }
   }
@@ -413,19 +403,15 @@ class CRM_Core_ManagedEntities {
         $this->onApiError($item['module'], $item['name'], 'create', $result['error_message']);
         return;
       }
-      // Reset the `entity_modified_date` timestamp to indicate that the entity has not been modified by the user.
-      $dao = new CRM_Core_DAO_Managed();
-      $dao->id = $item['id'];
+    }
+    $dao = new CRM_Core_DAO_Managed();
+    $dao->id = $item['id'];
+    // Reset the `entity_modified_date` timestamp to indicate that the entity has not been modified by the user.
+    if ($this->isActivationSupported($entity_type)) {
       $dao->entity_modified_date = 'null';
-      $dao->checksum = 'disabled';
-      $dao->update();
     }
-    else {
-      $dao = new CRM_Core_DAO_Managed();
-      $dao->id = $item['id'];
-      $dao->checksum = 'disabled';
-      $dao->update();
-    }
+    $dao->checksum = 'disabled';
+    $dao->update();
   }
 
   /**
@@ -449,7 +435,7 @@ class CRM_Core_ManagedEntities {
         if (!$item['entity_id']) {
           $getRefCount = [];
         }
-        elseif (CRM_Core_BAO_Managed::isApi4ManagedType($item['entity_type'])) {
+        elseif (CoreUtil::entityExists($item['entity_type'])) {
           $getRefCount = CoreUtil::getRefCount($item['entity_type'], $item['entity_id']);
         }
         else {
@@ -478,7 +464,7 @@ class CRM_Core_ManagedEntities {
     // Delete the entity and the managed record
     if ($doDelete) {
       // APIv4 delete
-      if (CRM_Core_BAO_Managed::isApi4ManagedType($item['entity_type'])) {
+      if (CoreUtil::entityExists($item['entity_type'])) {
         try {
           civicrm_api4($item['entity_type'], 'delete', [
             'checkPermissions' => FALSE,
@@ -505,10 +491,14 @@ class CRM_Core_ManagedEntities {
       // Note: in many cases CRM_Core_BAO_Managed::on_hook_civicrm_post() will take care of
       // deleting it, but there may be edge cases, such as the source record no longer existing,
       // so just to be sure - we need to do this as the final step.
-      CRM_Core_DAO::executeQuery('DELETE FROM civicrm_managed WHERE id = %1', [
-        1 => [$item['id'], 'Integer'],
-      ]);
+      $this->deleteManagedRecord($item['id']);
     }
+  }
+
+  private function deleteManagedRecord(int $id): void {
+    CRM_Core_DAO::executeQuery('DELETE FROM civicrm_managed WHERE id = %1', [
+      1 => [$id, 'Integer'],
+    ]);
   }
 
   /**
