@@ -2159,6 +2159,41 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
   }
 
   /**
+   * Make a copy of an activity, including contacts, custom data, and attachments.
+   *
+   * @param int $id
+   *   The activity ID to copy.
+   * @param array $fieldsFix
+   *   Fields to adjust on the copied activity.
+   *
+   * @return CRM_Activity_DAO_Activity
+   * @throws \CRM_Core_Exception
+   */
+  public static function copy($id, $fieldsFix = []) {
+    $copy = CRM_Core_DAO::copyGeneric(
+      'CRM_Activity_DAO_Activity',
+      ['id' => $id],
+      NULL,
+      $fieldsFix,
+      NULL,
+      TRUE
+    );
+
+    CRM_Core_DAO::copyGeneric(
+      'CRM_Activity_DAO_ActivityContact',
+      ['activity_id' => $id],
+      ['activity_id' => $copy->id]
+    );
+
+    self::copyExtendedActivityData([
+      'activityID' => $id,
+      'mainActivityId' => $copy->id,
+    ]);
+
+    return $copy;
+  }
+
+  /**
    * Copy custom fields and attachments from an existing activity to another.
    *
    * @see CRM_Case_Page_AJAX::_convertToCaseActivity()
