@@ -73,8 +73,12 @@
     return result;
   }
 
-  const api4ConfigKeys = new Set(['index', 'priority', 'cache', 'readOnly', 'signal']);
-  const api4Priorities = new Set(['high', 'normal', 'low']);
+  const api4ConfigKeys = new Set(['index', 'priority', 'cache', 'readOnly', 'signal', 'maxBatchSize', 'delay']);
+  // Unified queue of pending single-call items and multi-call jobs (FIFO within same priority)
+  const pendingQueue = [];
+  let nextQueueSeq = 0;
+  let activeRequests = 0;
+  let queueTimer = null;
   // In-flight cacheable calls keyed by serialized [entity, action, params(, index)]
   const inFlightCache = new Map();
   // Completed TTL-cached calls keyed by serialized [entity, action, params(, index)] -> {data, expires}
@@ -97,13 +101,20 @@
     }
   }
 
-  $(window).on('crmPopupFormSuccess crmFormSuccess', clearApi4Cache);
+  ['crmPopupFormSuccess', 'crmFormSuccess'].forEach((eventName) => {
+    $.event.special[eventName] = {
+      ...$.event.special[eventName],
+      trigger: function() {
+        clearApi4Cache();
+      }
+    };
+    document.addEventListener(eventName, clearApi4Cache, true);
+  });
 
-  CRM.apiManager = {
+  CRM.api4Manager = {
     maxConcurrent: 2,
-    maxBatchSize: 10,
-    batchInterval: 20,
-    lowPriorityDelay: 800,
+    defaultBatchSize: 10,
+    defaultDelay: 15,
     defaultCacheTtl: 300000,
     clearCache: clearApi4Cache
   };
@@ -127,7 +138,7 @@
   }
 
   // Is this call (including anything chained to it) known not to modify data?
-  // Anything else is treated as a write (clears the cache) unless the caller passes `readOnly: true` or enables `cache`.
+  // Anything else is treated as a write (never batched, and clears the cache) unless the caller passes `readOnly: true` or enables `cache`.
   function isReadOnlyAction(entity, action, params) {
     const isReadOnly = action === 'autocomplete' || action === 'checkAccess' ||
       (entity === 'SearchDisplay' && action === 'run') ||
@@ -136,55 +147,274 @@
   }
 
   function resolveCacheTtl(cacheOption, cachedByDefault) {
-    const val = cacheOption ?? (cachedByDefault ? CRM.apiManager.defaultCacheTtl : false);
+    const val = cacheOption ?? (cachedByDefault ? CRM.api4Manager.defaultCacheTtl : false);
     if (val === true) {
-      return CRM.apiManager.defaultCacheTtl;
+      return CRM.api4Manager.defaultCacheTtl;
     }
     return typeof val === 'number' && val > 0 ? val : false;
   }
 
-  function getCachedResponse(key) {
+  function getAbortReason(signal) {
+    return signal.reason || new window.DOMException('Aborted', 'AbortError');
+  }
+
+  function getCachedResponse(key, ttl) {
     const cached = responseCache.get(key);
     if (!cached) {
       return undefined;
     }
-    if (cached.expires > Date.now()) {
+    const now = Date.now();
+    if (cached.expires > now && now - cached.created < ttl) {
       return arrayObject(structuredClone(cached.data));
     }
-    responseCache.delete(key);
+    if (cached.expires <= now) {
+      responseCache.delete(key);
+    }
     return undefined;
+  }
+
+  function clearInFlight(owner) {
+    if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {
+      inFlightCache.delete(owner.cacheKey);
+    }
+  }
+
+  function rejectSubscribers(owner, error) {
+    owner.subscribers.splice(0).forEach((sub) => {
+      sub.cleanup?.();
+      sub.reject(error);
+    });
   }
 
   function deliverApi4Result(owner, data, isError) {
     const shouldCache = !isError && owner.cacheKey && owner.ttl > 0 && activeWrites === 0 && owner.generation === cacheGeneration;
     if (shouldCache) {
-      responseCache.set(owner.cacheKey, {data, expires: Date.now() + owner.ttl});
+      const now = Date.now();
+      responseCache.set(owner.cacheKey, {data, created: now, expires: now + owner.ttl});
     }
     const subscribers = owner.subscribers.splice(0);
     subscribers.forEach((sub, index) => {
+      sub.cleanup?.();
       // Clone whenever the payload is retained in responseCache or shared with earlier subscribers
       const copy = (shouldCache || index < subscribers.length - 1) ? structuredClone(data) : data;
-      sub[isError ? 'reject' : 'resolve'](arrayObject(copy));
+      sub[isError ? 'reject' : 'resolve'](isError ? copy : arrayObject(copy));
     });
   }
 
-  function normalizeApi4Config(config) {
+  function attachAbortHandler(sub) {
+    if (!sub.signal) {
+      return;
+    }
+    const onAbort = () => {
+      sub.cleanup = null;
+      const owner = sub.owner;
+      const subPos = owner.subscribers.indexOf(sub);
+      if (subPos < 0) {
+        return;
+      }
+      owner.subscribers.splice(subPos, 1);
+      if (!owner.subscribers.length) {
+        clearInFlight(owner);
+        const queuePos = pendingQueue.indexOf(owner);
+        if (queuePos >= 0) {
+          pendingQueue.splice(queuePos, 1);
+          scheduleQueueTimer();
+        }
+        else if (owner.request?.jqXHR && owner.request.items.every((item) => !item.subscribers.length)) {
+          owner.request.jqXHR.abort();
+        }
+      }
+      sub.reject(getAbortReason(sub.signal));
+    };
+    sub.signal.addEventListener('abort', onAbort, {once: true});
+    sub.cleanup = () => {
+      sub.signal.removeEventListener('abort', onAbort);
+      sub.cleanup = null;
+    };
+  }
+
+  function finishRequest(hasWrite) {
+    activeRequests--;
+    if (hasWrite) {
+      activeWrites--;
+      clearApi4Cache();
+    }
+    pumpQueue();
+  }
+
+  function dispatchMultiCall(job) {
+    if (job.hasWrite) {
+      activeWrites++;
+      clearApi4Cache();
+    }
+    activeRequests++;
+    $.post(CRM.url('civicrm/ajax/api4'), {
+      calls: job.serializedCalls
+    })
+      .done((data) => {
+        Object.entries(data).forEach(([key, item]) => {
+          data[key] = arrayObject(item);
+        });
+        job.resolve(data);
+      })
+      .fail((data) => {
+        job.reject(data.responseJSON);
+      })
+      .always(() => finishRequest(job.hasWrite));
+  }
+
+  function dispatchSingleBatch(items) {
+    const request = {items, jqXHR: null};
+    items.forEach((item) => {
+      item.request = request;
+    });
+    const hasWrite = items.length === 1 && !items[0].readOnly;
+    if (hasWrite) {
+      activeWrites++;
+      clearApi4Cache();
+    }
+    activeRequests++;
+
+    if (items.length === 1) {
+      const item = items[0];
+      request.jqXHR = $.post(CRM.url('civicrm/ajax/api4/' + item.entity + '/' + item.action), {
+        params: item.serializedParams,
+        index: item.index
+      })
+        .done((data) => {
+          clearInFlight(item);
+          deliverApi4Result(item, data, false);
+        })
+        .fail((data) => {
+          clearInFlight(item);
+          rejectSubscribers(item, data.responseJSON);
+        })
+        .always(() => finishRequest(hasWrite));
+      return;
+    }
+
+    request.jqXHR = $.post(CRM.url('civicrm/ajax/api4'), {
+      calls: '[' + items.map((item) => item.serializedCall).join(',') + ']'
+    })
+      .done((results) => items.forEach((item, index) => {
+        clearInFlight(item);
+        const raw = results[index];
+        const isError = Boolean(raw && typeof raw === 'object' && 'error_code' in raw);
+        deliverApi4Result(item, raw, isError);
+      }))
+      .fail((data) => {
+        const error = data.responseJSON;
+        items.forEach((item, index) => {
+          clearInFlight(item);
+          rejectSubscribers(item, Array.isArray(error) ? error[index] : error);
+        });
+      })
+      .always(() => finishRequest(false));
+  }
+
+  function compareQueueItems(a, b) {
+    if (b.priority !== a.priority) {
+      return b.priority - a.priority;
+    }
+    return a.seq - b.seq;
+  }
+
+  function popNextReadyItem(now) {
+    let bestIdx = -1;
+    for (let i = 0; i < pendingQueue.length; i++) {
+      const item = pendingQueue[i];
+      if (item.readyAt <= now && (bestIdx < 0 || compareQueueItems(item, pendingQueue[bestIdx]) < 0)) {
+        bestIdx = i;
+      }
+    }
+    return bestIdx >= 0 ? pendingQueue.splice(bestIdx, 1)[0] : null;
+  }
+
+  function scheduleQueueTimer() {
+    clearTimeout(queueTimer);
+    queueTimer = null;
+    if (!pendingQueue.length || activeRequests >= CRM.api4Manager.maxConcurrent) {
+      return;
+    }
+    const nextReadyAt = Math.min(...pendingQueue.map((item) => item.readyAt));
+    queueTimer = setTimeout(() => pumpQueue(nextReadyAt), Math.max(0, nextReadyAt - Date.now()));
+  }
+
+  function pumpQueue(dueTime) {
+    clearTimeout(queueTimer);
+    queueTimer = null;
+
+    while (activeRequests < CRM.api4Manager.maxConcurrent && pendingQueue.length) {
+      const now = Math.max(Date.now(), dueTime || 0);
+      const seed = popNextReadyItem(now);
+      if (!seed) {
+        break;
+      }
+      if (seed.isMulti) {
+        dispatchMultiCall(seed);
+        continue;
+      }
+      if (!seed.readOnly || seed.maxBatchSize <= 1) {
+        dispatchSingleBatch([seed]);
+        continue;
+      }
+
+      const batch = [seed];
+      let batchLimit = seed.maxBatchSize;
+      // Pull batchable items in priority/FIFO order regardless of their own delay
+      const candidates = pendingQueue
+        .filter((item) => !item.isMulti && item.maxBatchSize > 1)
+        .sort(compareQueueItems);
+
+      for (let i = 0; i < candidates.length && batch.length < batchLimit; i++) {
+        const candidate = candidates[i];
+        const nextLimit = Math.min(batchLimit, candidate.maxBatchSize);
+        if (batch.length >= nextLimit) {
+          continue;
+        }
+        pendingQueue.splice(pendingQueue.indexOf(candidate), 1);
+        batch.push(candidate);
+        batchLimit = nextLimit;
+      }
+
+      dispatchSingleBatch(batch);
+    }
+
+    scheduleQueueTimer();
+  }
+
+  function normalizeApi4Config(config, entity, action, params) {
+    let opts;
     if (config === undefined || config === null) {
-      return {priority: 'normal'};
+      opts = {};
     }
-    if (!$.isPlainObject(config)) {
-      return {index: config, priority: 'normal'};
+    else if (!$.isPlainObject(config)) {
+      opts = {index: config};
     }
-    if (Object.keys(config).some((key) => !api4ConfigKeys.has(key))) {
+    else if (Object.keys(config).some((key) => !api4ConfigKeys.has(key))) {
       console.warn('Unrecognized config key(s) passed to CRM.api4; treating as index param:', config);
-      return {index: config, priority: 'normal'};
+      opts = {index: config};
     }
-    const priority = config.priority ?? 'normal';
-    if (!api4Priorities.has(priority)) {
-      console.warn('Invalid priority passed to CRM.api4; defaulting to "normal":', priority);
-      return {...config, priority: 'normal'};
+    else {
+      opts = {...config};
     }
-    return {...config, priority};
+
+    let priority = opts.priority ?? 0;
+    if (typeof priority !== 'number' || Number.isNaN(priority)) {
+      console.warn('Invalid priority passed to CRM.api4; defaulting to 0:', priority);
+      priority = 0;
+    }
+
+    const readOnly = typeof opts.readOnly === 'boolean' ? opts.readOnly : opts.cache > 0 || isReadOnlyAction(entity, action, params);
+    // An explicit `readOnly: false` is never cached
+    const ttl = readOnly && resolveCacheTtl(opts.cache, isCachedByDefault(entity, action, params));
+
+    const rawBatchSize = readOnly ? (opts.maxBatchSize ?? CRM.api4Manager.defaultBatchSize) : 1;
+    const maxBatchSize = typeof rawBatchSize === 'number' && rawBatchSize >= 1 ? Math.floor(rawBatchSize) : 1;
+    const rawDelay = opts.delay ?? (maxBatchSize > 1 ? CRM.api4Manager.defaultDelay : 0);
+    const delay = typeof rawDelay === 'number' && rawDelay >= 0 ? rawDelay : 0;
+
+    return {...opts, priority, maxBatchSize, delay, ttl, readOnly};
   }
 
   /**
@@ -201,104 +431,103 @@
    * @param {Object|string|number|Array} [config]
    *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
    *   - index {string|number|Array|Object}: APIv4 result index
-   *   - priority {'high'|'normal'|'low'}: request priority (default `'normal'`)
+   *   - priority {number}: numeric request priority (default `0`; higher goes first, ties broken FIFO)
+   *   - maxBatchSize {number}: max calls allowed in a batch with this call (default `CRM.api4Manager.defaultBatchSize`, `10`)
+   *   - delay {number}: ms to wait before sending (default `CRM.api4Manager.defaultDelay` (`15`) when `maxBatchSize > 1`, else `0`)
    *   - cache {boolean|number}: `false` (or `<= 0`) disables caching & deduplication, `true` uses `defaultCacheTtl`,
    *     or positive number = ms to cache in memory. Defaults to `defaultCacheTtl` (`300000`) for `get`, `getFields` &
    *     `getActions`, and `false` for everything else. Enabling this also
    *     implies `readOnly`, so never use it with an action that modifies data.
-   *   - readOnly {boolean}: whether this call only reads data. Read-only calls can be cached; all others clear the cache.
-   *     If not given, `get*`, `autocomplete`, `checkAccess` and `SearchDisplay.run` (including anything chained to them)
-   *     are considered read-only, as is any call with `cache` enabled, and everything else is not.
+   *   - readOnly {boolean}: whether this call only reads data. Read-only calls can be batched and cached; all others are
+   *     sent individually and clear the cache. If not given, `get*`, `autocomplete`, `checkAccess` and `SearchDisplay.run`
+   *     (including anything chained to them) are considered read-only, as is any call with `cache`
+   *     enabled, and everything else is not.
    *   - signal {AbortSignal}: cancels a queued or in-flight request
    * @return {Promise}
    */
   CRM.api4 = function(entity, action, params, config) {
     pruneExpiredCache();
+
+    // Multi-call syntax: execute at high priority
     if (typeof entity !== 'string') {
       const hasWrite = Object.values(entity).some((call) =>
         !Array.isArray(call) || !isReadOnlyAction(call[0], call[1], call[2])
       );
-      if (hasWrite) {
-        activeWrites++;
-        clearApi4Cache();
-      }
+      const serializedCalls = JSON.stringify(entity);
       return new Promise((resolve, reject) => {
-        const jqXHR = $.post(CRM.url('civicrm/ajax/api4'), {
-          calls: JSON.stringify(entity)
-        })
-          .done((data) => {
-            Object.entries(data).forEach(([key, item]) => {
-              data[key] = arrayObject(item);
-            });
-            resolve(data);
-          })
-          .fail((data) => {
-            reject(data.responseJSON);
-          });
-        if (hasWrite) {
-          jqXHR.always(() => {
-            activeWrites--;
-            clearApi4Cache();
-          });
-        }
+        pendingQueue.push({
+          isMulti: true,
+          priority: 10,
+          seq: nextQueueSeq++,
+          readyAt: Date.now(),
+          serializedCalls,
+          hasWrite,
+          resolve,
+          reject
+        });
+        pumpQueue();
       });
     }
 
-    const opts = normalizeApi4Config(config);
-    const readOnly = typeof opts.readOnly === 'boolean' ? opts.readOnly : opts.cache > 0 || isReadOnlyAction(entity, action, params);
-    if (!readOnly) {
-      activeWrites++;
-      clearApi4Cache();
+    const resolvedParams = params || {};
+    const opts = normalizeApi4Config(config, entity, action, resolvedParams);
+    const readOnly = opts.readOnly;
+    const signal = opts.signal;
+    if (signal?.aborted) {
+      return Promise.reject(getAbortReason(signal));
     }
 
-    // An explicit `readOnly: false` is never cached
-    const ttl = readOnly && resolveCacheTtl(opts.cache, isCachedByDefault(entity, action, params));
-    const key = ttl ? JSON.stringify(opts.index !== undefined ? [entity, action, params || {}, opts.index] : [entity, action, params || {}]) : null;
+    const index = opts.index && typeof opts.index === 'object' ? structuredClone(opts.index) : opts.index;
+    const serializedParams = JSON.stringify(resolvedParams);
+    const serializedCall = JSON.stringify(index !== undefined ? [entity, action, resolvedParams, index] : [entity, action, resolvedParams]);
+    const ttl = opts.ttl;
+    const key = ttl ? serializedCall : null;
     if (key) {
-      const cached = getCachedResponse(key);
+      const cached = getCachedResponse(key, ttl);
       if (cached !== undefined) {
         return Promise.resolve(cached);
       }
     }
 
     return new Promise((resolve, reject) => {
-      const sub = {resolve, reject};
+      const sub = {signal, owner: null, resolve, reject};
+      attachAbortHandler(sub);
+
       if (key) {
         const existing = inFlightCache.get(key);
         if (existing) {
           existing.subscribers.push(sub);
           existing.ttl = Math.min(existing.ttl, ttl);
+          sub.owner = existing;
           return;
         }
       }
 
-      const owner = {cacheKey: key, ttl: ttl || 0, generation: cacheGeneration, subscribers: [sub]};
+      const item = {
+        isMulti: false,
+        entity,
+        action,
+        serializedParams,
+        serializedCall,
+        index,
+        readOnly,
+        cacheKey: key,
+        ttl: ttl || 0,
+        generation: cacheGeneration,
+        priority: opts.priority,
+        maxBatchSize: opts.maxBatchSize,
+        seq: nextQueueSeq++,
+        readyAt: Date.now() + opts.delay,
+        subscribers: [sub],
+        request: null
+      };
+      sub.owner = item;
       if (key) {
-        inFlightCache.set(key, owner);
+        inFlightCache.set(key, item);
       }
 
-      const jqXHR = $.post(CRM.url('civicrm/ajax/api4/' + entity + '/' + action), {
-        params: JSON.stringify(params),
-        index: opts.index
-      })
-        .done((data) => {
-          if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {
-            inFlightCache.delete(owner.cacheKey);
-          }
-          deliverApi4Result(owner, data, false);
-        })
-        .fail((data) => {
-          if (owner.cacheKey && inFlightCache.get(owner.cacheKey) === owner) {
-            inFlightCache.delete(owner.cacheKey);
-          }
-          owner.subscribers.splice(0).forEach((s) => s.reject(data.responseJSON));
-        });
-      if (!readOnly) {
-        jqXHR.always(() => {
-          activeWrites--;
-          clearApi4Cache();
-        });
-      }
+      pendingQueue.push(item);
+      pumpQueue();
     });
   };
 
