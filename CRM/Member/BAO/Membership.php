@@ -15,6 +15,7 @@ use Civi\Api4\LineItem;
 use Civi\Api4\Membership;
 use Civi\Api4\MembershipType;
 use Civi\Api4\PriceFieldValue;
+use Civi\Core\Attribute\CiviEventListener;
 
 /**
  *
@@ -35,129 +36,19 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   public static $_signupActType = NULL;
 
   /**
-   * Takes an associative array and creates a membership object.
+   * Save a membership.
    *
-   * the function extracts all the params it needs to initialize the created
-   * membership object. The params array could contain additional unused name/value
-   * pairs
+   * @deprecated since 6.23 will be removed around 6.35. Use writeRecord() or APIv4 Membership.save.
    *
    * @param array $params
-   *   (reference ) an assoc array of name/value pairs.
    *
    * @return CRM_Member_BAO_Membership
    * @throws \CRM_Core_Exception
    */
   public static function add(&$params) {
-    $oldStatus = $oldType = NULL;
-    $hook = !empty($params['id']) ? 'edit' : 'create';
-    CRM_Utils_Hook::pre($hook, 'Membership', $params['id'] ?? NULL, $params);
-    $id = $params['id'] ?? NULL;
-
-    // we do this after the hooks are called in case it has been altered
-    if ($id) {
-      $membershipObj = new CRM_Member_DAO_Membership();
-      $membershipObj->id = $id;
-      $membershipObj->find();
-      while ($membershipObj->fetch()) {
-        $oldStatus = $membershipObj->status_id;
-        $oldType = $membershipObj->membership_type_id;
-      }
-    }
-
-    if (array_key_exists('is_override', $params) && !$params['is_override']) {
-      $params['is_override'] = 'null';
-    }
-
-    $membership = new CRM_Member_BAO_Membership();
-    $membership->copyValues($params);
-    $membership->id = $id;
-
-    $membership->save();
-
-    if (empty($membership->contact_id) || empty($membership->status_id)) {
-      // this means we are in renewal mode and are just updating the membership
-      // record or this is an API update call and all fields are not present in the update record
-      // however the hooks don't care and want all data CRM-7784
-      $tempMembership = new CRM_Member_DAO_Membership();
-      $tempMembership->id = $membership->id;
-      $tempMembership->find(TRUE);
-      $membership = $tempMembership;
-    }
-
-    //get the log start date.
-    //it is set during renewal of membership.
-    $logStartDate = $params['log_start_date'] ?? NULL;
-    $logStartDate = ($logStartDate) ? CRM_Utils_Date::isoToMysql($logStartDate) : CRM_Utils_Date::isoToMysql($membership->start_date);
-    $membershipTypeID = (int) self::getStatusANDTypeValues($membership->id)[$membership->id]['membership_type_id'];
-    $membershipLog = self::createMembershipLog($membership, $logStartDate, $membershipTypeID, $params['modified_id'] ?? NULL);
-
-    // reset the group contact cache since smart groups might be affected due to this
-    CRM_Contact_BAO_GroupContactCache::opportunisticCacheFlush();
-
-    $allStatus = CRM_Member_BAO_Membership::buildOptions('status_id', 'get');
-    $activityParams = [
-      'status_id' => $params['membership_activity_status'] ?? 'Completed',
-    ];
-    if (in_array($allStatus[$membership->status_id], ['Pending', 'Grace'])) {
-      $activityParams['status_id'] = 'Scheduled';
-    }
-    $activityParams['status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', $activityParams['status_id']);
-
-    $targetContactID = $membership->contact_id;
-    if (!empty($params['is_for_organization'])) {
-      // @todo - deprecate is_for_organization, require modified_id
-      $targetContactID = $params['modified_id'] ?? NULL;
-    }
-
-    // add custom field values
-    if (!empty($params['custom']) && is_array($params['custom'])
-    ) {
-      CRM_Core_BAO_CustomValueTable::store($params['custom'], 'civicrm_membership', $membership->id);
-    }
-
-    if ($id) {
-      if ($membership->status_id != $oldStatus) {
-        self::createChangeMembershipStatusActivity($membership, $allStatus[$oldStatus], $allStatus[$membership->status_id], $membershipLog['modified_id']);
-      }
-      if (isset($membership->membership_type_id) && $membership->membership_type_id != $oldType) {
-        $membershipTypes = CRM_Member_BAO_Membership::buildOptions('membership_type_id', 'get');
-        CRM_Activity_BAO_Activity::addActivity($membership,
-          'Change Membership Type',
-          NULL,
-          [
-            'subject' => "Type changed from {$membershipTypes[$oldType]} to {$membershipTypes[$membership->membership_type_id]}",
-            'source_contact_id' => $membershipLog['modified_id'],
-            'priority_id' => 'Normal',
-          ]
-        );
-        // Keep the recurring template in sync with a manual type change.
-        self::syncRecurringTemplateMembershipType((int) $membership->id, (int) $membership->membership_type_id, $params);
-      }
-
-      foreach (['Membership Signup', 'Membership Renewal'] as $activityType) {
-        $activityParams['id'] = \Civi\Api4\Activity::get(FALSE)
-          ->addSelect('id')
-          ->addWhere('source_record_id', '=', $membership->id)
-          ->addWhere('activity_type_id:name', '=', $activityType)
-          ->addWhere('status_id:name', '=', 'Scheduled')
-          ->execute()
-          ->first()['id'] ?? NULL;
-        // 1. Update Schedule Membership Signup/Renwal activity to completed on successful payment of pending membership
-        // 2. OR Create renewal activity scheduled if its membership renewal will be paid later
-        if (!empty($params['membership_activity_status']) && (!empty($activityParams['id']) || $activityType == 'Membership Renewal')) {
-          CRM_Activity_BAO_Activity::addActivity($membership, $activityType, $targetContactID, $activityParams);
-          break;
-        }
-      }
-
-      CRM_Utils_Hook::post('edit', 'Membership', $membership->id, $membership, $params);
-    }
-    else {
-      CRM_Activity_BAO_Activity::addActivity($membership, 'Membership Signup', $targetContactID, $activityParams);
-      CRM_Utils_Hook::post('create', 'Membership', $membership->id, $membership, $params);
-    }
-
-    return $membership;
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
+    // Saves this membership alone: dates, line items and inherited memberships stay the caller's job.
+    return self::writeRecord(['skipStatusCal' => TRUE, 'skipLineItem' => TRUE, 'skipRelatedMemberships' => TRUE, 'skipRecentView' => TRUE] + self::useFieldNames($params));
   }
 
   /**
@@ -212,11 +103,11 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
       return TRUE;
     }
     foreach (['start_date', 'end_date', 'join_date'] as $dateField) {
-      $value = $params[$dateField] ?? NULL;
-      if (empty($value)) {
+      if (!array_key_exists($dateField, $params)) {
         continue;
       }
-      $given = $value === 'null' ? NULL : date('Ymd', CRM_Utils_Time::strtotime($value));
+      $value = $params[$dateField];
+      $given = empty($value) ? NULL : date('Ymd', CRM_Utils_Time::strtotime($value));
       $current = empty($stored[$dateField]) ? NULL : date('Ymd', CRM_Utils_Time::strtotime($stored[$dateField]));
       if ($given !== $current) {
         return TRUE;
@@ -226,165 +117,348 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   }
 
   /**
-   * Takes an associative array and creates a membership object.
+   * Save a membership.
+   *
+   * @deprecated since 6.23 will be removed around 6.35. Use writeRecord() or APIv4 Membership.save.
    *
    * @param array $params
-   *   array of name/value pairs.
    *
    * @return CRM_Member_BAO_Membership
    * @throws \CRM_Core_Exception
-   *
-   * @throws CRM_Core_Exception
    */
   public static function create($params) {
-    $isLifeTime = FALSE;
-    if (!empty($params['membership_type_id'])) {
-      $memTypeDetails = CRM_Member_BAO_MembershipType::getMembershipType($params['membership_type_id']);
-      $isLifeTime = $memTypeDetails['duration_unit'] === 'lifetime' ? TRUE : FALSE;
+    CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
+    return self::writeRecord(self::useFieldNames($params));
+  }
+
+  /**
+   * Rename keys given as unique field names, which copyValues() accepted, to field names.
+   *
+   * @internal
+   *
+   * @param array $params
+   *
+   * @return array
+   */
+  public static function useFieldNames(array $params): array {
+    foreach (self::fields() as $uniqueName => $field) {
+      if ($uniqueName !== $field['name'] && array_key_exists($uniqueName, $params) && !array_key_exists($field['name'], $params)) {
+        $params[$field['name']] = $params[$uniqueName];
+      }
     }
-    // always calculate status if is_override/skipStatusCal is not true.
-    // giving respect to is_override during import.  CRM-4012
+    return $params;
+  }
 
-    // To skip status calculation we should use 'skipStatusCal'.
-    // eg pay later membership, membership update cron CRM-3984
+  /**
+   * Prior status and type of memberships being edited: a stack per id, as a
+   * hook may save the same membership again while it is being saved.
+   *
+   * @var array
+   */
+  private static $priorValues = [];
 
+  /**
+   * Fill in dates, status and max_related before a membership is saved.
+   *
+   * @param \Civi\Core\Event\PreEvent $event
+   *
+   * @throws \CRM_Core_Exception
+   */
+  #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
+  public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
+    if (!in_array($event->action, ['create', 'edit'], TRUE)) {
+      return;
+    }
+    $params = &$event->params;
+    // Status calculation is skipped with 'skipStatusCal', e.g. pay later
+    // memberships and the status cron (CRM-3984).
     if (empty($params['skipStatusCal'])) {
-      $fieldsToLoad = [];
-      foreach (['start_date', 'end_date', 'join_date'] as $dateField) {
-        if (!empty($params[$dateField]) && $params[$dateField] !== 'null' && !str_starts_with($params[$dateField], date('Ymd', CRM_Utils_Time::strtotime(trim($params[$dateField]))))) {
-          $params[$dateField] = date('Ymd', CRM_Utils_Time::strtotime(trim($params[$dateField])));
-          // @todo enable this once core is using the api.
-          // CRM_Core_Error::deprecatedWarning('Relying on the BAO to clean up dates is deprecated. Call membership create via the api');
-        }
-        if (!empty($params['id']) && empty($params[$dateField]) && !($isLifeTime && $dateField == 'end_date')) {
-          $fieldsToLoad[] = $dateField;
-        }
-      }
-      $isOverride = !empty($params['is_override']);
-      $recalculateStatus = empty($params['id']) || array_key_exists('is_override', $params);
-      if (!$recalculateStatus) {
-        $stored = Membership::get(FALSE)
-          ->addSelect('is_override', 'membership_type_id', 'start_date', 'end_date', 'join_date')
-          ->addWhere('id', '=', $params['id'])
-          ->execute()->single();
-        $isOverride = (bool) $stored['is_override'];
-        $recalculateStatus = self::changesStatusBasis($params, $stored);
-      }
-      if (!empty($fieldsToLoad)) {
-        $membership = civicrm_api3('Membership', 'getsingle', ['id' => $params['id'], 'return' => $fieldsToLoad]);
-        foreach ($fieldsToLoad as $fieldToLoad) {
-          $params[$fieldToLoad] = $membership[$fieldToLoad];
-        }
-      }
-      if (empty($params['id'])
-        && (empty($params['start_date']) || empty($params['join_date']) || (empty($params['end_date']) && !$isLifeTime))) {
-        // This is a new membership, calculate the membership dates.
-        $calcDates = CRM_Member_BAO_MembershipType::getDatesForMembershipType(
-          $params['membership_type_id'],
-          $params['join_date'] ?? NULL,
-          $params['start_date'] ?? NULL,
-          $params['end_date'] ?? NULL,
-          $params['num_terms'] ?? 1
-        );
-      }
-      else {
-        $calcDates = [];
-      }
-      $params['start_date'] = empty($params['start_date']) ? ($calcDates['start_date'] ?? 'null') : $params['start_date'];
-      $params['end_date'] = empty($params['end_date']) ? ($calcDates['end_date'] ?? 'null') : $params['end_date'];
-      $params['join_date'] = empty($params['join_date']) ? ($calcDates['join_date'] ?? 'null') : $params['join_date'];
-
-      //fix for CRM-3570, during import exclude the statuses those having is_admin = 1
-      $excludeIsAdmin = $params['exclude_is_admin'] ?? FALSE;
-
-      //CRM-3724 always skip is_admin if is_override != true.
-      if (!$excludeIsAdmin && !$isOverride) {
-        $excludeIsAdmin = TRUE;
-      }
-
-      if (empty($params['status_id']) && !$isOverride && $recalculateStatus) {
-        $calcStatus = CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate($params['start_date'], $params['end_date'], $params['join_date'],
-          'now', $excludeIsAdmin, $params['membership_type_id'] ?? NULL, $params
-        );
-        if (empty($calcStatus)) {
-          throw new CRM_Core_Exception(ts("The membership cannot be saved because the status cannot be calculated for start_date: %1, end_date: %2, join_date: %3. Current time is: %4.", [1 => $params['start_date'], 2 => $params['end_date'], 3 => $params['join_date'], 4 => CRM_Utils_Time::date('Y-m-d H:i:s')]));
-        }
-        $params['status_id'] = $calcStatus['id'];
-      }
+      self::calculateDatesAndStatus($params);
     }
 
-    // data cleanup only: all verifications on number of related memberships are done upstream in:
-    // CRM_Member_BAO_Membership::createRelatedMemberships()
-    // CRM_Contact_BAO_Relationship::relatedMemberships()
+    // Data cleanup only: the number of related memberships is checked in
+    // createRelatedMemberships() and CRM_Contact_BAO_Relationship::relatedMemberships().
     if (!empty($params['owner_membership_id'])) {
       unset($params['max_related']);
     }
-    else {
-      // if membership allows related, default max_related to value in membership_type
-      if (!array_key_exists('max_related', $params) && !empty($params['membership_type_id'])) {
-        $membershipType = CRM_Member_BAO_MembershipType::getMembershipType($params['membership_type_id']);
-        if (isset($membershipType['relationship_type_id'])) {
-          $params['max_related'] = $membershipType['max_related'] ?? NULL;
-        }
+    elseif (!array_key_exists('max_related', $params) && !empty($params['membership_type_id'])) {
+      $membershipType = CRM_Member_BAO_MembershipType::getMembershipType($params['membership_type_id']);
+      if (isset($membershipType['relationship_type_id'])) {
+        $params['max_related'] = $membershipType['max_related'] ?? NULL;
       }
     }
 
-    $transaction = new CRM_Core_Transaction();
+    if (array_key_exists('is_override', $params) && !$params['is_override']) {
+      $params['is_override'] = '';
+    }
+  }
 
-    $membership = self::add($params);
+  /**
+   * Remember the status and type of a membership being edited, after other pre hooks have run.
+   *
+   * @param \Civi\Core\Event\PreEvent $event
+   */
+  #[CiviEventListener(event: 'hook_civicrm_pre', priority: -200)]
+  public static function _on_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
+    $params = $event->params;
+    if ($event->entity === 'Membership' && $event->action === 'edit' && !empty($params['id'])) {
+      $prior = new CRM_Member_DAO_Membership();
+      $prior->id = $params['id'];
+      if ($prior->find(TRUE)) {
+        self::$priorValues[$params['id']][] = [
+          'status_id' => $prior->status_id,
+          'membership_type_id' => $prior->membership_type_id,
+        ];
+      }
+    }
+  }
 
-    $params['membership_id'] = $membership->id;
-    // For api v4 we skip all of this stuff. There is an expectation that v4 users either use
-    // the order api, or handle any financial / related processing themselves.
-    // Note that the processing below is fairly intertwined with core usage and in some places
-    // problematic or to be removed.
-    // Note the choice of 'version' as a parameter is to make it
-    // unavailable through apiv3.
-    // once we are rid of direct calls to the BAO::create from core
-    // we will deprecate this stuff into the v3 api.
-    // API4 doesn't pass in "version" - we explicitly pass it in for API4 Membership - see MembershipSaveTrait
+  /**
+   * Calculate missing dates and the status of a membership being saved.
+   *
+   * @param array $params
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function calculateDatesAndStatus(array &$params): void {
+    $isLifeTime = FALSE;
+    if (!empty($params['membership_type_id'])) {
+      $isLifeTime = CRM_Member_BAO_MembershipType::getMembershipType($params['membership_type_id'])['duration_unit'] === 'lifetime';
+    }
+    $fieldsToLoad = [];
+    foreach (['start_date', 'end_date', 'join_date'] as $dateField) {
+      if (!empty($params[$dateField]) && !str_starts_with($params[$dateField], date('Ymd', CRM_Utils_Time::strtotime(trim($params[$dateField]))))) {
+        $params[$dateField] = date('Ymd', CRM_Utils_Time::strtotime(trim($params[$dateField])));
+      }
+      // On edit an absent date keeps its stored value; an empty one clears it.
+      if (!empty($params['id']) && !array_key_exists($dateField, $params) && !($isLifeTime && $dateField === 'end_date')) {
+        $fieldsToLoad[] = $dateField;
+      }
+    }
+    // Giving respect to is_override during import, CRM-4012.
+    $isOverride = !empty($params['is_override']);
+    $recalculateStatus = empty($params['id']) || array_key_exists('is_override', $params);
+    if (!empty($params['id']) && (!$recalculateStatus || $fieldsToLoad)) {
+      $stored = Membership::get(FALSE)
+        ->addSelect('is_override', 'membership_type_id', 'start_date', 'end_date', 'join_date')
+        ->addWhere('id', '=', $params['id'])
+        ->execute()->single();
+      if (!$recalculateStatus) {
+        $isOverride = (bool) $stored['is_override'];
+        $recalculateStatus = self::changesStatusBasis($params, $stored);
+      }
+      foreach ($fieldsToLoad as $fieldToLoad) {
+        $params[$fieldToLoad] = $stored[$fieldToLoad] ?? '';
+      }
+    }
+    $calcDates = [];
+    if (empty($params['id'])
+      && (empty($params['start_date']) || empty($params['join_date']) || (empty($params['end_date']) && !$isLifeTime))) {
+      $calcDates = CRM_Member_BAO_MembershipType::getDatesForMembershipType(
+        $params['membership_type_id'],
+        $params['join_date'] ?? NULL,
+        $params['start_date'] ?? NULL,
+        $params['end_date'] ?? NULL,
+        $params['num_terms'] ?? 1
+      );
+    }
+    foreach (['start_date', 'end_date', 'join_date'] as $dateField) {
+      if (empty($params[$dateField])) {
+        $params[$dateField] = $calcDates[$dateField] ?? '';
+      }
+    }
+
+    // Statuses with is_admin are excluded during import (CRM-3570) and
+    // whenever is_override is not set (CRM-3724).
+    $excludeIsAdmin = !empty($params['exclude_is_admin']) || !$isOverride;
+
+    if (empty($params['status_id']) && !$isOverride && $recalculateStatus) {
+      $calcStatus = CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate($params['start_date'], $params['end_date'], $params['join_date'],
+        'now', $excludeIsAdmin, $params['membership_type_id'] ?? NULL, $params
+      );
+      if (empty($calcStatus)) {
+        throw new CRM_Core_Exception(ts("The membership cannot be saved because the status cannot be calculated for start_date: %1, end_date: %2, join_date: %3. Current time is: %4.", [1 => $params['start_date'], 2 => $params['end_date'], 3 => $params['join_date'], 4 => CRM_Utils_Time::date('Y-m-d H:i:s')]));
+      }
+      $params['status_id'] = $calcStatus['id'];
+    }
+  }
+
+  /**
+   * Log and record activities after a membership is saved.
+   *
+   * @param \Civi\Core\Event\PostEvent $event
+   *
+   * @throws \CRM_Core_Exception
+   */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
+  public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event): void {
+    if (!in_array($event->action, ['create', 'edit'], TRUE)) {
+      return;
+    }
+    /** @var CRM_Member_BAO_Membership $membership */
+    $membership = $event->object;
+    $params = $event->params;
+    // An entry left by a save that failed after the pre hook must not reach a new record.
+    $prior = $event->action === 'edit' && !empty(self::$priorValues[$membership->id]) ? array_pop(self::$priorValues[$membership->id]) : NULL;
+
+    if (empty($membership->contact_id) || empty($membership->status_id)) {
+      // Later listeners expect all fields, also after a partial update, CRM-7784.
+      $stored = new CRM_Member_DAO_Membership();
+      $stored->id = $membership->id;
+      $stored->find(TRUE);
+      foreach (array_keys(self::getSupportedFields()) as $field) {
+        $membership->$field = $stored->$field;
+      }
+    }
+
+    // The log start date is set during renewal.
+    $logStartDate = CRM_Utils_Date::isoToMysql(($params['log_start_date'] ?? NULL) ?: $membership->start_date);
+    $membershipTypeID = (int) self::getStatusANDTypeValues($membership->id)[$membership->id]['membership_type_id'];
+    $membershipLog = self::createMembershipLog($membership, $logStartDate, $membershipTypeID, $params['modified_id'] ?? NULL);
+
+    // Smart groups might depend on memberships.
+    CRM_Contact_BAO_GroupContactCache::opportunisticCacheFlush();
+
+    self::recordActivities($membership, $params, $event->action === 'create', $prior, $membershipLog['modified_id']);
+  }
+
+  /**
+   * Add the line item, related memberships and recent item after other post
+   * hooks, and after the membership's own post-commit callback is queued.
+   *
+   * @param \Civi\Core\Event\PostEvent $event
+   *
+   * @throws \CRM_Core_Exception
+   */
+  #[CiviEventListener(event: 'hook_civicrm_post', priority: -2000)]
+  public static function _on_hook_civicrm_post(\Civi\Core\Event\PostEvent $event): void {
+    if ($event->entity !== 'Membership' || !in_array($event->action, ['create', 'edit'], TRUE)) {
+      return;
+    }
+    $membership = $event->object;
+    $params = $event->params;
+    // Past relationships keep (and expire) inherited memberships on edit, see checkMembershipRelationship().
+    $params['action'] ??= $event->action === 'edit' ? CRM_Core_Action::UPDATE : CRM_Core_Action::ADD;
+    // APIv4 (which passes 'version' 4, see MembershipSaveTrait) expects callers
+    // to handle line items themselves, e.g. through the Order API.
     if (($params['version'] ?? 0) !== 4 && CRM_Core_Component::isEnabled('CiviContribute')) {
-      $hasContributionLineItem = LineItem::get(FALSE)
-        ->addWhere('entity_table', '=', 'civicrm_membership')
-        ->addWhere('entity_id', '=', $membership->id)
-        ->addWhere('contribution_id', 'IS NOT NULL')
-        ->execute()->count();
-
-      if (!$hasContributionLineItem) {
-        // This code ensures a line item is created but it is recommended you use apiv4 and handle line items via Order api.
-        if (empty($params['line_item']) && !empty($params['membership_type_id']) && empty($params['skipLineItem'])) {
-          $lineItem = self::getDefaultLineItem((int) $params['membership_type_id'], $membership->id);
-          if ($lineItem) {
-            LineItem::save(FALSE)->addRecord($lineItem)->execute();
-          }
-        }
-        if (!empty($params['total_amount'])) {
-          CRM_Core_Error::deprecatedWarning('total_amount is not respected when auto-creating a default line item for a membership with no price set - pass line_item instead');
-        }
-        if (!empty($params['contribution_status_id'])) {
-          CRM_Core_Error::deprecatedWarning('creating a contribution via membership BAO is no longer possible');
-        }
-        if (!empty($params['contribution'])) {
-          CRM_Core_Error::deprecatedWarning('passing contribution into Membership Create is non-functional and deprecated - use the Order api to get the line items right.');
-        }
-        if (!empty($params['lineItems'])) {
-          CRM_Core_Error::deprecatedWarning('do not pass in lineItems');
-        }
-        if (!empty($params['line_item']) && empty($params['contribution_id'])) {
-          CRM_Core_Error::deprecatedWarning('passing line_item into Membership Create is non-functional and deprecated - use the Order api to get the line items right.');
-        }
-      }
+      self::addDefaultLineItem($membership, $params);
     }
 
-    $transaction->commit();
-
-    self::createRelatedMemberships($params, $membership);
+    if (empty($params['skipRelatedMemberships'])) {
+      self::createRelatedMemberships($params, $membership);
+    }
 
     if (empty($params['skipRecentView'])) {
       self::addToRecentItems($membership);
     }
+  }
 
-    return $membership;
+  /**
+   * Record the signup, status change, type change and renewal activities.
+   *
+   * @param CRM_Member_BAO_Membership $membership
+   * @param array $params
+   * @param bool $isNew
+   * @param array|null $prior
+   *   Status and type before an edit.
+   * @param int|null $modifiedID
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function recordActivities($membership, array $params, bool $isNew, ?array $prior, $modifiedID): void {
+    $allStatus = self::buildOptions('status_id', 'get');
+    $activityStatus = $params['membership_activity_status'] ?? 'Completed';
+    if (in_array($allStatus[$membership->status_id], ['Pending', 'Grace'])) {
+      $activityStatus = 'Scheduled';
+    }
+    $activityParams = ['status_id' => CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', $activityStatus)];
+
+    $targetContactID = $membership->contact_id;
+    if (!empty($params['is_for_organization'])) {
+      // @todo - deprecate is_for_organization, require modified_id
+      $targetContactID = $params['modified_id'] ?? NULL;
+    }
+
+    if ($isNew) {
+      CRM_Activity_BAO_Activity::addActivity($membership, 'Membership Signup', $targetContactID, $activityParams);
+      return;
+    }
+    if ($prior && $membership->status_id != $prior['status_id']) {
+      self::createChangeMembershipStatusActivity($membership, $allStatus[$prior['status_id']], $allStatus[$membership->status_id], $modifiedID);
+    }
+    if ($prior && isset($membership->membership_type_id) && $membership->membership_type_id != $prior['membership_type_id']) {
+      $membershipTypes = self::buildOptions('membership_type_id', 'get');
+      CRM_Activity_BAO_Activity::addActivity($membership,
+        'Change Membership Type',
+        NULL,
+        [
+          'subject' => "Type changed from {$membershipTypes[$prior['membership_type_id']]} to {$membershipTypes[$membership->membership_type_id]}",
+          'source_contact_id' => $modifiedID,
+          'priority_id' => 'Normal',
+        ]
+      );
+      // Keep the recurring template in sync with a manual type change.
+      self::syncRecurringTemplateMembershipType((int) $membership->id, (int) $membership->membership_type_id, $params);
+    }
+
+    foreach (['Membership Signup', 'Membership Renewal'] as $activityType) {
+      $activityParams['id'] = \Civi\Api4\Activity::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('source_record_id', '=', $membership->id)
+        ->addWhere('activity_type_id:name', '=', $activityType)
+        ->addWhere('status_id:name', '=', 'Scheduled')
+        ->execute()
+        ->first()['id'] ?? NULL;
+      // Complete a scheduled signup or renewal activity once a pending
+      // membership is paid, or schedule a renewal that is paid later.
+      if (!empty($params['membership_activity_status']) && (!empty($activityParams['id']) || $activityType === 'Membership Renewal')) {
+        CRM_Activity_BAO_Activity::addActivity($membership, $activityType, $targetContactID, $activityParams);
+        break;
+      }
+    }
+  }
+
+  /**
+   * Add the default line item for a membership saved without one.
+   *
+   * Use APIv4 and the Order API instead; this serves APIv3 and direct BAO callers.
+   *
+   * @param CRM_Member_BAO_Membership $membership
+   * @param array $params
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function addDefaultLineItem($membership, array $params): void {
+    $hasContributionLineItem = LineItem::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_membership')
+      ->addWhere('entity_id', '=', $membership->id)
+      ->addWhere('contribution_id', 'IS NOT NULL')
+      ->execute()->count();
+    if ($hasContributionLineItem) {
+      return;
+    }
+    if (empty($params['line_item']) && !empty($params['membership_type_id']) && empty($params['skipLineItem'])) {
+      $lineItem = self::getDefaultLineItem((int) $params['membership_type_id'], (int) $membership->id);
+      if ($lineItem) {
+        LineItem::save(FALSE)->addRecord($lineItem)->execute();
+      }
+    }
+    if (!empty($params['total_amount'])) {
+      CRM_Core_Error::deprecatedWarning('total_amount is not respected when auto-creating a default line item for a membership with no price set - pass line_item instead');
+    }
+    if (!empty($params['contribution_status_id'])) {
+      CRM_Core_Error::deprecatedWarning('creating a contribution via membership BAO is no longer possible');
+    }
+    if (!empty($params['contribution'])) {
+      CRM_Core_Error::deprecatedWarning('passing contribution into Membership Create is non-functional and deprecated - use the Order api to get the line items right.');
+    }
+    if (!empty($params['lineItems'])) {
+      CRM_Core_Error::deprecatedWarning('do not pass in lineItems');
+    }
+    if (!empty($params['line_item']) && empty($params['contribution_id'])) {
+      CRM_Core_Error::deprecatedWarning('passing line_item into Membership Create is non-functional and deprecated - use the Order api to get the line items right.');
+    }
   }
 
   /**
@@ -482,6 +556,17 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    * @throws \CRM_Core_Exception
    */
   public static function checkMembershipRelationship($membershipTypeID, $contactId, $action = CRM_Core_Action::ADD) {
+    return array_column(self::getQualifyingRelationships($membershipTypeID, $contactId, $action), 'status', 'contact_id');
+  }
+
+  /**
+   * Contacts related through a relationship type of the membership type.
+   *
+   * @return array
+   *   Keyed by contact ID: contact_id, status (CURRENT or PAST) and, for PAST,
+   *   the latest end_date of the qualifying relationships. Sorted by contact ID.
+   */
+  private static function getQualifyingRelationships(int $membershipTypeID, int $contactId, ?int $action): array {
     $contacts = [];
 
     $membershipType = CRM_Member_BAO_MembershipType::getMembershipType($membershipTypeID);
@@ -520,9 +605,11 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
         }
         $relTypeDir = $values['civicrm_relationship_type_id'] . '_' . $values['rtype'];
         if ($bidirectional || in_array($relTypeDir, $relTypeDirs)) {
-          // $values['status'] is going to have value for
-          // current or past relationships.
-          $contacts[$values['cid']] = $values['status'];
+          // Current relationships come first: a past one with the same contact must not replace it.
+          $contacts[$values['cid']] ??= ['contact_id' => $values['cid'], 'status' => $values['status'], 'end_date' => NULL];
+          if ($contacts[$values['cid']]['status'] == CRM_Contact_BAO_Relationship::PAST) {
+            $contacts[$values['cid']]['end_date'] = max($contacts[$values['cid']]['end_date'], $values['end_date']);
+          }
         }
       }
     }
@@ -1350,14 +1437,14 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
     }
 
     $relatedContacts = [];
-    $allRelatedContacts = CRM_Member_BAO_Membership::checkMembershipRelationship($membership->membership_type_id,
+    $allRelatedContacts = self::getQualifyingRelationships($membership->membership_type_id,
       $membership->contact_id,
       $params['action'] ?? NULL
     );
 
     // CRM-4213, CRM-19735 check for loops, using static variable to record contacts already processed.
     // Remove repeated related contacts, which already inherited membership of this type$relatedContactIds[$membership->contact_id][$membership->membership_type_id] = TRUE;
-    foreach ($allRelatedContacts as $cid => $status) {
+    foreach ($allRelatedContacts as $cid => $relationship) {
       // relatedContactIDs is always empty now - will remove next roud because of whitespace readability.
       if (empty($relatedContactIds[$cid]) || empty($relatedContactIds[$cid][$membership->membership_type_id])) {
         $relatedContactIds[$cid][$membership->membership_type_id] = TRUE;
@@ -1371,7 +1458,7 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
           $nestedRelationship = $nestedRelMembership->find(TRUE);
         }
         if (!$nestedRelationship) {
-          $relatedContacts[$cid] = $status;
+          $relatedContacts[$cid] = $relationship;
         }
       }
     }
@@ -1406,7 +1493,7 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
       // will be used to queue potential memberships to be created.
       $queue = [];
 
-      foreach ($relatedContacts as $contactId => $relationshipStatus) {
+      foreach ($relatedContacts as $contactId => $relationship) {
         //use existing membership record.
         $relMembership = new CRM_Member_DAO_Membership();
         $relMembership->contact_id = $contactId;
@@ -1426,12 +1513,17 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
         // past relationship
         $params['status_id'] = $membership->status_id;
 
+        $isPast = $isUpdate && $relationship['status'] == CRM_Contact_BAO_Relationship::PAST;
+        // A relationship that ended before the membership started passed nothing on.
+        if ($isPast && empty($params['id']) && $membership->start_date && strtotime($relationship['end_date']) < strtotime($membership->start_date)) {
+          continue;
+        }
         if ($deceasedStatusId &&
           CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', $contactId, 'is_deceased')
         ) {
           $params['status_id'] = $deceasedStatusId;
         }
-        elseif ($isUpdate && $relationshipStatus == CRM_Contact_BAO_Relationship::PAST) {
+        elseif ($isPast) {
           $params['status_id'] = $expiredStatusId;
         }
 
@@ -1921,9 +2013,6 @@ INNER JOIN  civicrm_contact contact ON ( contact.id = membership.contact_id AND 
     }
 
     // This query retrieves ALL memberships of active types.
-    // Note: id, is_test, campaign_id expected by CRM_Activity_BAO_Activity::addActivity()
-    //   called by createChangeMembershipStatusActivity().
-    // max_related expected by createMembershipLog().
     $baseQuery = "
 SELECT     civicrm_membership.id                    as membership_id,
            civicrm_membership.id                    as id,
@@ -1974,19 +2063,15 @@ WHERE {$whereClause}";
       if ($newStatusId &&
         $newStatusId != $dao2->status_id
       ) {
-        // Update the status on the membership.
+        // The post listeners log the change, record the activity and update related memberships.
         self::writeRecord([
           'id' => $dao2->membership_id,
           'status_id' => $newStatusId,
+          // Keeps the stored dates out of the params passed on to related memberships.
+          'skipStatusCal' => TRUE,
+          'skipLineItem' => TRUE,
+          'skipRecentView' => TRUE,
         ]);
-
-        self::createRelatedMemberships(['action' => CRM_Core_Action::UPDATE], $dao2);
-        // Now create the "Change Membership Status" activity
-        $allStatusLabels = CRM_Member_BAO_Membership::buildOptions('status_id', 'get');
-        $changedByContactID = CRM_Core_Session::getLoggedInContactID() ?? $dao2->contact_id;
-        self::createChangeMembershipStatusActivity($dao2, $allStatusLabels[$dao2->status_id], $allStatusLabels[$newStatusId], $changedByContactID);
-        $dao2->status_id = $newStatusId;
-        self::createMembershipLog($dao2);
         $updateCount++;
       }
     }
