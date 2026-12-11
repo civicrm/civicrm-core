@@ -18,6 +18,9 @@ describe('CRM.api4', function() {
 
   beforeEach(function() {
     requests = [];
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(1000000));
+    CRM.apiManager.clearCache();
     spyOn(CRM, 'url').and.callFake((path) => '/' + path);
     spyOn(CRM.$, 'post').and.callFake(makeJqXHR);
   });
@@ -28,6 +31,8 @@ describe('CRM.api4', function() {
         r.promise.abort();
       }
     });
+    CRM.apiManager.clearCache();
+    jasmine.clock().uninstall();
   });
 
   it('formats single-call responses as arrayObject', async function() {
@@ -102,6 +107,155 @@ describe('CRM.api4', function() {
       const res = await p;
       expect(res.contacts.count).toBe(1);
       expect(res.tags.length).toBe(2);
+    });
+
+    it('invalidates cached reads when a multi-call contains a write', async function() {
+      const r1 = CRM.api4('Contact', 'get', {where: [['id', '=', 1]]});
+      requests[0].deferred.resolve({values: [{id: 1}]});
+      await r1;
+
+      const w = CRM.api4([
+        ['Contact', 'get', {}],
+        ['Contact', 'update', {values: {first_name: 'Bob'}}]
+      ]);
+      requests[1].deferred.resolve([{values: []}, {values: []}]);
+      await w;
+
+      const r2 = CRM.api4('Contact', 'get', {where: [['id', '=', 1]]});
+      expect(requests.length).toBe(3);
+      requests[2].deferred.resolve({values: [{id: 1}]});
+      await r2;
+    });
+  });
+
+  describe('in-flight deduplication and TTL caching', function() {
+    it('deduplicates concurrent read-only calls and caches for defaultCacheTtl (5 min)', async function() {
+      const p1 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
+      const p2 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
+      const p3 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]}, {cache: false});
+      expect(requests.length).toBe(2);
+
+      requests[0].deferred.resolve({values: [{id: 5}], count: 1});
+      requests[1].deferred.resolve({values: [{id: 5, fresh: true}], count: 1});
+      const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+      expect(r1).not.toBe(r2);
+      expect(r1[0]).not.toBe(r2[0]);
+      expect(r1.count).toBe(1);
+      expect(r2.count).toBe(1);
+      r1[0].mutated = true;
+      r1.count = 999;
+      r1.push({id: 99});
+      expect(r2[0]).toEqual({id: 5});
+      expect(r2.count).toBe(1);
+      expect(r2.length).toBe(1);
+      expect(r3[0]).toEqual({id: 5, fresh: true});
+
+      // Within 5 minutes, served from memory cache with isolated clone
+      jasmine.clock().tick(299999);
+      const r4 = await CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
+      expect(requests.length).toBe(2);
+      expect(r4).not.toBe(r2);
+      expect(r4[0]).toEqual({id: 5});
+
+      // After 5 minutes, expired entry triggers a fresh request
+      jasmine.clock().tick(2);
+      const p5 = CRM.api4('Contact', 'get', {where: [['id', '=', 5]]});
+      expect(requests.length).toBe(3);
+      requests[2].deferred.resolve({values: [{id: 5}]});
+      await p5;
+    });
+
+    it('uses Math.min when deduplicating calls with different TTLs', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 20}, {cache: 10000});
+      const p2 = CRM.api4('Contact', 'get', {id: 20}, {cache: 500});
+      expect(requests.length).toBe(1);
+
+      requests[0].deferred.resolve({values: [{id: 20}]});
+      await Promise.all([p1, p2]);
+
+      jasmine.clock().tick(400);
+      await CRM.api4('Contact', 'get', {id: 20});
+      expect(requests.length).toBe(1);
+
+      jasmine.clock().tick(101);
+      const p3 = CRM.api4('Contact', 'get', {id: 20});
+      expect(requests.length).toBe(2);
+      requests[1].deferred.resolve({values: [{id: 20}]});
+      await p3;
+    });
+
+    it('treats autocomplete, checkAccess, SearchDisplay.run, and read-only chains as cacheable', async function() {
+      const a1 = CRM.api4('Contact', 'autocomplete', {input: 'al'});
+      const a2 = CRM.api4('Contact', 'autocomplete', {input: 'al'});
+      const c1 = CRM.api4('Contact', 'checkAccess', {action: 'create'});
+      const c2 = CRM.api4('Contact', 'checkAccess', {action: 'create'});
+      const s1 = CRM.api4('SearchDisplay', 'run', {savedSearch: 'S'});
+      const s2 = CRM.api4('SearchDisplay', 'run', {savedSearch: 'S'});
+      const ch1 = CRM.api4('Contact', 'get', {chain: {emails: ['Email', 'get', {contact_id: '$id'}]}});
+      const ch2 = CRM.api4('Contact', 'get', {chain: {emails: ['Email', 'get', {contact_id: '$id'}]}});
+      expect(requests.length).toBe(4);
+
+      requests.forEach((r) => r.deferred.resolve({values: []}));
+      await Promise.all([a1, a2, c1, c2, s1, s2, ch1, ch2]);
+    });
+
+    it('does not cache writes or get calls with non-get chained actions', async function() {
+      const w1 = CRM.api4('Contact', 'create', {values: {first_name: 'A'}});
+      const w2 = CRM.api4('Contact', 'create', {values: {first_name: 'A'}});
+      const ch1 = CRM.api4('Contact', 'get', {chain: {note: ['Note', 'create', {entity_id: '$id'}]}});
+      const ch2 = CRM.api4('Contact', 'get', {chain: {note: ['Note', 'create', {entity_id: '$id'}]}});
+      expect(requests.length).toBe(4);
+
+      requests.forEach((r) => r.deferred.resolve({values: []}));
+      await Promise.all([w1, w2, ch1, ch2]);
+    });
+
+    it('invalidates cache on write send and return, form success, and guards against stale reads during in-flight writes', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 9});
+      requests[0].deferred.resolve({values: [{id: 9}]});
+      await p1;
+
+      // Clear via event
+      CRM.$(window).trigger('crmPopupFormSuccess');
+      const p2 = CRM.api4('Contact', 'get', {id: 9});
+      expect(requests.length).toBe(2);
+
+      // Write starts before p2 resolves; p2 must not populate cache either during write or after
+      const w = CRM.api4('Contact', 'delete', {where: [['id', '=', 9]]});
+      expect(requests.length).toBe(3);
+
+      // Even if a read starts while write is in-flight and returns before write completes, it must not cache
+      const pDuringWrite = CRM.api4('Contact', 'get', {id: 9});
+      expect(requests.length).toBe(4);
+      requests[3].deferred.resolve({values: [{id: 9, duringWrite: true}]});
+      await pDuringWrite;
+
+      requests[1].deferred.resolve({values: [{id: 9, stale: true}]});
+      requests[2].deferred.resolve({values: []});
+      await Promise.all([p2, w]);
+
+      const p3 = CRM.api4('Contact', 'get', {id: 9});
+      expect(requests.length).toBe(5);
+      requests[4].deferred.resolve({values: [{id: 9, fresh: true}]});
+      const r3 = await p3;
+      expect(r3[0]).toEqual({id: 9, fresh: true});
+    });
+
+    it('prunes expired TTL entries on subsequent CRM.api4 calls', async function() {
+      const p1 = CRM.api4('Contact', 'get', {id: 30}, {cache: 100});
+      requests[0].deferred.resolve({values: [{id: 30}]});
+      await p1;
+
+      jasmine.clock().tick(150);
+      // Calling a different endpoint prunes expired entries from responseCache
+      const p2 = CRM.api4('Tag', 'get', {id: 1});
+      requests[1].deferred.resolve({values: [{id: 1}]});
+      await p2;
+
+      const p3 = CRM.api4('Contact', 'get', {id: 30}, {cache: 100});
+      expect(requests.length).toBe(3);
+      requests[2].deferred.resolve({values: [{id: 30}]});
+      await p3;
     });
   });
 });
