@@ -9,6 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Contact;
 use Civi\Api4\UFJoin;
 use Civi\Test\Invasive;
 
@@ -22,7 +23,7 @@ class CRM_Profile_Form_EditTest extends CiviUnitTestCase {
    * Clean up the profiles and groups the tests create.
    */
   protected function tearDown(): void {
-    $this->quickCleanup(['civicrm_uf_field', 'civicrm_uf_join', 'civicrm_uf_group', 'civicrm_group']);
+    $this->quickCleanup(['civicrm_uf_field', 'civicrm_uf_join', 'civicrm_uf_group', 'civicrm_group'], TRUE);
     parent::tearDown();
   }
 
@@ -48,6 +49,66 @@ class CRM_Profile_Form_EditTest extends CiviUnitTestCase {
     $form->buildForm();
     $form->postProcess();
     $this->assertSame('civicrm/Mr. Anthony Anderson II', CRM_Core_Session::singleton()->popUserContext());
+  }
+
+  /**
+   * dev/core#6994: number and money custom fields accept values with a thousand separator.
+   *
+   * The edit form shows these values formatted for the locale, so saving
+   * an unchanged form submits them with a thousand separator.
+   */
+  public function testSubmitLocaleFormattedNumbers(): void {
+    $this->setCurrencySeparators(',');
+    $this->createTestEntity('CustomGroup', [
+      'name' => 'numbers',
+      'title' => 'Numbers',
+      'extends' => 'Individual',
+    ]);
+    $numberField = $this->createTestEntity('CustomField', [
+      'custom_group_id.name' => 'numbers',
+      'name' => 'number',
+      'label' => 'Number',
+      'data_type' => 'Float',
+      'html_type' => 'Text',
+    ], 'number');
+    $moneyField = $this->createTestEntity('CustomField', [
+      'custom_group_id.name' => 'numbers',
+      'name' => 'amount',
+      'label' => 'Amount',
+      'data_type' => 'Money',
+      'html_type' => 'Text',
+    ], 'amount');
+    $profileID = $this->createTestEntity('UFGroup', [
+      'group_type' => 'Individual,Contact',
+      'name' => 'numbers_profile',
+      'title' => 'Numbers',
+    ])['id'];
+    UFJoin::create(FALSE)->setValues([
+      'module' => 'Profile',
+      'uf_group_id' => $profileID,
+    ])->execute();
+    foreach (['first_name' => 'First Name', 'custom_' . $numberField['id'] => 'Number', 'custom_' . $moneyField['id'] => 'Amount'] as $fieldName => $label) {
+      $this->createTestEntity('UFField', [
+        'uf_group_id' => $profileID,
+        'field_name' => $fieldName,
+        'field_type' => 'Individual',
+        'label' => $label,
+        'visibility' => 'Public Pages and Listings',
+      ], $fieldName);
+    }
+
+    $this->getTestForm('CRM_Profile_Form_Edit', [
+      'first_name' => 'Numbers',
+      'custom_' . $numberField['id'] => '1,999.99',
+      'custom_' . $moneyField['id'] => '2,500.50',
+    ], ['gid' => $profileID, 'reset' => 1])->processForm();
+
+    $contact = Contact::get(FALSE)
+      ->addWhere('first_name', '=', 'Numbers')
+      ->addSelect('numbers.number', 'numbers.amount')
+      ->execute()->single();
+    $this->assertSame(1999.99, $contact['numbers.number']);
+    $this->assertSame(2500.5, $contact['numbers.amount']);
   }
 
   /**
