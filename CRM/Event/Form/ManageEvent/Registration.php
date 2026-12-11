@@ -263,8 +263,7 @@ class CRM_Event_Form_ManageEvent_Registration extends CRM_Event_Form_ManageEvent
     $dedupeRules += CRM_Dedupe_BAO_DedupeRuleGroup::getByType('Individual');
     $this->add('select', 'dedupe_rule_group_id', ts('Duplicate matching rule'), $dedupeRules, FALSE, ['class' => 'crm-select2 huge']);
 
-    $participantStatuses = CRM_Event_PseudoConstant::participantStatus();
-    if (in_array('Awaiting approval', $participantStatuses) and in_array('Pending from approval', $participantStatuses) and in_array('Rejected', $participantStatuses)) {
+    if (CRM_Event_BAO_Event::isApprovalFlowEnabled()) {
       $this->addToggle('requires_approval',
         ts('Require participant approval?'),
         ['onclick' => "return showHideByValue('requires_approval', '', 'id-approval-text', 'table-row', 'checkbox', false);"]
