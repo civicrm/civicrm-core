@@ -144,6 +144,19 @@ class ContactAutocompleteProvider {
       if (!$filterValues) {
         throw new \CRM_Core_Exception('No search values found for quicksearch');
       }
+      // Skip values that would match every contact: empty ones, and for LIKE those of only spaces
+      // and wildcards, e.g. a phone search without digits
+      $searchValues = array_filter($filterValues, function ($value, $field) use ($enabledFilterFields) {
+        if (($enabledFilterFields[$field]['op'] ?? 'LIKE') === 'LIKE' && is_string($value)) {
+          $value = trim(str_replace(['%', '_'], '', $value));
+        }
+        return $value !== '' && $value !== NULL && $value !== [];
+      }, ARRAY_FILTER_USE_BOTH);
+      if (!$searchValues) {
+        // Nothing to search for: run the search as usual, but find nothing
+        $apiParams['where'][] = ['id', 'IS NULL'];
+      }
+      $filterValues = $searchValues ?: $filterValues;
 
       // Map contact_autocomplete_options settings to v4 format
       $autocompleteOptionsMap = [
