@@ -805,7 +805,7 @@ function civicrm_api3_job_acl_cache_flush(array $params): array {
  * Anonymous site statistics are sent back to civicrm.org during this check.
  */
 function civicrm_api3_job_version_check() {
-  $vc = new CRM_Utils_VersionCheck();
-  $vc->fetch();
+  \CRM_Utils_VersionCheck::clearCache();
+  \CRM_Utils_VersionCheck::getMessages();
   return civicrm_api3_create_success();
 }
