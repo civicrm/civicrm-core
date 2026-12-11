@@ -373,6 +373,15 @@ class MailingTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame($this->getContactIDs(['Smart1', 'Smart2', 'Smart3']), $this->getRecipientContactIDs($mailingID));
   }
 
+  /**
+   * The A/B test screen counts the recipients of its draft mailings.
+   */
+  public function testCalculateRecipientsForABTestMailing(): void {
+    $mailingID = $this->createDraftMailing($this->createGroupWithMembers(['Ann']), ['mailing_type' => 'experiment']);
+
+    $this->assertSame(1, Mailing::calculateRecipients(FALSE)->setId($mailingID)->execute()->single()['recipient_count']);
+  }
+
   public function testCalculateRecipientsRefusedWithoutPermission(): void {
     $this->createLoggedInUser();
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];

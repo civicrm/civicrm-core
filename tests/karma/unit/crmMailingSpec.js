@@ -28,4 +28,138 @@ describe('crmMailing', function() {
       expect(navigator.redirect).toHaveBeenCalled();
     });
   });
+
+  describe('crmMailingMgr', function() {
+    var crmMailingMgr, crmMailingCache, $q, $rootScope, apiCalls, oldCrmMailing;
+
+    // Each call to the mocked crmApi4 is recorded with a deferred, so a test decides when and how it returns.
+    function lastCall(action) {
+      return _.findLast(apiCalls, {action: action});
+    }
+
+    beforeEach(function() {
+      oldCrmMailing = CRM.crmMailing;
+      CRM.crmMailing = {fromAddress: [], headerfooterList: []};
+      apiCalls = [];
+      module(function($provide) {
+        $provide.factory('crmApi4', function($q) {
+          return function(entity, action, params, index) {
+            var call = {entity: entity, action: action, params: params, dfr: $q.defer()};
+            apiCalls.push(call);
+            return call.dfr.promise;
+          };
+        });
+      });
+      inject(function(_crmMailingMgr_, _crmMailingCache_, _$q_, _$rootScope_) {
+        crmMailingMgr = _crmMailingMgr_;
+        crmMailingCache = _crmMailingCache_;
+        $q = _$q_;
+        $rootScope = _$rootScope_;
+      });
+      crmMailingCache.removeAll();
+    });
+
+    afterEach(function() {
+      CRM.crmMailing = oldCrmMailing;
+    });
+
+    it('runs saves one at a time, each with the modified_date from the save before', function() {
+      var mailing = {id: 5, modified_date: '2026-01-01 10:00:00', recipients: {}};
+      crmMailingMgr.save(mailing);
+      crmMailingMgr.save(mailing);
+      $rootScope.$digest();
+      expect(apiCalls.length).toBe(1);
+      expect(apiCalls[0].params.records[0].modified_date).toBe('2026-01-01 10:00:00');
+
+      apiCalls[0].dfr.resolve({id: 5, modified_date: '2026-01-01 10:00:07'});
+      $rootScope.$digest();
+      expect(apiCalls.length).toBe(2);
+      expect(apiCalls[1].action).toBe('save');
+      expect(apiCalls[1].params.records[0].modified_date).toBe('2026-01-01 10:00:07');
+    });
+
+    it('saves before calculating recipients, and refreshes smart groups only on the first count', function() {
+      var mailing = {id: 6, recipients: {}};
+      var counts = [];
+      crmMailingMgr.calculateRecipients(mailing).then(function(count) {
+        counts.push(count);
+      });
+      $rootScope.$digest();
+      expect(apiCalls.map((c) => c.action)).toEqual(['save']);
+      lastCall('save').dfr.resolve({id: 6});
+      $rootScope.$digest();
+      expect(lastCall('calculateRecipients').params).toEqual({id: 6, refreshGroups: true});
+      lastCall('calculateRecipients').dfr.resolve({recipient_count: 3});
+      $rootScope.$digest();
+      expect(counts).toEqual([3]);
+
+      crmMailingMgr.calculateRecipients(mailing);
+      $rootScope.$digest();
+      lastCall('save').dfr.resolve({id: 6});
+      $rootScope.$digest();
+      expect(lastCall('calculateRecipients').params).toEqual({id: 6, refreshGroups: false});
+    });
+
+    it('does not keep a failed count, so the next request counts again', function() {
+      var mailing = {id: 7, recipients: {}};
+      crmMailingMgr.previewRecipientCount(mailing, crmMailingCache, false);
+      $rootScope.$digest();
+      lastCall('save').dfr.reject({error_message: 'Mailing has not been saved, Content maybe out of date'});
+      $rootScope.$digest();
+      expect(crmMailingCache.get('mailing-7-recipient-count')).toBeUndefined();
+
+      var saves = _.filter(apiCalls, {action: 'save'}).length;
+      crmMailingMgr.previewRecipientCount(mailing, crmMailingCache, false);
+      $rootScope.$digest();
+      expect(_.filter(apiCalls, {action: 'save'}).length).toBe(saves + 1);
+    });
+  });
+
+  describe('EditRecipCtrl', function() {
+    var $scope, crmMailingMgr, oldCrmMailing;
+
+    function digestAndWait() {
+      $scope.$digest();
+      jasmine.clock().tick(200);
+    }
+
+    beforeEach(function() {
+      oldCrmMailing = CRM.crmMailing;
+      CRM.crmMailing = {fromAddress: [], headerfooterList: [], autoRecipientRebuild: true};
+      jasmine.clock().install();
+      crmMailingMgr = jasmine.createSpyObj('crmMailingMgr', ['previewRecipientCount']);
+      inject(function($rootScope, $controller, $q) {
+        crmMailingMgr.previewRecipientCount.and.returnValue($q.resolve(2));
+        $scope = $rootScope.$new();
+        $controller('EditRecipCtrl', {$scope: $scope, crmMailingMgr: crmMailingMgr, dialogService: {}, crmMetadata: {}, crmStatus: {}});
+      });
+    });
+
+    afterEach(function() {
+      jasmine.clock().uninstall();
+      CRM.crmMailing = oldCrmMailing;
+    });
+
+    it('counts a draft once, until its recipients change', function() {
+      $scope.mailing = {id: 8, status: 'Draft', recipients: {groups: {include: [1], exclude: []}, mailings: {include: [], exclude: []}}};
+      digestAndWait();
+      expect(crmMailingMgr.previewRecipientCount.calls.count()).toBe(1);
+
+      // Saving turns empty fields from null to '', which isn't a change to the recipients.
+      $scope.mailing.dedupe_email = '';
+      $scope.mailing.location_type_id = '';
+      digestAndWait();
+      expect(crmMailingMgr.previewRecipientCount.calls.count()).toBe(1);
+
+      $scope.mailing.recipients.groups.include.push(2);
+      digestAndWait();
+      expect(crmMailingMgr.previewRecipientCount.calls.count()).toBe(2);
+    });
+
+    it('does not recount a submitted mailing', function() {
+      $scope.mailing = {id: 9, status: 'Scheduled', jobs: {1: {}}, recipients: {groups: {include: [1], exclude: []}, mailings: {include: [], exclude: []}}};
+      digestAndWait();
+      expect(crmMailingMgr.previewRecipientCount).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -93,6 +93,11 @@
   // The crmMailingMgr service provides business logic for loading, saving, previewing, etc
   angular.module('crmMailing').factory('crmMailingMgr', function ($q, crmApi, crmApi4, crmFromAddresses, crmQueue) {
     const qApi = crmQueue(crmApi4);
+    // Refreshing smart groups is slow on a large site, so the editor only does it on a mailing's first count.
+    const refreshedGroups = {};
+    // Saves run one at a time and each reads the mailing when its turn comes, so it sends the
+    // modified_date the previous save returned instead of looking stale.
+    const saveQueue = crmQueue((task) => task());
     var pickDefaultMailComponent = function pickDefaultMailComponent(type) {
       var mcs = CRM.crmMailing.headerfooterList.filter((mc) => mc.component_type === type && mc.is_default === "1");
       return (mcs.length >= 1) ? mcs[0].id : null;
@@ -287,64 +292,59 @@
         }
       },
 
+      // Save the mailing and rebuild its recipient list.
+      // @param mailing Object
+      // @return Promise for the number of recipients
+      calculateRecipients: function calculateRecipients(mailing) {
+        return this.save(mailing)
+          .then(() => {
+            const refreshGroups = !refreshedGroups[mailing.id];
+            refreshedGroups[mailing.id] = true;
+            return qApi('Mailing', 'calculateRecipients', {id: mailing.id, refreshGroups: refreshGroups}, 0);
+          })
+          .then((result) => result.recipient_count);
+      },
+
+      // The first contacts on a mailing's recipient list, as last calculated.
+      // There is no APIv4 MailingRecipients entity, so this uses APIv3.
+      // @param mailing Object
+      // @param int limit
+      // @return Promise for a list of recipients (mailing_id, contact_id, api.contact.getvalue, api.email.getvalue)
+      getRecipientSample: function getRecipientSample(mailing, limit) {
+        return crmQueue(crmApi)('MailingRecipients', 'get', {
+          mailing_id: mailing.id,
+          sequential: 1,
+          options: {limit: limit},
+          'api.contact.getvalue': {'return': 'display_name'},
+          'api.email.getvalue': {'return': 'email'}
+        }).then((result) => result.values);
+      },
+
       // @param mailing Object
       // @param int previewLimit
       // @return Promise for a list of recipients (mailing_id, contact_id, api.contact.getvalue, api.email.getvalue)
       previewRecipients: function previewRecipients(mailing, previewLimit) {
-        // To get list of recipients, we tentatively save the mailing and
-        // get the resulting recipients -- then rollback any changes.
-        var params = angular.extend({}, mailing.recipients, {
-          id: mailing.id,
-          'api.MailingRecipients.get': {
-            mailing_id: '$value.id',
-            options: {limit: previewLimit},
-            'api.contact.getvalue': {'return': 'display_name'},
-            'api.email.getvalue': {'return': 'email'}
-          }
-        });
-        delete params.scheduled_date;
-        delete params.recipients; // the content was merged in
-        return crmQueue(crmApi)('Mailing', 'create', params).then(function (recipResult) {
-          // changes rolled back, so we don't care about updating mailing
-          mailing.modified_date = recipResult.values[recipResult.id].modified_date;
-          return recipResult.values[recipResult.id]['api.MailingRecipients.get'].values;
-        });
+        return this.calculateRecipients(mailing)
+          .then(() => this.getRecipientSample(mailing, previewLimit));
       },
 
       previewRecipientCount: function previewRecipientCount(mailing, crmMailingCache, rebuild) {
         var cachekey = 'mailing-' + mailing.id + '-recipient-count';
         var recipientCount = crmMailingCache.get(cachekey);
         if (rebuild || !recipientCount) {
-          // To get list of recipients, we tentatively save the mailing and
-          // get the resulting recipients -- then rollback any changes.
-          var params = angular.extend({}, mailing, mailing.recipients, {
-            id: mailing.id,
-            'api.MailingRecipients.getcount': {
-              mailing_id: '$value.id'
+          recipientCount = this.calculateRecipients(mailing).then((count) => {
+            // On rebuild, also keep a sample of the list for the preview dialog.
+            if (!rebuild) {
+              return count;
             }
-          });
-          // if this service is executed on rebuild then also fetch the recipients list
-          if (rebuild) {
-            params = angular.extend(params, {
-              'api.MailingRecipients.get': {
-                mailing_id: '$value.id',
-                options: {limit: 50},
-                'api.contact.getvalue': {'return': 'display_name'},
-                'api.email.getvalue': {'return': 'email'}
-              }
+            return this.getRecipientSample(mailing, 50).then((sample) => {
+              crmMailingCache.put('mailing-' + mailing.id + '-recipient-list', sample);
+              return count;
             });
-          }
-          delete params.scheduled_date;
-          delete params.recipients; // the content was merged in
-          recipientCount = crmQueue(crmApi)('Mailing', 'create', params).then(function (recipResult) {
-            // changes rolled back, so we don't care about updating mailing
-            mailing.modified_date = recipResult.values[recipResult.id].modified_date;
-            if (rebuild) {
-              crmMailingCache.put('mailing-' + mailing.id + '-recipient-list', recipResult.values[recipResult.id]['api.MailingRecipients.get'].values);
-            }
-            return recipResult.values[recipResult.id]['api.MailingRecipients.getcount'];
           });
           crmMailingCache.put(cachekey, recipientCount);
+          // Don't keep a failed count, so the next change tries again.
+          recipientCount.catch(() => crmMailingCache.remove(cachekey));
         }
 
         return recipientCount;
@@ -354,6 +354,10 @@
       // @param mailing Object
       // @return Promise
       save: function(mailing) {
+        return saveQueue(() => this._saveNow(mailing));
+      },
+
+      _saveNow: function(mailing) {
         var params = angular.extend({}, mailing, mailing.recipients);
 
         // Angular ngModel sometimes treats blank fields as undefined.

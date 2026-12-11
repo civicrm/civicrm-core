@@ -32,7 +32,7 @@ trait DraftMailingTrait {
   protected $id;
 
   /**
-   * Load the mailing, refusing anything that is not a plain draft.
+   * Load the mailing, refusing anything that is not a draft.
    *
    * @param string[] $select
    *   Extra fields to return.
@@ -50,9 +50,6 @@ trait DraftMailingTrait {
     }
     if ($mailing['status'] !== 'Draft') {
       throw new \CRM_Core_Exception(E::ts('Only a draft mailing can be used here. This one is %1.', [1 => $mailing['status']]), 'not-draft');
-    }
-    if (in_array($mailing['mailing_type'], ['experiment', 'winner'], TRUE)) {
-      throw new \CRM_Core_Exception(E::ts('This mailing is part of an A/B test. Use MailingAB.submit instead.'), 'ab-test');
     }
     // A draft never has a job. One can be left from a canceled mailing whose
     // status was not migrated.
