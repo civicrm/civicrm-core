@@ -9,7 +9,7 @@ return [
   // 'css' => ['ang/af.css'],
   'partials' => ['ang/af'],
   'requires' => ['crmUtil', 'crmUi', 'api4'],
-  'settingsFactory' => ['\Civi\Afform\DuplicateContactCheck', 'getSettings'],
+  'settingsFactory' => ['\Civi\Afform\ModuleSettings', 'getSettings'],
   'basePages' => [],
   'exports' => [
     'af-entity' => 'E',
