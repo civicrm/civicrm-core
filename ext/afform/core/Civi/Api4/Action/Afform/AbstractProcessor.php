@@ -1257,7 +1257,7 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
   public function replaceTokens(string $text, string $format = 'html'): string {
     // Token values are user input: encode them for the context, in a single pass.
     $text = preg_replace_callback('/\[[a-zA-Z0-9_]+\.[0-9]+\.[^]]+]/', function ($match) use ($format) {
-      $value = $this->getTokenStringValue($match[0]);
+      $value = $this->getTokenDisplayValue($match[0]);
       return $format === 'url' ? rawurlencode($value) : htmlspecialchars($value);
     }, $text);
 
@@ -1267,8 +1267,11 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     return $text;
   }
 
-  private function getTokenStringValue(string $token): string {
+  private function getTokenDisplayValue(string $token): string {
     $raw = $this->getTokenRawValue($token);
+    if (is_null($raw)) {
+      return '';
+    }
     if (is_array($raw)) {
       return implode(', ', array_map(fn ($i) => (string) $i, $raw));
     }
@@ -1281,29 +1284,29 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     // remember: custom field field names can contain .
     if (\substr_count($token, '.') < 2) {
       // invalid token
-      return '';
+      return NULL;
     }
     [$entityName, $index, $field] = explode('.', $token, 3);
     if ($field === 'id') {
-      return $this->_entityIds[$entityName][$index]['id'];
+      return $this->castUnanswered($this->_entityIds[$entityName][$index]['id']);
     }
     if (isset($this->_submissionTokenValues[$entityName][$index][$field])) {
-      return $this->_submissionTokenValues[$entityName][$index][$field];
+      return $this->castUnanswered($this->_submissionTokenValues[$entityName][$index][$field]);
     }
     if (isset($this->_entityValues[$entityName][$index]['fields'][$field])) {
-      return $this->_entityValues[$entityName][$index]['fields'][$field];
+      return $this->castUnanswered($this->_entityValues[$entityName][$index]['fields'][$field]);
     }
     if (\substr_count($field, '.') >= 2) {
       // we may have a join token
       [$joinEntity, $joinIndex, $joinField] = explode('.', $field, 3);
       if ($joinField === 'id') {
-        return $this->_entityIds[$entityName][$index]['joins'][$joinEntity][$joinIndex]['id'];
+        return $this->castUnanswered($this->_entityIds[$entityName][$index]['joins'][$joinEntity][$joinIndex]['id']);
       }
       if (isset($this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField])) {
-        return $this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField];
+        return $this->castUnanswered($this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField]);
       }
     }
-    return '';
+    return NULL;
   }
 
   /**
@@ -1328,14 +1331,38 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
   }
 
   private function checkAfformConditionalClause(string $value1, string $operator, mixed $value2) {
-    // NOTE: currently we only support the first value
-    // being a single token
-    $submittedValue = $this->getTokenRawValue($value1);
     // `==` is deprecated in favor of `=`
     if ($operator === '==') {
       $operator = '=';
     }
-    return BasicGetAction::compareValues($submittedValue, $operator, $value2);
+    // NOTE: currently we only support the first value
+    // being a single token
+    $submitted = $this->getTokenRawValue($value1);
+    $expected = $this->castUnanswered($value2);
+
+    // BasicGetAction is too generous with FALSE in that it allows NULL == FALSE
+    // but in Afform context [unanswered] != [answered No]
+    if ($submitted === FALSE || $expected === FALSE) {
+      switch ($operator) {
+        case '=':
+          return $submitted === $expected;
+
+        case '!=':
+        case '<>':
+          return $submitted !== $expected;
+      }
+    }
+
+    return BasicGetAction::compareValues($submitted, $operator, $expected);
+  }
+
+  /**
+   * For Afform values, '' and NULL both represent [unanswered]
+   *
+   * Use NULL as the canonical value
+   */
+  private function castUnanswered(mixed $value) {
+    return ($value === '') ? NULL : $value;
   }
 
 }
