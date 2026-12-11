@@ -225,9 +225,7 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
     $config = CRM_Core_Config::singleton();
     $config->logging = FALSE;
 
-    $this->dropTriggers();
-
-    // invoke the meta trigger creation call
+    // Reconcile triggers (dropping logging triggers while preserving unchanged non-logging triggers).
     CRM_Core_DAO::triggerRebuild();
 
     $this->deleteReports();
