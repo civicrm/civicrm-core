@@ -892,6 +892,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     $params['amount'] = $this->getOrderTotalAmount();
     $params['invoiceID'] = $this->getInvoiceID();
     $params['currency'] = $this->getCurrency();
+    $params['description'] = ts('Online Event Registration: %1', [1 => $this->getEventValue('title')]);
     $doPaymentResult = $payment->doPayment($params, 'event');
     return [$doPaymentResult, $value];
   }
