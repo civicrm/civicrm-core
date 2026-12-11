@@ -1270,4 +1270,37 @@ class CRM_Core_BAO_AddressTest extends CiviUnitTestCase {
     Civi::settings()->revert('address_format');
   }
 
+  /**
+   * Test that postal_code whitespace is trimmed on address creation and update.
+   */
+  public function testPostalCodeTrimming(): void {
+    $contact = $this->createTestEntity('Contact', ['contact_type' => 'Individual'], 'trimming_contact');
+
+    $address = Address::create(FALSE)
+      ->setValues([
+        'contact_id' => $contact['id'],
+        'postal_code' => "  90210 \t\n ",
+        'location_type_id:name' => 'Home',
+      ])
+      ->execute()
+      ->first();
+
+    $this->assertSame('90210', $address['postal_code']);
+
+    $updated = Address::update(FALSE)
+      ->addWhere('id', '=', $address['id'])
+      ->addValue('postal_code', "  90211 \r\n ")
+      ->execute()
+      ->first();
+
+    $this->assertSame('90211', $updated['postal_code']);
+
+    $fetched = Address::get(FALSE)
+      ->addWhere('id', '=', $address['id'])
+      ->execute()
+      ->first();
+
+    $this->assertSame('90211', $fetched['postal_code']);
+  }
+
 }
