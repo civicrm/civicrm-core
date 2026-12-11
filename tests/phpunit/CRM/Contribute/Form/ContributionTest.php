@@ -9,6 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\LineItem;
 use Civi\Api4\Order;
 use Civi\Api4\Participant;
 use Civi\Api4\PriceField;
@@ -470,7 +471,8 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
       'contribution_status_id' => 'Failed',
     ], 1);
     $lineItem = $this->callAPISuccessGetSingle('line_item', []);
-    $this->assertSame(50.0, $lineItem['unit_price'] * $lineItem['qty']);
+    $this->assertSame('1.00', $lineItem['qty']);
+    $this->assertSame('50.00', $lineItem['unit_price']);
     $this->assertSame('50.00', $lineItem['line_total']);
     $this->assertEquals($this->getFinancialTypeID('Donation'), $lineItem['financial_type_id']);
     $financialItem = $this->callAPISuccessGetSingle('financial_item', [
@@ -1140,6 +1142,39 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     ]);
     $this->assertSame('100.00', $lineItem['line_total']);
     $this->assertSame('0.00', $lineItem['tax_amount']);
+  }
+
+  /**
+   * Test that a total amount entered without a price set is saved as 1 x amount.
+   *
+   * The form puts the amount through the default contribution_amount price
+   * field, whose unit price is 1.00. The line item must not end up as
+   * amount x 1.00, with or without sales tax.
+   *
+   * @dataProvider getBooleanDataProvider
+   *
+   * @param bool $isTaxed
+   */
+  public function testSubmitTotalAmountSavesQuantityOfOne(bool $isTaxed): void {
+    if ($isTaxed) {
+      $this->enableTaxAndInvoicing();
+      $this->addTaxAccountToFinancialType($this->financialTypeID);
+    }
+    $this->submitContributionForm([
+      'total_amount' => 2000,
+      'financial_type_id' => $this->financialTypeID,
+      'contact_id' => $this->ids['Contact'][0],
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'contribution_status_id' => 1,
+    ]);
+    $lineItem = LineItem::get(FALSE)
+      ->addSelect('price_field_id.name', 'qty', 'unit_price', 'line_total', 'tax_amount')
+      ->execute()->single();
+    $this->assertSame('contribution_amount', $lineItem['price_field_id.name']);
+    $this->assertSame(1.0, $lineItem['qty']);
+    $this->assertSame(2000.0, $lineItem['unit_price']);
+    $this->assertSame(2000.0, $lineItem['line_total']);
+    $this->assertSame($isTaxed ? 200.0 : 0.0, $lineItem['tax_amount']);
   }
 
   /**

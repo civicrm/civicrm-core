@@ -1490,8 +1490,13 @@ class CRM_Financial_BAO_Order {
       if (isset($lineItem['line_total_inclusive'])) {
         $lineItem['line_total'] = $lineItem['line_total_inclusive'] / (1 + ($lineItem['tax_rate'] / 100));
         $lineItem['tax_amount'] = $lineItem['line_total_inclusive'] - $lineItem['line_total'];
-        $lineItem['qty'] = 1;
-        $lineItem['unit_price'] = $lineItem['line_total'];
+        // A line passed with only its tax-inclusive total (e.g. from an import) is
+        // recorded as 1 x the total. A line whose qty x unit_price already make up
+        // that total (e.g. 3 meal tickets at 20.00 from a price set form) keeps them.
+        if (!$this->isQuantityConsistentWithLineTotal($lineItem)) {
+          $lineItem['qty'] = 1;
+          $lineItem['unit_price'] = $lineItem['line_total'];
+        }
       }
       else {
         if (!isset($lineItem['line_total'])) {
@@ -1554,6 +1559,20 @@ class CRM_Financial_BAO_Order {
    */
   public function setLineItems(array $lineItems): void {
     $this->lineItems = $lineItems;
+  }
+
+  /**
+   * Do the line's qty and unit_price multiply out to its (tax-exclusive) line total?
+   *
+   * @param array $lineItem
+   *
+   * @return bool
+   */
+  private function isQuantityConsistentWithLineTotal(array $lineItem): bool {
+    if (!isset($lineItem['qty'], $lineItem['unit_price'])) {
+      return FALSE;
+    }
+    return round((float) $lineItem['qty'] * (float) $lineItem['unit_price'], 2) === round((float) $lineItem['line_total'], 2);
   }
 
   /**
@@ -1622,15 +1641,12 @@ class CRM_Financial_BAO_Order {
    */
   protected function addTotalsToLineBasedOnOverrideTotal(int $financialTypeID, array &$lineItem): void {
     $lineItem['tax_rate'] = $taxRate = $this->getTaxRate($financialTypeID);
+    $taxExclusiveAmount = $this->getOverrideTotalAmountTaxExclusive();
     if ($taxRate) {
       // Total is tax inclusive.
-      $taxExclusiveAmount = $this->getOverrideTotalAmountTaxExclusive();
       if ($taxExclusiveAmount !== NULL) {
         $lineItem['line_total'] = $taxExclusiveAmount;
         $lineItem['tax_amount'] = ($taxRate / 100) * $taxExclusiveAmount;
-        // Set to 1 for consistency with historical behaviour on the only form that calls this section.
-        // There may be a case to set unit_price to 1 & qty to x
-        $lineItem['qty'] = 1;
       }
       else {
         $lineItem['tax_amount'] = ($taxRate / 100) * $this->getOverrideTotalAmount() / (1 + ($taxRate / 100));
@@ -1638,9 +1654,15 @@ class CRM_Financial_BAO_Order {
       }
     }
     else {
-      $lineItem['line_total'] = $this->getOverrideTotalAmountTaxExclusive() ?? $this->getOverrideTotalAmount();
+      $lineItem['line_total'] = $taxExclusiveAmount ?? $this->getOverrideTotalAmount();
       $lineItem['tax_amount'] = 0.0;
       $lineItem['line_total_inclusive'] = $lineItem['line_total'];
+    }
+    if ($taxExclusiveAmount !== NULL) {
+      // Only the back-office contribution form sets the tax-exclusive amount. It enters
+      // it through the default contribution_amount price field (unit price 1.00), so
+      // record 1 x amount, as that form historically did, not amount x 1.00.
+      $lineItem['qty'] = 1;
     }
     if ($this->getExistingContributionID() && $lineItem['unit_price'] === 1.0) {
       // Perhaps the existing contribution ID check can go...
