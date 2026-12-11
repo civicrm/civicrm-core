@@ -227,6 +227,19 @@
   margin-left: 6px;
 }
 
+/* The display header action buttons ("Email Schedule", "View Display") are
+   separate actions, not a segmented control, so lay them out spaced apart on a
+   single row rather than joined in a .btn-group. flex-shrink keeps them from
+   being squeezed onto two lines (and overlapping) when the description beside
+   them is long; margin-left pushes the group to the end of the header row. */
+#bootstrap-theme .crm-search-admin-display-header-links {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+
 #bootstrap-theme .crm-search-admin-unused-columns fieldset {
   min-height: 60px;
 }
