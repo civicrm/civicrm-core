@@ -352,6 +352,21 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
   }
 
   /**
+   * Translation domains for a {ts} block, given the enclosing {crmScope extensionKey=...}.
+   *
+   * @param string|array|null $extensionKey
+   *
+   * @return array|null
+   *   The extension's domain followed by core's, or NULL outside an extension scope.
+   */
+  public static function getTsDomain($extensionKey): ?array {
+    if (!$extensionKey) {
+      return NULL;
+    }
+    return is_array($extensionKey) ? $extensionKey : [$extensionKey, NULL];
+  }
+
+  /**
    * Clear template variables, except session or config.
    *
    * Also the debugging variable because during test runs initialize() is only
