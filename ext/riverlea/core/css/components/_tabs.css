@@ -157,7 +157,7 @@ af-tabset .crm-tab-panel {
   margin: var(--crm-contact-tab-hang);
 }
 .crm-contact-page #mainTabContainer .crm-contact-tabs-list li span {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .crm-contact-page #mainTabContainer .crm-contact-tabs-list li .ui-tabs-anchor {
   display: grid;
