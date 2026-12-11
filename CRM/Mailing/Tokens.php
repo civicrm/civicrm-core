@@ -68,6 +68,16 @@ class CRM_Mailing_Tokens extends CRM_Core_EntityTokens {
   }
 
   /**
+   * The `stats_*` fields are counts across the whole mailing, not values to merge into it, and have no title to list them by.
+   *
+   * @return string[]
+   */
+  protected function getSkippedFields(): array {
+    $statsFields = array_filter(array_keys($this->getFieldMetadata()), fn($name) => str_starts_with($name, 'stats_'));
+    return array_merge(parent::getSkippedFields(), $statsFields);
+  }
+
+  /**
    * Get fields which need to be returned to render another token.
    *
    * @return array
