@@ -1490,8 +1490,13 @@ class CRM_Financial_BAO_Order {
       if (isset($lineItem['line_total_inclusive'])) {
         $lineItem['line_total'] = $lineItem['line_total_inclusive'] / (1 + ($lineItem['tax_rate'] / 100));
         $lineItem['tax_amount'] = $lineItem['line_total_inclusive'] - $lineItem['line_total'];
-        $lineItem['qty'] = 1;
-        $lineItem['unit_price'] = $lineItem['line_total'];
+        // A line passed with only its tax-inclusive total (e.g. from an import) is
+        // recorded as 1 x the total. A line whose qty x unit_price already make up
+        // that total (e.g. 3 meal tickets at 20.00 from a price set form) keeps them.
+        if (!$this->isQuantityConsistentWithLineTotal($lineItem)) {
+          $lineItem['qty'] = 1;
+          $lineItem['unit_price'] = $lineItem['line_total'];
+        }
       }
       else {
         if (!isset($lineItem['line_total'])) {
@@ -1554,6 +1559,20 @@ class CRM_Financial_BAO_Order {
    */
   public function setLineItems(array $lineItems): void {
     $this->lineItems = $lineItems;
+  }
+
+  /**
+   * Do the line's qty and unit_price multiply out to its (tax-exclusive) line total?
+   *
+   * @param array $lineItem
+   *
+   * @return bool
+   */
+  private function isQuantityConsistentWithLineTotal(array $lineItem): bool {
+    if (!isset($lineItem['qty'], $lineItem['unit_price'])) {
+      return FALSE;
+    }
+    return round((float) $lineItem['qty'] * (float) $lineItem['unit_price'], 2) === round((float) $lineItem['line_total'], 2);
   }
 
   /**

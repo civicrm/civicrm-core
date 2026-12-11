@@ -708,6 +708,66 @@ class CRM_Financial_BAO_OrderTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that a line item keeps its quantity when line_total_inclusive is passed with it.
+   *
+   * The event registration forms pass their calculated line items, which include
+   * line_total_inclusive, to Order::create(). Three tickets at 20.00 must be saved
+   * as 3 x 20.00, not 1 x 60.00.
+   *
+   * @dataProvider getBooleanDataProvider
+   *
+   * @param bool $isTaxed
+   */
+  public function testCreateOrderKeepsQuantityWithInclusiveLineTotal(bool $isTaxed): void {
+    if ($isTaxed) {
+      $this->addTaxAccountToFinancialType($this->getFinancialTypeID('Event Fee'));
+    }
+    $this->createTestEntity('PriceSet', [
+      'name' => 'quantity_price_set',
+      'title' => 'Quantity price set',
+      'extends:name' => ['CiviEvent'],
+      'financial_type_id:name' => 'Event Fee',
+    ], 'quantity');
+    $this->createTestEntity('PriceField', [
+      'price_set_id:name' => 'quantity_price_set',
+      'name' => 'tickets',
+      'label' => 'Tickets',
+      'html_type' => 'Text',
+      'is_enter_qty' => TRUE,
+    ], 'tickets');
+    $this->createTestEntity('PriceFieldValue', [
+      'price_field_id.name' => 'tickets',
+      'name' => 'tickets',
+      'label' => 'Tickets',
+      'amount' => 20,
+      'financial_type_id:name' => 'Event Fee',
+    ], 'tickets');
+    $taxAmount = $isTaxed ? 6.0 : 0.0;
+    $order = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $this->individualCreate(),
+        'financial_type_id:name' => 'Event Fee',
+      ])
+      ->addLineItem([
+        'price_field_id' => $this->ids['PriceField']['tickets'],
+        'price_field_value_id' => $this->ids['PriceFieldValue']['tickets'],
+        'qty' => 3,
+        'unit_price' => 20.0,
+        'line_total' => 60.0,
+        'tax_amount' => $taxAmount,
+        'line_total_inclusive' => 60.0 + $taxAmount,
+      ])->execute()->single();
+    $lineItem = LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $order['id'])
+      ->execute()->single();
+    $this->assertSame(3.0, $lineItem['qty']);
+    $this->assertSame(20.0, $lineItem['unit_price']);
+    $this->assertSame(60.0, $lineItem['line_total']);
+    $this->assertSame($taxAmount, $lineItem['tax_amount']);
+    $this->assertSame(60.0 + $taxAmount, $order['total_amount']);
+  }
+
+  /**
    * Updating a contribution must not alter the tax amounts of its line items.
    *
    * 15.00 including 19% tax is 12.61 + 2.39. Recalculating the tax from the
