@@ -692,7 +692,16 @@ class CRM_Member_Page_Tab extends CRM_Core_Page {
    * @throws \CRM_Core_Exception
    */
   public function getContactID(): ?int {
-    $this->_contactId = CRM_Utils_Request::retrieve('cid', 'Positive', $this, TRUE);
+    $this->_contactId = CRM_Utils_Request::retrieve('cid', 'Positive');
+    if (!$this->_contactId && $this->_id) {
+      $this->_contactId = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_Membership', $this->_id, 'contact_id');
+    }
+    if ($this->_contactId) {
+      $this->set('cid', $this->_contactId);
+    }
+    else {
+      $this->_contactId = CRM_Utils_Request::retrieve('cid', 'Positive', $this, TRUE);
+    }
     return $this->_contactId;
   }
 

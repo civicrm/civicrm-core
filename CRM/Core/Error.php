@@ -455,8 +455,14 @@ class CRM_Core_Error extends PEAR_ErrorStack {
     // Case C: Default error handler
 
     // log to file
-    self::debug_log_message('Fatal Error Details: ' . $vars['message'] . "\n" . self::formatter('text')->formatException($exception), FALSE, '', PEAR_LOG_ERR);
-    CRM_Core_Error::backtrace('backTrace', TRUE);
+    $isBadRequest = $exception instanceof CRM_Core_Exception_BadRequestException;
+    if ($isBadRequest) {
+      Civi::log()->warning('Bad request: ' . $vars['message']);
+    }
+    else {
+      self::debug_log_message('Fatal Error Details: ' . $vars['message'] . "\n" . self::formatter('text')->formatException($exception), FALSE, '', PEAR_LOG_ERR);
+      CRM_Core_Error::backtrace('backTrace', TRUE);
+    }
 
     // print to screen
     $template = CRM_Core_Smarty::singleton();
@@ -468,16 +474,18 @@ class CRM_Core_Error extends PEAR_ErrorStack {
     }
 
     // set the response code before starting the request
-    http_response_code(500);
+    http_response_code($isBadRequest ? 400 : 500);
 
     CRM_Utils_System::theme($content);
     $exit = CRM_Utils_System::shouldExitAfterFatal();
+    // a non-zero code would force the status back to 500
+    $exitCode = $isBadRequest ? 0 : CRM_Core_Error::FATAL_ERROR;
 
     if ($exit) {
-      self::abend(CRM_Core_Error::FATAL_ERROR);
+      self::abend($exitCode);
     }
     else {
-      self::inpageExceptionDisplay(CRM_Core_Error::FATAL_ERROR);
+      self::inpageExceptionDisplay($exitCode);
     }
   }
 
