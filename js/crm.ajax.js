@@ -294,7 +294,16 @@
   }
 
   function prepareSingleItem(item) {
-    const resolvedParams = item.params || {};
+    let resolvedParams;
+    try {
+      // Params given as a function are evaluated now, so they reflect the state at send time
+      resolvedParams = (typeof item.params === 'function' ? item.params() : item.params) || {};
+    }
+    catch (error) {
+      item.cleanup?.();
+      item.reject(error);
+      return null;
+    }
     const readOnly = isGetAction(item.entity, item.action, resolvedParams);
     const call = item.index !== undefined ? [item.entity, item.action, resolvedParams, item.index] : [item.entity, item.action, resolvedParams];
     const ttl = resolveCacheTtl(item.cache, readOnly);
@@ -439,7 +448,8 @@
    * @param {string|Array|Object} entity
    *   Entity name for a single call, or an array/object of `[entity, action, params, index]` calls.
    * @param {string} [action]
-   * @param {Object} [params]
+   * @param {Object|Function} [params]
+   *   Api params, or a function returning them (evaluated at send time; can cancel by throwing).
    * @param {Object|string|number|Array} [config]
    *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
    *   - index {string|number|Array|Object}: APIv4 result index
@@ -475,8 +485,9 @@
       return Promise.reject(getAbortReason(signal));
     }
 
-    const readOnly = isGetAction(entity, action, params);
-    const ttl = resolveCacheTtl(opts.cache, readOnly);
+    const isFnParams = typeof params === 'function';
+    const readOnly = isFnParams ? true : isGetAction(entity, action, params);
+    const ttl = isFnParams ? false : resolveCacheTtl(opts.cache, readOnly);
     const key = ttl ? JSON.stringify(opts.index !== undefined ? [entity, action, params || {}, opts.index] : [entity, action, params || {}]) : null;
     if (key) {
       const cached = getCachedResponse(key);

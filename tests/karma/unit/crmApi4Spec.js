@@ -491,4 +491,53 @@ describe('CRM.api4', function() {
       expect(requests[0].promise.aborted).toBe(true);
     });
   });
+
+  describe('function params', function() {
+    it('evaluates function params at send time and rejects only the caller that throws', async function() {
+      let dynamicLimit = 1;
+      const b1 = CRM.api4('Contact', 'get', () => ({limit: dynamicLimit}), {priority: 'low'});
+      const b2 = CRM.api4('Contact', 'get', () => {
+        throw new Error('cancelled');
+      }, {priority: 'low'});
+      dynamicLimit = 5;
+
+      jasmine.clock().tick(800);
+      expect(requests.length).toBe(1);
+      expect(requests[0].url).toBe('/civicrm/ajax/api4/Contact/get');
+      expect(JSON.parse(requests[0].data.params)).toEqual({limit: 5});
+
+      requests[0].deferred.resolve({values: [{id: 7}]});
+      expect((await b1)[0]).toEqual({id: 7});
+      const err = await expectRejection(b2);
+      expect(err.message).toBe('cancelled');
+    });
+
+    it('supports function params and config passthrough in Angular crmApi4 wrapper', function() {
+      module('api4');
+      let crmApi4, $rootScope;
+      inject(function(_crmApi4_, _$rootScope_) {
+        crmApi4 = _crmApi4_;
+        $rootScope = _$rootScope_;
+      });
+
+      const backendSpy = jasmine.createSpy('backend').and.callFake((entity, action, params, config) => {
+        const resolved = typeof params === 'function' ? params() : params;
+        expect(resolved).toEqual({where: [['id', '=', 1]]});
+        expect(resolved.$$hashKey).toBeUndefined();
+        expect(config).toEqual({priority: 'low'});
+        return Promise.resolve([{id: 1}]);
+      });
+      crmApi4.backend = backendSpy;
+
+      let result;
+      crmApi4('Contact', 'get', () => ({where: [['id', '=', 1]], $$hashKey: 'object:1'}), {priority: 'low'})
+        .then((res) => { result = res; });
+      expect(backendSpy).toHaveBeenCalledTimes(1);
+      $rootScope.$digest();
+      return Promise.resolve().then(() => {
+        $rootScope.$digest();
+        expect(result).toEqual([{id: 1}]);
+      });
+    });
+  });
 });
