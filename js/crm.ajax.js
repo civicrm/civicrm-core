@@ -73,13 +73,63 @@
     return result;
   }
 
-  // https://docs.civicrm.org/dev/en/latest/api/interfaces/#ajax
-  CRM.api4 = function(entity, action, params, index) {
+  const api4ConfigKeys = new Set(['index', 'priority', 'cache', 'signal']);
+  const api4Priorities = new Set(['high', 'normal', 'low']);
+
+  CRM.apiManager = {
+    maxConcurrent: 2,
+    maxBatchSize: 10,
+    batchInterval: 20,
+    lowPriorityDelay: 800,
+    defaultCacheTtl: 300000
+  };
+
+  function normalizeApi4Config(config) {
+    if (config === undefined || config === null) {
+      return {priority: 'normal'};
+    }
+    if (!$.isPlainObject(config)) {
+      return {index: config, priority: 'normal'};
+    }
+    if (Object.keys(config).some((key) => !api4ConfigKeys.has(key))) {
+      console.warn('Unrecognized config key(s) passed to CRM.api4; treating as index param:', config);
+      return {index: config, priority: 'normal'};
+    }
+    const priority = config.priority ?? 'normal';
+    if (!api4Priorities.has(priority)) {
+      console.warn('Invalid priority passed to CRM.api4; defaulting to "normal":', priority);
+      return {...config, priority: 'normal'};
+    }
+    return {...config, priority};
+  }
+
+  /**
+   * AJAX APIv4 client
+   * @link https://docs.civicrm.org/dev/en/latest/api/interfaces/#ajax
+   *
+   * Single call: CRM.api4(entity, action, params, config)
+   * Multi-call:  CRM.api4(calls)
+   *
+   * @param {string|Array|Object} entity
+   *   Entity name for a single call, or an array/object of `[entity, action, params, index]` calls.
+   * @param {string} [action]
+   * @param {Object} [params]
+   * @param {Object|string|number|Array} [config]
+   *   Config object for single calls (non-plain-object values, or objects with unrecognized keys, are treated as `index`):
+   *   - index {string|number|Array|Object}: APIv4 result index
+   *   - priority {'high'|'normal'|'low'}: request priority (default `'normal'`)
+   *   - cache {boolean|number}: `false` (or `<= 0`) disables caching & deduplication, `true` uses `defaultCacheTtl`,
+   *     or positive number = ms to cache in memory (defaults to `defaultCacheTtl` for read-only calls, `false` for writes)
+   *   - signal {AbortSignal}: cancels a queued or in-flight request
+   * @return {Promise}
+   */
+  CRM.api4 = function(entity, action, params, config) {
     return new Promise(function(resolve, reject) {
       if (typeof entity === 'string') {
+        const opts = normalizeApi4Config(config);
         $.post(CRM.url('civicrm/ajax/api4/' + entity + '/' + action), {
           params: JSON.stringify(params),
-          index: index
+          index: opts.index
         })
           .done(function (data) {
             resolve(arrayObject(data));
