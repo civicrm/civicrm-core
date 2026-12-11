@@ -412,6 +412,76 @@ class AutocompleteQuicksearchTest extends \api\v4\Api4TestBase {
     $this->assertSame(1, array_find_key((array) $contacts, fn ($contact) => $contact['id'] === $result['id']));
   }
 
+  /**
+   * Search input with punctuation, and the contacts it should find.
+   */
+  public static function getFullTextSearchPunctuationExamples(): array {
+    return [
+      'hyphenated first name' => ['Jean-Pierre', ['jeanpierre']],
+      'hyphenated last name' => ['García-López', ['ana']],
+      'hyphenated name, prefix of second part' => ['garcía-lóp', ['ana']],
+      'first name and hyphenated last name' => ['Ana García-López', ['ana']],
+      'hyphen between spaces' => ['López - Ana', ['ana']],
+      'leading hyphen' => ['-López', ['ana', 'carmen']],
+      'two hyphens' => ['Müller-Lüdenscheidt-Stiftung', ['stiftung']],
+      'hyphen, Polish letters' => ['Skłodowska-Curie', ['maria']],
+      'hyphen, Cyrillic' => ['Римский-Корсаков', ['nikolai']],
+      'short word with period' => ['Dr. King', ['king']],
+      'abbreviation with space' => ['St. John', ['ambulance']],
+      'abbreviation without space' => ['St.John', ['ambulance']],
+      'initials' => ['J.R.R. Tolkien', ['tolkien']],
+      'apostrophe' => ["O'Brien", ['sean', 'siobhan']],
+      'apostrophe, Italian' => ["D'Angelo", ['marco']],
+      'typographic apostrophe' => ['O’Brien', ['sean', 'siobhan']],
+      'accent as a separate character' => ["Bjo\u{0308}rkman", ['lars']],
+      'slash' => ['Smith/Jones', ['anne']],
+      'comma' => ['King, Martin', ['king']],
+      'parentheses' => ['King (Martin)', ['king']],
+      'ampersand' => ['Procter & Gamble', ['procter']],
+      'at sign' => ['info@garcia', []],
+    ];
+  }
+
+  /**
+   * @dataProvider getFullTextSearchPunctuationExamples
+   */
+  public function testQuicksearchFullTextSearchPunctuation(string $input, array $expectedKeys): void {
+    Setting::set(FALSE)
+      ->addValue('search_mysql_fts', TRUE)
+      ->addValue('includeEmailInName', TRUE)
+      ->execute();
+
+    $records = [
+      'jeanpierre' => ['first_name' => 'Jean-Pierre', 'last_name' => 'Dubois'],
+      'ana' => ['first_name' => 'Ana', 'last_name' => 'García-López'],
+      'carmen' => ['first_name' => 'Carmen', 'last_name' => 'López'],
+      'stiftung' => ['contact_type' => 'Organization', 'organization_name' => 'Müller-Lüdenscheidt-Stiftung'],
+      'maria' => ['first_name' => 'Maria', 'last_name' => 'Skłodowska-Curie'],
+      'nikolai' => ['first_name' => 'Николай', 'last_name' => 'Римский-Корсаков'],
+      'king' => ['first_name' => 'Martin Luther', 'last_name' => 'King'],
+      'ambulance' => ['contact_type' => 'Organization', 'organization_name' => 'St. John Ambulance'],
+      'tolkien' => ['first_name' => 'J.R.R.', 'last_name' => 'Tolkien'],
+      'sean' => ['first_name' => 'Sean', 'last_name' => "O'Brien"],
+      'siobhan' => ['first_name' => 'Siobhan', 'last_name' => 'O’Brien'],
+      'marco' => ['first_name' => 'Marco', 'last_name' => "D'Angelo"],
+      // as typed on some systems: "o" followed by a combining diaeresis
+      'lars' => ['first_name' => 'Lars', 'last_name' => "Bjo\u{0308}rkman"],
+      'anne' => ['first_name' => 'Anne', 'last_name' => 'Smith/Jones'],
+      'procter' => ['contact_type' => 'Organization', 'organization_name' => 'Procter & Gamble'],
+    ];
+    $contacts = $this->saveTestRecords('Contact', ['records' => array_values($records)]);
+    $contactIds = array_combine(array_keys($records), $contacts->column('id'));
+
+    $results = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setInput($input)
+      ->execute();
+
+    $expectedIds = array_map(fn($key) => $contactIds[$key], $expectedKeys);
+    $this->assertEqualsCanonicalizing($expectedIds, $results->column('id'));
+  }
+
   public function testAddressFieldQuickSearch(): void {
     // Enable Address fields in quick search
     Setting::set(FALSE)
