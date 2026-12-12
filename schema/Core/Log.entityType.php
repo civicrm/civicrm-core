@@ -74,10 +74,11 @@ return [
     ],
     'modified_date' => [
       'title' => ts('Modified Date'),
-      'sql_type' => 'datetime',
+      'sql_type' => 'timestamp',
       'input_type' => 'Select Date',
       'description' => ts('When was the referenced entity created or modified or deleted.'),
       'add' => '1.5',
+      'default' => 'CURRENT_TIMESTAMP',
     ],
   ],
 ];

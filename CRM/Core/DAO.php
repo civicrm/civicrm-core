@@ -965,7 +965,7 @@ class CRM_Core_DAO extends DB_DataObject {
     $dao->entity_table = $this->getTableName();
     $dao->entity_id = $this->id;
     $dao->modified_id = $cid;
-    $dao->modified_date = date("YmdHis");
+    $dao->modified_date = CRM_Core_BAO_Log::getModifiedDateToWrite();
     $dao->insert();
   }
 
