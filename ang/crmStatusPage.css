@@ -1,8 +1,13 @@
 /* CSS rules for Angular module "statuspage" */
 
 #crm-status-list h3 {
-  color: white;
+  color: inherit;
   opacity: .85;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crm-l-reg, 1rem);
+  align-items: center;
+  padding: var(--crm-padding-small, 0.25rem) var(--crm-padding-small, 0.25rem) var(--crm-padding-small, 0.25rem) var(--crm-l-reg, 1rem);
 }
 
 #crm-status-list h3:hover,
@@ -15,68 +20,87 @@
 #crm-status-list .crm-severity-alert,
 #crm-status-list .crm-severity-critical,
 #crm-status-list .crm-severity-error {
-  background-color: #e43d2b;
+  background-color: var(--crm-danger-color, #e43d2b);
+  color: var(--crm-danger-text-color, white);
 }
 
 /* Warning Severity */
 #crm-status-list .crm-severity-warning {
-  background-color: #eba12d;
+  background-color: var(--crm-warning-color, #eba12d);
+  color: var(--crm-warning-text-color, white);
 }
 
 /* Not Okay - Not Warning */
 #crm-status-list .crm-severity-notice {
-  background-color: #4d90eb;
+  background-color: var(--crm-info-color, #4d90eb);
+  color: var(--crm-info-text-color, white);
 }
 
 /* All OK Severity */
 #crm-status-list .crm-severity-info,
 #crm-status-list .crm-severity-debug {
-  background-color: #00994d;
+  background-color: var(--crm-success-color, #00994d);
+  color: var(--crm-success-text-color, white);
 }
 
 #crm-status-list .crm-status-message-body {
-  margin: 1em 0;
+  margin: var(--crm-l-reg, 1em) 0;
 }
 
 #crm-status-list .hidden-until {
   font-weight: normal;
-  font-size: .8em;
-  margin-right: 1em;
+  font-size: var(--crm-font-small-size, .8em);
+  margin-right: var(--crm-l-reg, 1em);
 }
 
-#tab-status-visible-1 .hush-menu > div {
-  width: 20em; /* determines max-width of popup menu */
+#crm-status-list .hush-menu {
+  margin-left: auto;
 }
 
 #crm-status-list .hush-menu > div {
   position: relative;
-  font-size: .8em;
-  top: -2px;
 }
 
 #crm-status-list .hush-menu button {
-  float: right;
+  background-color: rgba(255, 255, 255, 0.6);
+  color: var(--crm-text-color, #333);
+  font-size: initial;
+  border-color: transparent;
   cursor: pointer;
-  line-height: 1em;
 }
 
 #crm-status-list .hush-menu ul {
   position: absolute;
   top: 1.5em;
   right: 0;
-  width: auto;
+  width: calc(1.5 * var(--crm-dropdown-width, 180px));
   margin: 0;
-  padding: 0;
   z-index: 99;
+  background: var(--crm-dropdown-bg-color, rgba(255, 255, 255, 0.95));
+  padding: var(--crm-dropdown-padding, 0);
+  border-radius: var(--crm-dropdown-radius, 0);
+  font-size: var(--crm-font-size, 1rem);
+  box-shadow: var(--crm-shadow-popup, 0 2px 6px rgba(0, 0, 0, 0.2));
 }
 
 #crm-status-list .hush-menu li {
-  padding: 0.2em 0.5em;
-  background-color: rgba(255, 255, 255, 0.9);
-  z-index: 99;
+  padding: var(--crm-dropdown-padding, 0.2em 0.5em);
+  color: var(--crm-dropdown-color, #333);
+  background-color: var(--crm-dropdown-bg-color, transparent);
   font-weight: normal;
+  border-radius: var(--crm-dropdown-radius, 0);
+}
+
+#crm-status-list .hush-menu li:hover,
+#crm-status-list .hush-menu li:focus {
+  background-color: var(--crm-dropdown-hover-bg-color, #eee);
+  color: var(--crm-dropdown-hover-text-color, #000);
 }
 
 .status-debug-information {
-  font-size: smaller;
+  font-size: var(--crm-font-small-size, smaller);
+}
+
+#crm-status-list .crm-status-item .crm-buttons {
+  margin-top: var(--crm-flex-gap, 0.5rem);
 }

@@ -1,6 +1,6 @@
 /* icon picker styles */
 #crmIconPicker {
-  font-size: 20px;
+  font-size: var(--crm-l-reg-2, 20px);
 }
 
 #crmIconPicker .icon-ctrls input::placeholder {
@@ -18,10 +18,20 @@
   float: right;
   margin-right: 0;
 }
+#crmIconPicker .icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crm-l-medium, 0.5rem);
+  margin-top: 2rem;
+}
 #crmIconPicker a.ui-button {
-  width: 1em;
-  height: 1em;
-  color: #222;
+  color: var(--crm-text-color, #222) !important;
+  background: transparent;
+  width: var(--crm-l-reg-2, 1em);
+  height: var(--crm-l-reg-2, 1em);
+  border: 0;
+  padding: 0;
+  display: inline-block;
 }
 #crmIconPicker a.ui-button .ui-icon {
   margin-top: -0.5em;

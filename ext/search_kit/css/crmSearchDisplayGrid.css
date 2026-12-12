@@ -1,7 +1,7 @@
 /* SearchKit grid layout styling */
 .crm-search-display-grid-container {
   display: grid;
-  gap: 1em;
+  gap: var(--crm-flex-gap, 1em);
   place-items: center center;
 }
 
