@@ -64,7 +64,15 @@
         .group(displayCtrl.group)
         .valueAccessor((d) => displayCtrl.getFirstColumnForAxis('y').valueAccessor(d))
         .keyAccessor((d) => d.key[xIndex])
-        .seriesAccessor((d) => d.key[wIndex]);
+        .seriesAccessor((d) => d.key[wIndex])
+        // The parent seriesChart draws nothing itself - it composes a child chart per series, and
+        // only those children render marks and labels. The parent's title accessor already reaches
+        // them (compose() shares it), but its label accessor does not, so the data labels formatChart
+        // turns on for every other chart type never appear. Push the label accessor onto each child;
+        // childOptions is reapplied whenever the children are rebuilt.
+        .childOptions({
+          label: (d) => displayCtrl.renderDataLabel(d, 'label'),
+        });
 
       displayCtrl.buildCoordinateGrid();
     }
