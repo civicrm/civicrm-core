@@ -9,7 +9,6 @@
     "url": "git://github.com/civicrm/civicrm-core.git"
   },
   "devDependencies": {
-    "bower": "^1.8.8",
     "civicrm-cv": "^0.1.2",
     "jasmine-core": "~3.3.0",
     "karma": "^6.4.4",
