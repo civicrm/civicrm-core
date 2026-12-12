@@ -88,9 +88,11 @@
 
       var self = this;
 
-      this.start = function() {
+      this.start = function(resetBaseline) {
         if (!jobs.poll) {
-          lastSeenModel = angular.copy(typeof options.model === 'function' ? options.model() : options.model);
+          if (resetBaseline !== false) {
+            lastSeenModel = angular.copy(typeof options.model === 'function' ? options.model() : options.model);
+          }
           jobs.poll = $interval(checkChanges, intervals.poll);
         }
       };
@@ -108,7 +110,18 @@
 
       this.suspend = function(p) {
         self.stop();
-        return p.finally(self.start);
+        return p.then(
+          function(result) {
+            self.start();
+            return result;
+          },
+          function(error) {
+            // On failure, resume without resetting the baseline so that
+            // changes made during the suspended period are detected and saved.
+            self.start(false);
+            return $q.reject(error);
+          }
+        );
       };
     }
 
