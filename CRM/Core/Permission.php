@@ -988,7 +988,7 @@ class CRM_Core_Permission {
       ],
       'administer CiviCRM system' => [
         'label' => $prefix . ts('administer CiviCRM System'),
-        'description' => ts('Perform all system administration tasks in CiviCRM'),
+        'description' => ts('Configure CiviCRM infrastructure, e.g: extensions, scheduled jobs and queues, SMTP and email accounts, paths, caches, debugging.'),
         'implies' => [
           'access CiviCRM',
           'edit system workflow message templates',
@@ -996,7 +996,7 @@ class CRM_Core_Permission {
       ],
       'administer CiviCRM data' => [
         'label' => $prefix . ts('administer CiviCRM Data'),
-        'description' => ts('Permit altering all restricted data options'),
+        'description' => ts('Configure all option lists, e.g. custom fields, relationship types, option groups, location types, contact types, tags, dedupe rules, message templates.'),
         'implies' => [
           'access CiviCRM',
           'edit message templates',
