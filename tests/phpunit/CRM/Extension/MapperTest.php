@@ -119,6 +119,43 @@ class CRM_Extension_MapperTest extends CiviUnitTestCase {
     $this->assertSame("test_foo_bar", $this->mapper->keyToClass('test.foo.bar'));
   }
 
+  public function testKeyToPath(): void {
+    $dir = "{$this->basedir}/weird/foobar";
+    file_put_contents("$dir/oddball.php", "<?php\n");
+
+    // Not installed: the file name comes from info.xml.
+    $this->assertSame("$dir/oddball.php", $this->mapper->keyToPath('test.foo.bar'));
+
+    // Active module: civicrm_extension.file is used, without reading info.xml.
+    file_put_contents("$dir/fromdb.php", "<?php\n");
+    $dao = new CRM_Core_DAO_Extension();
+    $dao->type = 'module';
+    $dao->full_name = 'test.foo.bar';
+    $dao->name = 'test.foo.bar';
+    $dao->label = 'Test Foo Bar';
+    $dao->file = 'fromdb';
+    $dao->is_active = 1;
+    $dao->save();
+    $this->assertSame("$dir/fromdb.php", (new CRM_Extension_Mapper($this->container))->keyToPath('test.foo.bar'));
+    $active = array_column((new CRM_Extension_Mapper($this->container))->getActiveModuleFiles(TRUE), 'filePath', 'fullName');
+    // getActiveModuleFiles() stores its result in Civi::$statics; drop it so the rest of the run doesn't see this fake extension.
+    unset(Civi::$statics['CRM_Extension_Mapper']);
+    $this->assertSame("$dir/fromdb.php", $active['test.foo.bar']);
+
+    // A stale or unsafe file name in civicrm_extension falls back to info.xml.
+    foreach (['missing', '../secret', 'a/b'] as $file) {
+      $dao->file = $file;
+      $dao->save();
+      $this->assertSame("$dir/oddball.php", (new CRM_Extension_Mapper($this->container))->keyToPath('test.foo.bar'), "file=$file");
+    }
+
+    // Inactive: info.xml again.
+    $dao->file = 'fromdb';
+    $dao->is_active = 0;
+    $dao->save();
+    $this->assertSame("$dir/oddball.php", (new CRM_Extension_Mapper($this->container))->keyToPath('test.foo.bar'));
+  }
+
   public function testKeyToBasePath(): void {
     $this->assertSame("{$this->basedir}/weird/foobar", $this->mapper->keyToBasePath('test.foo.bar'));
     $this->assertSame("{$this->basedir2}/weird/foobar", $this->mapperWithSlash->keyToBasePath('test.foo.bar'));
