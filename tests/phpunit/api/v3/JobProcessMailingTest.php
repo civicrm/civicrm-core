@@ -9,6 +9,7 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Activity;
 use Civi\Api4\Contact;
 use Civi\Api4\Email;
 use Civi\Api4\Mailing;
@@ -344,7 +345,8 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test that "multiple bulk email recipients" setting is respected.
+   * Test that "multiple bulk email recipients" setting is respected, and that a
+   * contact sent the mailing at two addresses is one target of its activity.
    */
   public function testMultipleBulkRecipients(): void {
     Civi::settings()->add([
@@ -366,10 +368,19 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
       'group_id' => $this->_groupID,
       'status' => 'Added',
     ]);
-    $mailing = $this->callAPISuccess('mailing', 'create', $this->_params);
+    \Civi::settings()->set('mailerBatchLimit', 1);
+    $mailing = $this->callAPISuccess('mailing', 'create', $this->_params + ['scheduled_id' => $this->createLoggedInUser()]);
     $this->assertSame(2, $this->callAPISuccess('MailingRecipients', 'get', ['mailing_id' => $mailing['id']])['count']);
-    $this->callApiV3Success('Job', 'process_mailing', []);
+    // One address per cron run, so the second one is sent to a contact who is
+    // already a target of the Bulk Email activity.
+    $this->runProcessMailing(2);
     $this->_mut->assertRecipients([['mail1@example.org'], ['mail2@example.org']]);
+    $activity = Activity::get(FALSE)
+      ->addSelect('target_contact_id')
+      ->addWhere('source_record_id', '=', $mailing['id'])
+      ->addWhere('activity_type_id:name', '=', 'Bulk Email')
+      ->execute()->single();
+    $this->assertSame([$contactID], $activity['target_contact_id']);
     // Don't leave data lying around for other tests to screw up on.
     $this->callAPISuccess('Email', 'delete', ['id' => $email1['id']]);
     $this->callAPISuccess('Email', 'delete', ['id' => $email2['id']]);
@@ -783,6 +794,38 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
   }
 
   /**
+   * A mailing sent over several cron runs adds the later recipients to the
+   * Bulk Email activity it already has, without saving that activity again.
+   */
+  public function testLaterRunReusesBulkEmailActivity(): void {
+    $schedulerID = $this->createLoggedInUser();
+    \Civi::settings()->set('mailerBatchLimit', 2);
+    \Civi::settings()->set('civimail_sync_interval', 1);
+    $this->createContactsInGroup(4, $this->_groupID);
+    $mailing = $this->callAPISuccess('Mailing', 'create', $this->_params + ['scheduled_id' => $schedulerID]);
+    $this->callAPISuccess('Job', 'process_mailing', []);
+
+    // The next cron run is a new process, with nothing cached from this one.
+    unset(\Civi::$statics['CRM_Mailing_BAO_MailingJob::writeToDB']);
+    CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
+    $activityEdits = 0;
+    $this->hookClass->setHook('civicrm_pre', function ($op, $objectName) use (&$activityEdits) {
+      if ($op === 'edit' && $objectName === 'Activity') {
+        $activityEdits++;
+      }
+    });
+    $this->callAPISuccess('Job', 'process_mailing', []);
+
+    $activity = Activity::get(FALSE)
+      ->addSelect('target_contact_id')
+      ->addWhere('source_record_id', '=', $mailing['id'])
+      ->addWhere('activity_type_id:name', '=', 'Bulk Email')
+      ->execute()->single();
+    $this->assertCount(4, $activity['target_contact_id']);
+    $this->assertSame(0, $activityEdits);
+  }
+
+  /**
    * A PHP error while recording the Bulk Email activity does not abort delivery.
    */
   public function testActivityErrorDoesNotAbortDelivery(): void {
@@ -842,6 +885,8 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
   protected function cleanupMailingTest() {
     Civi::settings()->set('mailerBatchLimit', 0);
     Civi::settings()->set('mailerJobSize', 0);
+    Civi::settings()->revert('civimail_sync_interval');
+    Civi::settings()->revert('civimail_multiple_bulk_emails');
     $this->quickCleanup([
       'civicrm_mailing',
       'civicrm_mailing_job',
