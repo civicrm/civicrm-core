@@ -51,11 +51,6 @@ class CRM_Extension_Mapper {
   protected $infos = [];
 
   /**
-   * @var array
-   */
-  protected $moduleExtensions = NULL;
-
-  /**
    * @var CRM_Utils_Cache_Interface
    */
   protected $cache;
@@ -389,7 +384,7 @@ class CRM_Extension_Mapper {
     }
 
     // Since we're not caching the full path we add it now.
-    array_walk($moduleExtensions, function(&$value, $key) {
+    array_walk($moduleExtensions, function(&$value) {
       try {
         if (!$value['filePath']) {
           $value['filePath'] = $this->resolvePath($value['fullName'], $value['prefix']);
@@ -659,7 +654,6 @@ class CRM_Extension_Mapper {
 
   public function refresh() {
     $this->infos = [];
-    $this->moduleExtensions = NULL;
     if ($this->cache) {
       $this->cache->delete($this->cacheKey . '_modules');
       $this->cache->delete($this->cacheKey . '_moduleFiles');
