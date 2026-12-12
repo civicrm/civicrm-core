@@ -301,7 +301,7 @@ trait DAOActionTrait {
         }
       }
       if (!$uniqueIndex) {
-        throw new \CRM_Core_Exception('No unique index on ' . $field['fk_entity'] . '.' . $fkField);
+        throw new \CRM_Core_Exception('No unique index on ' . $field['fk_entity'] . '.' . $fkField, 'invalid_fk');
       }
       // Constrain search to the domain of the current entity
       $domainConstraint = NULL;
@@ -324,7 +324,10 @@ trait DAOActionTrait {
           'where' => $conditions,
           'checkPermissions' => $this->getCheckPermissions(),
         ]);
-        $resolvedId = $fkResult->single()[$fkColumnName];
+        if ($fkResult->count() > 1) {
+          throw new \CRM_Core_Exception("Multiple records found for {$field['entity']}.{$field['name']} foreign key '$value'.", 'fk_multiple');
+        }
+        $resolvedId = $fkResult->first()[$fkColumnName] ?? NULL;
       }
       // E.g. component_id (Component does not have an Api4 entity)
       elseif ($fkDao = CoreUtil::getBAOFromApiName($fkEntityName)) {
@@ -334,7 +337,7 @@ trait DAOActionTrait {
         $record[$fieldName] = $resolvedId;
       }
       else {
-        throw new \CRM_Core_Exception('Failed to load ' . $fkEntityName);
+        throw new \CRM_Core_Exception("No records found for {$field['entity']}.{$field['name']} foreign key '$value'.", 'fk_missing');
       }
       unset($record[$key]);
     }
