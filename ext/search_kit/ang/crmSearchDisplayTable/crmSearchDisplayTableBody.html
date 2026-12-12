@@ -5,7 +5,7 @@
     </span>
     <input ng-if=":: $ctrl.settings.actions" type="checkbox" class="crm-search-ctrl-select-row" ng-checked="$ctrl.isRowSelected(row)" ng-click="$ctrl.toggleRow(row, $event)" ng-disabled="!!$ctrl.loadingAllRows">
     <crm-search-display-toggle-collapse ng-if=":: $ctrl.settings.collapsible" default-collapsed="$ctrl.settings.collapsible" rows="$ctrl.results" row-index="rowIndex"></crm-search-display-toggle-collapse>
-    <div class="btn-group" ng-if="$ctrl.settings.editableRow.full && $ctrl.editing === row.key">
+    <div class="btn-group" ng-if="$ctrl.settings.editableRow.full && $ctrl.isEditingRow(row)">
       <button type="button" class="btn btn-sm btn-success" ng-click="$ctrl.saveEditing(row)">
         <span class="sr-only">{{:: ts('Save') }}</span>
         <i class="crm-i fa-check" role="img" aria-hidden="true"></i>

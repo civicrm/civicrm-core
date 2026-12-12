@@ -187,6 +187,7 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
    */
   protected function formatResult(iterable $result): array {
     $rows = [];
+    $editIdFields = $this->getInlineEditIdFields();
     foreach ($result as $index => $record) {
       $data = $columns = [];
       foreach ($this->getSelectClause() as $key => $item) {
@@ -207,9 +208,47 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       if (isset($rowKey)) {
         $row['key'] = $rowKey;
       }
+      foreach ($editIdFields as $editIdField) {
+        $row['editIds'][$editIdField] = $record[$editIdField] ?? NULL;
+      }
       $rows[] = $row;
     }
     return $rows;
+  }
+
+  /**
+   * Fields that tell apart rows sharing a row key, so inline edit can find the edited row.
+   *
+   * The row key holds the IDs that actions use, so several rows can share it: a contact
+   * with two addresses, or a search grouped by contact and address location type. These
+   * fields are the IDs of joined records not in the row key or, in a grouped search, its
+   * other groupBy fields.
+   *
+   * @return string[]
+   */
+  protected function getInlineEditIdFields(): array {
+    if (!array_filter($this->display['settings']['columns'] ?? [], fn($column) => !empty($column['editable']))) {
+      return [];
+    }
+    $keyFields = array_values($this->getRowKeyFields());
+    $fields = [];
+    $groupBy = $this->savedSearch['api_params']['groupBy'] ?? [];
+    if ($groupBy) {
+      foreach ($groupBy as $fieldName) {
+        $field = $this->getField($fieldName);
+        if ($field && empty($field['serialize']) && !in_array($fieldName, $keyFields, TRUE)) {
+          $fields[] = $fieldName;
+        }
+      }
+      return $fields;
+    }
+    foreach ($this->getJoins() as $alias => $join) {
+      $idField = $alias . '.' . CoreUtil::getIdFieldName($join['entity']);
+      if ($this->getField($idField) && !in_array($idField, $keyFields, TRUE)) {
+        $fields[] = $idField;
+      }
+    }
+    return $fields;
   }
 
   /**
@@ -1736,6 +1775,9 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       foreach ($this->getRowKeyFields() as $idField) {
         $this->addSelectExpression($idField);
       }
+    }
+    foreach ($this->getInlineEditIdFields() as $idField) {
+      $this->addSelectExpression($idField);
     }
 
     // Add fields referenced via token
