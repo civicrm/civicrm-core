@@ -55,6 +55,44 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
     $this->assertTrue($this->getTestRecord('OptionValue', $defaultId)['is_default']);
   }
 
+  /**
+   * Changing option values needs 'administer CiviCRM data', plus extra permissions for some groups.
+   */
+  public function testWritePermissionsByGroup(): void {
+    $genderID = OptionValue::get(FALSE)->addWhere('option_group_id:name', '=', 'gender')->execute()->first()['id'];
+    $eventTypeID = OptionValue::get(FALSE)->addWhere('option_group_id:name', '=', 'event_type')->execute()->first()['id'];
+    $userPermissions = \CRM_Core_Config::singleton()->userPermissionClass;
+    $checkAccess = fn(string $action, array $values) => OptionValue::checkAccess()
+      ->setAction($action)
+      ->setValues($values)
+      ->execute()->first()['access'];
+
+    $userPermissions->permissions = ['access CiviCRM'];
+    $this->assertFalse($checkAccess('update', ['id' => $genderID]));
+
+    $userPermissions->permissions = ['administer CiviCRM data'];
+    $this->assertTrue($checkAccess('update', ['id' => $genderID]));
+    $this->assertFalse($checkAccess('update', ['id' => $eventTypeID]));
+    $this->assertFalse($checkAccess('create', ['option_group_id:name' => 'event_type', 'label' => 'Test']));
+    $this->assertFalse($checkAccess('create', ['option_group_id:name' => 'safe_file_extension', 'label' => 'php']));
+    $this->assertFalse($checkAccess('create', ['option_group_id.name' => 'safe_file_extension', 'label' => 'php']));
+    // Moving a value out of a restricted group needs that group's permission too
+    $safeExtensionID = OptionValue::get(FALSE)->addWhere('option_group_id:name', '=', 'safe_file_extension')->execute()->first()['id'];
+    $this->assertFalse($checkAccess('update', ['id' => $safeExtensionID, 'option_group_id:name' => 'gender']));
+    // APIv3 checks the same permissions
+    try {
+      civicrm_api3('OptionValue', 'create', ['option_group_id' => 'safe_file_extension', 'label' => 'php', 'check_permissions' => 1]);
+      $this->fail('APIv3 should refuse to add a safe file extension without administer CiviCRM system');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('permission', $e->getMessage());
+    }
+
+    $userPermissions->permissions = ['administer CiviCRM data', 'access CiviEvent'];
+    $this->assertTrue($checkAccess('update', ['id' => $eventTypeID]));
+    $this->assertTrue($checkAccess('create', ['option_group_id:name' => 'event_type', 'label' => 'Test']));
+  }
+
   public function testUpdateWeights(): void {
     $getValues = function($groupName) {
       return OptionValue::get(FALSE)

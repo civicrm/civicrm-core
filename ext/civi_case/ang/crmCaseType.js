@@ -453,7 +453,7 @@
     }
 
     function createActivity(name, callback) {
-      CRM.loadForm(CRM.url('civicrm/admin/options/activity_type', {action: 'add', reset: 1, label: name, component_id: CRM.crmCaseType.caseComponentId}))
+      CRM.loadForm(CRM.url('civicrm/admin/option/group/values/add', {gid: 'activity_type', reset: 1, label: name, component_id: CRM.crmCaseType.caseComponentId}))
         .on('crmFormSuccess', function(e, data) {
           $scope.activityTypes[data.optionValue.name] = data.optionValue;
           $scope.activityTypeOptions.push(formatActivityTypeOption(data.optionValue));
@@ -607,7 +607,7 @@
     };
 
     $scope.newStatus = function() {
-      CRM.loadForm(CRM.url('civicrm/admin/options/case_status', {action: 'add', reset: 1}))
+      CRM.loadForm(CRM.url('civicrm/admin/option/group/values/add', {gid: 'case_status', reset: 1}))
         .on('crmFormSuccess', function(e, data) {
           $scope.caseStatuses[data.optionValue.name] = data.optionValue;
           $scope.selectedStatuses[data.optionValue.name] = true;

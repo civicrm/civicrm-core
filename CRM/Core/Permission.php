@@ -1698,8 +1698,23 @@ class CRM_Core_Permission {
         'manage event profiles',
       ],
     ];
-    $permissions['option_value'] = $permissions['uf_group'];
-    $permissions['option_group'] = $permissions['option_value'];
+    $permissions['option_group'] = $permissions['uf_group'];
+    // Option values are data configuration. Some option groups need more:
+    // @see CRM_Core_BAO_OptionValue::getWritePermissions()
+    $permissions['option_value'] = [
+      'get' => [
+        'access CiviCRM',
+      ],
+      'create' => [
+        ['administer CiviCRM data', 'manage event profiles'],
+      ],
+      'update' => [
+        ['administer CiviCRM data', 'manage event profiles'],
+      ],
+      'delete' => [
+        'administer CiviCRM data',
+      ],
+    ];
 
     // User Job permissions - we access these using acls on the get action.
     // For create it probably makes sense (at least initially) to be stricter

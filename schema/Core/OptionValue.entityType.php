@@ -13,8 +13,9 @@ return [
     'label_field' => 'label',
   ],
   'getPaths' => fn() => [
-    'update' => 'civicrm/admin/options/[option_group_id:name]?reset=1&action=update&id=[id]',
-    'delete' => 'civicrm/admin/options/[option_group_id:name]?reset=1&action=delete&id=[id]',
+    'add' => 'civicrm/admin/option/group/values/add?reset=1&gid=[option_group_id]',
+    'update' => 'civicrm/admin/option/group/values/update?reset=1&id=[id]&gid=[option_group_id]',
+    'delete' => 'civicrm/admin/option/group/values/delete?reset=1&id=[id]&gid=[option_group_id]',
   ],
   'getIndices' => fn() => [
     'index_option_group_id_value' => [
