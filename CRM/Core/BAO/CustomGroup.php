@@ -1448,7 +1448,7 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
         $groupID = $group['id'];
         if (!empty($properties['customValue'])) {
           foreach ($properties['customValue'] as $values) {
-            if (!empty($customValueId) && $customValueId != $values['id']) {
+            if (empty($values['id']) || (!empty($customValueId) && $customValueId != $values['id'])) {
               continue;
             }
             $details[$groupID][$values['id']]['title'] = $group['title'] ?? NULL;
