@@ -17,6 +17,7 @@ describe('civi-search-display', function() {
 
   beforeEach(function() {
     jasmine.clock().install();
+    CRM.apiManager.clearCache();
     CRM.tabHeader = {
       updateCount: jasmine.createSpy('updateCount'),
       hasCount: (tab) => !CRM.$(tab).hasClass('crm-tab-hide-count'),
@@ -33,6 +34,7 @@ describe('civi-search-display', function() {
   afterEach(function() {
     delete CRM.tabHeader;
     container.remove();
+    CRM.apiManager.clearCache();
     jasmine.clock().uninstall();
   });
 
@@ -98,6 +100,16 @@ describe('civi-search-display', function() {
     container.innerHTML = display;
     await tickPastCountFetch();
     expect(CRM.$.post).not.toHaveBeenCalled();
+  });
+
+  it('fetches count when an onTotalCount callback is registered after connect', async function() {
+    container.innerHTML = display;
+    var element = container.querySelector('test-civi-search-display');
+    var onTotalCount = jasmine.createSpy('onTotalCount');
+    element.onTotalCount.push(onTotalCount);
+    await tickPastCountFetch();
+    expect(CRM.$.post).toHaveBeenCalledTimes(1);
+    expect(onTotalCount).toHaveBeenCalledWith(7);
   });
 
   it('reports no count from a display that opts out', async function() {
