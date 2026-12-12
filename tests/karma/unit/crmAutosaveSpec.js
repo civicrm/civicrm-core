@@ -227,5 +227,93 @@ describe('crmAutosave', function() {
       expect(fakeCtrl.savingSlowly).toBe(false);
       expect(fakeCtrl.doSaveSlowly.calls.count()).toBe(2);
     });
+
+    it('does not autosave while suspended', inject(function($q) {
+      var myAutosave = $rootScope.myAutosave = new CrmAutosaveCtrl({
+        save: fakeCtrl.doSave,
+        model: function(){ return model; },
+        interval: {poll: 25, save: 50},
+        form: function(){ return $rootScope.myForm; }
+      });
+      myAutosave.start();
+      $rootScope.$on('$destroy', myAutosave.stop);
+      element = $compile('<form name="myForm"><input class="fieldA" ng-model="model.fieldA"><input class="fieldB" ng-model="model.fieldB"></form>')($rootScope);
+      $rootScope.$digest();
+
+      // establish a baseline
+      wait(100);
+      element.find('.fieldA').val('eh?').trigger('change');
+      $rootScope.$digest();
+      wait(100);
+      expect(fakeCtrl.doSave.calls.count()).toBe(1);
+
+      // suspend with a pending promise
+      var dfr = $q.defer();
+      myAutosave.suspend(dfr.promise).catch(function() {});
+
+      // make changes while suspended
+      element.find('.fieldA').val('aleph').trigger('change');
+      $rootScope.$digest();
+      element.find('.fieldB').val('bee').trigger('change');
+      $rootScope.$digest();
+
+      // wait well beyond the save interval — no autosave should fire
+      wait(500);
+      expect(fakeCtrl.doSave.calls.count()).toBe(1);
+
+      // resolve so the autosave restarts
+      dfr.resolve();
+      $rootScope.$digest();
+
+      // after resume, new changes should trigger autosave again
+      element.find('.fieldA').val('ah').trigger('change');
+      $rootScope.$digest();
+      wait(200);
+      expect(fakeCtrl.doSave.calls.count()).toBe(2);
+    }));
+
+    it('saves changes made during a suspend after the promise rejects', inject(function($q) {
+      var myAutosave = $rootScope.myAutosave = new CrmAutosaveCtrl({
+        save: fakeCtrl.doSave,
+        model: function(){ return model; },
+        interval: {poll: 25, save: 50},
+        form: function(){ return $rootScope.myForm; }
+      });
+      myAutosave.start();
+      $rootScope.$on('$destroy', myAutosave.stop);
+      element = $compile('<form name="myForm"><input class="fieldA" ng-model="model.fieldA"><input class="fieldB" ng-model="model.fieldB"></form>')($rootScope);
+      $rootScope.$digest();
+
+      // establish a baseline
+      wait(100);
+      expect(fakeCtrl.doSave.calls.count()).toBe(0);
+      element.find('.fieldA').val('eh?').trigger('change');
+      $rootScope.$digest();
+      wait(100);
+      expect(fakeCtrl.doSave.calls.count()).toBe(1);
+
+      // suspend with a promise that will reject
+      var dfr = $q.defer();
+      var rejected = false;
+      myAutosave.suspend(dfr.promise).catch(function() { rejected = true; });
+      expect(fakeCtrl.doSave.calls.count()).toBe(1);
+
+      // make a change while suspended
+      element.find('.fieldA').val('aleph').trigger('change');
+      $rootScope.$digest();
+      expect(model.fieldA).toBe('aleph');
+      wait(200);
+      // no autosave while suspended
+      expect(fakeCtrl.doSave.calls.count()).toBe(1);
+
+      // reject the suspended promise
+      dfr.reject('failure');
+      $rootScope.$digest();
+      expect(rejected).toBe(true);
+
+      // after rejection, autosave should detect the change and save it
+      wait(200);
+      expect(fakeCtrl.doSave.calls.count()).toBe(2);
+    }));
   });
 });
