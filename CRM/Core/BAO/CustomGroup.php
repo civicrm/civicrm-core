@@ -1451,17 +1451,16 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
             if (empty($values['id']) || (!empty($customValueId) && $customValueId != $values['id'])) {
               continue;
             }
-            $valueKey = $values['id'] ?? '';
-            $details[$groupID][$valueKey]['title'] = $group['title'] ?? NULL;
-            $details[$groupID][$valueKey]['name'] = $group['name'] ?? NULL;
-            $details[$groupID][$valueKey]['help_pre'] = $group['help_pre'] ?? NULL;
-            $details[$groupID][$valueKey]['help_post'] = $group['help_post'] ?? NULL;
-            $details[$groupID][$valueKey]['collapse_display'] = $group['collapse_display'] ?? NULL;
-            $details[$groupID][$valueKey]['collapse_adv_display'] = $group['collapse_adv_display'] ?? NULL;
-            $details[$groupID][$valueKey]['style'] = $group['style'] ?? NULL;
-            $details[$groupID][$valueKey]['extends'] = $group['extends'] ?? NULL;
-            $details[$groupID][$valueKey]['is_multiple'] = $group['is_multiple'] ?? NULL;
-            $details[$groupID][$valueKey]['fields'][$k] = [
+            $details[$groupID][$values['id']]['title'] = $group['title'] ?? NULL;
+            $details[$groupID][$values['id']]['name'] = $group['name'] ?? NULL;
+            $details[$groupID][$values['id']]['help_pre'] = $group['help_pre'] ?? NULL;
+            $details[$groupID][$values['id']]['help_post'] = $group['help_post'] ?? NULL;
+            $details[$groupID][$values['id']]['collapse_display'] = $group['collapse_display'] ?? NULL;
+            $details[$groupID][$values['id']]['collapse_adv_display'] = $group['collapse_adv_display'] ?? NULL;
+            $details[$groupID][$values['id']]['style'] = $group['style'] ?? NULL;
+            $details[$groupID][$values['id']]['extends'] = $group['extends'] ?? NULL;
+            $details[$groupID][$values['id']]['is_multiple'] = $group['is_multiple'] ?? NULL;
+            $details[$groupID][$values['id']]['fields'][$k] = [
               'field_title' => $properties['label'] ?? NULL,
               'field_type' => $properties['html_type'] ?? NULL,
               'field_data_type' => $properties['data_type'] ?? NULL,
@@ -1470,23 +1469,23 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
               'data' => $values['data'],
             ];
             // editable = whether this set contains any non-read-only fields
-            if (!isset($details[$groupID][$valueKey]['editable'])) {
-              $details[$groupID][$valueKey]['editable'] = FALSE;
+            if (!isset($details[$groupID][$values['id']]['editable'])) {
+              $details[$groupID][$values['id']]['editable'] = FALSE;
             }
             if (empty($properties['is_view']) && in_array($key, $editableGroups)) {
-              $details[$groupID][$valueKey]['editable'] = TRUE;
+              $details[$groupID][$values['id']]['editable'] = TRUE;
             }
             // also return contact reference contact id if user has view all or edit all contacts perm
-            if ($details[$groupID][$valueKey]['fields'][$k]['field_data_type'] === 'ContactReference'
+            if ($details[$groupID][$values['id']]['fields'][$k]['field_data_type'] === 'ContactReference'
               && CRM_Core_Permission::check([['view all contacts', 'edit all contacts']])
             ) {
-              $details[$groupID][$valueKey]['fields'][$k]['contact_ref_links'] = [];
+              $details[$groupID][$values['id']]['fields'][$k]['contact_ref_links'] = [];
               $path = CRM_Contact_DAO_Contact::getEntityPaths()['view'];
               foreach (CRM_Utils_Array::explodePadded($values['data'] ?? []) as $contactId) {
                 $displayName = CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', $contactId, 'display_name');
                 if ($displayName) {
                   $url = CRM_Utils_System::url(str_replace('[id]', $contactId, $path));
-                  $details[$groupID][$valueKey]['fields'][$k]['contact_ref_links'][] = '<a href="' . $url . '" title="' . ts('View Contact', ['escape' => 'htmlattribute']) . '">' .
+                  $details[$groupID][$values['id']]['fields'][$k]['contact_ref_links'][] = '<a href="' . $url . '" title="' . ts('View Contact', ['escape' => 'htmlattribute']) . '">' .
                     $displayName . '</a>';
                 }
               }
