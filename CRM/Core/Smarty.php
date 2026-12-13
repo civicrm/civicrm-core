@@ -89,18 +89,8 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
     }
     $compile_dir = CRM_Utils_File::addTrailingSlash(CRM_Utils_File::addTrailingSlash($config->templateCompileDir) . $this->getLocale() . '-' . CRM_Utils_System::version());
 
-    if (!defined('SMARTY_DIR')) {
-      // The absence of the global indicates Smarty5 - which is not a fan of bypassing the functions.
-      // In theory this would work on all & it does run fun with Smarty2 but our tests
-      // do something weird with loading Smarty so we have to head tests running Smarty2 off
-      // at the pass.
-      $this->setTemplateDir($template_dir);
-      $this->setCompileDir($compile_dir);
-    }
-    else {
-      $this->template_dir = $template_dir;
-      $this->compile_dir = $compile_dir;
-    }
+    $this->setTemplateDir($template_dir);
+    $this->setCompileDir($compile_dir);
     CRM_Utils_File::createDir($compile_dir);
     CRM_Utils_File::restrictAccess($compile_dir);
 
@@ -130,8 +120,6 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
       }
     }
 
-    $pkgsDir = Civi::paths()->getVariable('civicrm.packages', 'path');
-    // smarty3/4 have the define, fall back to smarty2. smarty5 deprecates plugins_dir - TBD.
     $corePluginsDir = __DIR__ . DIRECTORY_SEPARATOR . 'Smarty' . DIRECTORY_SEPARATOR . 'plugins' . DIRECTORY_SEPARATOR;
     $this->addPluginsDir($corePluginsDir);
 
@@ -164,10 +152,8 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
     $this->loadFilter('pre', 'resetExtScope');
     $this->loadFilter('pre', 'htxtFilter');
 
-    // Smarty5 can't use php functions unless they are registered.... Smarty4 gets noisy about it.
+    // Smarty requires PHP functions to be registered.
     $functionsForSmarty = [
-      // In theory json_encode, count & implode no longer need to
-      // be added as they are now more natively supported in smarty4, smarty5
       'json_encode',
       'count',
       'implode',
@@ -197,13 +183,7 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
   /**
    * Call a permitted function from the Smarty layer.
    *
-   * In general calling functions from the Smarty layer is being made stricter in
-   * Smarty - they need to be registered.
-   *
-   * We can't quite kill off call_user_func from the smarty layer yet but we
-   * can deprecate using it to call anything other than the 3 known patterns.
-   * In Smarty5 this will hard-fail, which is OK as Smarty5 is being phased in
-   * and can err on the side of strictness, at least for now.
+   * Only specific functions may be called from the Smarty layer.
    *
    * @param callable $callable
    * @param mixed $args
@@ -219,10 +199,7 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
       ['CRM_Core_Permission', 'access'],
     ];
     if (!in_array($callable, $permitted)) {
-      if (CRM_Core_Smarty::singleton()->getVersion() === 5) {
-        throw new CRM_Core_Exception('unsupported function');
-      }
-      CRM_Core_Error::deprecatedWarning('unsupported function. call_user_func array is not generally supported in Smarty5 but we have transitional support for 2 functions that are in common use');
+      throw new CRM_Core_Exception('unsupported function');
     }
     return call_user_func_array($callable, $args ?: []);
   }
@@ -242,8 +219,6 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
     if (!isset(self::$_singleton)) {
       self::$_singleton = new CRM_Core_Smarty();
       self::$_singleton->initialize();
-
-      self::registerStringResource();
     }
     return self::$_singleton;
   }
@@ -369,13 +344,6 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
     }
   }
 
-  public static function registerStringResource() {
-    if (method_exists('Smarty', 'register_resource')) {
-      require_once 'CRM/Core/Smarty/resources/String.php';
-      civicrm_smarty_register_string_resource();
-    }
-  }
-
   /**
    * Temporarily assign a list of variables.
    *
@@ -479,34 +447,6 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
   private function isCheckSmartyIsCompiled() {
     // check for define in civicrm.settings.php as FALSE, otherwise returns TRUE
     return CRM_Utils_Constant::value('CIVICRM_TEMPLATE_COMPILE_CHECK', TRUE);
-  }
-
-  public function getVersion (): int {
-    return static::findVersion();
-  }
-
-  public static function findVersion(): int {
-    static $version;
-    if ($version === NULL) {
-      if (class_exists('Smarty\Smarty')) {
-        $version = 5;
-      }
-      else {
-        $class = new ReflectionClass('Smarty');
-        $path = $class->getFileName();
-        if (str_contains($path, 'smarty3')) {
-          $version = 3;
-        }
-        elseif (str_contains($path, 'smarty4')) {
-          $version = 4;
-        }
-        else {
-          $version = 2;
-        }
-      }
-    }
-    return $version;
-
   }
 
 }

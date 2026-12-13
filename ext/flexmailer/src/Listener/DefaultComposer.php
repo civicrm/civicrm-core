@@ -13,7 +13,6 @@ namespace Civi\FlexMailer\Listener;
 use Civi\Core\Service\AutoService;
 use Civi\Core\Service\IsActiveTrait;
 use Civi\FlexMailer\Event\ComposeBatchEvent;
-use Civi\FlexMailer\Event\RunEvent;
 use Civi\FlexMailer\FlexMailerTask;
 use Civi\Token\TokenProcessor;
 use Civi\Token\TokenRow;
@@ -30,13 +29,6 @@ use Civi\Token\TokenRow;
 class DefaultComposer extends AutoService {
 
   use IsActiveTrait;
-
-  public function onRun(RunEvent $e) {
-    // FIXME: This probably doesn't belong here...
-    if (defined('CIVICRM_MAIL_SMARTY') && CIVICRM_MAIL_SMARTY) {
-      \CRM_Core_Smarty::registerStringResource();
-    }
-  }
 
   /**
    * Determine whether this composer knows how to handle this mailing.
