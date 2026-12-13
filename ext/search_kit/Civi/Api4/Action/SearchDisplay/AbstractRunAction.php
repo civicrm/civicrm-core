@@ -222,7 +222,8 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
    * The row key holds the IDs that actions use, so several rows can share it: a contact
    * with two addresses, or a search grouped by contact and address location type. These
    * fields are the IDs of joined records not in the row key or, in a grouped search, its
-   * other groupBy fields.
+   * other groupBy fields. Joins that can't tell rows apart are left out, as they are for
+   * actions: EXCLUDE joins, and joins whose ID would have to be aggregated.
    *
    * @return string[]
    */
@@ -242,10 +243,9 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       }
       return $fields;
     }
-    foreach ($this->getJoins() as $alias => $join) {
-      $idField = $alias . '.' . CoreUtil::getIdFieldName($join['entity']);
-      if ($this->getField($idField) && !in_array($idField, $keyFields, TRUE)) {
-        $fields[] = $idField;
+    foreach ($this->getActionableEntities() as $entity) {
+      if ($entity['isJoin'] && !in_array($entity['idField'], $keyFields, TRUE)) {
+        $fields[] = $entity['idField'];
       }
     }
     return $fields;

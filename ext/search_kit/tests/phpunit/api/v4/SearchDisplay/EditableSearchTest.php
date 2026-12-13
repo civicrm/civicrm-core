@@ -24,6 +24,11 @@ class EditableSearchTest extends Api4TestBase {
       ->apply();
   }
 
+  public function tearDown(): void {
+    \CRM_Core_DAO::reenableFullGroupByMode();
+    parent::tearDown();
+  }
+
   /**
    * Test in-place editable for update and create.
    */
@@ -1154,6 +1159,55 @@ class EditableSearchTest extends Api4TestBase {
     $this->assertCount(1, $edited);
     $this->assertSame('Work', $edited[0]['data']["$address.location_type_id:label"]);
     $this->assertSame('Changed', $edited[0]['data']['first_name']);
+  }
+
+  /**
+   * Row IDs leave out joins that can't tell rows apart: aggregated ones and EXCLUDE joins.
+   */
+  public function testInlineEditIdsSkipAggregatedAndExcludedJoins(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $cids = $this->saveTestRecords('Contact', [
+      'records' => [['first_name' => 'One'], ['first_name' => 'Two']],
+      'defaults' => ['last_name' => $lastName],
+    ])->column('id');
+    $this->createTestRecord('Email', ['contact_id' => $cids[0], 'email' => 'one@example.org']);
+    $email = 'Contact_Email_contact_id_01';
+    $run = fn(array $apiParams, string $editableColumn) => civicrm_api4('SearchDisplay', 'run', [
+      'checkPermissions' => FALSE,
+      'return' => 'page:1',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => ['version' => 4, 'where' => [['last_name', '=', $lastName]]] + $apiParams,
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => 'Inline edit IDs',
+        'settings' => [
+          'pager' => FALSE,
+          'columns' => [['key' => $editableColumn, 'label' => 'Editable', 'type' => 'field', 'editable' => TRUE]],
+        ],
+      ],
+    ]);
+
+    // An aggregate without groupBy, which runs where ONLY_FULL_GROUP_BY is off (the MariaDB default).
+    // The join's ID is aggregated: selecting it would pick an arbitrary email, or fail with ONLY_FULL_GROUP_BY on.
+    \CRM_Core_DAO::disableFullGroupByMode();
+    $rows = $run([
+      'select' => ['first_name', "COUNT($email.id) AS email_count"],
+      'join' => [["Email AS $email", 'LEFT', ['id', '=', "$email.contact_id"]]],
+    ], 'first_name');
+    $this->assertCount(1, $rows);
+    $this->assertSame(1, $rows[0]['data']['email_count']);
+    $this->assertArrayNotHasKey('editIds', $rows[0]);
+    \CRM_Core_DAO::reenableFullGroupByMode();
+
+    // An EXCLUDE join has no record on any row.
+    $rows = $run([
+      'select' => ['first_name'],
+      'join' => [["Email AS $email", 'EXCLUDE', ['id', '=', "$email.contact_id"]]],
+    ], 'first_name');
+    $this->assertSame([$cids[1]], $rows->column('key'));
+    $this->assertArrayNotHasKey('editIds', $rows[0]);
   }
 
   public function testDraggableWithCompositeRowKey(): void {
