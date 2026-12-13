@@ -95,9 +95,11 @@
     const qApi = crmQueue(crmApi4);
     // Refreshing smart groups is slow on a large site, so the editor only does it on a mailing's first count.
     const refreshedGroups = {};
-    // Saves run one at a time and each reads the mailing when its turn comes, so it sends the
-    // modified_date the previous save returned instead of looking stale.
-    const saveQueue = crmQueue((task) => task());
+    // Everything that writes the mailing (saves, recipient counts, test sends, submit) runs one
+    // at a time. Each reads the mailing when its turn comes, so a save sends the modified_date the
+    // previous save returned instead of looking stale, and submit never runs alongside a count
+    // that is rebuilding the same recipient list.
+    const saveQueue = crmQueue((task) => $q.when().then(task));
     var pickDefaultMailComponent = function pickDefaultMailComponent(type) {
       var mcs = CRM.crmMailing.headerfooterList.filter((mc) => mc.component_type === type && mc.is_default === "1");
       return (mcs.length >= 1) ? mcs[0].id : null;
@@ -296,12 +298,12 @@
       // @param mailing Object
       // @return Promise for the number of recipients
       calculateRecipients: function calculateRecipients(mailing) {
-        return this.save(mailing)
+        return saveQueue(() => this._saveNow(mailing)
           .then(() => {
             const refreshGroups = !refreshedGroups[mailing.id];
             refreshedGroups[mailing.id] = true;
             return qApi('Mailing', 'calculateRecipients', {id: mailing.id, refreshGroups: refreshGroups}, 0);
-          })
+          }))
           .then((result) => result.recipient_count);
       },
 
@@ -391,16 +393,17 @@
       // @return Promise
       submit: function (mailing) {
         var crmMailingMgr = this;
-        var params = {
+        // The mailing is updated before the queue moves on, so a save or count queued behind
+        // submit sees it is no longer a draft.
+        return saveQueue(() => crmApi('Mailing', 'submit', {
           id: mailing.id,
           approval_date: 'now',
           scheduled_date: mailing.scheduled_date ? mailing.scheduled_date : 'now'
-        };
-        return crmQueue(crmApi)('Mailing', 'submit', params)
+        })
           .then(function (result) {
             angular.extend(mailing, result.values[result.id]); // Perhaps we should reload mailing based on result?
             return crmMailingMgr._loadJobs(mailing);
-          })
+          }))
           .then(function () {
             return mailing;
           });
@@ -411,6 +414,10 @@
       // @param to Object with either key "email" (string) or "gid" (int)
       // @return Promise for a list of delivery reports
       sendTest: function (mailing, recipient) {
+        return saveQueue(() => this._sendTestNow(mailing, recipient));
+      },
+
+      _sendTestNow: function (mailing, recipient) {
         var params = angular.extend({}, mailing, mailing.recipients, {
           // options:  {force_rollback: 1}, // Test mailings include tracking features, so the mailing must be persistent
           'api.Mailing.send_test': {
@@ -431,7 +438,7 @@
 
         params._skip_evil_bao_auto_recipients_ = 1; // skip recipient rebuild while sending test mail
 
-        return crmQueue(crmApi)('Mailing', 'create', params).then(function (result) {
+        return crmApi('Mailing', 'create', params).then(function (result) {
           if (result.id && !mailing.id) {
             mailing.id = result.id;
           }  // no rollback, so update mailing.id

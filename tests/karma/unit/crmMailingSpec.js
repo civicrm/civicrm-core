@@ -49,6 +49,12 @@ describe('crmMailing', function() {
             return call.dfr.promise;
           };
         });
+        // APIv3, still used by submit and sendTest.
+        $provide.factory('crmApi', ($q) => (entity, action, params) => {
+          const call = {entity: entity, action: action, params: params, dfr: $q.defer()};
+          apiCalls.push(call);
+          return call.dfr.promise;
+        });
       });
       inject(function(_crmMailingMgr_, _crmMailingCache_, _$q_, _$rootScope_) {
         crmMailingMgr = _crmMailingMgr_;
@@ -98,6 +104,35 @@ describe('crmMailing', function() {
       lastCall('save').dfr.resolve({id: 6});
       $rootScope.$digest();
       expect(lastCall('calculateRecipients').params).toEqual({id: 6, refreshGroups: false});
+    });
+
+    it('submits only after a pending count has rebuilt the recipient list', () => {
+      const mailing = {id: 8, recipients: {}};
+      crmMailingMgr.calculateRecipients(mailing);
+      crmMailingMgr.submit(mailing);
+      $rootScope.$digest();
+      expect(apiCalls.map((c) => c.action)).toEqual(['save']);
+
+      lastCall('save').dfr.resolve({id: 8});
+      $rootScope.$digest();
+      expect(apiCalls.map((c) => c.action)).toEqual(['save', 'calculateRecipients']);
+
+      lastCall('calculateRecipients').dfr.resolve({recipient_count: 3});
+      $rootScope.$digest();
+      expect(apiCalls.map((c) => c.action)).toEqual(['save', 'calculateRecipients', 'submit']);
+    });
+
+    it('updates the mailing from submit before a save queued behind it runs', () => {
+      const mailing = {id: 9, status: 'Draft', recipients: {}};
+      crmMailingMgr.submit(mailing);
+      crmMailingMgr.save(mailing);
+      $rootScope.$digest();
+      lastCall('submit').dfr.resolve({id: 9, values: {9: {id: 9, status: 'Scheduled', modified_date: '2026-01-01 10:00:09'}}});
+      $rootScope.$digest();
+      lastCall('get').dfr.resolve([{id: 1, mailing_id: 9}]);
+      $rootScope.$digest();
+      expect(lastCall('save').params.records[0].status).toBe('Scheduled');
+      expect(lastCall('save').params.records[0].modified_date).toBe('2026-01-01 10:00:09');
     });
 
     it('does not keep a failed count, so the next request counts again', function() {
