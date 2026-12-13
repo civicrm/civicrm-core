@@ -111,8 +111,8 @@ class CRM_Contact_Page_View_UserDashBoardTest extends CiviUnitTestCase {
       'trxn_id' => NULL,
       'contribution_recur_id' => $recur['id'],
     ]);
-    $this->callAPISuccess('Setting', 'create', ['invoicing' => 1]);
-    $this->callAPISuccess('Setting', 'create', ['default_invoice_page' => $this->contributionPageCreate()['id']]);
+    Civi::settings()->set('invoicing_enabled', TRUE);
+    Civi::settings()->set('default_invoice_page', $this->contributionPageCreate()['id']);
     $this->runUserDashboard();
     $expectedStrings = [
       'Your Contribution(s)',
@@ -218,8 +218,8 @@ class CRM_Contact_Page_View_UserDashBoardTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testDashboardPartialPayments(): void {
-    $this->callAPISuccess('Setting', 'create', ['invoicing' => 1]);
-    $this->callAPISuccess('Setting', 'create', ['default_invoice_page' => $this->contributionPageCreate()['id']]);
+    Civi::settings()->set('invoicing_enabled', TRUE);
+    Civi::settings()->set('default_invoice_page', $this->contributionPageCreate()['id']);
 
     $contributionId = $this->contributionCreate([
       'contact_id' => $this->contactID,

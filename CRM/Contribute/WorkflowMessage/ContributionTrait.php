@@ -449,16 +449,14 @@ trait CRM_Contribute_WorkflowMessage_ContributionTrait {
   /**
    * Extra variables to be exported to smarty based on being calculated.
    *
-   * We export isShowTax to denote whether invoicing is enabled but
-   * hopefully at some point we will separate the assumption that invoicing
-   * and tax are a package.
+   * We export isShowTax to denote whether tax is enabled.
    *
    * @param array $export
    *
    * @noinspection PhpUnused
    */
   protected function exportExtraTplParams(array &$export): void {
-    $export['isShowTax'] = (bool) Civi::settings()->get('invoicing');
+    $export['isShowTax'] = (bool) Civi::settings()->get('tax_enabled');
   }
 
   /**

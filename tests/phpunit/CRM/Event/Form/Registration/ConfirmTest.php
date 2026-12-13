@@ -1312,7 +1312,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
 
   /**
    * Test that the ThankYou page does not fatal error for a free event
-   * (which has no price set at all) on a site with invoicing enabled.
+   * (which has no price set at all) on a site with tax enabled.
    *
    * getOrder() requires a price set id (Order::setPriceSetID() takes a
    * non-nullable int), so anything that calls it must check hasOrder()
@@ -1320,8 +1320,8 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
    *
    * @throws \CRM_Core_Exception
    */
-  public function testFreeEventThankYouPageWithInvoicingEnabled(): void {
-    Civi::settings()->set('invoicing', TRUE);
+  public function testFreeEventThankYouPageWithTaxEnabled(): void {
+    Civi::settings()->set('tax_enabled', TRUE);
     $event = $this->eventCreateUnpaid();
 
     $this->getTestForm('CRM_Event_Form_Registration_Register', [

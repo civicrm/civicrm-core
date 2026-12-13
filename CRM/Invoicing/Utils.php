@@ -19,7 +19,9 @@ class CRM_Invoicing_Utils {
   /**
    * Function to call when invoicing is toggled on or off.
    *
-   * We add or remove invoicing from the user dashboard here.
+   * We add or remove invoicing from the user dashboard here. Turning invoicing
+   * off also stops invoices being emailed automatically, as the settings form
+   * does.
    *
    * @param bool $oldValue
    * @param bool $newValue
@@ -31,7 +33,7 @@ class CRM_Invoicing_Utils {
     if ($oldValue == $newValue) {
       return;
     }
-    $existingUserViewOptions = civicrm_api3('Setting', 'get', ['return' => 'user_dashboard_options'])['values'][CRM_Core_Config::domainID()]['user_dashboard_options'];
+    $existingUserViewOptions = CRM_Utils_Array::explodePadded(Civi::settings()->get('user_dashboard_options')) ?? [];
     $invoiceKey = CRM_Core_OptionGroup::getRowValues('user_dashboard_options', 'Invoices / Credit Notes')['value'];
     $existingIndex = array_search($invoiceKey, $existingUserViewOptions);
 
@@ -41,19 +43,22 @@ class CRM_Invoicing_Utils {
     elseif (!$newValue && $existingIndex !== FALSE) {
       unset($existingUserViewOptions[$existingIndex]);
     }
-    civicrm_api3('Setting', 'create', ['user_dashboard_options' => $existingUserViewOptions]);
+    Civi::settings()->set('user_dashboard_options', CRM_Utils_Array::implodePadded(array_values($existingUserViewOptions)));
+    if (!$newValue) {
+      Civi::settings()->set('invoice_is_email_pdf', FALSE);
+    }
   }
 
   /**
    * Function to call to determine if invoicing is enabled.
    *
-   * Use Civi::settings()->get('invoicing') instead.
+   * Use Civi::settings()->get('invoicing_enabled') instead.
    *
    * @deprecated in 5.68 will be removed around 6.28.
    */
   public static function isInvoicingEnabled() {
-    CRM_Core_Error::deprecatedFunctionWarning("Civi::settings()->get('invoicing')");
-    return Civi::settings()->get('invoicing');
+    CRM_Core_Error::deprecatedFunctionWarning("Civi::settings()->get('invoicing_enabled')");
+    return Civi::settings()->get('invoicing_enabled');
   }
 
   /**

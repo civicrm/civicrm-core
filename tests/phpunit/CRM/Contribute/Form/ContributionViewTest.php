@@ -78,7 +78,7 @@ class CRM_Contribute_Form_ContributionViewTest extends CiviUnitTestCase {
   public function testInvoiceDownload(): void {
     // The download records an activity with the logged-in user as its source.
     $this->createLoggedInUser();
-    Civi::settings()->set('invoicing', 1);
+    Civi::settings()->set('invoicing_enabled', 1);
 
     $_SERVER['REQUEST_URI'] = "civicrm/contribute/invoice?reset=1&id={$this->contribution['id']}&cid={$this->contact_id}";
     $_GET['q'] = $_REQUEST['q'] = 'civicrm/contribute/invoice';
@@ -106,7 +106,7 @@ class CRM_Contribute_Form_ContributionViewTest extends CiviUnitTestCase {
       unset($_GET['reset'], $_REQUEST['reset']);
       unset($_GET['id'], $_REQUEST['id']);
       unset($_GET['cid'], $_REQUEST['cid']);
-      Civi::settings()->set('invoicing', 0);
+      Civi::settings()->set('invoicing_enabled', 0);
     }
     if (!$isOk) {
       $this->fail('It should have entered the catch block.');

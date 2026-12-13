@@ -31,7 +31,7 @@ class CRM_Contribute_Form_ContributionView extends CRM_Core_Form {
   public function preProcess() {
     $id = $this->getContributionID();
     $this->assign('taxTerm', Civi::settings()->get('tax_term'));
-    $this->assign('getTaxDetails', \Civi::settings()->get('invoicing'));
+    $this->assign('getTaxDetails', \Civi::settings()->get('tax_enabled'));
 
     // Check permission for action.
     $actionMapping = [
@@ -213,10 +213,9 @@ class CRM_Contribute_Form_ContributionView extends CRM_Core_Form {
 
     // assign values to the template
     $this->assignVariables($values, array_keys($values));
-    $invoicing = \Civi::settings()->get('invoicing');
-    $this->assign('invoicing', $invoicing);
+    $this->assign('invoicing', \Civi::settings()->get('invoicing_enabled'));
     $this->assign('isDeferred', Civi::settings()->get('deferred_revenue_enabled'));
-    if ($invoicing && isset($values['tax_amount'])) {
+    if (\Civi::settings()->get('tax_enabled') && isset($values['tax_amount'])) {
       $this->assign('totalTaxAmount', $values['tax_amount']);
     }
 
@@ -310,7 +309,7 @@ class CRM_Contribute_Form_ContributionView extends CRM_Core_Form {
 
     $pdfUrlParams = "reset=1&id={$id}&cid={$values['contact_id']}";
     $emailUrlParams = "reset=1&id={$id}&cid={$values['contact_id']}&select=email";
-    if (Civi::settings()->get('invoicing') && !$contribution['is_template']) {
+    if (Civi::settings()->get('invoicing_enabled') && !$contribution['is_template']) {
       if (($values['contribution_status'] !== 'Refunded') && ($values['contribution_status'] !== 'Cancelled')) {
         $invoiceButtonText = ts('Download Invoice');
       }

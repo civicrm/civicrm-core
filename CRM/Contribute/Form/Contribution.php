@@ -602,7 +602,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
 
     // build price set form.
     $buildPriceSet = FALSE;
-    $this->assign('invoicing', \Civi::settings()->get('invoicing'));
+    $this->assign('isShowTax', (bool) \Civi::settings()->get('tax_enabled'));
     // This is a probably-deprecated approach to partial payments - assign here
     // & if true it will be overwritten.
     $this->assign('payNow', FALSE);

@@ -140,8 +140,7 @@ class CRM_Contribute_Task extends CRM_Core_Task {
       }
 
       // remove action "Invoices - print or email"
-      $invoicing = \Civi::settings()->get('invoicing');
-      if (!$invoicing) {
+      if (!\Civi::settings()->get('invoicing_enabled')) {
         unset(self::$_tasks[self::PDF_INVOICE]);
       }
 

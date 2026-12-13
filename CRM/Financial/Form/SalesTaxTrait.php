@@ -39,7 +39,7 @@ trait CRM_Financial_Form_SalesTaxTrait {
    * @return string
    */
   public function getSalesTaxTerm() {
-    if (!Civi::settings()->get('invoicing')) {
+    if (!Civi::settings()->get('tax_enabled')) {
       return '';
     }
     return Civi::settings()->get('tax_term');

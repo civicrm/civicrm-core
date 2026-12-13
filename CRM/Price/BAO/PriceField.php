@@ -767,11 +767,11 @@ WHERE  id IN (" . implode(',', array_keys($priceFields)) . ')';
       $postHelpText = '<span class="crm-price-amount-help-post-separator">:&nbsp;</span><span class="crm-price-amount-help-post description">' . CRM_Utils_String::purifyHTML($opt['help_post']) . '</span>';
     }
 
-    $invoicing = Civi::settings()->get('invoicing');
+    $isShowTax = Civi::settings()->get('tax_enabled');
     $taxAmount = $opt['tax_amount'] ?? NULL;
     if ($isDisplayAmounts) {
       $optionLabel = !empty($optionLabel) ? $optionLabel . '<span class="crm-price-amount-label-separator">&nbsp;-&nbsp;</span>' : '';
-      if ($opt['tax_amount'] && $invoicing) {
+      if ($opt['tax_amount'] && $isShowTax) {
         $optionLabel .= self::getTaxLabel($opt, $valueFieldName);
       }
       else {
