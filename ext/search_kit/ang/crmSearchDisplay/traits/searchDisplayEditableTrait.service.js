@@ -41,6 +41,11 @@
         this.editValues = {};
       },
 
+      // Several rows can share a key (e.g. a contact with two addresses): only the one whose columns are being edited counts
+      isEditingRow: function(row) {
+        return this.editing === row.key && row.columns.some((col) => col && col.editing);
+      },
+
       cancelEditing: function(row) {
         this.editing = false;
         this.editValues = {};
@@ -61,9 +66,12 @@
             row.columns.forEach((col) => col.loading = true);
           }
           apiParams.rowKey = row.key;
+          if (row.editIds) {
+            apiParams.rowIds = row.editIds;
+          }
         }
         apiParams.values = this.editValues;
-        this.cancelEditing();
+        this.cancelEditing(row);
 
         crmStatus({}, crmApi4('SearchDisplay', 'inlineEdit', apiParams))
           .then(function(result) {
@@ -79,8 +87,10 @@
           return;
         }
         const rowIndex = this.results.findIndex(result => result.key === rowKey);
-        // If the api returned a refreshed row, replace the current row with it
-        if (result.length && rowIndex >= 0) {
+        // If the api returned a refreshed row, replace the current row with it,
+        // unless other rows share its key and may show the same edited values
+        const isKeyShared = this.results.filter(result => result.key === rowKey).length > 1;
+        if (result.length && rowIndex >= 0 && !isKeyShared) {
           const row = this.results[rowIndex];
           // Preserve hierarchical info like _descendents and _depth which isn't returned by the refresh
           applyDefaults(result[0].data, row.data);

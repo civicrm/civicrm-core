@@ -24,6 +24,11 @@ class EditableSearchTest extends Api4TestBase {
       ->apply();
   }
 
+  public function tearDown(): void {
+    \CRM_Core_DAO::reenableFullGroupByMode();
+    parent::tearDown();
+  }
+
   /**
    * Test in-place editable for update and create.
    */
@@ -977,6 +982,232 @@ class EditableSearchTest extends Api4TestBase {
     $this->assertSame('created@example.com', $created[0]['columns'][1]['val']);
     $newEmailId = $created[0]['data']['Contact_Email_contact_id_01.id'];
     $this->assertSame("{$cids[1]},{$newEmailId}", $created[0]['key']);
+  }
+
+  /**
+   * Inline edit changes the record of the edited row when several rows share the row key.
+   *
+   * A contact with two addresses and two emails has four rows, all keyed by the contact ID.
+   */
+  public function testInlineEditJoinedRowsSharingRowKey(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $this->createTestRecord('CustomGroup', ['extends' => 'Address', 'title' => 'address_extra']);
+    $this->createTestRecord('CustomField', [
+      'custom_group_id.name' => 'address_extra',
+      'label' => 'floor',
+      'html_type' => 'Text',
+    ]);
+    $cids = $this->saveTestRecords('Contact', [
+      'records' => [['first_name' => 'One'], ['first_name' => 'Two']],
+      'defaults' => ['last_name' => $lastName],
+    ])->column('id');
+    $addressIds = $this->saveTestRecords('Address', [
+      'records' => [
+        ['street_address' => 'First Street', 'address_extra.floor' => '1', 'location_type_id:name' => 'Home'],
+        ['street_address' => 'Second Street', 'address_extra.floor' => '2', 'location_type_id:name' => 'Work'],
+      ],
+      'defaults' => ['contact_id' => $cids[0]],
+    ])->column('id');
+    $emailIds = $this->saveTestRecords('Email', [
+      'records' => [['email' => 'one@example.org'], ['email' => 'two@example.org']],
+      'defaults' => ['contact_id' => $cids[0]],
+    ])->column('id');
+
+    $address = 'Contact_Address_contact_id_01';
+    $email = 'Contact_Email_contact_id_01';
+    $params = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['first_name', "$address.street_address", "$address.address_extra.floor", "$email.email"],
+          'where' => [['last_name', '=', $lastName]],
+          'join' => [
+            ["Address AS $address", 'LEFT', ['id', '=', "$address.contact_id"]],
+            ["Email AS $email", 'LEFT', ['id', '=', "$email.contact_id"]],
+          ],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'pager' => FALSE,
+          'columns' => [
+            ['key' => 'first_name', 'label' => 'Name', 'type' => 'field', 'editable' => TRUE],
+            ['key' => "$address.street_address", 'label' => 'Street', 'type' => 'field', 'editable' => TRUE],
+            ['key' => "$address.address_extra.floor", 'label' => 'Floor', 'type' => 'field', 'editable' => TRUE],
+            ['key' => "$email.email", 'label' => 'Email', 'type' => 'field', 'editable' => TRUE],
+          ],
+          'sort' => [['id', 'ASC'], ["$address.id", 'ASC'], ["$email.id", 'ASC']],
+        ],
+      ],
+    ];
+
+    $rows = civicrm_api4('SearchDisplay', 'run', $params + ['return' => 'page:1']);
+    // The row key, which actions use, is still the contact ID.
+    $this->assertSame([$cids[0], $cids[0], $cids[0], $cids[0], $cids[1]], $rows->column('key'));
+    $this->assertSame(["$address.id" => $addressIds[1], "$email.id" => $emailIds[1]], $rows[3]['editIds']);
+    $this->assertSame(["$address.id" => NULL, "$email.id" => NULL], $rows[4]['editIds']);
+
+    $editRow = fn(array $row, array $values) => civicrm_api4('SearchDisplay', 'inlineEdit', $params + [
+      'rowKey' => $row['key'],
+      'rowIds' => $row['editIds'],
+      'values' => $values,
+    ]);
+
+    // The second address, on the row with the first email
+    $edited = $editRow($rows[2], ["$address.street_address" => 'Second Avenue']);
+    $this->assertCount(1, $edited);
+    $this->assertSame($rows[2]['editIds'], $edited[0]['editIds']);
+    $this->assertSame('Second Avenue', $edited[0]['data']["$address.street_address"]);
+    $this->assertSame(['First Street', 'Second Avenue'], Address::get(FALSE)
+      ->addWhere('contact_id', '=', $cids[0])->addOrderBy('id')->execute()->column('street_address'));
+
+    // A custom field of the first address, on the row with the second email
+    $edited = $editRow($rows[1], ["$address.address_extra.floor" => '10']);
+    $this->assertCount(1, $edited);
+    $this->assertSame('10', $edited[0]['data']["$address.address_extra.floor"]);
+    $this->assertSame(['10', '2'], Address::get(FALSE)->addSelect('address_extra.floor')
+      ->addWhere('contact_id', '=', $cids[0])->addOrderBy('id')->execute()->column('address_extra.floor'));
+
+    // The second email, on the row with the second address
+    $edited = $editRow($rows[3], ["$email.email" => 'second@example.org']);
+    $this->assertCount(1, $edited);
+    $this->assertSame(['one@example.org', 'second@example.org'], Email::get(FALSE)
+      ->addWhere('contact_id', '=', $cids[0])->addOrderBy('id')->execute()->column('email'));
+
+    // A field of the contact itself
+    $edited = $editRow($rows[0], ['first_name' => 'Uno']);
+    $this->assertCount(1, $edited);
+    $this->assertSame('Uno', $edited[0]['data']['first_name']);
+
+    // An address for the contact who has none
+    $edited = $editRow($rows[4], ["$address.street_address" => 'New Street']);
+    $this->assertCount(1, $edited);
+    $newAddress = Address::get(FALSE)->addWhere('contact_id', '=', $cids[1])->execute()->single();
+    $this->assertSame('New Street', $newAddress['street_address']);
+    $this->assertSame(["$address.id" => $newAddress['id'], "$email.id" => NULL], $edited[0]['editIds']);
+
+    // Row IDs only narrow the lookup to fields of the search.
+    try {
+      $editRow(['key' => $cids[0], 'editIds' => ["$address.id" => [$addressIds[0]]]], ['first_name' => 'Ein']);
+      $this->fail('Expected an exception for a row ID that is not a single value.');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertSame('Invalid inline edit row ID.', $e->getMessage());
+    }
+  }
+
+  /**
+   * Inline edit changes the edited row of a grouped search whose rows share the row key.
+   */
+  public function testInlineEditGroupedRowsSharingRowKey(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $cids = $this->saveTestRecords('Contact', [
+      'records' => [['first_name' => 'One'], ['first_name' => 'Two']],
+      'defaults' => ['last_name' => $lastName],
+    ])->column('id');
+    $this->saveTestRecords('Address', [
+      'records' => [
+        ['contact_id' => $cids[0], 'location_type_id:name' => 'Home', 'city' => 'Home Town'],
+        ['contact_id' => $cids[0], 'location_type_id:name' => 'Work', 'city' => 'Work Town'],
+        ['contact_id' => $cids[1], 'location_type_id:name' => 'Home', 'city' => 'Other Town'],
+      ],
+    ]);
+    $address = 'Contact_Address_contact_id_01';
+    $params = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['first_name', "$address.location_type_id:label", "GROUP_CONCAT($address.city) AS cities"],
+          'where' => [['last_name', '=', $lastName]],
+          'join' => [
+            ["Address AS $address", 'LEFT', ['id', '=', "$address.contact_id"]],
+          ],
+          'groupBy' => ['id', "$address.location_type_id"],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'pager' => FALSE,
+          'columns' => [
+            ['key' => 'first_name', 'label' => 'Name', 'type' => 'field', 'editable' => TRUE],
+            ['key' => "$address.location_type_id:label", 'label' => 'Location', 'type' => 'field'],
+            ['key' => 'cities', 'label' => 'Cities', 'type' => 'field'],
+          ],
+          'sort' => [['id', 'ASC'], ["$address.location_type_id", 'ASC']],
+        ],
+      ],
+    ];
+
+    $rows = civicrm_api4('SearchDisplay', 'run', $params + ['return' => 'page:1']);
+    $this->assertSame([$cids[0], $cids[0], $cids[1]], $rows->column('key'));
+    $workRow = $rows[1];
+    $this->assertSame('Work', $workRow['data']["$address.location_type_id:label"]);
+
+    $edited = civicrm_api4('SearchDisplay', 'inlineEdit', $params + [
+      'rowKey' => $workRow['key'],
+      'rowIds' => $workRow['editIds'],
+      'values' => ['first_name' => 'Changed'],
+    ]);
+    $this->assertCount(1, $edited);
+    $this->assertSame('Work', $edited[0]['data']["$address.location_type_id:label"]);
+    $this->assertSame('Changed', $edited[0]['data']['first_name']);
+  }
+
+  /**
+   * Row IDs leave out joins that can't tell rows apart: aggregated ones and EXCLUDE joins.
+   */
+  public function testInlineEditIdsSkipAggregatedAndExcludedJoins(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $cids = $this->saveTestRecords('Contact', [
+      'records' => [['first_name' => 'One'], ['first_name' => 'Two']],
+      'defaults' => ['last_name' => $lastName],
+    ])->column('id');
+    $this->createTestRecord('Email', ['contact_id' => $cids[0], 'email' => 'one@example.org']);
+    $email = 'Contact_Email_contact_id_01';
+    $run = fn(array $apiParams, string $editableColumn) => civicrm_api4('SearchDisplay', 'run', [
+      'checkPermissions' => FALSE,
+      'return' => 'page:1',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => ['version' => 4, 'where' => [['last_name', '=', $lastName]]] + $apiParams,
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => 'Inline edit IDs',
+        'settings' => [
+          'pager' => FALSE,
+          'columns' => [['key' => $editableColumn, 'label' => 'Editable', 'type' => 'field', 'editable' => TRUE]],
+        ],
+      ],
+    ]);
+
+    // An aggregate without groupBy, which runs where ONLY_FULL_GROUP_BY is off (the MariaDB default).
+    // The join's ID is aggregated: selecting it would pick an arbitrary email, or fail with ONLY_FULL_GROUP_BY on.
+    \CRM_Core_DAO::disableFullGroupByMode();
+    $rows = $run([
+      'select' => ['first_name', "COUNT($email.id) AS email_count"],
+      'join' => [["Email AS $email", 'LEFT', ['id', '=', "$email.contact_id"]]],
+    ], 'first_name');
+    $this->assertCount(1, $rows);
+    $this->assertSame(1, $rows[0]['data']['email_count']);
+    $this->assertArrayNotHasKey('editIds', $rows[0]);
+    \CRM_Core_DAO::reenableFullGroupByMode();
+
+    // An EXCLUDE join has no record on any row.
+    $rows = $run([
+      'select' => ['first_name'],
+      'join' => [["Email AS $email", 'EXCLUDE', ['id', '=', "$email.contact_id"]]],
+    ], 'first_name');
+    $this->assertSame([$cids[1]], $rows->column('key'));
+    $this->assertArrayNotHasKey('editIds', $rows[0]);
   }
 
   public function testDraggableWithCompositeRowKey(): void {
