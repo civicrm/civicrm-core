@@ -71,7 +71,7 @@
           }
         }
         apiParams.values = this.editValues;
-        this.cancelEditing();
+        this.cancelEditing(row);
 
         crmStatus({}, crmApi4('SearchDisplay', 'inlineEdit', apiParams))
           .then(function(result) {
