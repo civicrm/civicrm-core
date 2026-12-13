@@ -463,6 +463,42 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that a redirect (noReturn) processor receives the contactID.
+   *
+   * Processors such as Stripe Checkout call PropertyBag::getContactID() in
+   * doPayment(), which throws if it was not passed.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testNoReturnProcessorContactIDParam(): void {
+    $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', [$this, 'recordPaymentContactID']);
+    $paymentProcessorID = $this->processorCreate(['billing_mode' => CRM_Core_Payment::BILLING_MODE_NOTIFY]);
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+    $this->submitForm($event['id'], [
+      'first_name' => 'bob',
+      'last_name' => 'smith',
+      'email-Primary' => 'bob@example.com',
+      'priceSetId' => $this->getPriceSetID('PaidEvent'),
+      $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_student'],
+      'payment_processor_id' => $paymentProcessorID,
+    ]);
+    $contactID = Participant::get(FALSE)->addSelect('contact_id')->execute()->single()['contact_id'];
+    $this->assertSame($contactID, $this->ids['PaymentContactID'] ?? NULL);
+  }
+
+  /**
+   * Record the contactID the payment processor received.
+   *
+   * @param \CRM_Core_Payment $paymentObject
+   * @param array $parameters
+   * @param \Civi\Payment\PropertyBag $propertyBag
+   */
+  public function recordPaymentContactID($paymentObject, $parameters, $propertyBag): void {
+    $this->assertTrue($propertyBag->has('contactID'), 'contactID is required by the payment processor');
+    $this->ids['PaymentContactID'] = $propertyBag->getContactID();
+  }
+
+  /**
    * Test that a new registration against a full, waitlist-enabled paid
    * event is assigned 'On waitlist' status, and that is_pay_later is
    * forced off even though pay-later (no payment processor) was selected.

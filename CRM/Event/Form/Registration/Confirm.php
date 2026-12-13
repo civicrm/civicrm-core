@@ -496,7 +496,8 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         $this->set('customProfile', $customProfile);
       }
       // do a transfer only if a monetary payment greater than 0
-      $primaryParticipant = [];
+      // The processor needs the payer's contact ID (e.g. to create a customer).
+      $primaryParticipant = ['contact_id' => $contacts[0]];
       if ($this->isPaidEvent() && $this->getOrderTotalAmount() > 0) {
         if ($payment && is_object($payment)) {
           //CRM 14512 provide line items of all participants to payment gateway
