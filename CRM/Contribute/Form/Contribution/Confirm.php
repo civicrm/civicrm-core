@@ -222,9 +222,61 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
     // CRM-7297 - allow membership type to be changed during renewal so long as the parent org of new membershipType
     // is the same as the parent org of an existing membership of the contact
-    return CRM_Member_BAO_Membership::getContactMembership($contactID, $membershipTypeID,
+    $membership = CRM_Member_BAO_Membership::getContactMembership($contactID, $membershipTypeID,
       $this->isTest(), NULL, TRUE
     );
+    // getContactMembership() swaps an inherited membership for the one it is
+    // inherited from. Renew that one only when the renewal link asks for it:
+    // otherwise the contact is paying for a membership of their own.
+    if (!empty($membership['owner_membership_id']) && !$this->isRenewalLinkFor((int) $membership['owner_membership_id'])) {
+      return $this->getOwnMembership($contactID, $membershipTypeID);
+    }
+    return $membership;
+  }
+
+  /**
+   * Get the contact's most recent membership of this type that is not inherited.
+   *
+   * @param int $contactID
+   * @param int $membershipTypeID
+   *
+   * @return array|false
+   * @throws \CRM_Core_Exception
+   */
+  private function getOwnMembership(int $contactID, int $membershipTypeID): array|false {
+    return Membership::get(FALSE)
+      ->addWhere('contact_id', '=', $contactID)
+      ->addWhere('membership_type_id', '=', $membershipTypeID)
+      ->addWhere('owner_membership_id', 'IS NULL')
+      ->addWhere('is_test', '=', $this->isTest())
+      ->addWhere('status_id:name', 'NOT IN', ['Pending', 'Cancelled'])
+      ->addOrderBy('start_date', 'DESC')
+      ->execute()
+      ->first() ?? FALSE;
+  }
+
+  /**
+   * Is the renewal link (mid) for this membership, or for one inherited from it?
+   *
+   * @param int $membershipID
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  private function isRenewalLinkFor(int $membershipID): bool {
+    $renewalMembershipID = (int) $this->getRenewalMembershipID();
+    if (!$renewalMembershipID) {
+      return FALSE;
+    }
+    if ($renewalMembershipID === $membershipID) {
+      return TRUE;
+    }
+    return (bool) Membership::get(FALSE)
+      ->addWhere('id', '=', $renewalMembershipID)
+      ->addWhere('owner_membership_id', '=', $membershipID)
+      ->selectRowCount()
+      ->execute()
+      ->countMatched();
   }
 
   /**
