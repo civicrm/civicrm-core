@@ -14,6 +14,7 @@ namespace Civi\Api4\Action\Mailing;
 
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
+use CRM_Mailing_ExtensionUtil as E;
 
 /**
  * Work out who a draft mailing will go to.
@@ -45,7 +46,12 @@ class CalculateRecipients extends AbstractAction {
   protected $refreshGroups = FALSE;
 
   public function _run(Result $result) {
-    $this->getDraftMailing();
+    $mailing = $this->getDraftMailing();
+    // An A/B test's final mailing stays a draft while the test runs, holding
+    // the recipients set aside for it. Rebuilding its list would replace them.
+    if ($mailing['mailing_type'] === 'winner') {
+      throw new \CRM_Core_Exception(E::ts('This is the final mailing of an A/B test. Its recipients are set when the test is submitted.'), 'ab-test');
+    }
 
     if ($this->refreshGroups) {
       \CRM_Mailing_BAO_Mailing::refreshMailingGroupCache($this->id, $this->getCheckPermissions());
