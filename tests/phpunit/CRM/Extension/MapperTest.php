@@ -149,6 +149,20 @@ class CRM_Extension_MapperTest extends CiviUnitTestCase {
       $this->assertSame("$dir/oddball.php", (new CRM_Extension_Mapper($this->container))->keyToPath('test.foo.bar'), "file=$file");
     }
 
+    // No file name stored (NULL) falls back to info.xml too, without throwing.
+    $dao->file = 'null';
+    $dao->save();
+    $this->assertSame("$dir/oddball.php", (new CRM_Extension_Mapper($this->container))->keyToPath('test.foo.bar'), 'file=NULL');
+
+    // Only strings can be valid file names; anything else is a plain false, not an error.
+    $isValid = new ReflectionMethod(CRM_Extension_Mapper::class, 'isValidFileName');
+    foreach ([NULL, 123, 1.5, TRUE, FALSE, [], ['a']] as $value) {
+      $this->assertFalse($isValid->invoke(NULL, $value), var_export($value, TRUE));
+    }
+    $this->assertTrue($isValid->invoke(NULL, 'my_module-1.0'));
+    $this->assertFalse($isValid->invoke(NULL, 'a..b'));
+    $this->assertFalse($isValid->invoke(NULL, ''));
+
     // Inactive: info.xml again.
     $dao->file = 'fromdb';
     $dao->is_active = 0;

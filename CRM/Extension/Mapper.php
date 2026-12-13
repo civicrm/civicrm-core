@@ -266,7 +266,7 @@ class CRM_Extension_Mapper {
    * @return bool
    */
   private static function isValidFileName($file): bool {
-    return preg_match('/\A[a-zA-Z0-9._-]+\z/', (string) $file) && !str_contains((string) $file, '..');
+    return is_string($file) && preg_match('/\A[a-zA-Z0-9._-]+\z/', $file) && !str_contains($file, '..');
   }
 
   /**
