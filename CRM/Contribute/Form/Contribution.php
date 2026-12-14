@@ -1972,7 +1972,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
           // amount. The only issue is we need to double check how multiple registrations
           // against 1 line item work.
           Participant::update(FALSE)
-            ->addValue('fee_amount', $item['line_total_inclusive'])
+            ->addValue('fee_amount', $item['line_total'] + (float) ($item['tax_amount'] ?? 0))
             ->addWhere('id', '=', $item['entity_id'])
             ->execute();
         }
