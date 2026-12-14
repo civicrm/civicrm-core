@@ -13,9 +13,10 @@ return [
     'label_field' => 'label',
   ],
   'getPaths' => fn() => [
-    'add' => 'civicrm/admin/participant_status?action=add&reset=1',
-    'update' => 'civicrm/admin/participant_status?action=update&id=[id]&reset=1',
-    'delete' => 'civicrm/admin/participant_status?action=delete&id=[id]&reset=1',
+    'add' => 'civicrm/admin/participant_status/edit?action=add&reset=1',
+    'update' => 'civicrm/admin/participant_status/edit?action=update&id=[id]&reset=1',
+    'delete' => 'civicrm/admin/participant_status/edit?action=delete&id=[id]&reset=1',
+    'browse' => 'civicrm/admin/participant_status',
   ],
   'getIndices' => fn() => [
     'UI_name' => [

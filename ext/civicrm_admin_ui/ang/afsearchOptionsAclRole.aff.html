@@ -1,0 +1,9 @@
+<div af-fieldset="">
+  <div class="af-markup">
+    <div class="help">
+      ACLs allow you to control access to CiviCRM data. An ACL consists of an Operation (e.g. View or Edit), a set of data that the operation can be performed on (e.g. a group of contacts), and a Role that has permission to do this operation. Define the roles here, then assign them to groups of users and grant them permissions.
+      <a href="https://docs.civicrm.org/user/en/latest/initial-set-up/permissions-and-access-control/" target="_blank" class="crm-doc-link no-popup">Learn more...</a>
+    </div>
+  </div>
+  <crm-search-display-table search-name="Administer_Option_Values" display-name="Option_Values_Table" filters="{'option_group_id:name': 'acl_role'}"></crm-search-display-table>
+</div>

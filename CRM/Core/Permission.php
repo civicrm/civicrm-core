@@ -988,7 +988,7 @@ class CRM_Core_Permission {
       ],
       'administer CiviCRM system' => [
         'label' => $prefix . ts('administer CiviCRM System'),
-        'description' => ts('Perform all system administration tasks in CiviCRM'),
+        'description' => ts('Configure CiviCRM infrastructure, e.g: extensions, scheduled jobs and queues, SMTP and email accounts, paths, caches, debugging.'),
         'implies' => [
           'access CiviCRM',
           'edit system workflow message templates',
@@ -996,7 +996,7 @@ class CRM_Core_Permission {
       ],
       'administer CiviCRM data' => [
         'label' => $prefix . ts('administer CiviCRM Data'),
-        'description' => ts('Permit altering all restricted data options'),
+        'description' => ts('Configure all option lists, e.g. custom fields, relationship types, option groups, location types, contact types, tags, dedupe rules, message templates.'),
         'implies' => [
           'access CiviCRM',
           'edit message templates',
@@ -1698,8 +1698,23 @@ class CRM_Core_Permission {
         'manage event profiles',
       ],
     ];
-    $permissions['option_value'] = $permissions['uf_group'];
-    $permissions['option_group'] = $permissions['option_value'];
+    $permissions['option_group'] = $permissions['uf_group'];
+    // Option values are data configuration. Some option groups need more:
+    // @see CRM_Core_BAO_OptionValue::getWritePermissions()
+    $permissions['option_value'] = [
+      'get' => [
+        'access CiviCRM',
+      ],
+      'create' => [
+        ['administer CiviCRM data', 'manage event profiles'],
+      ],
+      'update' => [
+        ['administer CiviCRM data', 'manage event profiles'],
+      ],
+      'delete' => [
+        'administer CiviCRM data',
+      ],
+    ];
 
     // User Job permissions - we access these using acls on the get action.
     // For create it probably makes sense (at least initially) to be stricter

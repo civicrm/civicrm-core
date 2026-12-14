@@ -180,7 +180,7 @@
 <tr>
   <td class="label nowrap">{ts}HTML Message{/ts}</td>
   <td>
-    <a class="crm-popup" href='{$htmlViewURL}'><i class="crm-i fa-chevron-right" role="img" aria-hidden="true"></i> {ts}View complete message{/ts}</a>
+    <a target="_blank" href='{$htmlViewURL}'><i class="crm-i fa-chevron-right" role="img" aria-hidden="true"></i> {ts}View complete message{/ts}</a>
   </td>
 </tr>
 {/if}

@@ -9,6 +9,10 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Event\AuthorizeRecordEvent;
+use Civi\Api4\Tag;
+use Civi\Core\Attribute\CiviEventListener;
+
 /**
  *
  * @package CRM
@@ -523,6 +527,33 @@ class CRM_Core_BAO_Tag extends CRM_Core_DAO_Tag {
     }
 
     return $childTagIDs;
+  }
+
+  /**
+   * Check delete access: a reserved tag needs 'administer reserved tags', and a tag with child tags cannot be deleted.
+   * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
+   */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
+  public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
+    if ($e->getActionName() !== 'delete') {
+      return;
+    }
+    $record = $e->getRecord();
+    if (!array_key_exists('is_reserved', $record)) {
+      $record['is_reserved'] = CRM_Core_DAO::getFieldValue(parent::class, $record['id'], 'is_reserved');
+    }
+    if ($record['is_reserved'] && !CRM_Core_Permission::check('administer reserved tags', $e->getUserID())) {
+      $e->setAuthorized(FALSE);
+      return;
+    }
+    $childCount = Tag::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('parent_id', '=', $record['id'])
+      ->execute()
+      ->count();
+    if ($childCount) {
+      $e->setAuthorized(FALSE);
+    }
   }
 
 }

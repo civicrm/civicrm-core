@@ -695,10 +695,17 @@
       ctrl.savedSearch.api_params[name].splice(idx, 1);
     };
 
-    // When a field alias changes, update references to it across search displays
-    const cascadeAliasChange = (oldAlias, newAlias) => {
-      const updateKey = key => key?.replace(new RegExp(`^${oldAlias}(:|$)`), `${newAlias}$1`);
-      const updateTokens = str => str?.replace(new RegExp(`\\[${oldAlias}([:\\]])`, 'g'), `[${newAlias}$1`);
+    // Field or alias of each select expression, without its suffix
+    const aliasesOf = select => select.map(expr => expr.split(' AS ').at(-1).split(':')[0]);
+    // The field a select expression reads, also inside an aggregate, without its suffix
+    const fieldOf = expr => searchMeta.parseExpr(expr, ctrl.savedSearch)?.args.find(arg => arg.type === 'field')?.value?.split(':')[0];
+
+    // When a field alias changes, update references to it across search displays;
+    // with exactKey, only references to that key and not to its other suffixes
+    const cascadeAliasChange = (oldAlias, newAlias, exactKey = false) => {
+      const escaped = oldAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const updateKey = key => key?.replace(new RegExp(`^${escaped}(${exactKey ? '' : ':|'}$)`), `${newAlias}$1`);
+      const updateTokens = str => str?.replace(new RegExp(`\\[${escaped}(${exactKey ? '\\]' : '[:\\]]'})`, 'g'), `[${newAlias}$1`);
       const updateClause = clause => {
         if (Array.isArray(clause)) {
           clause[0] = updateKey(clause[0]);
@@ -708,9 +715,9 @@
         }
       };
 
-      if (ctrl.savedSearch.api_params.orderBy?.[oldAlias]) {
-        ctrl.savedSearch.api_params.orderBy[newAlias] = ctrl.savedSearch.api_params.orderBy[oldAlias];
-        delete ctrl.savedSearch.api_params.orderBy[oldAlias];
+      if (ctrl.savedSearch.api_params.orderBy) {
+        ctrl.savedSearch.api_params.orderBy = Object.fromEntries(Object.entries(ctrl.savedSearch.api_params.orderBy)
+          .map(([key, dir]) => [updateKey(key), dir]));
       }
       ctrl.savedSearch.api_params.having?.forEach(updateClause);
 
@@ -737,27 +744,40 @@
       }
       // Find columns that were renamed (not added, reordered, or removed)
       const renamed = [];
+      const remaining = aliasesOf(newSelect);
       if (newSelect.length === oldSelect.length) {
+        const changes = [];
         newSelect.forEach((newExpr, index) => {
           const oldExpr = oldSelect[index];
           if (oldExpr !== newExpr && !newSelect.includes(oldExpr) && !oldSelect.includes(newExpr)) {
-            const oldAlias = oldExpr.split(' AS ').at(-1).split(':')[0];
-            const newAlias = newExpr.split(' AS ').at(-1).split(':')[0];
+            const oldKey = oldExpr.split(' AS ').at(-1);
+            const newKey = newExpr.split(' AS ').at(-1);
+            const oldAlias = oldKey.split(':')[0];
+            const newAlias = newKey.split(':')[0];
             if (oldAlias !== newAlias) {
-              renamed.push(oldAlias);
-              cascadeAliasChange(oldAlias, newAlias);
+              const field = fieldOf(oldExpr);
+              // Other suffixes follow only while the column reads the same field, which no other column still selects
+              const carriesSuffixes = !!field && field === fieldOf(newExpr) && !remaining.includes(oldAlias);
+              changes.push({oldKey, newKey, oldAlias, newAlias, carriesSuffixes});
             }
           }
+        });
+        changes.forEach(change => cascadeAliasChange(change.oldKey, change.newKey, true));
+        changes.filter(change => change.carriesSuffixes).forEach(change => {
+          renamed.push(change.oldAlias);
+          cascadeAliasChange(change.oldAlias, change.newAlias);
         });
       }
 
       // When removing a column from SELECT, also remove from ORDER BY & HAVING
       oldSelect.filter(col => !newSelect.includes(col)).forEach(col => {
         col = col.split(' AS ').at(-1).split(':')[0];
-        if (!renamed.includes(col)) {
-          if (ctrl.savedSearch.api_params.orderBy) {
-            delete ctrl.savedSearch.api_params.orderBy[col];
-          }
+        if (!renamed.includes(col) && !remaining.includes(col)) {
+          Object.keys(ctrl.savedSearch.api_params.orderBy ?? {}).forEach(key => {
+            if (key === col || key.startsWith(col + ':')) {
+              delete ctrl.savedSearch.api_params.orderBy[key];
+            }
+          });
           if (ctrl.savedSearch.api_params.having?.length) {
             ctrl.savedSearch.api_params.having = ctrl.savedSearch.api_params.having.filter(clause =>
               !clauseUsesFields(clause, [col])

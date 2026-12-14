@@ -429,6 +429,27 @@
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
+     <path>civicrm/admin/option/group/values/add</path>
+     <title>Option Value</title>
+     <page_callback>CRM_Admin_Form_Options</page_callback>
+     <path_arguments>action=add</path_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
+  </item>
+  <item>
+     <path>civicrm/admin/option/group/values/update</path>
+     <title>Option Value</title>
+     <page_callback>CRM_Admin_Form_Options</page_callback>
+     <path_arguments>action=update</path_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
+  </item>
+  <item>
+     <path>civicrm/admin/option/group/values/delete</path>
+     <title>Option Value</title>
+     <page_callback>CRM_Admin_Form_Options</page_callback>
+     <path_arguments>action=delete</path_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
+  </item>
+  <item>
      <path>civicrm/admin/options</path>
      <title>Option Groups</title>
      <desc>Access all meta-data option groups.</desc>

@@ -66,6 +66,49 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
   }
 
   /**
+   * A follow-up of an activity filed on a case is filed on the same case.
+   *
+   * The email form relies on this: its follow-up was created without a case.
+   */
+  public function testFollowupActivityIsFiledOnParentCase(): void {
+    $userID = $this->createLoggedInUser();
+    $caseID = $this->ids['Case']['fixture'];
+    $email = $this->callAPISuccess('Activity', 'create', [
+      'activity_type_id' => 'Email',
+      'subject' => 'Email on case',
+      'source_contact_id' => $userID,
+      'target_contact_id' => $this->individualCreate(),
+      'case_id' => $caseID,
+    ]);
+    $followup = CRM_Activity_BAO_Activity::createFollowupActivity($email['id'], [
+      'followup_activity_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Meeting'),
+      'followup_activity_subject' => 'Meeting after email',
+      'followup_date' => date('YmdHis', strtotime('+1 week')),
+      'followup_assignee_contact_id' => [],
+    ]);
+    $this->assertEquals($caseID, CRM_Case_BAO_Case::getCaseIdByActivityId($followup->id));
+  }
+
+  /**
+   * A follow-up of an activity that is not on a case stays off any case.
+   */
+  public function testFollowupActivityWithoutCase(): void {
+    $userID = $this->createLoggedInUser();
+    $meeting = $this->callAPISuccess('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'subject' => 'Meeting without case',
+      'source_contact_id' => $userID,
+    ]);
+    $followup = CRM_Activity_BAO_Activity::createFollowupActivity($meeting['id'], [
+      'followup_activity_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Phone Call'),
+      'followup_activity_subject' => 'Call back',
+      'followup_date' => date('YmdHis', strtotime('+1 week')),
+      'followup_assignee_contact_id' => [],
+    ]);
+    $this->assertEmpty(CRM_Case_BAO_Case::getCaseIdByActivityId($followup->id));
+  }
+
+  /**
    * Create case role relationship between given contacts for provided case ID.
    *
    * @param $contactIdA

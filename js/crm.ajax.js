@@ -149,6 +149,7 @@
    * AJAX api
    */
   CRM.api = function(entity, action, params, options) {
+    console.warn('Deprecated CRM.api() called for %s.%s. Use CRM.api3() or CRM.api4() (preferred).', entity, action);
     // Default settings
     var settings = {
       context: null,
@@ -197,6 +198,7 @@
         dataType: 'json',
         data: params,
         type: action.indexOf('get') < 0 ? 'POST' : 'GET',
+        headers: {'X-CiviCRM-Legacy-API': 'CRM.api'},
         success: function(result) {
           stg.callBack.call(stg.context, result, stg);
         }

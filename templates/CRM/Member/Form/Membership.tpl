@@ -657,8 +657,8 @@
         cj('#maxRelated').show();
         var cid = {/literal}{if $contactID}{$contactID}{else}null{/if}{literal};
         if (cid) {
-          CRM.api('relationship', 'getcount', {contact_id: cid, membership_type_id: memType}, {
-            success: function(result) {
+          CRM.api3('relationship', 'getcount', {contact_id: cid, membership_type_id: memType}).done(function(result) {
+            if (!result.is_error) {
               var relatable;
               if (result.result === 0) {
                 relatable = '{/literal}{ts escape='js'}No contacts are currently eligible to inherit this relationship.{/ts}{literal}';

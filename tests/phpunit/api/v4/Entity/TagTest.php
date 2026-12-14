@@ -374,6 +374,37 @@ class TagTest extends Api4TestBase implements TransactionalInterface {
     $this->assertEquals($tagA['id'], $result['id']);
   }
 
+  public function testDeleteReservedTagRequiresPermission(): void {
+    $this->createLoggedInUser();
+    $reserved = $this->createTestRecord('Tag', ['is_reserved' => TRUE]);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM'];
+
+    $this->assertFalse(Tag::checkAccess()->setAction('delete')->setValues(['id' => $reserved['id']])->execute()->single()['access']);
+    try {
+      Tag::delete()->addWhere('id', '=', $reserved['id'])->execute();
+      $this->fail('Expected UnauthorizedException deleting a reserved tag without the "administer reserved tags" permission.');
+    }
+    catch (\Civi\API\Exception\UnauthorizedException $e) {
+      // Expected.
+    }
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM', 'administer reserved tags'];
+    $this->assertCount(1, Tag::delete()->addWhere('id', '=', $reserved['id'])->execute());
+  }
+
+  public function testDeleteTagWithChildren(): void {
+    $this->createLoggedInUser();
+    $parent = $this->createTestRecord('Tag');
+    $child = $this->createTestRecord('Tag', ['parent_id' => $parent['id']]);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM'];
+
+    $this->assertFalse(Tag::checkAccess()->setAction('delete')->setValues(['id' => $parent['id']])->execute()->single()['access']);
+    $this->assertTrue(Tag::checkAccess()->setAction('delete')->setValues(['id' => $child['id']])->execute()->single()['access']);
+
+    Tag::delete()->addWhere('id', '=', $child['id'])->execute();
+    $this->assertTrue(Tag::checkAccess()->setAction('delete')->setValues(['id' => $parent['id']])->execute()->single()['access']);
+  }
+
   public function testTagSaving(): void {
     // Ensure bypassing permissions works correctly by giving none to the logged-in user
     $cid = $this->createLoggedInUser();

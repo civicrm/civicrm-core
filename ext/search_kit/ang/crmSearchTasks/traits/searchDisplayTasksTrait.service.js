@@ -253,6 +253,8 @@
 
       // onInitialize callback
       onInitialize: [function($scope, $element) {
+        this.selectedRows = [];
+        this.allRowsSelected = false;
         // Instantiate task manager object
         if (!this.taskManager) {
           this.taskManager = new TaskManager(this, $element);

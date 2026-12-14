@@ -1331,10 +1331,10 @@ class CRM_Core_SelectValues {
         'adv_search_legacy' => 'contribution_trxn_id',
       ],
       [
-        'key' => 'Contribution.invoice_number',
-        'label' => ts('Invoice Number'),
+        'key' => 'Contribution.invoice_id',
+        'label' => ts('Invoice ID'),
         'join' => ['Contribution AS Contribution', 'LEFT', ['Contribution.contact_id', '=', 'id']],
-        'adv_search_legacy' => 'invoice_number',
+        'adv_search_legacy' => 'invoice_id',
       ],
     ];
 

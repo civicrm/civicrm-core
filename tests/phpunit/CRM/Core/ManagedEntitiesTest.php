@@ -733,6 +733,47 @@ class CRM_Core_ManagedEntitiesTest extends CiviUnitTestCase {
   }
 
   /**
+   * An extension that is still installed but whose files are missing from disk
+   * (e.g. site moved without its extensions) must not have its records deleted.
+   *
+   * Once properly uninstalled, cleanup applies again.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testMissingModuleDoesNotCleanup(): void {
+    $this->managedEntities = [
+      $this->fixtures['com.example.one-CustomGroup'],
+      $this->fixtures['com.example.one-CustomField'],
+    ];
+    $me = new CRM_Core_ManagedEntities($this->modules);
+    $me->reconcile();
+    $this->assertDBQuery(1, 'SELECT count(*) FROM civicrm_custom_group WHERE name = "test_custom_group"');
+    $this->assertDBQuery(1, 'SELECT count(*) FROM civicrm_custom_field WHERE name = "test_custom_field"');
+
+    // Extension is still installed, but its code is gone so it declares nothing.
+    CRM_Core_DAO::executeQuery("INSERT INTO civicrm_extension (type, full_name, name, label, file, is_active)
+      VALUES ('module', 'com.example.one', 'one', 'One', 'one', 1)");
+    $manager = CRM_Extension_System::singleton()->getManager();
+    $manager->refresh();
+    $this->assertEquals(CRM_Extension_Manager::STATUS_INSTALLED_MISSING, $manager->getStatus('com.example.one'));
+    $this->managedEntities = [];
+    $me = new CRM_Core_ManagedEntities($this->modules);
+    $me->reconcile();
+    $this->assertDBQuery(2, 'SELECT count(*) FROM civicrm_managed WHERE module = "com.example.one"');
+    $this->assertDBQuery(1, 'SELECT count(*) FROM civicrm_custom_group WHERE name = "test_custom_group"');
+    $this->assertDBQuery(1, 'SELECT count(*) FROM civicrm_custom_field WHERE name = "test_custom_field"');
+
+    // Uninstalling removes the extension entry, after which cleanup proceeds.
+    CRM_Core_DAO::executeQuery("DELETE FROM civicrm_extension WHERE full_name = 'com.example.one'");
+    $manager->refresh();
+    unset($this->modules['one']);
+    $me = new CRM_Core_ManagedEntities($this->modules);
+    $me->reconcile();
+    $this->assertDBQuery(0, 'SELECT count(*) FROM civicrm_managed WHERE module = "com.example.one"');
+    $this->assertDBQuery(0, 'SELECT count(*) FROM civicrm_custom_group WHERE name = "test_custom_group"');
+  }
+
+  /**
    * The hook_managed signature expanded slightly (adding the `$modules` filter).
    * Pre-existing implementations may over-report (ie return entities despite the `$modules` filter).
    * This test ensures that the framework respects the `$modules` filter (even if specific implementations don't).

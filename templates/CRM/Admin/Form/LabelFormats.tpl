@@ -31,11 +31,6 @@
       {icon icon="fa-info-circle"}{/icon}
       {ts 1=$formatName}WARNING: You are about to delete the Label Format titled <strong>%1</strong>.{/ts} {ts}Do you want to continue?{/ts}
     </div>
-  {elseif $action eq 16384}
-    <div class="messages status no-popup">
-      {icon icon="fa-info-circle"}{/icon}
-      {ts 1=$formatName}Are you sure you would like to make a copy of the Label Format titled <strong>%1</strong>?{/ts}
-    </div>
   {else}
     <table class="form-layout-compressed">
       <tr class="crm-labelFormat-form-block-name">
