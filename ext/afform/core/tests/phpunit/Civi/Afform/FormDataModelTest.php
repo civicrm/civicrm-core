@@ -163,4 +163,56 @@ class FormDataModelTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     $this->assertArrayHasKey('country_id', $named['fields']);
   }
 
+  /**
+   * afGuiEditor can pass layout arrays with parsed JSON attributes, unparsed JSON attributes
+   * or unparsed old-format angularjsish attributes.
+   * Handle all gracefully.
+   */
+  public function testParseAttributesAsNeeded(): void {
+    $layout = [
+      [
+        '#tag' => 'af-form',
+        'ctrl' => 'afform',
+        '#children' => [
+          [
+            '#tag' => 'af-entity',
+            'type' => 'Individual',
+            'name' => 'Individual1',
+          ],
+          [
+            '#tag' => 'fieldset',
+            'af-fieldset' => 'Individual1',
+            'class' => 'af-container',
+            'af-title' => 'Individual 1',
+            '#children' => [
+              [
+                '#tag' => 'af-field',
+                'name' => 'first_name',
+                'af-if' => '[["[Individual1.0.display_name]","=","abc"]]',
+              ],
+              [
+                '#tag' => 'af-field',
+                'name' => 'last_name',
+                'af-if' => [['[Individual1.0.display_name]', '=', 'abc']],
+              ],
+              [
+                '#tag' => 'af-field',
+                'name' => 'middle_name',
+                'af-if' => '([["Individual1[0][fields][display_name]", "=", "\"abc\""]])',
+              ],
+            ],
+          ],
+        ],
+      ],
+    ];
+
+    $fdm = new FormDataModel($layout);
+    $individual = $fdm->getEntity('Individual1');
+
+    $expected = [['[Individual1.0.display_name]', '=', 'abc']];
+    $this->assertSame($individual['fields']['first_name']['af-if'], $expected);
+    $this->assertSame($individual['fields']['last_name']['af-if'], $expected);
+    $this->assertSame($individual['fields']['middle_name']['af-if'], $expected);
+  }
+
 }
