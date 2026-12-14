@@ -65,9 +65,9 @@ return [
               'label' => 'Title',
               'sortable' => TRUE,
               'link' => [
-                'path' => 'civicrm/admin/option/group/values#?gid=[id]',
-                'entity' => '',
-                'action' => '',
+                'path' => '',
+                'entity' => 'OptionGroup',
+                'action' => 'values',
                 'join' => '',
                 'target' => '',
               ],
@@ -104,12 +104,12 @@ return [
               'icon' => 'fa-bars',
               'links' => [
                 [
-                  'path' => 'civicrm/admin/option/group/values#?gid=[id]',
+                  'path' => '',
                   'icon' => 'fa-list',
                   'text' => 'Edit Options',
                   'style' => 'default',
-                  'entity' => '',
-                  'action' => '',
+                  'entity' => 'OptionGroup',
+                  'action' => 'values',
                   'join' => '',
                   'target' => '',
                   'task' => '',

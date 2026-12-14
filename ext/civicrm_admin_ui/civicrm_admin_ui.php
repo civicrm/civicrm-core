@@ -56,6 +56,26 @@ function civicrm_admin_ui_civicrm_alterMenu(&$menuItems) {
 function civicrm_admin_ui_civicrm_navigationMenu(&$navigationItems) {
   // For SavedSearch_Mailings_Browse
   _civicrm_admin_ui_alter_mailing_navigation($navigationItems);
+  // For afsearchOptionGroups
+  _civicrm_admin_ui_alter_option_group_navigation($navigationItems);
+}
+
+/**
+ * Point the "Option Groups" and "Dropdown Options" menu items to the new Option Groups screen.
+ *
+ * The screen has a new path (civicrm/admin/option/group), because an afform at
+ * civicrm/admin/options would also take over the pages of every option group.
+ */
+function _civicrm_admin_ui_alter_option_group_navigation(&$navigationItems) {
+  foreach ($navigationItems as &$navigationItem) {
+    $url = $navigationItem['attributes']['url'] ?? '';
+    if ($url && parse_url($url, PHP_URL_PATH) === 'civicrm/admin/options') {
+      $navigationItem['attributes']['url'] = 'civicrm/admin/option/group?reset=1';
+    }
+    if (!empty($navigationItem['child'])) {
+      _civicrm_admin_ui_alter_option_group_navigation($navigationItem['child']);
+    }
+  }
 }
 
 function _civicrm_admin_ui_alter_mailing_navigation(&$navigationItems) {
