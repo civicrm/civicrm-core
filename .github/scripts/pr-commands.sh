@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a PR command comment (/squash, /rebase, /port, /backport, /lint) for .github/workflows/pr-commands.yml.
+# Runs a PR command comment (/squash, /rebase, /port, /backport, /lint, /resolve-outdated) for .github/workflows/pr-commands.yml.
 # Expects the upstream repo as `origin` in the current directory; inputs come from the environment.
 set -e
 
@@ -187,6 +187,46 @@ lint_pr() {
   git push --force-with-lease head_repo "HEAD:$HEAD_REF"
 }
 
+# Resolves the unresolved review threads that $COMMENT_AUTHOR started and whose lines have changed since.
+resolve_outdated_pr() {
+  local login threads ids id count=0
+  # Comment events name app accounts with a [bot] suffix that GraphQL authors lack
+  login=$(echo "${COMMENT_AUTHOR%\[bot\]}" | tr '[:upper:]' '[:lower:]')
+  # shellcheck disable=SC2016 # $vars in the queries are GraphQL variables
+  threads=$(gh api graphql --paginate \
+    -F owner="${REPO%%/*}" -F repo="${REPO#*/}" -F number="$PR_NUMBER" \
+    -f query='query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
+      repository(owner: $owner, name: $repo) {
+        pullRequest(number: $number) {
+          reviewThreads(first: 100, after: $endCursor) {
+            pageInfo { hasNextPage endCursor }
+            nodes { id isResolved isOutdated comments(first: 1) { nodes { author { login } } } }
+          }
+        }
+      }
+    }')
+  ids=$(echo "$threads" | jq -r --arg login "$login" '.data.repository.pullRequest.reviewThreads.nodes[]
+      | select((.isResolved | not) and .isOutdated)
+      | select((.comments.nodes[0].author.login // "" | ascii_downcase) == $login)
+      | .id')
+  for id in $ids; do
+    # shellcheck disable=SC2016 # $threadId is a GraphQL variable
+    gh api graphql -f threadId="$id" \
+      -f query='mutation($threadId: ID!) { resolveReviewThread(input: {threadId: $threadId}) { thread { id } } }' >/dev/null
+    count=$((count + 1))
+  done
+  echo "Resolved $count outdated review thread(s) started by $COMMENT_AUTHOR."
+}
+
+CMD=$(echo "$COMMENT_BODY" | head -n 1 | xargs | tr '[:upper:]' '[:lower:]')
+
+# Needs no checkout, so it also works on closed PRs whose head branch is gone
+if [[ "$CMD" =~ ^/resolve-outdated([[:space:]]|$) ]]; then
+  : "${COMMENT_AUTHOR:?}"
+  resolve_outdated_pr
+  exit 0
+fi
+
 if [ -n "$PR_COMMANDS_PAT" ]; then
   git config user.name "civicrm-builder"
   git config user.email "civicrm-builder@users.noreply.github.com"
@@ -204,8 +244,6 @@ else
   git checkout -b pr-branch "head_repo/$HEAD_REF"
 fi
 PR_HEAD=$(git rev-parse HEAD)
-
-CMD=$(echo "$COMMENT_BODY" | head -n 1 | xargs | tr '[:upper:]' '[:lower:]')
 
 if [ "$STATE" = "MERGED" ] && [[ ! "$CMD" =~ ^/(port|backport) ]]; then
   echo "Error: Only /port and /backport are allowed on merged pull requests."
