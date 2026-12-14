@@ -8,7 +8,7 @@ return [
   ],
   // 'css' => ['ang/af.css'],
   'partials' => ['ang/af'],
-  'requires' => ['crmUtil', 'crmUi', 'api4'],
+  'requires' => ['crmUtil', 'crmUi', 'api4', 'crmSel'],
   'settingsFactory' => ['\Civi\Afform\DuplicateContactCheck', 'getSettings'],
   'basePages' => [],
   'exports' => [

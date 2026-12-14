@@ -12,7 +12,7 @@
       link: function($scope, $element, $attr, ctrl, $transclude) {
         let block, childScope, previousElements;
 
-        const expression = CRM.afform.parseExpression($attr.afIf);
+        const expression = CRM.expression.parseExpression($attr.afIf);
 
         $scope.$watch(
           () => ctrl[0].evaluateExpression(expression),

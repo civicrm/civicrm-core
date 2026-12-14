@@ -71,6 +71,31 @@
         }
       };
 
+      this.getClauseType = (clause) => {
+        if (this.conjunctions[clause[0]]) {
+          return 'conjuction';
+        }
+        if (clause[0]?.startsWith('[:')) {
+          return 'sel';
+        }
+        return 'field_comparison';
+      };
+
+      this.getSetSelClause = (clause) => ((value) => {
+        if (value !== undefined) {
+          // remove extraneous extra array values
+          clause.slice(0, 1);
+
+          // remove outer brackets
+          clause[0] = `[: ${value} :]`;
+        }
+
+        value = clause[0].slice(3, -3);
+        const tokens = new Set(value.match(/\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]/g));
+        tokens?.forEach((token) => value = value.replaceAll(token, `(v['${token.slice(1, -1)}'] ?? '')`));
+        return value;
+      });
+
     }
   });
 

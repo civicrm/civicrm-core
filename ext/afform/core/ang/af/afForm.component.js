@@ -31,6 +31,7 @@
       this.$onInit = () => {
         // This component has no template. It makes its controller available within it by adding it to the parent scope.
         $scope.$parent[this.ctrl] = this;
+        $scope.$watch(() => data, () => $element[0].dispatchEvent(new Event('change')));
 
         $timeout(() => {
           // render tokenised markup
@@ -235,164 +236,6 @@
           true
         );
       }
-
-      this.evaluateExpression = (expression) => {
-        if (Array.isArray(expression)) {
-          return this.evaluateBooleanExpression(expression);
-        }
-        throw new Error('Unsupported expression, expected boolean array');
-      };
-
-      // Handle the logic for conditional arrays
-      this.evaluateBooleanExpression = (conditions) => {
-        if (conditions.every(Array.isArray)) {
-          // implicit AND => run as explicit AND
-          return this.evaluateBooleanExpression(['AND', conditions]);
-        }
-        if (conditions[0] === 'AND') {
-          return conditions[1].every((subcondition) => this.evaluateBooleanExpression(subcondition));
-        }
-        if (conditions[0] === 'OR') {
-          return conditions[1].some((subcondition) => this.evaluateBooleanExpression(subcondition));
-        }
-        if (conditions[0] === 'NOT') {
-          return conditions[1].every((subcondition) => !this.evaluateBooleanExpression(subcondition));
-        }
-        return checkAfformConditionalClause(conditions[0], conditions[1], conditions[2]);
-      };
-
-      /**
-       * Clientside implementation of AbstractProcessor::checkAfformConditionalClause
-       *
-       * @see AbstractProcessor::checkAfformConditionalClause
-       */
-      const checkAfformConditionalClause = (value1, operator, value2) => {
-        if (operator === '==') {
-          operator = '=';
-        }
-        const submitted = this.getTokenRawValue(value1);
-        const expected = castUnanswered(value2);
-
-	// stricter comparison for null and false
-        if ([submitted, expected].some((v) => v === false || v === null)) {
-          switch (operator) {
-            case '=':
-              return submitted === expected;
-
-            case '!=':
-            case '<>':
-              return submitted !== expected;
-          }
-        }
-
-        return compareValues(submitted, operator, expected);
-      };
-
-      /**
-       * Clientside implementation of ArrayQueryActionTrait::compareValues
-       *
-       * @see ArrayQueryActionTrait::compareValues
-       */
-      const compareValues = (value, op, expected) => {
-        switch (op) {
-          case '=':
-            // Case-insensitive string comparisons
-            if (typeof value === 'string') {
-              value = value.toLowerCase();
-            }
-            if (typeof expected === 'string') {
-              expected = expected.toLowerCase();
-            }
-            if (expected === 0 || expected === '0') {
-              return (value === 0 || value === '0');
-            }
-            if (expected === '') {
-              return (value === '');
-            }
-	    // JS would compare arrays by reference
-	    // to match php we need to compare by value
-            if (Array.isArray(value)) {
-	      return JSON.stringify(value) === JSON.stringify(expected);
-	    }
-            return value == expected;
-
-          case '!=':
-            return !compareValues(value, '=', expected);
-
-          case '>':
-            return value > expected;
-
-          case '<':
-            return value < expected;
-
-          case '>=':
-            return value >= expected;
-
-          case '<=':
-            return value <= expected;
-
-          case 'IS EMPTY':
-            return !value;
-
-          case 'IS NOT EMPTY':
-            return !compareValues(value, 'IS EMPTY', expected);
-
-          case 'IS NULL':
-            return value === null;
-
-          case 'IS NOT NULL':
-            return !compareValues(value, 'IS NULL', expected);
-
-          case 'CONTAINS':
-            if (Array.isArray(value)) {
-              return value.includes(expected);
-            }
-            else if (typeof value === 'string' && typeof expected === 'string') {
-              return value.toLowerCase().includes(expected.toLowerCase());
-            }
-            return angular.equals(value, expected);
-
-          case 'NOT CONTAINS':
-            return !compareValues(value, 'CONTAINS', expected);
-
-          case 'IN':
-            if (Array.isArray(expected)) {
-              return expected.includes(value);
-            }
-            return angular.equals(value, expected);
-
-          case 'NOT IN':
-            return !compareValues(value, 'IN', expected);
-
-          case 'BETWEEN':
-            if (Array.isArray(expected) && expected.length === 2) {
-              return (value >= expected[0] && value <= expected[1]);
-            }
-            return false;
-
-          case 'NOT BETWEEN':
-            return !compareValues(value, 'BETWEEN', expected);
-
-          case 'LIKE':
-            if (typeof value === 'string' && typeof expected === 'string') {
-              return likeCompare(value, expected);
-            }
-            return angular.equals(value, expected);
-
-          case 'NOT LIKE':
-            return !compareValues(value, 'LIKE', expected);
-        }
-      };
-
-      const likeCompare = (str, pattern) => {
-        // Escape regex special characters in the pattern, except for % and _
-        const regexPattern = pattern
-          .replace(/([.+?^=!:${}()|\[\]\/\\])/g, "\\$1")
-          .replace(/%/g, '.*') // Convert % to .*
-          .replace(/_/g, '.'); // Convert _ to .
-        const regex = new RegExp(`^${regexPattern}$`, 'i');
-        return regex.test(str);
-      };
 
       // Called after form is submitted and files are uploaded
       function postProcess() {
@@ -665,75 +508,51 @@
         return data.extra.fields;
       };
 
-      // these tokens matching/replacing functions should match
-      // the serverside implementation in AbstractProcessor::replaceTokens
-      // returns null if no tokens
-      this.identifyTokens = (message) => {
-        if (typeof message !== 'string') {
-          return null;
-        }
-        const tokens = new Set(message.match(/\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]/g));
-        return tokens.size ? tokens : null;
-      };
-
-      this.getTokenDisplayValues = (tokens) => {
+      this.getTokenValues = () => {
         const values = {};
-        tokens.forEach((token) => values[token] = this.getTokenDisplayValue(token));
+
+        Object.keys(data).forEach((entity) => {
+          if (entity === 'extra') {
+            // handled below
+            return;
+          }
+          Object.keys(data[entity]).forEach((index) => {
+            Object.keys(data[entity][index].fields || {}).forEach((fieldName) => {
+              const token = `${entity}.${index}.${fieldName}`;
+              values[token] = data[entity][index].fields[fieldName];
+            });
+
+            Object.keys(data[entity][index].joins || {}).forEach((joinEntity) => {
+              Object.keys(data[entity][index].joins[joinEntity]).forEach((joinIndex) => {
+                Object.keys(data[entity][index].joins[joinEntity][joinIndex]).forEach((joinFieldName) => {
+                  const token = `${entity}.${index}.${joinEntity}.${joinIndex}.${joinFieldName}`;
+                  values[token] = data[entity][index].joins[joinEntity][joinIndex][joinFieldName];
+                });
+              });
+            });
+          });
+        });
+
+        if (data && data.extra && data.extra.fields) {
+          Object.keys(data.extra.fields).forEach((fieldName) => {
+            const token = `extra.${fieldName}`;
+            values[token] = data.extra.fields[fieldName];
+          });
+        }
+
+        Object.keys(values).forEach((key) => values[key] = CRM.expression.castUnanswered(values[key]))
+
         return values;
       };
 
-      this.getTokenDisplayValue = (token) => {
-        const raw = this.getTokenRawValue(token);
-        if (raw === null) {
-          return '';
-        }
-        if (Array.isArray(raw)){
-          return raw.map((v) => String(v)).join(', ');
-        }
-        return String(raw);
+      this.evaluateExpression = (parsedExpression) => {
+        const tokenValues = this.getTokenValues();
+        const rawResult = CRM.expression.evaluate(parsedExpression, tokenValues);
+        return CRM.expression.format(rawResult);
       };
 
-      const castUnanswered = (value) => (value === '' || value === undefined) ? null : value;
+      this.replaceExpressions = (message) => CRM.expression.replaceExpressions(message, this.getTokenValues());
 
-      this.getTokenRawValue = (token) => {
-        const parts = token.slice(1, -1).split('.');
-        const entity = parts[0];
-        const index = parts[1];
-        if (!data || !data[entity] || !data[entity][index]) {
-          return null;
-        }
-        // remember: custom field fieldnames contain `.`
-        const fieldName = parts.slice(2).join('.');
-
-        if (data[entity][index].fields && (data[entity][index].fields[fieldName] !== undefined) ) {
-          return castUnanswered(data[entity][index].fields[fieldName]);
-        }
-
-        const joinParts = fieldName.split('.');
-        const joinEntity = joinParts[0];
-        const joinIndex = joinParts[1];
-        const joinFieldName = joinParts.slice(2).join('.');
-
-        if (
-          data[entity][index].joins &&
-          data[entity][index].joins[joinEntity] &&
-          data[entity][index].joins[joinEntity][joinIndex] &&
-          (data[entity][index].joins[joinEntity][joinIndex][joinFieldName] !== undefined)
-        ) {
-          return castUnanswered(data[entity][index].joins[joinEntity][joinIndex][joinFieldName]);
-        }
-
-        return null;
-      };
-
-      this.replaceTokens = (message) => {
-        const tokens = this.identifyTokens(message);
-        if (tokens) {
-          const tokenValues = this.getTokenDisplayValues(tokens);
-          tokens.forEach((token) => message = message.replaceAll(token, tokenValues[token]));
-        }
-        return message;
-      };
     }
   });
 })(angular, CRM.$);
