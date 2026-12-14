@@ -1,16 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_event extension.
-if (!CRM_Core_Component::isEnabled('CiviEvent')) {
-  return [];
-}
+use CRM_Event_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Event_Templates',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -45,7 +41,8 @@ return [
   [
     'name' => 'SavedSearch_Administer_Event_Templates_SearchDisplay_Administer_Event_Templates',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,

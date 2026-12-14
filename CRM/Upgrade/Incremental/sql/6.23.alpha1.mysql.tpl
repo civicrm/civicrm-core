@@ -26,3 +26,10 @@ WHERE (
   OR `url` LIKE 'civicrm/admin/mailSettings%'
 )
   AND `permission` = 'access CiviMail,administer CiviCRM';
+
+-- Event Templates: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,view event info,administer CiviCRM data',
+    `permission_operator` = 'AND'
+WHERE `url` = 'civicrm/admin/eventTemplate?reset=1'
+  AND `permission` IN ('access CiviEvent,edit all events', 'access CiviEvent,administer CiviCRM');
