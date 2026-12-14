@@ -34,7 +34,7 @@ describe('crmMailing', function() {
 
     // Each call to the mocked crmApi4 is recorded with a deferred, so a test decides when and how it returns.
     function lastCall(action) {
-      return _.findLast(apiCalls, {action: action});
+      return apiCalls.findLast((c) => c.action === action);
     }
 
     beforeEach(function() {
@@ -42,12 +42,10 @@ describe('crmMailing', function() {
       CRM.crmMailing = {fromAddress: [], headerfooterList: []};
       apiCalls = [];
       module(function($provide) {
-        $provide.factory('crmApi4', function($q) {
-          return function(entity, action, params, index) {
-            var call = {entity: entity, action: action, params: params, dfr: $q.defer()};
-            apiCalls.push(call);
-            return call.dfr.promise;
-          };
+        $provide.factory('crmApi4', ($q) => (entity, action, params, index) => {
+          const call = {entity: entity, action: action, params: params, dfr: $q.defer()};
+          apiCalls.push(call);
+          return call.dfr.promise;
         });
         // APIv3, still used by submit and sendTest.
         $provide.factory('crmApi', ($q) => (entity, action, params) => {
@@ -135,6 +133,23 @@ describe('crmMailing', function() {
       expect(lastCall('save').params.records[0].modified_date).toBe('2026-01-01 10:00:09');
     });
 
+    it('loads a mailing so that saving it changes nothing, which would set off an autosave', () => {
+      let mailing;
+      crmMailingMgr.get(5).then((m) => {
+        mailing = m;
+      });
+      $rootScope.$digest();
+      lastCall('get').dfr.resolve([{id: 5, subject: 'Hi', campaign_id: null, location_type_id: null}]);
+      $rootScope.$digest();
+      apiCalls.filter((c) => c.action === 'get').forEach((c) => c.dfr.resolve([]));
+      $rootScope.$digest();
+      const loaded = angular.copy(mailing);
+
+      crmMailingMgr.save(mailing);
+      $rootScope.$digest();
+      expect(mailing).toEqual(loaded);
+    });
+
     it('does not keep a failed count, so the next request counts again', function() {
       var mailing = {id: 7, recipients: {}};
       crmMailingMgr.previewRecipientCount(mailing, crmMailingCache, false);
@@ -143,10 +158,10 @@ describe('crmMailing', function() {
       $rootScope.$digest();
       expect(crmMailingCache.get('mailing-7-recipient-count')).toBeUndefined();
 
-      var saves = _.filter(apiCalls, {action: 'save'}).length;
+      const saves = apiCalls.filter((c) => c.action === 'save').length;
       crmMailingMgr.previewRecipientCount(mailing, crmMailingCache, false);
       $rootScope.$digest();
-      expect(_.filter(apiCalls, {action: 'save'}).length).toBe(saves + 1);
+      expect(apiCalls.filter((c) => c.action === 'save').length).toBe(saves + 1);
     });
   });
 
@@ -190,6 +205,16 @@ describe('crmMailing', function() {
       digestAndWait();
       expect(crmMailingMgr.previewRecipientCount.calls.count()).toBe(2);
     });
+
+    it('counts again after a failed count, even if the recipients are unchanged', inject(($q) => {
+      let calls = 0;
+      crmMailingMgr.previewRecipientCount.and.callFake(() => (++calls === 1 ? $q.reject('504') : $q.resolve(2)));
+      $scope.mailing = {id: 10, status: 'Draft', recipients: {groups: {include: [1], exclude: []}, mailings: {include: [], exclude: []}}};
+      digestAndWait();
+      $scope.mailing.dedupe_email = '';
+      digestAndWait();
+      expect(crmMailingMgr.previewRecipientCount.calls.count()).toBe(2);
+    }));
 
     it('does not recount a submitted mailing', function() {
       $scope.mailing = {id: 9, status: 'Scheduled', jobs: {1: {}}, recipients: {groups: {include: [1], exclude: []}, mailings: {include: [], exclude: []}}};

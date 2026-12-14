@@ -100,6 +100,14 @@
     // previous save returned instead of looking stale, and submit never runs alongside a count
     // that is rebuilding the same recipient list.
     const saveQueue = crmQueue((task) => $q.when().then(task));
+    // Angular ngModel sometimes treats blank fields as undefined, and APIv4 returns them as null.
+    const blanksToEmpty = (mailing) => {
+      angular.forEach(mailing, (value, key) => {
+        if (value === undefined || value === null) {
+          mailing[key] = '';
+        }
+      });
+    };
     var pickDefaultMailComponent = function pickDefaultMailComponent(type) {
       var mcs = CRM.crmMailing.headerfooterList.filter((mc) => mc.component_type === type && mc.is_default === "1");
       return (mcs.length >= 1) ? mcs[0].id : null;
@@ -121,6 +129,9 @@
         })
           .then((getResult) => {
             mailing = getResult[0];
+            // Done here rather than on the first save, which would set off an autosave that then
+            // waits behind the first recipient count.
+            blanksToEmpty(mailing);
             return $q.all([
               crmMailingMgr._loadGroups(mailing),
               crmMailingMgr._loadJobs(mailing)
@@ -362,12 +373,7 @@
       _saveNow: function(mailing) {
         var params = angular.extend({}, mailing, mailing.recipients);
 
-        // Angular ngModel sometimes treats blank fields as undefined.
-        angular.forEach(mailing, function(value, key) {
-          if (value === undefined || value === null) {
-            mailing[key] = '';
-          }
-        });
+        blanksToEmpty(mailing);
 
         // WORKAROUND: Mailing.create (aka CRM_Mailing_BAO_Mailing::create()) interprets scheduled_date
         // as an *intent* to schedule and creates tertiary records. Saving a draft with a scheduled_date

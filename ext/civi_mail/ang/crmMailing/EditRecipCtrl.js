@@ -81,6 +81,9 @@
         crmMailingMgr.previewRecipientCount($scope.mailing, crmMailingCache, !$scope.permitRecipientRebuild).then(function(recipients) {
           $scope.outdated = ($scope.permitRecipientRebuild && !angular.equals(recipientParams(), builtParams()));
           $scope.recipients = recipients;
+        }, () => {
+          // Count again on the next change, even one that leaves the recipients as they were.
+          countedParams = null;
         });
       });
     }, RECIPIENTS_DEBOUNCE_MS);
