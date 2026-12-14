@@ -746,7 +746,7 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       }
     }
     if ($useApi) {
-      $checkPermissions = !in_array($link['action'], ['view', 'preview'], TRUE);
+      $checkPermissions = $this->getCheckPermissions() && !in_array($link['action'], ['view', 'preview'], TRUE);
       if (!empty($link['prefix'])) {
         $data = \CRM_Utils_Array::filterByPrefix($data, $link['prefix']);
       }
@@ -774,14 +774,14 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       $keys = ['task', 'text', 'title', 'icon', 'style'];
     }
     else {
+      $path = $this->replaceTokens($link['path'], $data, 'url');
+      if (!$path || ($this->getCheckPermissions() && !\CRM_Core_Permission::checkMenuItemByPath($path))) {
+        // Return null if `$link[path]` is empty, tokens do not resolve, or route is inaccessible
+        return NULL;
+      }
       $query = [];
       if (($link['csrf'] ?? NULL) === 'qfKey') {
         $query['qfKey'] = $this->getQfKey($link['path']);
-      }
-      $path = $this->replaceTokens($link['path'], $data, 'url');
-      if (!$path) {
-        // Return null if `$link[path]` is empty or if any tokens do not resolve
-        return NULL;
       }
       $link['url'] = $this->getUrl($path, $query);
       $keys = ['url', 'text', 'title', 'target', 'icon', 'style', 'autoOpen'];
@@ -821,7 +821,7 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
   /**
    * Returns an array of multiple links for use as a dropdown-select when API::getLinks returns > 1 record
    */
-  private function formatMultiLink(array $link, array $apiInfo, array $data): array {
+  private function formatMultiLink(array $link, array $apiInfo, array $data): ?array {
     $dropdown = [
       'text' => $this->replaceTokens($link['text'], $data, 'view') ?: $apiInfo[0]['text'],
       'icon' => $link['icon'] ?: $link[0]['icon'],
@@ -830,6 +830,9 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       'children' => [],
     ];
     foreach ($apiInfo as $child) {
+      if ($this->getCheckPermissions() && !\CRM_Core_Permission::checkMenuItemByPath($child['path'] ?? '')) {
+        continue;
+      }
       $dropdown['children'][] = [
         'text' => $child['text'],
         'target' => $child['target'],
@@ -837,7 +840,7 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
         'url' => $this->getUrl($child['path']),
       ];
     }
-    return $dropdown;
+    return $dropdown['children'] ? $dropdown : NULL;
   }
 
   /**

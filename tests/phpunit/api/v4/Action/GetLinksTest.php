@@ -25,14 +25,18 @@ use Civi\Api4\Contact;
 use Civi\Api4\ContactType;
 use Civi\Api4\Individual;
 use Civi\Api4\RelationshipCache;
+use Civi\Core\Event\GenericHookEvent;
+use Civi\Core\HookInterface;
 use Civi\Test\TransactionalInterface;
 
 /**
  * @group headless
  */
-class GetLinksTest extends Api4TestBase implements TransactionalInterface {
+class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalInterface {
 
   protected ?array $enableComponents = ['*'];
+
+  private bool $addTestRouteLink = FALSE;
 
   public function testContactLinks(): void {
     $links = Contact::getLinks(FALSE)
@@ -191,6 +195,64 @@ class GetLinksTest extends Api4TestBase implements TransactionalInterface {
       ->execute();
     $this->assertCount(1, $linksMultiple);
     $this->assertSame('add', $linksMultiple[0]['ui_action']);
+  }
+
+  public function tearDown(): void {
+    $this->addTestRouteLink = FALSE;
+    \Civi::cache('metadata')->clear();
+    parent::tearDown();
+  }
+
+  public function testRoutePermission(): void {
+    $this->addTestRouteLink = TRUE;
+    \Civi::cache('metadata')->clear();
+    $this->createLoggedInUser();
+    $permissionClass = \CRM_Core_Config::singleton()->userPermissionClass;
+    $permissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    $contactId = $this->createTestRecord('Individual')['id'];
+
+    $action = Contact::getLinks();
+    $this->assertTrue($action->getCheckPermissions());
+    $linksWithPermissionCheck = $action
+      ->addSelect('entity', 'api_action', 'api_values', 'ui_action', 'path')
+      ->addValue('id', $contactId)
+      ->addWhere('ui_action', 'IN', ['test_route_permission', 'test_external_link'])
+      ->execute()->indexBy('ui_action');
+    $this->assertArrayNotHasKey('test_route_permission', (array) $linksWithPermissionCheck);
+    $this->assertArrayHasKey('test_external_link', (array) $linksWithPermissionCheck);
+
+    $permissionClass->permissions[] = 'administer CiviCRM data';
+    $linksWhenPermitted = Contact::getLinks()
+      ->addSelect('entity', 'api_action', 'api_values', 'ui_action', 'path')
+      ->addValue('id', $contactId)
+      ->addWhere('ui_action', '=', 'test_route_permission')
+      ->execute();
+    $this->assertCount(1, $linksWhenPermitted);
+
+    $permissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    $linksWithoutPermissionCheck = Contact::getLinks(FALSE)
+      ->addSelect('entity', 'api_action', 'api_values', 'ui_action', 'path')
+      ->addValue('id', $contactId)
+      ->addWhere('ui_action', '=', 'test_route_permission')
+      ->execute();
+    $this->assertCount(1, $linksWithoutPermissionCheck);
+  }
+
+  public function on_civi_api4_getLinks(GenericHookEvent $event): void {
+    if ($this->addTestRouteLink && $event->entity === 'Contact') {
+      $event->links[] = [
+        'ui_action' => 'test_route_permission',
+        'api_action' => 'get',
+        'path' => 'civicrm/admin/custom/group/edit?reset=1&id=[id]',
+        'text' => 'Test route permission',
+      ];
+      $event->links[] = [
+        'ui_action' => 'test_external_link',
+        'api_action' => 'get',
+        'path' => 'https://example.com/civicrm/admin/custom/group/edit?id=[id]',
+        'text' => 'Test external link',
+      ];
+    }
   }
 
 }

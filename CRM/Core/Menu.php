@@ -377,6 +377,7 @@ class CRM_Core_Menu {
     CRM_Core_DAO::executeQuery('TRUNCATE civicrm_menu');
     Civi::cache('long')->delete('PublicRouteIndex');
     Civi::cache('long')->delete('AdminSiteMapLinks');
+    unset(Civi::$statics['CRM_Core_Permission::checkMenuItemByPath']);
   }
 
   /**

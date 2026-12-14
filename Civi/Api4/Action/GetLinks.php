@@ -165,7 +165,9 @@ class GetLinks extends BasicGetAction {
       return;
     }
     foreach ($links as $index => $link) {
-      if (!$this->isActionAllowed($link['entity'], $link['api_action'])) {
+      if (!$this->isActionAllowed($link['entity'], $link['api_action']) ||
+        !empty($link['path']) && !\CRM_Core_Permission::checkMenuItemByPath($link['path'])
+      ) {
         unset($links[$index]);
         continue;
       }

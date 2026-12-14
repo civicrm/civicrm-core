@@ -84,6 +84,22 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
     $this->assertSame('godliness', $item['whimsy']);
   }
 
+  public function testAccessArgumentsInheritedFromParentRoute(): void {
+    CRM_Utils_Hook::singleton()->setHook('civicrm_alterMenu', function (&$items) {
+      $parent = $items['civicrm/dashboard'];
+      $parent['access_arguments'] = ['test inherited permission', 'or'];
+      $items['civicrm/menutest-access'] = $parent;
+
+      $child = $items['civicrm/dashboard'];
+      unset($child['access_arguments']);
+      $items['civicrm/menutest-access/child'] = $child;
+    });
+
+    \Civi::router()->clear();
+    $item = \Civi::router()->get('civicrm/menutest-access/child');
+    $this->assertSame(['test inherited permission', 'or'], $item['access_arguments']);
+  }
+
   /**
    * A PHP error while building one menu item skips that item, not the whole route table.
    */
