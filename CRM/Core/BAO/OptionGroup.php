@@ -1,4 +1,7 @@
 <?php
+use Civi\API\Event\AuthorizeEvent;
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\Event\AuthorizeRecordEvent;
 use Civi\Core\Attribute\CiviEventListener;
 
 /*
@@ -69,6 +72,72 @@ class CRM_Core_BAO_OptionGroup extends CRM_Core_DAO_OptionGroup {
         ->addWhere('option_group_id', '=', $event->id)
         ->execute();
     }
+  }
+
+  /**
+   * Check the group's extra permissions when changing an option group (APIv4).
+   *
+   * Some groups need more than the entity permissions to change their values.
+   * Changing, renaming or deleting the group itself needs the same permissions.
+   *
+   * @see CRM_Core_BAO_OptionValue::getWritePermissions()
+   * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
+   */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
+  public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
+    if (!self::checkWriteAccess($e->getRecord(), $e->getUserID())) {
+      $e->setAuthorized(FALSE);
+    }
+  }
+
+  /**
+   * Check the group's extra permissions when changing an option group (APIv3).
+   *
+   * APIv3 doesn't use authorizeRecord. This runs before the entity permission check.
+   *
+   * @see CRM_Core_BAO_OptionValue::getWritePermissions()
+   */
+  #[CiviEventListener(event: 'civi.api.authorize', priority: 0)]
+  public static function onApiAuthorize(AuthorizeEvent $e): void {
+    $request = $e->getApiRequest();
+    if ($request['version'] != 3 || $request['entity'] !== 'OptionGroup' || empty($request['params']['check_permissions'])) {
+      return;
+    }
+    if (str_starts_with(strtolower($request['action']), 'get')) {
+      return;
+    }
+    if (!self::checkWriteAccess($request['params'], CRM_Core_Session::getLoggedInContactID())) {
+      throw new UnauthorizedException(ts('You do not have permission to change this option group.'));
+    }
+  }
+
+  /**
+   * Check the extra permissions for a write to an option group.
+   *
+   * Both the stored name (for an update or delete) and any new name are checked,
+   * so renaming a group can't get round them.
+   *
+   * @param array $record
+   *   Values being written, as passed to APIv3 or APIv4.
+   * @param int|null $userID
+   *
+   * @return bool
+   */
+  private static function checkWriteAccess(array $record, ?int $userID): bool {
+    $groupNames = [];
+    if (!empty($record['id']) && is_numeric($record['id'])) {
+      $groupNames[] = self::getNameById((int) $record['id']);
+    }
+    if (isset($record['name']) && is_scalar($record['name'])) {
+      $groupNames[] = (string) $record['name'];
+    }
+    foreach (array_unique(array_filter($groupNames)) as $groupName) {
+      $permissions = CRM_Core_BAO_OptionValue::getWritePermissions($groupName);
+      if ($permissions && !CRM_Core_Permission::check($permissions, $userID)) {
+        return FALSE;
+      }
+    }
+    return TRUE;
   }
 
   /**

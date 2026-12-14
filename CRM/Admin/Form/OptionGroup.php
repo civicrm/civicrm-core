@@ -33,6 +33,26 @@ class CRM_Admin_Form_OptionGroup extends CRM_Admin_Form {
   }
 
   /**
+   * The routes only need 'administer CiviCRM data', and the action comes from the URL,
+   * so apply the API's permissions for this action and group.
+   *
+   * @see CRM_Core_BAO_OptionGroup::checkWriteAccess()
+   */
+  public function preProcess() {
+    parent::preProcess();
+    if ($this->_action & CRM_Core_Action::DELETE) {
+      $action = 'delete';
+    }
+    else {
+      $action = $this->_id ? 'update' : 'create';
+    }
+    $record = $this->_id ? ['id' => $this->_id] : [];
+    if (!\Civi\Api4\Utils\CoreUtil::checkAccessDelegated('OptionGroup', $action, $record, (int) CRM_Core_Session::getLoggedInContactID())) {
+      CRM_Utils_System::permissionDenied();
+    }
+  }
+
+  /**
    * Build the form object.
    */
   public function buildQuickForm() {

@@ -1758,6 +1758,10 @@ class CRM_Core_Permission {
       ],
     ];
     $permissions['option_group'] = $permissions['option_value'];
+    // Deleting a group also deletes all its values.
+    $permissions['option_group']['delete'] = [
+      'administer CiviCRM',
+    ];
 
     // User Job permissions - we access these using acls on the get action.
     // For create it probably makes sense (at least initially) to be stricter
