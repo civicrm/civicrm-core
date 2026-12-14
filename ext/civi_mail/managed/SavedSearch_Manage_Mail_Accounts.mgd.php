@@ -1,10 +1,5 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_mail extension.
-if (!CRM_Core_Component::isEnabled('CiviMail')) {
-  return [];
-}
+use CRM_Mailing_ExtensionUtil as E;
 
 // The oauth-client extension supplies the field which names the connected client.
 $hasOAuth = CRM_Extension_System::singleton()->getManager()->getStatus('oauth-client') === CRM_Extension_Manager::STATUS_INSTALLED;
@@ -23,7 +18,8 @@ return [
   [
     'name' => 'SavedSearch_Mail_Accounts',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -68,7 +64,8 @@ return [
   [
     'name' => 'SavedSearch_Mail_Accounts_SearchDisplay_Mail_Accounts_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,

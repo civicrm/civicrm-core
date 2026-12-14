@@ -17,3 +17,12 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMail,administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/component?reset=1'
   AND `permission` = 'access CiviMail,administer CiviCRM';
+
+-- Mail Accounts: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMail,administer CiviCRM system'
+WHERE (
+  (`name` = 'CiviMail' AND `url` IS NULL)
+  OR `url` LIKE 'civicrm/admin/mailSettings%'
+)
+  AND `permission` = 'access CiviMail,administer CiviCRM';

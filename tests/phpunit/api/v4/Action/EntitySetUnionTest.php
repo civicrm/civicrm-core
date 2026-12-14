@@ -484,7 +484,7 @@ class EntitySetUnionTest extends Api4TestBase implements TransactionalInterface 
     $name = uniqid('mail');
     $this->createTestRecord('MailSettings', ['name' => $name]);
     $this->createLoggedInUser();
-    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM'];
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'access CiviMail', 'administer CiviCRM system'];
 
     $result = EntitySet::get()
       ->addSet('UNION ALL', MailSettings::get()
