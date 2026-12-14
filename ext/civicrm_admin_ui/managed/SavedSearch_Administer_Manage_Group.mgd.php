@@ -25,6 +25,7 @@ return [
             'contact_count',
             'cache_expired',
             'saved_search_id',
+            'ISNOTNULL(saved_search_id) AS ISNOTNULL_saved_search_id',
             'is_active',
             'frontend_title',
           ],
@@ -107,14 +108,24 @@ return [
               'key' => 'group_type:label',
               'label' => 'Group Type',
               'sortable' => TRUE,
-              'editable' => TRUE,
+              'rewrite' => '{if $saved_search_id}{ts}Smart Group{/ts}{if $group_type_label}, {/if}{/if}[group_type:label]',
             ],
             [
               'type' => 'field',
               'key' => 'visibility:label',
               'label' => 'Visibility',
               'sortable' => TRUE,
-              'editable' => TRUE,
+              'icons' => [
+                [
+                  'icon' => 'fa-globe',
+                  'side' => 'left',
+                  'if' => [
+                    'visibility:name',
+                    '=',
+                    'Public Pages',
+                  ],
+                ],
+              ],
             ],
             [
               'type' => 'field',
@@ -224,6 +235,10 @@ return [
               'style' => 'primary',
               'text' => 'Add Group',
               'icon' => 'fa-plus',
+              'path' => '',
+              'task' => '',
+              'join' => '',
+              'conditions' => [],
             ],
           ],
           'cssRules' => [
@@ -231,6 +246,8 @@ return [
           ],
           'hierarchical' => TRUE,
           'collapsible' => 'closed',
+          'columnMode' => 'custom',
+          'actions_display_mode' => 'menu',
         ],
       ],
       'match' => [
