@@ -139,8 +139,6 @@ class CRM_Utils_VersionCheck {
     // Non-alpha versions get the full treatment
     if ($this->localVersion && !strpos($this->localVersion, 'alpha')) {
       $this->stats += [
-        // Remove the hash after 2024-09-01 to allow the transition to sid
-        'hash' => md5($siteKey . $config->userFrameworkBaseURL),
         'sid' => Civi::settings()->get('site_id'),
         'uf' => $config->userFramework,
         'environment' => CRM_Core_Config::environment(),
