@@ -1,6 +1,7 @@
 <?php
 
 use Civi\Api4\Country;
+use Civi\Test\GuzzleTestTrait;
 use Civi\Test\Invasive;
 
 /**
@@ -9,16 +10,14 @@ use Civi\Test\Invasive;
  */
 class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
 
+  use GuzzleTestTrait;
+
   /**
    * @var string
    */
-  protected $tempDir;
-
   public function setUp(): void {
     parent::setUp();
     $this->useTransaction();
-    $this->tempDir = sys_get_temp_dir() . '/VersionCheck-' . rand() . rand();
-    mkdir($this->tempDir);
   }
 
   /**
@@ -106,18 +105,17 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
     if (file_exists($vc->cacheFile)) {
       unlink($vc->cacheFile);
     }
-    if (file_exists($this->tempDir)) {
-      CRM_Utils_File::cleanDir($this->tempDir, TRUE, FALSE);
-    }
+  }
+
+  protected function getMock(array $responseData): CRM_Utils_VersionCheck {
+    $this->createMockHandler([json_encode($responseData)]);
+    $this->setUpClientWithHistoryContainer();
+    $client = $this->getGuzzleClient();
+    return new CRM_Utils_VersionCheck($client);
   }
 
   public function testCronFallback(): void {
-    // Fake "remote" source data
-    $tmpSrc = $this->tempDir . '/versionCheckTestFile.json';
-    file_put_contents($tmpSrc, json_encode($this->sampleVersionInfo));
-
-    $vc = new CRM_Utils_VersionCheck();
-    $vc->pingbackUrl = $tmpSrc;
+    $vc = $this->getMock($this->sampleVersionInfo);
 
     // If the cachefile doesn't exist, fallback should kick in
     if (file_exists($vc->cacheFile)) {
@@ -129,18 +127,15 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
 
     // Update "remote" source data
     $remoteData = ['4.3' => $this->sampleVersionInfo['4.3']];
-    file_put_contents($tmpSrc, json_encode($remoteData));
 
     // Cache was just updated, so fallback should not happen - assert we are still using cached data
-    $vc = new CRM_Utils_VersionCheck();
-    $vc->pingbackUrl = $tmpSrc;
+    $vc = $this->getMock($remoteData);
     $vc->initialize();
     $this->assertEquals($this->sampleVersionInfo, $vc->versionInfo);
     unset($vc);
 
     // Ensure fallback happens if file is too old
-    $vc = new CRM_Utils_VersionCheck();
-    $vc->pingbackUrl = $tmpSrc;
+    $vc = $this->getMock($remoteData);
     // Set cachefile to be 1 minute older than expire time
     touch($vc->cacheFile, time() - 60 - $vc::CACHEFILE_EXPIRE);
     clearstatcache();
