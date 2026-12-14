@@ -151,7 +151,7 @@ trait DataSourceTrait {
    * @throws \CRM_Core_Exception
    */
   public function getColumnHeaders(): array {
-    return $this->getUserJob()['metadata']['DataSource']['column_headers'];
+    return $this->getUserJob()['metadata']['DataSource']['column_headers'] ?? [];
   }
 
   /**
