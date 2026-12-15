@@ -6,7 +6,7 @@ return [
   'title' => E::ts('Personal Campaign Pages'),
   'server_route' => 'civicrm/admin/pcp',
   'permission' => [
-    'access CiviCRM',
-    'edit contributions',
+    'access CiviContribute',
+    'administer CiviCRM data',
   ],
 ];

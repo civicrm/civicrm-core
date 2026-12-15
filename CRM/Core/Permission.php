@@ -1339,6 +1339,19 @@ class CRM_Core_Permission {
     $permissions['contribution_recur'] = $permissions['payment'];
     $permissions['order'] = $permissions['payment'];
 
+    // Personal campaign pages: reading is part of using CiviContribute; approving,
+    // rejecting and other changes (which can email the supporter) are data configuration.
+    $permissions['pcp'] = [
+      'get' => [
+        'access CiviCRM',
+        'access CiviContribute',
+      ],
+      'default' => [
+        'access CiviContribute',
+        'administer CiviCRM data',
+      ],
+    ];
+
     $permissions['payment_processor'] = [
       'get' => [
         ['administer payment processors', 'administer CiviCRM'],
