@@ -8,6 +8,7 @@ use Civi\Api4\UFField;
 use Civi\Api4\UFGroup;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
+use Civi\Api4\LineItem;
 
 /**
  *  Test CRM_Event_Form_Registration functions.
@@ -893,6 +894,36 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->assertStringContainsString('Invoice.pdf', $this->sentMail[0]['body']);
     $this->assertStringNotContainsString('Invoice.pdf', $this->sentMail[1]['body']);
     $this->assertStringNotContainsString('Invoice.pdf', $this->sentMail[2]['body']);
+  }
+
+  /**
+   * dev/core#7030: primary participant's confirmation has the invoice attached, even
+   * when only additional participants have a fee amount.
+   */
+  public function testMailMultipleParticipantInvoiceToPrimaryEvenIfNoPrimaryFee(): void {
+    $this->enableTaxAndInvoicing();
+    $this->createScenarioMultipleParticipantPendingWithTaxNoPrimaryFee();
+    // Verify that the primary participant has no line items.
+    $this->assertCount(0, LineItem::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_participant')
+      ->addWhere('entity_id', '=', $this->ids['Participant']['primary'])
+      ->execute()
+    );
+    // Verify that the additional participant has a line item linked to a contribution.
+    $this->assertCount(1, LineItem::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_participant')
+      ->addWhere('entity_id', '=', $this->ids['Participant']['participant_1'])
+      ->addWhere('contribution_id', 'IS NOT NULL')
+      ->execute()
+    );
+    // Verify 2 emails sent.
+    $this->assertCount(2, $this->sentMail);
+    // Primary participant email should contain both the '200' student line item, and an invoice attachment.
+    $this->assertStringContainsString('200', $this->sentMail[0]['body']);
+    $this->assertStringContainsString('Invoice.pdf', $this->sentMail[0]['body']);
+    // Additional participant email should contain the '200' student line item, but no invoice attachment.
+    $this->assertStringContainsString('200', $this->sentMail[1]['body']);
+    $this->assertStringNotContainsString('Invoice.pdf', $this->sentMail[1]['body']);
   }
 
   /**
