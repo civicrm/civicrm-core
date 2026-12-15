@@ -9,12 +9,18 @@
  +--------------------------------------------------------------------+
  */
 
+use GuzzleHttp\Client;
+
 /**
  *
  * @package CiviCRM_Hook
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 class CRM_Utils_Http {
+
+  public static function getGuzzleClient(): Client {
+    return new Client(['timeout' => \Civi::settings()->get('http_timeout')]);
+  }
 
   /**
    * Parse the expiration time from a series of HTTP headers.
