@@ -224,6 +224,7 @@ class CRM_Event_Form_ParticipantTest extends CiviUnitTestCase {
     $participant = $this->callAPISuccessGetSingle('Participant', []);
     $contribution = $this->callAPISuccessGetSingle('Contribution', ['version' => 4]);
     $this->assertSame(2, $contribution['contribution_status_id']);
+    $this->assertTrue($contribution['is_pay_later']);
     $this->callAPISuccessGetSingle('FinancialItem', []);
 
     $lineItem = LineItem::get()
