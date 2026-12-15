@@ -1,0 +1,4 @@
+<div class="form-inline crm-search-admin-flex-row" title="{{:: ts('The search will not run until these filters have a value. Prevents an empty filter from matching every record.') }}">
+  <label for="display_required_filters">{{:: ts('Require Filters') }}</label>
+  <input id="display_required_filters" class="form-control crm-flex-1" ng-model="$ctrl.display.settings.requiredFilters" ng-list crm-ui-select="::{data: $ctrl.fields, multiple: true, allowClear: true, placeholder: ts('None required')}">
+</div>

@@ -32,6 +32,7 @@
         </select>
         <div class="form-group" ng-include="'~/crmSearchAdmin/displays/common/searchButtonConfig.html'"></div>
       </div>
+      <search-admin-required-filters display="$ctrl.display"></search-admin-required-filters>
       <div ng-include="'~/crmSearchAdmin/displays/common/noResultsText.html'"></div>
       <div class="alert alert-info" ng-if="$ctrl.display.settings.section_group_by">
         {{:: ts('Pager is unavailable while grouping - grouping requires fetching all matching rows at once so a group can never be split across pages. Use "Limit Results" instead.') }}

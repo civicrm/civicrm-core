@@ -8,6 +8,7 @@ use api\v4\Api4TestBase;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Activity;
 use Civi\Api4\Address;
+use Civi\Api4\Afform;
 use Civi\Api4\Contact;
 use Civi\Api4\ContactType;
 use Civi\Api4\Email;
@@ -4679,6 +4680,149 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $aggLinkParams['display']['settings']['sort'] = [['id', 'ASC']];
     $aggLinkPage = civicrm_api4('SearchDisplay', 'run', $aggLinkParams + ['return' => 'page:1']);
     $this->assertEmpty($aggLinkPage[0]['columns'][2]['links']);
+  }
+
+  /**
+   * A `minlength` declared on an Afform filter field (FormBuilder's "Min Length"
+   * control) should gate the search - requires a real, saved Afform since that's
+   * where the field's `defn` lives.
+   */
+  public function testMinLengthFilter(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $this->saveTestRecords('Individual', [
+      'records' => [
+        ['first_name' => 'One', 'last_name' => $lastName],
+        ['first_name' => 'Two', 'last_name' => $lastName],
+      ],
+    ]);
+
+    $afformName = 'aftest_minlength_' . uniqid();
+    Afform::save(FALSE)->setRecords([[
+      'name' => $afformName,
+      'type' => 'search',
+      'title' => 'Test MinLength',
+      'layout' => '<div af-fieldset="">'
+      . '<af-field name="first_name" defn="{&quot;input_attrs&quot;:{&quot;minlength&quot;:3}}"></af-field>'
+      . '<crm-search-display-list search-name="Test_MinLength_Search" display-name="Test_MinLength_List"></crm-search-display-list>'
+      . '</div>',
+    ],
+    ])->execute();
+
+    // Afforms are stored as files shared with the site, so the test DB rollback doesn't remove it.
+    try {
+      $params = [
+        'checkPermissions' => FALSE,
+        'return' => 'page:1',
+        'savedSearch' => [
+          'name' => 'Test_MinLength_Search',
+          'api_entity' => 'Contact',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['id', 'first_name', 'last_name'],
+            'where' => [['last_name', '=', $lastName]],
+          ],
+        ],
+        'display' => [
+          'name' => 'Test_MinLength_List',
+          'type' => 'table',
+          'label' => 'testMinLengthDisplay',
+          'settings' => [
+            'columns' => [
+              ['key' => 'id', 'label' => 'ID', 'type' => 'field'],
+              ['key' => 'first_name', 'label' => 'First Name', 'type' => 'field'],
+            ],
+          ],
+        ],
+        'afform' => $afformName,
+      ];
+
+      // Below the field's minlength of 3 - gated, same as a missing required filter.
+      $result = civicrm_api4('SearchDisplay', 'run', ['filters' => ['first_name' => 'On']] + $params);
+      $this->assertCount(0, $result);
+      $this->assertEquals(['first_name'], $result->requiredFiltersMissing);
+
+      // Empty value - also gated (minlength implies required).
+      $result = civicrm_api4('SearchDisplay', 'run', ['filters' => []] + $params);
+      $this->assertCount(0, $result);
+      $this->assertEquals(['first_name'], $result->requiredFiltersMissing);
+
+      // Meets minlength - runs normally.
+      $result = civicrm_api4('SearchDisplay', 'run', ['filters' => ['first_name' => 'One']] + $params);
+      $this->assertCount(1, $result);
+      $this->assertEquals('One', $result[0]['data']['first_name']);
+      $this->assertEquals([], $result->requiredFiltersMissing);
+    }
+    finally {
+      Afform::revert(FALSE)->addWhere('name', '=', $afformName)->execute();
+    }
+  }
+
+  public function testRequiredFilters(): void {
+    $lastName = uniqid(__FUNCTION__);
+    $sampleData = [
+      ['first_name' => 'One', 'last_name' => $lastName],
+      ['first_name' => 'Two', 'last_name' => $lastName],
+    ];
+    $this->saveTestRecords('Individual', [
+      'records' => $sampleData,
+    ]);
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'return' => 'page:1',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'first_name', 'last_name'],
+          'where' => [
+            ['last_name', '=', $lastName],
+          ],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => 'testRequiredFiltersDisplay',
+        'settings' => [
+          'requiredFilters' => ['first_name'],
+          'columns' => [
+            ['key' => 'id', 'label' => 'Contact ID', 'type' => 'field'],
+            ['key' => 'first_name', 'label' => 'First Name', 'type' => 'field'],
+          ],
+          'sort' => [['id', 'ASC']],
+        ],
+      ],
+      'filters' => [],
+      'afform' => NULL,
+    ];
+
+    // With no filters supplied, the required filter is missing - no query should run.
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $this->assertCount(0, $result);
+    $this->assertEquals(['first_name'], $result->requiredFiltersMissing);
+
+    $count = civicrm_api4('SearchDisplay', 'run', ['return' => 'row_count'] + $params);
+    $this->assertCount(0, $count);
+    $this->assertEquals(['first_name'], $count->requiredFiltersMissing);
+
+    $tally = civicrm_api4('SearchDisplay', 'run', ['return' => 'tally'] + $params);
+    $this->assertCount(0, $tally);
+
+    // Supplying an unrelated filter does not satisfy the requirement.
+    $params['filters'] = ['last_name' => $lastName];
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $this->assertCount(0, $result);
+    $this->assertEquals(['first_name'], $result->requiredFiltersMissing);
+
+    // Once the required filter has a real value, the search runs normally.
+    $params['filters'] = ['first_name' => 'One', 'last_name' => $lastName];
+    $result = civicrm_api4('SearchDisplay', 'run', $params);
+    $this->assertCount(1, $result);
+    $this->assertEquals('One', $result[0]['data']['first_name']);
+    $this->assertEquals([], $result->requiredFiltersMissing);
+
+    $count = civicrm_api4('SearchDisplay', 'run', ['return' => 'row_count'] + $params);
+    $this->assertCount(1, $count);
   }
 
 }

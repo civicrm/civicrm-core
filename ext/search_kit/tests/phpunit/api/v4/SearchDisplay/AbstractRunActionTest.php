@@ -654,4 +654,54 @@ class AbstractRunActionTest extends \PHPUnit\Framework\TestCase implements Headl
     $this->assertFalse(Invasive::call([$run, 'checkLinkConditions'], [$notLink, ['saved_search_id' => 5]]));
   }
 
+  /**
+   * A display with `settings.requiredFilters` should not execute a query
+   * (and should flag which filters are missing) until they're all supplied,
+   * regardless of `return` mode.
+   */
+  public function testRequiredFiltersPreviewMode(): void {
+    $params = [
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id'],
+          'where' => [],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => 'testRequiredFiltersPreviewModeDisplay',
+        'settings' => [
+          'requiredFilters' => ['first_name', 'last_name'],
+          'columns' => [
+            ['type' => 'field', 'key' => 'id', 'label' => 'ID'],
+          ],
+        ],
+      ],
+      'filters' => [],
+      'afform' => NULL,
+      'checkPermissions' => FALSE,
+    ];
+
+    foreach (['page:1', 'row_count', 'tally'] as $return) {
+      $result = civicrm_api4('SearchDisplay', 'run', ['return' => $return] + $params);
+      $this->assertCount(0, $result, "return={$return} should be empty when required filters are missing");
+      if ($return !== 'tally') {
+        $this->assertEquals(['first_name', 'last_name'], $result->requiredFiltersMissing);
+      }
+    }
+
+    // Only one of the two required filters supplied - still missing.
+    $params['filters'] = ['first_name' => 'Alice'];
+    $result = civicrm_api4('SearchDisplay', 'run', ['return' => 'page:1'] + $params);
+    $this->assertCount(0, $result);
+    $this->assertEquals(['last_name'], $result->requiredFiltersMissing);
+
+    // Both required filters supplied - the query runs normally (0 matching rows is fine, the point is it *ran*).
+    $params['filters'] = ['first_name' => 'Alice', 'last_name' => 'Nonexistent' . uniqid()];
+    $result = civicrm_api4('SearchDisplay', 'run', ['return' => 'page:1'] + $params);
+    $this->assertEquals([], $result->requiredFiltersMissing);
+  }
+
 }

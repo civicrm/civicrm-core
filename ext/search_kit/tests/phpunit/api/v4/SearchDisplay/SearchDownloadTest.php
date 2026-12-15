@@ -776,4 +776,58 @@ class SearchDownloadTest extends \PHPUnit\Framework\TestCase implements Headless
     $this->assertStringNotContainsString(',', $lines[0]);
   }
 
+  /**
+   * Unlike listing displays (which gracefully show zero rows), downloading
+   * a display with unmet `settings.requiredFilters` must throw - silently
+   * exporting an empty-looking-but-not-actually-filtered spreadsheet would
+   * be worse than an explicit error.
+   */
+  public function testDownloadRequiresFilters(): void {
+    $lastName = uniqid(__FUNCTION__);
+    Contact::save(FALSE)->setRecords([
+      ['first_name' => 'One', 'last_name' => $lastName],
+    ])->execute();
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'format' => 'array',
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['first_name', 'last_name'],
+          'where' => [['last_name', '=', $lastName]],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => '',
+        'settings' => [
+          'actions' => TRUE,
+          'requiredFilters' => ['first_name'],
+          'columns' => [
+            ['key' => 'first_name', 'label' => 'First Name', 'type' => 'field'],
+          ],
+        ],
+      ],
+      'filters' => [],
+      'afform' => NULL,
+    ];
+
+    try {
+      civicrm_api4('SearchDisplay', 'download', $params);
+      $this->fail('Expected an exception when a required filter is missing.');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('first_name', $e->getMessage());
+    }
+
+    // Once the required filter is supplied, download proceeds normally.
+    $params['filters'] = ['first_name' => 'One'];
+    $download = (array) civicrm_api4('SearchDisplay', 'download', $params);
+    $header = array_shift($download);
+    $this->assertEquals('First Name', $header[0]);
+    $this->assertEquals('One', $download[0][0]);
+  }
+
 }

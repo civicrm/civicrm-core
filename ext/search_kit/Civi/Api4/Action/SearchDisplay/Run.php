@@ -80,6 +80,21 @@ class Run extends AbstractRunAction {
     $this->augmentSelectClause();
     $this->applyFilters();
 
+    // Display is configured to require certain filters before it will run.
+    // Short-circuit with an empty result rather than executing a query that
+    // would otherwise match every record.
+    if ($this->missingRequiredFilters) {
+      $result->rowCount = 0;
+      $result->requiredFiltersMissing = $this->missingRequiredFilters;
+      if ($runMode === 'page') {
+        $result->toolbar = $this->formatToolbar(0);
+      }
+      if (!in_array($runMode, ['row_count', 'id', 'draggableWeight'], TRUE)) {
+        $result->labels = $this->filterLabels;
+      }
+      return;
+    }
+
     switch ($runMode) {
       case 'tally':
         $result[] = $this->getTally();

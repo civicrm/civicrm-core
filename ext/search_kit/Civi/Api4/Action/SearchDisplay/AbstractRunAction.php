@@ -62,6 +62,18 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
   protected $filterLabels = [];
 
   /**
+   * Names of filters that failed a "required" check - either a `minlength`
+   * declared on the corresponding Afform field, or an explicit entry in
+   * `display.settings.requiredFilters` - and so were not applied.
+   * Populated by applyFilters().
+   *
+   * Empty array means all such requirements (if any) were satisfied.
+   *
+   * @var array
+   */
+  protected $missingRequiredFilters = [];
+
+  /**
    * Integer used as a seed when ordering by RAND().
    * This keeps the order stable enough to use a pager with random sorting.
    *
@@ -1588,6 +1600,29 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
 
     // Ignore empty strings
     $filters = array_filter($this->filters, [$this, 'hasValue']);
+
+    // Check filters against a `minlength` declared on the corresponding Afform field
+    // (FormBuilder's "Min Length" control on a search filter). A field that hasn't met
+    // its minlength counts as missing, the same as one with no value at all.
+    $this->missingRequiredFilters = [];
+    foreach ($fieldFilters as $key => $field) {
+      $minLength = $field['defn']['input_attrs']['minlength'] ?? NULL;
+      if (!$minLength) {
+        continue;
+      }
+      $value = $filters[$key] ?? '';
+      if (!is_string($value) || strlen($value) < (int) $minLength) {
+        $this->missingRequiredFilters[] = $key;
+      }
+    }
+
+    // Check which (if any) of the display's `requiredFilters` are missing a real value.
+    $requiredFilters = (array) ($this->display['settings']['requiredFilters'] ?? []);
+    $this->missingRequiredFilters = array_values(array_unique(array_merge(
+      $this->missingRequiredFilters,
+      array_diff($requiredFilters, array_keys($filters))
+    )));
+
     if (!$filters) {
       return;
     }

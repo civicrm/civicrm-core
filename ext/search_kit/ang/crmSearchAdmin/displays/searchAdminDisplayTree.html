@@ -43,6 +43,7 @@
       <div class="form-inline">
         <div class="form-group" ng-include="'~/crmSearchAdmin/displays/common/searchButtonConfig.html'"></div>
       </div>
+      <search-admin-required-filters display="$ctrl.display"></search-admin-required-filters>
       <search-admin-toolbar-config display="$ctrl.display" api-entity="$ctrl.apiEntity" api-params="$ctrl.apiParams"></search-admin-toolbar-config>
     </div>
   </details>

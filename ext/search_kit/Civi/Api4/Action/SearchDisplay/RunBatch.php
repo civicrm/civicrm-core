@@ -50,6 +50,13 @@ class RunBatch extends Run {
 
     $this->applyFilters();
 
+    if ($this->missingRequiredFilters) {
+      $result->rowCount = 0;
+      $result->requiredFiltersMissing = $this->missingRequiredFilters;
+      $this->addEditableInfo($result);
+      return;
+    }
+
     $this->addEditableInfo($result);
 
     $apiResult = civicrm_api4($entityName, 'get', $apiParams);
