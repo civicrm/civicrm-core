@@ -39,8 +39,6 @@ define("RECAPTCHA_API_SERVER", "http://www.google.com/recaptcha/api.js");
 define("RECAPTCHA_API_SECURE_SERVER", "https://www.google.com/recaptcha/api.js");
 define("RECAPTCHA_VERIFY_SERVER", "https://www.google.com");
 
-use GuzzleHttp\Client;
-
 /**
  * Encodes the given data into a query string format
  * @param $data - array of string elements to be encoded
@@ -65,9 +63,10 @@ function _recaptcha_qsencode ($data) {
  * @return string response
  */
 function _recaptcha_http_post($host, $path, $data) {
-  $client = new Client();
+  $client = \CRM_Utils_Http::getGuzzleClient();
   try {
-    $response = $client->request('POST', $host . $path, ['query' => $data, 'timeout' => \Civi::settings()->get('http_timeout')]);
+    $uri = $host . $path;
+    $response = $client->request('POST', $uri, ['query' => $data]);
   }
   catch (Exception $e) {
     return '';

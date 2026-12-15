@@ -60,7 +60,7 @@ class CRM_Extension_Downloader {
    * @return \GuzzleHttp\Client
    */
   public function getGuzzleClient(): \GuzzleHttp\Client {
-    return $this->guzzleClient ?? new \GuzzleHttp\Client();
+    return $this->guzzleClient ?? CRM_Utils_Http::getGuzzleClient();
   }
 
   /**
@@ -190,7 +190,7 @@ class CRM_Extension_Downloader {
    */
   public function fetch($remoteFile, $localFile) {
     $client = $this->getGuzzleClient();
-    $response = $client->request('GET', $remoteFile, ['sink' => $localFile, 'timeout' => \Civi::settings()->get('http_timeout')]);
+    $response = $client->request('GET', $remoteFile, ['sink' => $localFile]);
     if ($response->getStatusCode() === 200) {
       return TRUE;
     }
