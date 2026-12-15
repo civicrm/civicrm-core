@@ -1124,6 +1124,19 @@ WHERE civicrm_event.is_active = 1
           ->addWhere('entity_id', '=', $participantId)
           ->addSelect('contribution_id')
           ->execute()->first()['contribution_id'] ?? NULL;
+        // No contribution found yet, and this is the primary participant? That
+        // can happen when primary has no line items, even when additional participants
+        // do, and in that case, we still want to know the Contribution ID, so that
+        // the primary participant will receive the invoice.
+        if (!$contributionID && empty($additional->registered_by_id)) {
+          $contributionID = \Civi\Api4\LineItem::get(FALSE)
+            ->addSelect('contribution_id')
+            ->addJoin('Participant AS p', 'INNER', ['entity_id', '=', 'p.id'])
+            ->addWhere('entity_table', '=', 'civicrm_participant')
+            ->addWhere('p.registered_by_id', '=', $participantId)
+            ->execute()
+            ->first()['contribution_id'] ?? NULL;
+        }
       }
       [$displayName, $email] = CRM_Contact_BAO_Contact_Location::getEmailDetails($contactID);
       $notifyEmail = CRM_Utils_Array::valueByRegexKey('/^email-/', $participantParams) ?? $email;
