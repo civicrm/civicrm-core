@@ -1300,6 +1300,15 @@ class CRM_Core_Permission {
     // (permissions are controlled by financial ACLs)
     $permissions['product']['get'] = $permissions['premium']['get'] = $permissions['premiums_product']['get'] = [['access CiviCRM', 'access CiviContribute', 'make online contributions']];
     $permissions['product']['meta'] = $permissions['premium']['meta'] = $permissions['premiums_product']['meta'] = [['access CiviCRM', 'access CiviContribute', 'make online contributions']];
+    // Premium products are configuration: changing them matches the Premiums admin screen.
+    $permissions['product'] = [
+      'get' => $permissions['product']['get'],
+      'meta' => $permissions['product']['meta'],
+      'default' => [
+        'access CiviContribute',
+        'administer CiviCRM data',
+      ],
+    ];
 
     $permissions['financial_item'] = $permissions['contribution'];
     $permissions['financial_type']['get'] = $permissions['contribution']['get'];
