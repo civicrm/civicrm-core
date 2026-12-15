@@ -874,7 +874,7 @@ abstract class CRM_Core_Payment {
         'attributes' => [
           'size' => 20,
           'maxlength' => 20,
-          'autocomplete' => 'off',
+          'autocomplete' => CRM_Core_Form_Autofill::getCardToken('cc-number', $this->isBackOffice()),
           'class' => 'creditcard required',
         ],
         'is_required' => TRUE,
@@ -887,7 +887,7 @@ abstract class CRM_Core_Payment {
         'attributes' => [
           'size' => 5,
           'maxlength' => 10,
-          'autocomplete' => 'off',
+          'autocomplete' => CRM_Core_Form_Autofill::getCardToken('cc-csc', $this->isBackOffice()),
           'class' => ($isCVVRequired ? 'required' : ''),
         ],
         'is_required' => $isCVVRequired,
@@ -913,6 +913,7 @@ abstract class CRM_Core_Payment {
           ],
         ],
         'extra' => ['class' => 'crm-form-select required'],
+        'part_attributes' => CRM_Core_Form_Autofill::getCardExpiryAttributes($this->isBackOffice()),
       ],
       'credit_card_type' => [
         'htmlType' => 'select',

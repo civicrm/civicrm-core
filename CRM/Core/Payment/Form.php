@@ -110,6 +110,18 @@ class CRM_Core_Payment_Form {
           $field['extra']
         );
       }
+      // A date field is a select for each part of the date, e.g. a card's expiry month and year.
+      // A processor may have made the field something else.
+      $element = $form->getElement($field['name']);
+      if ($element instanceof HTML_QuickForm_group) {
+        foreach ($field['part_attributes'] ?? [] as $part => $partAttributes) {
+          foreach ($element->getElements() as $partElement) {
+            if ($partElement->getName() === $part) {
+              $partElement->updateAttributes($partAttributes);
+            }
+          }
+        }
+      }
       // This will cause the fields to be marked as required - but it is up to the payment processor to
       // validate it.
       $requiredPaymentFields[$field['name']] = $field['is_required'];

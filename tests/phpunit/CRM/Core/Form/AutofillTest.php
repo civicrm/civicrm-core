@@ -10,6 +10,7 @@
  */
 
 use Civi\Api4\UFJoin;
+use Civi\Test\ContributionPageTestTrait;
 use Civi\Test\EventTestTrait;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
@@ -22,6 +23,7 @@ use Civi\Test\Invasive;
  */
 class CRM_Core_Form_AutofillTest extends CiviUnitTestCase {
 
+  use ContributionPageTestTrait;
   use EventTestTrait;
   use FormTrait;
 
@@ -32,6 +34,7 @@ class CRM_Core_Form_AutofillTest extends CiviUnitTestCase {
 
   public function tearDown(): void {
     Civi::settings()->revert('form_autofill');
+    Civi::settings()->revert('form_autofill_cards');
     $this->quickCleanUpFinancialEntities();
     parent::tearDown();
   }
@@ -134,6 +137,70 @@ class CRM_Core_Form_AutofillTest extends CiviUnitTestCase {
     $metadata = $processor->getBillingAddressFieldsMetadata();
     $this->assertSame('off', $metadata['billing_first_name']['attributes']['autocomplete']);
     $this->assertArrayNotHasKey('autocomplete', $metadata["billing_country_id-$billingLocationID"]['extra']);
+  }
+
+  /**
+   * Card fields stay off unless card autofill is turned on as well.
+   */
+  public function testCardFieldsHaveAutofillOffByDefault(): void {
+    $form = $this->buildContributionPageForm();
+    $this->assertSame('off', $this->getAutocomplete($form, 'credit_card_number'));
+    $this->assertSame('off', $this->getAutocomplete($form, 'cvv2'));
+    $this->assertSame([NULL, NULL], $this->getExpiryAutocomplete($form));
+  }
+
+  public function testCardFieldsHaveAutofillTokens(): void {
+    Civi::settings()->set('form_autofill_cards', TRUE);
+    $form = $this->buildContributionPageForm();
+    $this->assertSame('billing cc-number', $this->getAutocomplete($form, 'credit_card_number'));
+    $this->assertSame('billing cc-csc', $this->getAutocomplete($form, 'cvv2'));
+    $this->assertSame(['billing cc-exp-month', 'billing cc-exp-year'], $this->getExpiryAutocomplete($form));
+  }
+
+  /**
+   * Card autofill does nothing while autofill of contact and billing details is off.
+   */
+  public function testCardAutofillNeedsAutofill(): void {
+    Civi::settings()->revert('form_autofill');
+    Civi::settings()->set('form_autofill_cards', TRUE);
+    $form = $this->buildContributionPageForm();
+    $this->assertSame('off', $this->getAutocomplete($form, 'credit_card_number'));
+  }
+
+  /**
+   * Staff taking a payment are typing in someone else's card.
+   */
+  public function testBackOfficeCardFieldsHaveAutofillOff(): void {
+    Civi::settings()->set('form_autofill_cards', TRUE);
+    $processor = $this->dummyProcessorCreate();
+    $processor->setBackOffice(TRUE);
+    $metadata = $processor->getPaymentFormFieldsMetadata();
+    $this->assertSame('off', $metadata['credit_card_number']['attributes']['autocomplete']);
+    $this->assertSame([], $metadata['credit_card_exp_date']['part_attributes']);
+  }
+
+  /**
+   * @return \CRM_Core_Form
+   */
+  private function buildContributionPageForm(): CRM_Core_Form {
+    $this->contributionPageQuickConfigCreate(['is_pay_later' => FALSE]);
+    $form = $this->getTestForm('CRM_Contribute_Form_Contribution_Main', [], ['id' => $this->getContributionPageID()])
+      ->processForm(FormWrapper::BUILT);
+    return Invasive::get([$form, 'form']);
+  }
+
+  /**
+   * @param \CRM_Core_Form $form
+   *
+   * @return array
+   *   The autocomplete attributes of the expiry month and year selects.
+   */
+  private function getExpiryAutocomplete(CRM_Core_Form $form): array {
+    $parts = [];
+    foreach ($form->getElement('credit_card_exp_date')->getElements() as $element) {
+      $parts[] = $element->getAttribute('autocomplete');
+    }
+    return $parts;
   }
 
   /**

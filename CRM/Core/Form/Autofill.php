@@ -74,6 +74,13 @@ class CRM_Core_Form_Autofill {
   }
 
   /**
+   * @return bool
+   */
+  public static function isCardsEnabled(): bool {
+    return self::isEnabled() && Civi::settings()->get('form_autofill_cards');
+  }
+
+  /**
    * Whether the person filling in a form is giving their own details.
    *
    * Guests on an event registration and contacts created from a contact
@@ -153,6 +160,40 @@ class CRM_Core_Form_Autofill {
    */
   public static function getBillingSelectAttributes(string $token, bool $isBackOffice): array {
     return (self::isEnabled() && !$isBackOffice) ? ['autocomplete' => "billing $token"] : [];
+  }
+
+  /**
+   * The autocomplete attribute for a card field.
+   *
+   * Card fields go in the billing section. Otherwise browsers put them in a section with
+   * the profile fields above them, and offer cards on the donor's own name.
+   *
+   * @param string $token
+   *   e.g. 'cc-number'
+   * @param bool $isBackOffice
+   *   Staff entering a payment are typing in someone else's card.
+   *
+   * @return string
+   */
+  public static function getCardToken(string $token, bool $isBackOffice): string {
+    return (self::isCardsEnabled() && !$isBackOffice) ? "billing $token" : 'off';
+  }
+
+  /**
+   * Attributes for the month and year selects of a card's expiry date.
+   *
+   * @param bool $isBackOffice
+   *
+   * @return array
+   *   Keyed by the part of the date, as named in the date format ('m Y' by default).
+   */
+  public static function getCardExpiryAttributes(bool $isBackOffice): array {
+    if (!self::isCardsEnabled() || $isBackOffice) {
+      return [];
+    }
+    $month = ['autocomplete' => 'billing cc-exp-month'];
+    $year = ['autocomplete' => 'billing cc-exp-year'];
+    return ['m' => $month, 'M' => $month, 'F' => $month, 'Y' => $year, 'y' => $year];
   }
 
   /**
