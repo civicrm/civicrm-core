@@ -93,6 +93,21 @@
   // The crmMailingMgr service provides business logic for loading, saving, previewing, etc
   angular.module('crmMailing').factory('crmMailingMgr', function ($q, crmApi, crmApi4, crmFromAddresses, crmQueue) {
     const qApi = crmQueue(crmApi4);
+    // Refreshing smart groups is slow on a large site, so the editor only does it on a mailing's first count.
+    const refreshedGroups = {};
+    // Everything that writes the mailing (saves, recipient counts, test sends, submit) runs one
+    // at a time. Each reads the mailing when its turn comes, so a save sends the modified_date the
+    // previous save returned instead of looking stale, and submit never runs alongside a count
+    // that is rebuilding the same recipient list.
+    const saveQueue = crmQueue((task) => $q.when().then(task));
+    // Angular ngModel sometimes treats blank fields as undefined, and APIv4 returns them as null.
+    const blanksToEmpty = (mailing) => {
+      angular.forEach(mailing, (value, key) => {
+        if (value === undefined || value === null) {
+          mailing[key] = '';
+        }
+      });
+    };
     var pickDefaultMailComponent = function pickDefaultMailComponent(type) {
       var mcs = CRM.crmMailing.headerfooterList.filter((mc) => mc.component_type === type && mc.is_default === "1");
       return (mcs.length >= 1) ? mcs[0].id : null;
@@ -114,6 +129,9 @@
         })
           .then((getResult) => {
             mailing = getResult[0];
+            // Done here rather than on the first save, which would set off an autosave that then
+            // waits behind the first recipient count.
+            blanksToEmpty(mailing);
             return $q.all([
               crmMailingMgr._loadGroups(mailing),
               crmMailingMgr._loadJobs(mailing)
@@ -287,64 +305,59 @@
         }
       },
 
+      // Save the mailing and rebuild its recipient list.
+      // @param mailing Object
+      // @return Promise for the number of recipients
+      calculateRecipients: function calculateRecipients(mailing) {
+        return saveQueue(() => this._saveNow(mailing)
+          .then(() => {
+            const refreshGroups = !refreshedGroups[mailing.id];
+            refreshedGroups[mailing.id] = true;
+            return qApi('Mailing', 'calculateRecipients', {id: mailing.id, refreshGroups: refreshGroups}, 0);
+          }))
+          .then((result) => result.recipient_count);
+      },
+
+      // The first contacts on a mailing's recipient list, as last calculated.
+      // There is no APIv4 MailingRecipients entity, so this uses APIv3.
+      // @param mailing Object
+      // @param int limit
+      // @return Promise for a list of recipients (mailing_id, contact_id, api.contact.getvalue, api.email.getvalue)
+      getRecipientSample: function getRecipientSample(mailing, limit) {
+        return crmQueue(crmApi)('MailingRecipients', 'get', {
+          mailing_id: mailing.id,
+          sequential: 1,
+          options: {limit: limit},
+          'api.contact.getvalue': {'return': 'display_name'},
+          'api.email.getvalue': {'return': 'email'}
+        }).then((result) => result.values);
+      },
+
       // @param mailing Object
       // @param int previewLimit
       // @return Promise for a list of recipients (mailing_id, contact_id, api.contact.getvalue, api.email.getvalue)
       previewRecipients: function previewRecipients(mailing, previewLimit) {
-        // To get list of recipients, we tentatively save the mailing and
-        // get the resulting recipients -- then rollback any changes.
-        var params = angular.extend({}, mailing.recipients, {
-          id: mailing.id,
-          'api.MailingRecipients.get': {
-            mailing_id: '$value.id',
-            options: {limit: previewLimit},
-            'api.contact.getvalue': {'return': 'display_name'},
-            'api.email.getvalue': {'return': 'email'}
-          }
-        });
-        delete params.scheduled_date;
-        delete params.recipients; // the content was merged in
-        return crmQueue(crmApi)('Mailing', 'create', params).then(function (recipResult) {
-          // changes rolled back, so we don't care about updating mailing
-          mailing.modified_date = recipResult.values[recipResult.id].modified_date;
-          return recipResult.values[recipResult.id]['api.MailingRecipients.get'].values;
-        });
+        return this.calculateRecipients(mailing)
+          .then(() => this.getRecipientSample(mailing, previewLimit));
       },
 
       previewRecipientCount: function previewRecipientCount(mailing, crmMailingCache, rebuild) {
         var cachekey = 'mailing-' + mailing.id + '-recipient-count';
         var recipientCount = crmMailingCache.get(cachekey);
         if (rebuild || !recipientCount) {
-          // To get list of recipients, we tentatively save the mailing and
-          // get the resulting recipients -- then rollback any changes.
-          var params = angular.extend({}, mailing, mailing.recipients, {
-            id: mailing.id,
-            'api.MailingRecipients.getcount': {
-              mailing_id: '$value.id'
+          recipientCount = this.calculateRecipients(mailing).then((count) => {
+            // On rebuild, also keep a sample of the list for the preview dialog.
+            if (!rebuild) {
+              return count;
             }
-          });
-          // if this service is executed on rebuild then also fetch the recipients list
-          if (rebuild) {
-            params = angular.extend(params, {
-              'api.MailingRecipients.get': {
-                mailing_id: '$value.id',
-                options: {limit: 50},
-                'api.contact.getvalue': {'return': 'display_name'},
-                'api.email.getvalue': {'return': 'email'}
-              }
+            return this.getRecipientSample(mailing, 50).then((sample) => {
+              crmMailingCache.put('mailing-' + mailing.id + '-recipient-list', sample);
+              return count;
             });
-          }
-          delete params.scheduled_date;
-          delete params.recipients; // the content was merged in
-          recipientCount = crmQueue(crmApi)('Mailing', 'create', params).then(function (recipResult) {
-            // changes rolled back, so we don't care about updating mailing
-            mailing.modified_date = recipResult.values[recipResult.id].modified_date;
-            if (rebuild) {
-              crmMailingCache.put('mailing-' + mailing.id + '-recipient-list', recipResult.values[recipResult.id]['api.MailingRecipients.get'].values);
-            }
-            return recipResult.values[recipResult.id]['api.MailingRecipients.getcount'];
           });
           crmMailingCache.put(cachekey, recipientCount);
+          // Don't keep a failed count, so the next change tries again.
+          recipientCount.catch(() => crmMailingCache.remove(cachekey));
         }
 
         return recipientCount;
@@ -354,14 +367,13 @@
       // @param mailing Object
       // @return Promise
       save: function(mailing) {
+        return saveQueue(() => this._saveNow(mailing));
+      },
+
+      _saveNow: function(mailing) {
         var params = angular.extend({}, mailing, mailing.recipients);
 
-        // Angular ngModel sometimes treats blank fields as undefined.
-        angular.forEach(mailing, function(value, key) {
-          if (value === undefined || value === null) {
-            mailing[key] = '';
-          }
-        });
+        blanksToEmpty(mailing);
 
         // WORKAROUND: Mailing.create (aka CRM_Mailing_BAO_Mailing::create()) interprets scheduled_date
         // as an *intent* to schedule and creates tertiary records. Saving a draft with a scheduled_date
@@ -387,16 +399,17 @@
       // @return Promise
       submit: function (mailing) {
         var crmMailingMgr = this;
-        var params = {
+        // The mailing is updated before the queue moves on, so a save or count queued behind
+        // submit sees it is no longer a draft.
+        return saveQueue(() => crmApi('Mailing', 'submit', {
           id: mailing.id,
           approval_date: 'now',
           scheduled_date: mailing.scheduled_date ? mailing.scheduled_date : 'now'
-        };
-        return crmQueue(crmApi)('Mailing', 'submit', params)
+        })
           .then(function (result) {
             angular.extend(mailing, result.values[result.id]); // Perhaps we should reload mailing based on result?
             return crmMailingMgr._loadJobs(mailing);
-          })
+          }))
           .then(function () {
             return mailing;
           });
@@ -407,6 +420,10 @@
       // @param to Object with either key "email" (string) or "gid" (int)
       // @return Promise for a list of delivery reports
       sendTest: function (mailing, recipient) {
+        return saveQueue(() => this._sendTestNow(mailing, recipient));
+      },
+
+      _sendTestNow: function (mailing, recipient) {
         var params = angular.extend({}, mailing, mailing.recipients, {
           // options:  {force_rollback: 1}, // Test mailings include tracking features, so the mailing must be persistent
           'api.Mailing.send_test': {
@@ -427,7 +444,7 @@
 
         params._skip_evil_bao_auto_recipients_ = 1; // skip recipient rebuild while sending test mail
 
-        return crmQueue(crmApi)('Mailing', 'create', params).then(function (result) {
+        return crmApi('Mailing', 'create', params).then(function (result) {
           if (result.id && !mailing.id) {
             mailing.id = result.id;
           }  // no rollback, so update mailing.id

@@ -62,16 +62,28 @@
       return built;
     }
 
+    // The recipientParams() of the last count, so a save that only turns null into '' doesn't recount.
+    var countedParams = null;
+
     // We monitor four fields -- use debounce so that changes across the
     // four fields can settle-down before AJAX.
     var refreshRecipients = CRM.utils.debounce(function() {
       $scope.$apply(function() {
-        if (!$scope.mailing) {
+        // Only a draft's list can be recalculated. A submitted mailing keeps the list it was sent with.
+        var mailing = $scope.mailing;
+        if (!mailing || (mailing.status && mailing.status !== 'Draft') || Object.keys(mailing.jobs || {}).length) {
           return;
         }
+        if (angular.equals(recipientParams(), countedParams)) {
+          return;
+        }
+        countedParams = angular.copy(recipientParams());
         crmMailingMgr.previewRecipientCount($scope.mailing, crmMailingCache, !$scope.permitRecipientRebuild).then(function(recipients) {
           $scope.outdated = ($scope.permitRecipientRebuild && !angular.equals(recipientParams(), builtParams()));
           $scope.recipients = recipients;
+        }, () => {
+          // Count again on the next change, even one that leaves the recipients as they were.
+          countedParams = null;
         });
       });
     }, RECIPIENTS_DEBOUNCE_MS);

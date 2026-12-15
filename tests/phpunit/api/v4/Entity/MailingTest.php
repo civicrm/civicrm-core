@@ -373,6 +373,36 @@ class MailingTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame($this->getContactIDs(['Smart1', 'Smart2', 'Smart3']), $this->getRecipientContactIDs($mailingID));
   }
 
+  /**
+   * The A/B test screen counts the recipients of its draft mailings.
+   */
+  public function testCalculateRecipientsForABTestMailing(): void {
+    $mailingID = $this->createDraftMailing($this->createGroupWithMembers(['Ann']), ['mailing_type' => 'experiment']);
+
+    $this->assertSame(1, Mailing::calculateRecipients(FALSE)->setId($mailingID)->execute()->single()['recipient_count']);
+  }
+
+  /**
+   * While an A/B test runs, its final mailing is a draft holding the
+   * recipients set aside for it. Recalculating would replace them.
+   */
+  public function testCalculateRecipientsRefusedForABTestFinalMailing(): void {
+    $mailingID = $this->createDraftMailing($this->createGroupWithMembers(['Ann', 'Bob']), ['mailing_type' => 'winner']);
+    \CRM_Core_DAO::executeQuery('INSERT INTO civicrm_mailing_recipients (mailing_id, contact_id) VALUES (%1, %2)', [
+      1 => [$mailingID, 'Integer'],
+      2 => [$this->contactIDs['Ann'], 'Integer'],
+    ]);
+
+    try {
+      Mailing::calculateRecipients(FALSE)->setId($mailingID)->execute();
+      $this->fail('The recipients of an A/B test final mailing were recalculated');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertSame('ab-test', $e->getErrorCode());
+    }
+    $this->assertSame($this->getContactIDs(['Ann']), $this->getRecipientContactIDs($mailingID));
+  }
+
   public function testCalculateRecipientsRefusedWithoutPermission(): void {
     $this->createLoggedInUser();
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
