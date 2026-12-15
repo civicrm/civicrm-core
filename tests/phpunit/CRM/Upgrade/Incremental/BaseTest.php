@@ -134,4 +134,18 @@ class CRM_Upgrade_Incremental_BaseTest extends CiviUnitTestCase {
     ], $messages);
   }
 
+  /**
+   * enableSimpleExtension() must re-enable an extension that is installed but disabled.
+   */
+  public function testEnableSimpleExtensionReEnablesDisabledExtension(): void {
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_extension SET is_active = 0 WHERE full_name = 'greenwich'");
+    try {
+      CRM_Upgrade_Incremental_Base::enableSimpleExtension(new CRM_Queue_TaskContext(), ['greenwich']);
+      $this->assertSame('1', CRM_Core_DAO::singleValueQuery("SELECT is_active FROM civicrm_extension WHERE full_name = 'greenwich'"));
+    }
+    finally {
+      CRM_Core_DAO::executeQuery("UPDATE civicrm_extension SET is_active = 1 WHERE full_name = 'greenwich'");
+    }
+  }
+
 }
