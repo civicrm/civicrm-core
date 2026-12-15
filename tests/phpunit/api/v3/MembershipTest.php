@@ -1603,6 +1603,160 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->assertSame('Payment', $result['source']);
   }
 
+  /**
+   * Saving a fetched membership must keep the changed custom value.
+   *
+   * The get result holds both custom_N and custom_N_{rowID}.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/7031
+   */
+  public function testResaveFetchedMembershipWithChangedCustomValue(): void {
+    $field = $this->createMembershipCustomField();
+    $membershipID = $this->contactMembershipCreate($this->_params + [$field => 'Old']);
+
+    $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID]);
+    $membership[$field] = 'New';
+    $this->callAPISuccess('Membership', 'create', $membership);
+
+    $this->assertSame('New', $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID])[$field]);
+  }
+
+  /**
+   * Saving a fetched membership must keep a value changed through custom_N_{rowID}.
+   */
+  public function testResaveFetchedMembershipWithChangedCustomRowValue(): void {
+    $field = $this->createMembershipCustomField();
+    $membershipID = $this->contactMembershipCreate($this->_params + [$field => 'Old']);
+
+    $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID]);
+    $membership[$this->getCustomRowKey($membershipID, $field)] = 'New';
+    $this->callAPISuccess('Membership', 'create', $membership);
+
+    $this->assertSame('New', $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID])[$field]);
+  }
+
+  /**
+   * If both keys are edited to different values, custom_N wins.
+   */
+  public function testResaveFetchedMembershipWithConflictingCustomValues(): void {
+    $field = $this->createMembershipCustomField();
+    $membershipID = $this->contactMembershipCreate($this->_params + [$field => 'Old']);
+
+    $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID]);
+    $membership[$field] = 'Plain';
+    $membership[$this->getCustomRowKey($membershipID, $field)] = 'Row';
+    $this->callAPISuccess('Membership', 'create', $membership);
+
+    $this->assertSame('Plain', $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID])[$field]);
+  }
+
+  /**
+   * A fetched record holds two keys for one stored value, which is one write.
+   */
+  public function testResaveFetchedMembershipWritesCustomValueOnce(): void {
+    $field = $this->createMembershipCustomField();
+    $membershipID = $this->contactMembershipCreate($this->_params + [$field => 'Old']);
+    $membership = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID]);
+    $membership[$field] = $membership[$this->getCustomRowKey($membershipID, $field)] = 'New';
+
+    $writes = 0;
+    $listener = function () use (&$writes) {
+      $writes++;
+    };
+    Civi::dispatcher()->addListener('&hook_civicrm_custom', $listener);
+    $this->callAPISuccess('Membership', 'create', $membership);
+    Civi::dispatcher()->removeListener('&hook_civicrm_custom', $listener);
+
+    $this->assertSame(1, $writes);
+  }
+
+  /**
+   * Replacing a custom file with one of the same name must keep the new file.
+   */
+  public function testReplaceMembershipCustomFileWithSameName(): void {
+    $field = $this->createMembershipCustomField(['data_type' => 'File', 'html_type' => 'File']);
+    $membershipID = $this->contactMembershipCreate($this->_params);
+    $directory = sys_get_temp_dir() . '/' . uniqid('membership_file_');
+    foreach (['Old', 'New'] as $content) {
+      mkdir("$directory/$content", 0700, TRUE);
+      file_put_contents("$directory/$content/note.txt", $content);
+      $this->callAPISuccess('Membership', 'create', [
+        'id' => $membershipID,
+        $field => ['name' => "$directory/$content/note.txt", 'type' => 'text/plain'],
+      ]);
+    }
+
+    $fileID = $this->callAPISuccessGetSingle('Membership', ['id' => $membershipID])[$field]['fid'];
+    $file = $this->callAPISuccessGetSingle('File', ['id' => $fileID]);
+    $path = CRM_Core_BAO_File::getFilePath($file);
+    $this->assertFileExists($path);
+    $this->assertSame('New', file_get_contents($path));
+  }
+
+  /**
+   * With check_permissions, a custom value row may only be written by way of its own membership.
+   */
+  public function testCannotModifyOtherMembershipCustomValue(): void {
+    $field = $this->createMembershipCustomField();
+    $victimID = $this->contactMembershipCreate($this->_params + [$field => 'Victim data']);
+    $userMembershipID = $this->contactMembershipCreate($this->_params + [$field => 'My data']);
+    $victimKey = $this->getCustomRowKey($victimID, $field);
+    $userKey = $this->getCustomRowKey($userMembershipID, $field);
+
+    $this->createLoggedInUser();
+    $this->setPermissions([
+      'access CiviCRM',
+      'access CiviMember',
+      'edit memberships',
+      'view all contacts',
+      'edit all contacts',
+      'access all custom data',
+    ]);
+
+    $this->callAPIFailure('Membership', 'create', [
+      'id' => $userMembershipID,
+      $victimKey => 'Hacked data',
+      'check_permissions' => 1,
+    ], 'Permission denied to modify custom field');
+    $this->callAPIFailure('Membership', 'create', array_merge($this->_params, [
+      $victimKey => 'Hacked data',
+      'check_permissions' => 1,
+    ]), 'Permission denied to modify custom field');
+
+    $this->callAPISuccess('Membership', 'create', [
+      'id' => $userMembershipID,
+      $userKey => 'My updated data',
+      'check_permissions' => 1,
+    ]);
+
+    $this->assertSame('Victim data', $this->callAPISuccessGetSingle('Membership', ['id' => $victimID])[$field]);
+    $this->assertSame('My updated data', $this->callAPISuccessGetSingle('Membership', ['id' => $userMembershipID])[$field]);
+  }
+
+  /**
+   * @return string
+   *   APIv3 name of a new field on memberships, text by default.
+   */
+  private function createMembershipCustomField(array $values = []): string {
+    $this->createTestEntity('CustomGroup', ['title' => 'Membership extras', 'extends' => 'Membership']);
+    $field = $this->createTestEntity('CustomField', $values + [
+      'custom_group_id' => $this->ids['CustomGroup']['default'],
+      'label' => 'Note',
+      'html_type' => 'Text',
+    ]);
+    return 'custom_' . $field['id'];
+  }
+
+  /**
+   * @return string
+   *   The custom_N_{rowID} key for the membership's stored value.
+   */
+  private function getCustomRowKey(int $membershipID, string $field): string {
+    $keys = preg_grep('/^' . $field . '_\d+$/', array_keys($this->callAPISuccessGetSingle('Membership', ['id' => $membershipID])));
+    $this->assertCount(1, $keys);
+    return reset($keys);
+  }
+
   public function hook_custom($op, $groupID, $entityID, &$params) {
     foreach ($params as $field) {
       $this->assertTrue(array_key_exists('entity_table', $field));

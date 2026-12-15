@@ -507,6 +507,65 @@ class AutocompleteQuicksearchTest extends \api\v4\Api4TestBase {
     $this->assertEquals($cid, $resultNumeric[0]['id']);
   }
 
+  /**
+   * Quicksearch filters or name input, and how many contacts they should find.
+   */
+  public static function getQuicksearchEmptyInputExamples(): array {
+    $examples = [
+      'phone without digits' => [['Phone.phone_numeric' => 'abc'], '', 0],
+      'phone with only punctuation' => [['Phone.phone_numeric' => '+ ()'], '', 0],
+      // the menubar trims the input, so typing only spaces sends an empty string
+      'empty, phone' => [['Phone.phone_numeric' => ''], '', 0],
+      'empty, city' => [['Address.city' => ''], '', 0],
+      'empty, email' => [['Email.email' => ''], '', 0],
+      'empty, name' => [[], '', 0],
+      'only spaces, name' => [[], ' ', 0],
+      'only a wildcard, city' => [['Address.city' => '%'], '', 0],
+      'only a wildcard, name' => [[], '%', 0],
+      'only an underscore, city' => [['Address.city' => '_'], '', 0],
+      'only an underscore, name' => [[], '_', 0],
+      'phone with digits and letters' => [['Phone.phone_numeric' => 'tel 555'], '', 1],
+      'city' => [['Address.city' => 'Gra'], '', 1],
+      'name' => [[], 'Anna', 1],
+    ];
+    // The Name/Email search takes another path with full-text search on
+    foreach ($examples as $label => [$filters, $input, $expectedCount]) {
+      if (!$filters) {
+        $examples["$label, full-text"] = [$filters, $input, $expectedCount, TRUE];
+      }
+    }
+    return $examples;
+  }
+
+  /**
+   * @dataProvider getQuicksearchEmptyInputExamples
+   */
+  public function testQuicksearchEmptyInput(array $filters, string $input, int $expectedCount, bool $fts = FALSE): void {
+    Setting::set(FALSE)
+      ->addValue('quicksearch_options', ['sort_name', 'Phone.phone_numeric', 'Address.city', 'Email.email'])
+      ->addValue('includeEmailInName', TRUE)
+      ->addValue('includeWildCardInName', TRUE)
+      ->addValue('search_mysql_fts', $fts)
+      ->execute();
+
+    $this->createTestRecord('Contact', [
+      'first_name' => 'Anna',
+      'last_name' => 'Example',
+      'phone_primary.phone' => '555-0101',
+      'email_primary.email' => 'anna@example.org',
+      'address_primary.city' => 'Graz',
+    ]);
+
+    $result = Contact::autocomplete(FALSE)
+      ->setFormName('crmMenubar')
+      ->setFieldName('crm-qsearch-input')
+      ->setFilters($filters)
+      ->setInput($input)
+      ->execute();
+
+    $this->assertCount($expectedCount, $result);
+  }
+
   public function testQuicksearchAutocompleteWithLeadingWildcardPhone(): void {
     Setting::set(FALSE)
       ->addValue('quicksearch_options', ['sort_name', 'Phone.phone_numeric'])

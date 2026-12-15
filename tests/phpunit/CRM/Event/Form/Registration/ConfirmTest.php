@@ -22,6 +22,13 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   use CRMTraits_Profile_ProfileTrait;
   use FormTrait;
 
+  /**
+   * Parameters passed to the payment processor, captured by capturePaymentParameters().
+   *
+   * @var array
+   */
+  private array $paymentProcessorParams = [];
+
   public function tearDown(): void {
     $this->revertTemplateToReservedTemplate();
     $this->quickCleanUpFinancialEntities();
@@ -44,6 +51,35 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'Friday September 16th, 2022 12:00 PM-Saturday September 17th, 2022 12:00 PM',
       'Add event to Google Calendar',
     ]);
+  }
+
+  /**
+   * Test the event currency is passed to the payment processor.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/7032
+   */
+  public function testSubmitPassesEventCurrency(): void {
+    $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', [$this, 'capturePaymentParameters']);
+    $this->submitPaidEvent(['currency' => 'GBP']);
+    $this->assertSame('GBP', $this->paymentProcessorParams['currency']);
+    $this->assertSame('GBP', $this->paymentProcessorParams['currencyID']);
+  }
+
+  /**
+   * Test the primary contact and a description are passed to the payment processor.
+   */
+  public function testSubmitPassesContactAndDescription(): void {
+    $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', [$this, 'capturePaymentParameters']);
+    $this->submitPaidEvent(['title' => 'Annual Dinner']);
+    $contactID = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $this->getEventID('PaidEvent'))
+      ->execute()->single()['contact_id'];
+    $this->assertSame($contactID, $this->paymentProcessorParams['contactID']);
+    $this->assertSame('Online Event Registration: Annual Dinner', $this->paymentProcessorParams['description']);
+  }
+
+  public function capturePaymentParameters($paymentObject, &$rawParams, &$cookedParams): void {
+    $this->paymentProcessorParams = $rawParams;
   }
 
   public function assertSentMailHasStrings(array $strings): void {
