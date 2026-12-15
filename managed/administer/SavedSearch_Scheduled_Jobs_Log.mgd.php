@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Scheduled_Jobs_Log',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Scheduled_Jobs_Log',
-        'label' => E::ts('Scheduled Jobs Log'),
+        'label' => ts('Scheduled Jobs Log'),
         'api_entity' => 'JobLog',
         'api_params' => [
           'version' => 4,
@@ -37,13 +37,14 @@ return [
   [
     'name' => 'SavedSearch_Scheduled_Jobs_Log_SearchDisplay_Scheduled_Jobs_Log_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Scheduled_Jobs_Log_Table_1',
-        'label' => E::ts('Scheduled Jobs Log Table'),
+        'label' => ts('Scheduled Jobs Log Table'),
         'saved_search_id.name' => 'Scheduled_Jobs_Log',
         'type' => 'table',
         'settings' => [

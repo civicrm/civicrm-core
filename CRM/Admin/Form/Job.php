@@ -25,9 +25,21 @@ class CRM_Admin_Form_Job extends CRM_Admin_Form {
    */
   public $submitOnce = TRUE;
 
+  /**
+   * When copying, the id of the job being copied.
+   *
+   * @var int|null
+   */
+  protected $_originalId;
+
   public function preProcess() {
     parent::preProcess();
-    $this->setContext();
+
+    // Copy opens the form filled in from the original job, without an id, so saving creates a new job
+    if ($this->_action & CRM_Core_Action::COPY) {
+      $this->_originalId = $this->_id;
+      $this->_id = NULL;
+    }
 
     if ($this->_action == CRM_Core_Action::DELETE) {
       $this->setTitle(ts('Delete Scheduled Job'));
@@ -40,6 +52,9 @@ class CRM_Admin_Form_Job extends CRM_Admin_Form {
     }
     elseif ($this->_action == CRM_Core_Action::VIEW) {
       $this->setTitle(ts('Execute Scheduled Job'));
+    }
+    elseif ($this->_action == CRM_Core_Action::COPY) {
+      $this->setTitle(ts('Copy Scheduled Job'));
     }
 
     CRM_Utils_System::appendBreadCrumb([
@@ -170,14 +185,15 @@ class CRM_Admin_Form_Job extends CRM_Admin_Form {
   public function setDefaultValues() {
     $defaults = [];
 
-    if (!$this->_id) {
+    $sourceId = $this->_id ?: $this->_originalId;
+    if (!$sourceId) {
       $defaults['is_active'] = $defaults['is_default'] = 1;
       return $defaults;
     }
     $domainID = CRM_Core_Config::domainID();
 
     $dao = new CRM_Core_DAO_Job();
-    $dao->id = $this->_id;
+    $dao->id = $sourceId;
     $dao->domain_id = $domainID;
     if (!$dao->find(TRUE)) {
       return $defaults;
@@ -194,6 +210,11 @@ class CRM_Admin_Form_Job extends CRM_Admin_Form {
     // Legacy data might use lowercase api entity name, but it should always be CamelCase
     if (!empty($defaults['api_entity'])) {
       $defaults['api_entity'] = CRM_Utils_String::convertStringToCamel($defaults['api_entity']);
+    }
+
+    if ($this->_originalId) {
+      $defaults['name'] .= ' - ' . ts('Copy');
+      unset($defaults['id'], $defaults['scheduled_run_date']);
     }
 
     return $defaults;
@@ -217,10 +238,6 @@ class CRM_Admin_Form_Job extends CRM_Admin_Form {
       $jm->executeJobById($this->_id);
       $jobName = self::getJobName($this->_id);
       CRM_Core_Session::setStatus(ts('%1 Scheduled Job has been executed. See the log for details.', [1 => $jobName]), ts("Executed"), "success");
-      if ($this->getContext() === 'joblog') {
-        // If we were triggered via the joblog form redirect back there when we finish
-        $redirectUrl = CRM_Utils_System::url('civicrm/admin/joblog', 'reset=1&jid=' . $this->_id);
-      }
       CRM_Utils_System::redirect($redirectUrl);
       return;
     }
@@ -262,6 +279,11 @@ class CRM_Admin_Form_Job extends CRM_Admin_Form {
     }
 
     $dao->save();
+
+    if ($this->_originalId) {
+      CRM_Utils_Hook::copy('Job', $dao, $this->_originalId);
+      CRM_Core_Session::setStatus($dao->name, ts('Job copied successfully'), 'success');
+    }
 
     // CRM-11143 - Give warning message if update_greetings is Enabled (is_active) since it generally should not be run automatically via execute action or runjobs url.
     if ($values['api_action'] == 'update_greeting' && ($values['is_active'] ?? NULL) == 1) {

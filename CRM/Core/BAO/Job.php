@@ -1,4 +1,6 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+
 /*
  +--------------------------------------------------------------------+
  | Copyright CiviCRM LLC. All rights reserved.                        |
@@ -19,6 +21,32 @@
  * This class contains scheduled jobs related functions.
  */
 class CRM_Core_BAO_Job extends CRM_Core_DAO_Job {
+
+  /**
+   * Show the environment and cron warnings on the Scheduled Jobs screen.
+   *
+   * @param \Civi\Core\Event\GenericHookEvent $e
+   */
+  #[CiviEventListener(event: 'hook_civicrm_pageRun')]
+  public static function warnOnScheduledJobsScreen(\Civi\Core\Event\GenericHookEvent $e): void {
+    if (!is_a($e->page, 'CRM_Afform_Page_AfformBase') || $e->page->urlPath !== ['civicrm', 'admin', 'job']) {
+      return;
+    }
+    if (CRM_Core_Config::environment() != 'Production') {
+      CRM_Core_Session::setStatus(ts('Execution of scheduled jobs has been turned off by default since this is a non-production environment. You can override this for particular jobs by adding runInNonProductionEnvironment=TRUE as a parameter. Note: this will send emails if your <a %1>outbound email</a> is enabled.', [1 => 'href="' . CRM_Utils_System::url('civicrm/admin/setting/smtp', 'reset=1') . '"']), ts('Non-production Environment'), 'warning', ['expires' => 0]);
+    }
+    else {
+      $cronError = \Civi\Api4\System::check(FALSE)
+        ->addWhere('name', '=', 'checkLastCron')
+        ->addWhere('severity_id', '>', 1)
+        ->setIncludeDisabled(TRUE)
+        ->execute()
+        ->first();
+      if ($cronError) {
+        CRM_Core_Session::setStatus($cronError['message'], $cronError['title'], 'alert', ['expires' => 0]);
+      }
+    }
+  }
 
   /**
    * @deprecated
