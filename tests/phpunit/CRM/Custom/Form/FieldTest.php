@@ -1,5 +1,7 @@
 <?php
 
+use Civi\Test\FormWrapper;
+
 /**
  * Class CRM_Custom_Form_FieldTest
  * @group headless
@@ -8,6 +10,75 @@ class CRM_Custom_Form_FieldTest extends CiviUnitTestCase {
 
   public function setUp(): void {
     parent::setUp();
+  }
+
+  public function tearDown(): void {
+    $this->quickCleanup(['civicrm_custom_field', 'civicrm_custom_group'], TRUE);
+    parent::tearDown();
+  }
+
+  /**
+   * An input type the data type does not support is a validation error, not an exception on save.
+   *
+   * @dataProvider htmlTypeCompatibilityProvider
+   */
+  public function testFormRuleHtmlTypeCompatibility(string $dataType, string $htmlType, bool $isValid): void {
+    $customGroup = $this->createTestEntity('CustomGroup', ['title' => 'Form test', 'extends' => 'Contact']);
+    $form = $this->getTestForm('CRM_Custom_Form_Field', $this->getSubmittedValues('Test field', $dataType, $htmlType), ['gid' => $customGroup['id'], 'action' => 'add'])->processForm(FormWrapper::VALIDATED);
+    $errors = $form->getValidationOutput();
+    if ($isValid) {
+      $this->assertArrayNotHasKey('html_type', $errors);
+    }
+    else {
+      $this->assertSame('This input type is not available for the selected data type.', $errors['html_type'] ?? NULL);
+    }
+  }
+
+  public static function htmlTypeCompatibilityProvider(): array {
+    return [
+      'toggle on string' => ['String', 'Toggle', FALSE],
+      'textarea on string' => ['String', 'TextArea', FALSE],
+      'text on boolean' => ['Boolean', 'Text', FALSE],
+      'toggle on boolean' => ['Boolean', 'Toggle', TRUE],
+      'radio on boolean' => ['Boolean', 'Radio', TRUE],
+      'text on string' => ['String', 'Text', TRUE],
+      'checkbox on string' => ['String', 'CheckBox', TRUE],
+      'select date on date' => ['Date', 'Select Date', TRUE],
+    ];
+  }
+
+  /**
+   * Editing an existing field with its stored data type passes the compatibility check.
+   */
+  public function testFormRuleAcceptsExistingFieldOnEdit(): void {
+    $customGroup = $this->createTestEntity('CustomGroup', ['title' => 'Form test', 'extends' => 'Contact']);
+    $customField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $customGroup['id'],
+      'label' => 'Toggle field',
+      'data_type' => 'Boolean',
+      'html_type' => 'Toggle',
+    ]);
+    $form = $this->getTestForm('CRM_Custom_Form_Field', $this->getSubmittedValues('Toggle field', 'Boolean', 'Toggle'), ['gid' => $customGroup['id'], 'id' => $customField['id'], 'action' => 'update'])->processForm(FormWrapper::VALIDATED);
+    $this->assertArrayNotHasKey('html_type', $form->getValidationOutput());
+  }
+
+  /**
+   * Values the browser submits, including the empty option rows the form always renders.
+   */
+  private function getSubmittedValues(string $label, string $dataType, string $htmlType): array {
+    $emptyRows = array_fill(1, CRM_Custom_Form_Field::NUM_OPTION, '');
+    return [
+      'label' => $label,
+      'data_type' => $dataType,
+      'html_type' => $htmlType,
+      'weight' => 1,
+      'is_active' => 1,
+      'option_type' => 1,
+      'option_label' => $emptyRows,
+      'option_value' => $emptyRows,
+      'option_weight' => $emptyRows,
+      'date_format' => $dataType === 'Date' ? 'mm/dd/yy' : '',
+    ];
   }
 
   /**

@@ -12,6 +12,19 @@
         // Local variable for this controller (needed when inside a callback fn where `this` is not available).
         const ctrl = this;
 
+        /**
+         * Report an API failure instead of leaving the user with a button that appears to do nothing.
+         *
+         * @param {object} failure
+         */
+        const reportApiFailure = (failure) => {
+          CRM.alert(
+            (failure && failure.error_message) || ts('Sorry, an error occurred and the field mapping was not saved.'),
+            ts('Error'),
+            'error'
+          );
+        };
+
         $scope.load = (function () {
           // The components of crmImportUi that we use are assigned individually for clarity - but
           // don't seem to work without the first assignment....
@@ -385,18 +398,18 @@
               }
               templateJob.name = 'import_' + $scope.mappingSaving.newFieldMappingName;
               crmApi4('UserJob', 'get', {where: [['name', '=', templateJob.name]]})
-                .then(function(result) {
+                .then((result) => {
                   if (result.count) {
                     templateJob.name += '_' + new Date().toISOString().replace(/[:.]/g, '-') + '_' + Math.random().toString(36).slice(2, 5);
                   }
-
-                  crmApi4('UserJob', 'save', {records: [templateJob]})
-                    .then(function(result) {
-                      $scope.userJob.metadata.template_id = result[0].id;
-                      userJobs.push($scope.userJob);
-                      $scope.saveJobs(userJobs);
-                    });
-                });
+                  return crmApi4('UserJob', 'save', {records: [templateJob]});
+                })
+                .then((result) => {
+                  $scope.userJob.metadata.template_id = result[0].id;
+                  userJobs.push($scope.userJob);
+                  $scope.saveJobs(userJobs);
+                })
+                .catch(reportApiFailure);
             }
             else {
               templateJob.id = $scope.userJob.metadata.template_id;
@@ -410,7 +423,7 @@
         });
         $scope.saveJobs = (function(jobs) {
           crmApi4('UserJob', 'save', {records: jobs})
-            .then(function(result) {
+            .then(() => {
                 if ($scope.isTemplate) {
                   // Just redirect to the template listing.
                   window.location.href = CRM.url('civicrm/imports/templates');
@@ -423,11 +436,15 @@
                   document.getElementById("MapField").submit();
                 }
               },
-              function(failure) {
-                if (!$scope.isTemplate) {
-                  // @todo add more error handling - for now, at least we waited..
-                  document.getElementById("MapField").submit();
+              (failure) => {
+                if ($scope.isTemplate || $scope.mappingSaving.updateFieldMapping || $scope.mappingSaving.newFieldMapping) {
+                  // The user asked for the mapping to be saved, so don't let the
+                  // failure pass silently. Staying on the page lets them retry.
+                  reportApiFailure(failure);
+                  return;
                 }
+                // Carry on with the import; the job metadata save is not essential here.
+                document.getElementById("MapField").submit();
               }
             );
         });

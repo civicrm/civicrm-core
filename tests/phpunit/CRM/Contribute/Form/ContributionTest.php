@@ -127,6 +127,52 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
+   * Editing a contribution that pays for exactly one participant must not
+   * empty the participant's fee amount.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSingleParticipantFeeOnContributionEdit(): void {
+    $this->eventCreatePaid([], ['is_quick_config' => TRUE]);
+    $contactID = $this->individualCreate();
+    $contribution = Order::create()
+      ->setContributionValues([
+        'contact_id' => $contactID,
+        'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
+        'currency' => 'USD',
+      ])
+      ->addLineItem([
+        'price_field_id' => $this->ids['PriceField']['PaidEvent'],
+        'price_field_value_id' => $this->ids['PriceFieldValue']['PaidEvent_student'],
+        'entity_table' => 'civicrm_participant',
+        'entity_id.event_id' => $this->getEventID('PaidEvent'),
+        'entity_id.role_id' => 1,
+        'entity_id.status_id' => $this->getParticipantStatusID('Pending from pay later'),
+        'entity_id.fee_currency' => 'USD',
+        'entity_id.contact_id' => $contactID,
+      ])
+      ->execute()->first();
+    $participantID = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $this->getEventID('PaidEvent'))
+      ->execute()->first()['id'];
+
+    $this->submitContributionForm([
+      'total_amount' => 100,
+      'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
+      'contact_id' => $contactID,
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'contribution_status_id' => 2,
+      'source' => 'Edited source',
+    ], $contribution['id']);
+
+    $feeAmount = Participant::get(FALSE)
+      ->addSelect('fee_amount')
+      ->addWhere('id', '=', $participantID)
+      ->execute()->first()['fee_amount'];
+    $this->assertSame(100.0, $feeAmount);
+  }
+
+  /**
    * CHeck that all tests that have created payments have created them with the right financial entities.
    *
    * @throws \CRM_Core_Exception

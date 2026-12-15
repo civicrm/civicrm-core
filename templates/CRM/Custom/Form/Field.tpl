@@ -197,7 +197,8 @@
     function onChangeDataType() {
       const dataType = $('[name=data_type]', $form).val();
       const allowedHtmlTypes = htmlTypes.filter(type => dataType in type.data_types);
-      $('#html_type', $form).select2({data: allowedHtmlTypes});
+      // Store the options in select-params so a later crmSelect2 init (e.g. crmLoad in a popup) keeps them
+      $('#html_type', $form).data('select-params', {data: allowedHtmlTypes}).crmSelect2();
       if (!allowedHtmlTypes.some(type => type.id === $('[name=html_type]', $form).val())) {
         $('#html_type', $form).select2('val', allowedHtmlTypes[0]?.id || '', true);
       }

@@ -13,6 +13,8 @@ use Civi\Api4\Utils\CoreUtil;
  * @method array getValues()
  * @method $this setRowKey(int|string $rowKey)
  * @method int|string getRowKey()
+ * @method $this setRowIds(array $rowIds)
+ * @method array getRowIds()
  * @package Civi\Api4\Action\SearchDisplay
  */
 class InlineEdit extends Run {
@@ -28,6 +30,15 @@ class InlineEdit extends Run {
    * @var int|string
    */
   protected $rowKey;
+
+  /**
+   * Values that tell apart rows sharing the row key, as the run action returns them in each row's `editIds`.
+   *
+   * Joined record IDs (NULL for a join with no record), or the groupBy values of a grouped search.
+   *
+   * @var array
+   */
+  protected $rowIds = [];
 
   /**
    * @var array
@@ -74,6 +85,24 @@ class InlineEdit extends Run {
       }
       else {
         $this->applyFilter($filterKey, $val);
+      }
+    }
+    // Only fields derived from the saved search are accepted. They narrow the lookup to the
+    // edited row and are never written to a record.
+    foreach ($this->getInlineEditIdFields() as $idField) {
+      if (!array_key_exists($idField, $this->rowIds)) {
+        continue;
+      }
+      $value = $this->rowIds[$idField];
+      if ($value !== NULL && !is_scalar($value)) {
+        throw new \CRM_Core_Exception('Invalid inline edit row ID.');
+      }
+      if ($value === NULL) {
+        $this->_apiParams['where'][] = [$idField, 'IS NULL'];
+        $whereIndices[$idField] = array_key_last($this->_apiParams['where']);
+      }
+      else {
+        $this->_apiParams['where'][] = [$idField, '=', $value];
       }
     }
     $this->return = NULL;

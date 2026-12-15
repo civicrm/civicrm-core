@@ -162,20 +162,21 @@ class FormDataModel {
       if (!is_array($node) || !isset($node['#tag'])) {
         continue;
       }
-      $nodeAfIfConditions = $afIfConditions;
-      if (!empty($node['af-if'])) {
-        $nodeAfIfConditions[] = self::parseExpression($node['af-if']);
+      // parse expression attributes if needed
+      if (!empty($node['af-if']) && is_string($node['af-if'])) {
+        $node['af-if'] = self::parseExpression($node['af-if']);
       }
-      if ($node['#tag'] === 'af-field' && $nodeAfIfConditions) {
-        $node['af-if'] = $nodeAfIfConditions;
-      }
-
-      if ($node['#tag'] === 'af-field' && !empty($node['af-required'])) {
+      if ($node['#tag'] === 'af-field' && !empty($node['af-required']) && is_string($node['af-required'])) {
         $node['af-required'] = self::parseExpression($node['af-required']);
       }
-
-      if ($node['#tag'] === 'af-field' && !empty($node['af-disabled'])) {
+      if ($node['#tag'] === 'af-field' && !empty($node['af-disabled']) && is_string($node['af-disabled'])) {
         $node['af-disabled'] = self::parseExpression($node['af-disabled']);
+      }
+
+      // combine with parent af-if passed through
+      $nodeAfIfConditions = array_merge(...array_filter([$afIfConditions, $node['af-if'] ?? NULL]));
+      if ($node['#tag'] === 'af-field' && $nodeAfIfConditions) {
+        $node['af-if'] = $nodeAfIfConditions;
       }
 
       if (isset($node['af-fieldset'])) {
