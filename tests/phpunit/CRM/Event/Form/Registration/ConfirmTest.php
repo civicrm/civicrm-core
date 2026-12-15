@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 use Civi\Api4\Contribution;
 use Civi\Api4\Participant;
+use Civi\Api4\PaymentProcessor;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\UFField;
 use Civi\Api4\UFGroup;
@@ -472,7 +473,13 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
    */
   public function testNoReturnProcessorContactIDParam(): void {
     $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', [$this, 'recordPaymentContactID']);
-    $paymentProcessorID = $this->processorCreate(['billing_mode' => CRM_Core_Payment::BILLING_MODE_NOTIFY]);
+    $paymentProcessorID = $this->processorCreate();
+    // Create copies billing_mode from the processor type, so set notify mode afterwards.
+    PaymentProcessor::update(FALSE)
+      ->addWhere('id', '=', $paymentProcessorID)
+      ->addValue('billing_mode', CRM_Core_Payment::BILLING_MODE_NOTIFY)
+      ->execute();
+    $this->assertTrue(\Civi\Payment\System::singleton()->getById($paymentProcessorID)->supports('noReturn'));
     $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
     $this->submitForm($event['id'], [
       'first_name' => 'bob',
