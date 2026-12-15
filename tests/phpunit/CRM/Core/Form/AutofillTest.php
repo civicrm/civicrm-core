@@ -25,9 +25,29 @@ class CRM_Core_Form_AutofillTest extends CiviUnitTestCase {
   use EventTestTrait;
   use FormTrait;
 
+  public function setUp(): void {
+    parent::setUp();
+    Civi::settings()->set('form_autofill', TRUE);
+  }
+
   public function tearDown(): void {
+    Civi::settings()->revert('form_autofill');
     $this->quickCleanUpFinancialEntities();
     parent::tearDown();
+  }
+
+  /**
+   * Sites keep the forms they had until they turn autofill on.
+   */
+  public function testNoAutofillByDefault(): void {
+    Civi::settings()->revert('form_autofill');
+    $form = $this->buildProfileForm();
+    $this->assertNull($this->getAutocomplete($form, 'first_name'));
+    $this->assertNull($form->getElement('email-' . $this->getLocationTypeID('Home'))->getAttribute('inputmode'));
+    $billingLocationID = CRM_Core_BAO_LocationType::getBilling();
+    $metadata = $this->dummyProcessorCreate()->getBillingAddressFieldsMetadata();
+    $this->assertSame('off', $metadata['billing_first_name']['attributes']['autocomplete']);
+    $this->assertArrayNotHasKey('autocomplete', $metadata["billing_country_id-$billingLocationID"]['extra']);
   }
 
   /**

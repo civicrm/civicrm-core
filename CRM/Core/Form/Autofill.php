@@ -18,11 +18,6 @@
 class CRM_Core_Form_Autofill {
 
   /**
-   * @var bool
-   */
-  public static $enabled = TRUE;
-
-  /**
    * Profile fields by name, without the location or phone type suffix.
    */
   private const PROFILE_TOKENS = [
@@ -75,7 +70,7 @@ class CRM_Core_Form_Autofill {
    * @return bool
    */
   public static function isEnabled(): bool {
-    return self::$enabled;
+    return (bool) Civi::settings()->get('form_autofill');
   }
 
   /**
