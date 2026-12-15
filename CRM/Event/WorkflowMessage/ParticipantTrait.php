@@ -359,6 +359,9 @@ trait CRM_Event_WorkflowMessage_ParticipantTrait {
         if (!isset($participant['line_items'])) {
           $participant['line_items'] = [];
         }
+        if (!isset($participant['totals'])) {
+          $participant['totals'] = ['total_amount_exclusive' => 0, 'tax_amount' => 0, 'total_amount_inclusive' => 0];
+        }
         $count++;
       }
       $this->participants = $participants;
