@@ -1,16 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_contribute extension.
-if (!CRM_Core_Component::isEnabled('CiviContribute')) {
-  return [];
-}
+use CRM_Contribute_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Assigned_Financial_Accounts',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -52,7 +48,8 @@ return [
   [
     'name' => 'SavedSearch_Administer_Assigned_Financial_Accounts_SearchDisplay_Entity_Financial_Accounts_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -112,18 +109,18 @@ return [
               'size' => 'btn-xs',
               'links' => [
                 [
-                  'path' => 'civicrm/admin/financial/financialType/accounts?action=update&id=[id]&aid=[entity_id]&reset=1',
+                  'path' => '',
                   'icon' => 'fa-pencil',
                   'text' => 'Edit',
                   'style' => 'default',
                   'conditions' => [],
-                  'entity' => '',
-                  'action' => '',
+                  'entity' => 'EntityFinancialAccount',
+                  'action' => 'update',
                   'join' => '',
                   'target' => 'crm-popup',
                 ],
                 [
-                  'path' => 'civicrm/admin/financial/financialType/accounts?action=delete&id=[id]&aid=[entity_id]&reset=1',
+                  'path' => '',
                   'icon' => 'fa-trash',
                   'text' => 'Delete',
                   'style' => 'danger',
@@ -134,8 +131,8 @@ return [
                       'Accounts Receivable Account is',
                     ],
                   ],
-                  'entity' => '',
-                  'action' => '',
+                  'entity' => 'EntityFinancialAccount',
+                  'action' => 'delete',
                   'join' => '',
                   'target' => 'crm-popup',
                 ],

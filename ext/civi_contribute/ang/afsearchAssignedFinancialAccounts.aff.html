@@ -1,0 +1,8 @@
+<div af-fieldset="">
+  <div class="af-markup">
+    <a class="btn btn-secondary" ng-href="{{:: crmUrl('civicrm/admin/financial/financialType/edit', {action: 'update', id: routeParams.entity_id, reset: 1}) }}">
+      <i class="crm-i fa-pencil" role="img" aria-hidden="true"></i> {{:: ts('Edit Financial Type') }}
+    </a>
+  </div>
+  <crm-search-display-table search-name="Administer_Assigned_Financial_Accounts" display-name="Entity_Financial_Accounts_Table_1" filters="{entity_table: 'civicrm_financial_type', entity_id: routeParams.entity_id}"></crm-search-display-table>
+</div>
