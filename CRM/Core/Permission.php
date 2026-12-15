@@ -1421,6 +1421,8 @@ class CRM_Core_Permission {
 
     $permissions['job'] = [
       'process_batch_merge' => ['merge duplicate contacts'],
+      // Scheduled jobs are system configuration, as on the Scheduled Jobs screen and its forms.
+      'default' => ['administer CiviCRM system'],
     ];
     $permissions['job_log'] = ['default' => 'administer CiviCRM system'];
     $permissions['rule_group']['get'] = [['merge duplicate contacts', 'administer CiviCRM']];
