@@ -61,6 +61,11 @@ class AbstractActionTest extends Api4TestBase {
       protected $magicInt;
 
       /**
+       * @var bool|array
+       */
+      protected $magicBoolOrArray;
+
+      /**
        * @param bool $simpleBool
        */
       public function setSimpleBool(bool $simpleBool) {
@@ -104,6 +109,20 @@ class AbstractActionTest extends Api4TestBase {
         ['0', FALSE],
         [1, TRUE],
         ['1', TRUE],
+      ],
+    ];
+
+    $exs['boolOrArray'] = [
+      ['magicBoolOrArray'],
+      [
+        // Each item is an example: [$inputValue, $expectValue]
+        [0, FALSE],
+        ['0', FALSE],
+        [1, TRUE],
+        ['1', TRUE],
+        [TRUE, TRUE],
+        [['id', 'label'], ['id', 'label']],
+        ['label', 'label'],
       ],
     ];
 

@@ -378,6 +378,7 @@ class ReflectionUtils {
    *    cast('123.4', 'float') => 123.4
    *    cast('0', 'bool') => FALSE
    *    cast(1, 'bool') => TRUE
+   *    cast('1', 'bool|array') => TRUE
    *
    * However, a string like 'hello' will never cast to bool, int, or float -- because that's
    * a senseless request. We'll leave that to someone else to figure.
@@ -389,12 +390,17 @@ class ReflectionUtils {
    *   we return the converted value. Otherwise, return the original value.
    */
   public static function castTypeSoftly($value, array $paramInfo) {
-    if (count($paramInfo['type'] ?? []) !== 1) {
-      // I don't know when or why fields can have multiple types. We're just gone leave-be.
+    $types = $paramInfo['type'] ?? [];
+    // A scalar passed to a `bool|array` param (e.g. `loadOptions=1` from the command line) can only be the bool.
+    if (count($types) === 2 && !array_diff($types, ['bool', 'array']) && !is_array($value)) {
+      $types = ['bool'];
+    }
+    if (count($types) !== 1) {
+      // Other multi-type params are ambiguous, so leave them be.
       return $value;
     }
 
-    switch ($paramInfo['type'][0]) {
+    switch ($types[0]) {
       case 'bool':
         if (in_array($value, [0, 1, '0', '1'], TRUE)) {
           return (bool) $value;
