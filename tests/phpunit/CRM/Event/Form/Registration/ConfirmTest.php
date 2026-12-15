@@ -63,6 +63,19 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->assertSame('GBP', $this->paymentProcessorParams['currencyID']);
   }
 
+  /**
+   * Test the primary contact and a description are passed to the payment processor.
+   */
+  public function testSubmitPassesContactAndDescription(): void {
+    $this->hookClass->setHook('civicrm_alterPaymentProcessorParams', [$this, 'capturePaymentParameters']);
+    $this->submitPaidEvent(['title' => 'Annual Dinner']);
+    $contactID = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $this->getEventID('PaidEvent'))
+      ->execute()->single()['contact_id'];
+    $this->assertSame($contactID, $this->paymentProcessorParams['contactID']);
+    $this->assertSame('Online Event Registration: Annual Dinner', $this->paymentProcessorParams['description']);
+  }
+
   public function capturePaymentParameters($paymentObject, &$rawParams, &$cookedParams): void {
     $this->paymentProcessorParams = $rawParams;
   }
