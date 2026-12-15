@@ -635,7 +635,8 @@ function afform_civicrm_searchKitTasks(array &$tasks, bool $checkPermissions, ?i
       'errorMsg' => E::ts('An error occurred while attempting to process %1 %2.'),
     ],
   ];
-  $tasks['AfformSubmissionData'] = $tasks['AfformSubmission'];
+  // Merge to keep generic tasks such as "Download Spreadsheet".
+  $tasks['AfformSubmissionData'] = array_merge($tasks['AfformSubmissionData'] ?? [], $tasks['AfformSubmission']);
   $tasks['AfformSubmissionData']['delete'] = [
     'title' => E::ts('Delete Submissions'),
     'icon' => 'fa-trash',
