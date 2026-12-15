@@ -82,16 +82,10 @@
     <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
-    <path>civicrm/admin/financial/financialType</path>
-    <title>Financial Types</title>
-    <page_callback>CRM_Financial_Page_FinancialType</page_callback>
-    <desc>Formerly civicrm_contribution_type merged into this table in 4.1</desc>
-    <adminGroup>CiviContribute</adminGroup>
-  </item>
-  <item>
     <path>civicrm/admin/financial/financialType/edit</path>
     <title>Edit Financial Type</title>
     <page_callback>CRM_Financial_Form_FinancialType</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/payment</path>
