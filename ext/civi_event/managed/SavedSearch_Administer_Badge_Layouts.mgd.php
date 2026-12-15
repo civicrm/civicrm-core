@@ -1,11 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
+use CRM_Event_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Badge_Layouts',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -35,7 +36,8 @@ return [
   [
     'name' => 'SavedSearch_Administer_Badge_Layouts_SearchDisplay_Administer_Badge_Layouts_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,

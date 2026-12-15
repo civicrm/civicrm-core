@@ -1,5 +1,5 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
+use CRM_Event_ExtensionUtil as E;
 
 return [
   'type' => 'search',
@@ -7,7 +7,7 @@ return [
   'description' => E::ts('Administer Badge Layouts list'),
   'server_route' => 'civicrm/admin/badgelayout',
   'permission' => [
-    'administer CiviCRM data',
     'access CiviEvent',
+    'administer CiviCRM data',
   ],
 ];

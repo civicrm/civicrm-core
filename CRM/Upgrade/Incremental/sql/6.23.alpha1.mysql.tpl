@@ -125,3 +125,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM system'
 WHERE `url` = 'civicrm/admin/job?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Event Name Badge Layouts: menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/badgelayout?reset=1'
+  AND `permission` = 'access CiviEvent,administer CiviCRM';
