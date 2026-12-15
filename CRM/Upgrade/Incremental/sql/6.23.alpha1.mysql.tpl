@@ -107,3 +107,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMember,administer CiviCRM data'
 WHERE `url` IN ('civicrm/admin/member/membershipType?reset=1', 'civicrm/admin/member/membershipStatus?reset=1')
   AND `permission` = 'access CiviMember,administer CiviCRM';
+
+-- Premiums: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/contribute/managePremiums?reset=1'
+  AND `permission` = 'access CiviContribute,administer CiviCRM';

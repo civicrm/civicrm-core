@@ -90,6 +90,13 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'url' => 'civicrm/admin/member/membershipType',
         ],
       ],
+      'CiviContribute' => [
+        'ManagePremiums' => [
+          'title' => ts('Manage Premiums'),
+          'desc' => ts('CiviContribute allows you to configure any number of Premiums which can be offered to contributors as incentives / thank-you gifts. Define the premiums you want to offer here.'),
+          'url' => 'civicrm/admin/contribute/managePremiums',
+        ],
+      ],
     ];
     // The SMS Providers screen is in the civi_sms extension, which can be disabled.
     if (CRM_Extension_System::singleton()->getMapper()->isActiveModule('civi_sms')) {
