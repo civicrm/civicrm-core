@@ -9,6 +9,9 @@
  +--------------------------------------------------------------------+
  */
 
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
+
 /**
  *
  * @package CRM
@@ -63,10 +66,13 @@ class CRM_Utils_VersionCheck {
    */
   public $cacheFile;
 
+  protected Client $client;
+
   /**
    * Class constructor.
    */
-  public function __construct() {
+  public function __construct(?Client $client = NULL) {
+    $this->client = ($client ?? \CRM_Utils_Http::getGuzzleClient());
     $this->localVersion = CRM_Utils_System::version();
     $this->cacheFile = CRM_Core_Config::singleton()->uploadDir . self::CACHEFILE_NAME;
   }
@@ -292,16 +298,17 @@ class CRM_Utils_VersionCheck {
    * Send the request to civicrm.org
    * Store results in the cache file
    */
-  private function pingBack() {
-    $params = [
-      'http' => [
-        'method' => 'POST',
-        'header' => 'Content-type: application/x-www-form-urlencoded',
-        'content' => http_build_query($this->stats),
-      ],
-    ];
-    $ctx = stream_context_create($params);
-    $rawJson = file_get_contents($this->pingbackUrl, FALSE, $ctx);
+  private function pingBack(): void {
+    $request = new Request('POST', $this->pingbackUrl, [
+      'Content-Type' => 'application/x-www-form-urlencoded',
+    ], http_build_query($this->stats));
+    $response = $this->client->send($request);
+
+    $rawJson = FALSE;
+    if ($response->getStatusCode() < 400) {
+      $rawJson = $response->getBody()->getContents();
+    }
+
     $versionInfo = $rawJson ? json_decode($rawJson, TRUE) : NULL;
     // If we couldn't fetch or parse the data $versionInfo will be NULL
     // Otherwise it will be an array and we'll cache it.
