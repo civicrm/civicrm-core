@@ -4,7 +4,7 @@ namespace Civi\Financialacls;
 
 use Civi\Api4\Generic\Result;
 use Civi\Api4\MembershipType;
-use Civi\Api4\WordReplacement;
+use Civi\Api4\SearchDisplay;
 
 // I fought the Autoloader and the autoloader won.
 require_once 'BaseTestClass.php';
@@ -14,10 +14,17 @@ require_once 'BaseTestClass.php';
  */
 class MembershipTypesTest extends BaseTestClass {
 
+  /**
+   * The Membership Types screen needs SearchKit and FormBuilder.
+   */
+  public function setUpHeadless(): \Civi\Test\CiviEnvBuilder {
+    return \Civi\Test::headless()
+      ->install(['org.civicrm.search_kit', 'org.civicrm.afform', 'civi_member'])
+      ->installMe(__DIR__)
+      ->apply();
+  }
+
   public function tearDown(): void {
-    WordReplacement::delete(FALSE)->addWhere('id', '>', 0)->execute();
-    \CRM_Core_BAO_WordReplacement::rebuild();
-    \CRM_Member_Page_MembershipType::$_links = NULL;
     MembershipType::delete(FALSE)->addWhere('id', '>', 0)->execute();
     parent::tearDown();
   }
@@ -32,57 +39,71 @@ class MembershipTypesTest extends BaseTestClass {
   }
 
   /**
-   * Test the membership type page loads correctly.
+   * Test the Membership Types admin screen (SearchKit display).
+   *
+   * Types the user can't view are hidden, and Edit / Enable / Disable / Delete
+   * are only offered with the matching financial type permissions.
    */
-  public function testMembershipTypePage(): void {
-    $page = new \CRM_Member_Page_MembershipType();
+  public function testMembershipTypeSearchDisplay(): void {
     $types = $this->setUpMembershipTypesACLLimited();
-    $page->browse();
-    $assigned = \CRM_Core_Smarty::singleton()->getTemplateVars();
-    $this->assertArrayNotHasKey($types['Forbidden']['id'], $assigned['rows']);
-    $this->assertArrayHasKey($types['Go for it']['id'], $assigned['rows']);
-    $links = $assigned['rows'][$types['Go for it']['id']]['action'];
-    $this->assertStringContainsString("title='Edit Membership Type' ", $links);
-    $this->assertStringContainsString("title='Disable Membership Type' ", $links);
-    $this->assertStringContainsString("title='Delete Membership Type' ", $links);
+    $basePermissions = \CRM_Core_Config::singleton()->userPermissionClass->permissions;
+    $basePermissions[] = 'administer CiviCRM data';
+    $this->setPermissions($basePermissions);
 
-    // Now check that the edit & delete links are removed if we remove those permissions.
-    $permissions = \CRM_Core_Config::singleton()->userPermissionClass->permissions;
-    foreach ($permissions as $index => $permission) {
-      if (in_array($permission, ['edit contributions of type Donation', 'delete contributions of type Donation'], TRUE)) {
-        unset($permissions[$index]);
-      }
-    }
-    $this->setPermissions($permissions);
-    $page->browse();
-    $assigned = \CRM_Core_Smarty::singleton()->getTemplateVars();
-    $this->assertSame('<span></span>', $assigned['rows'][$types['Go for it']['id']]['action']);
+    $rows = $this->getMembershipTypeDisplayRows();
+    $this->assertSame([$types['Go for it']['id']], array_keys($rows));
+    $this->assertSame(['Edit', 'Disable', 'Delete'], $rows[$types['Go for it']['id']]);
+
+    // Without edit permission, only Delete is left.
+    $this->setPermissions(array_diff($basePermissions, ['edit contributions of type Donation']));
+    $rows = $this->getMembershipTypeDisplayRows();
+    $this->assertSame(['Delete'], $rows[$types['Go for it']['id']]);
+
+    // Without delete permission, Delete goes.
+    $this->setPermissions(array_diff($basePermissions, ['delete contributions of type Donation']));
+    $rows = $this->getMembershipTypeDisplayRows();
+    $this->assertSame(['Edit', 'Disable'], $rows[$types['Go for it']['id']]);
   }
 
   /**
-   * The edit & delete links are removed whatever their labels are, e.g. on a translated site.
+   * Creating a membership type needs the 'add' permission for its financial type.
    */
-  public function testMembershipTypePageLinksWithRelabelledActions(): void {
-    WordReplacement::save(FALSE)
-      ->setRecords([
-        ['find_word' => 'Edit', 'replace_word' => 'Bearbeiten'],
-        ['find_word' => 'Disable', 'replace_word' => 'Deaktivieren'],
-        ['find_word' => 'Delete', 'replace_word' => 'Löschen'],
-      ])
-      ->setDefaults(['match_type' => 'exactMatch', 'is_active' => TRUE])
+  public function testMembershipTypeCreateFinancialType(): void {
+    $this->setupLoggedInUserWithLimitedFinancialTypeAccess();
+    $this->setPermissions(array_merge(\CRM_Core_Config::singleton()->userPermissionClass->permissions, ['administer CiviCRM data']));
+    $values = ['period_type' => 'rolling', 'member_of_contact_id' => 1, 'duration_unit' => 'month'];
+    MembershipType::create()
+      ->setValues($values + ['title' => 'Allowed', 'financial_type_id:name' => 'Donation'])
       ->execute();
-    \CRM_Core_BAO_WordReplacement::rebuild();
-    \CRM_Member_Page_MembershipType::$_links = NULL;
-    $types = $this->setUpMembershipTypesACLLimited();
-    $this->setPermissions(array_diff(\CRM_Core_Config::singleton()->userPermissionClass->permissions, [
-      'edit contributions of type Donation',
-      'delete contributions of type Donation',
-    ]));
+    $this->expectException(\CRM_Core_Exception::class);
+    MembershipType::create()
+      ->setValues($values + ['title' => 'Refused', 'financial_type_id:name' => 'Member Dues'])
+      ->execute();
+  }
 
-    $page = new \CRM_Member_Page_MembershipType();
-    $page->browse();
-    $assigned = \CRM_Core_Smarty::singleton()->getTemplateVars();
-    $this->assertEquals('<span></span>', $assigned['rows'][$types['Go for it']['id']]['action']);
+  /**
+   * Run the Membership Types display and get the row links.
+   *
+   * @return array
+   *   Link texts, keyed by membership type id.
+   */
+  private function getMembershipTypeDisplayRows(): array {
+    $result = SearchDisplay::run()
+      ->setSavedSearch('Administer_Membership_Types')
+      ->setDisplay('Membership_Types_Table')
+      ->setAfform('afsearchAdministerMembershipTypes')
+      ->execute();
+    $rows = [];
+    foreach ($result as $row) {
+      $links = [];
+      foreach ($row['columns'] as $column) {
+        foreach ($column['links'] ?? [] as $link) {
+          $links[] = $link['text'];
+        }
+      }
+      $rows[$row['key']] = $links;
+    }
+    return $rows;
   }
 
   /**
