@@ -82,7 +82,7 @@
      <title>Redaction Rules</title>
      <desc>List of rules which can be applied to user input strings so that the redacted output can be recognized as repeated instances of the same string or can be identified as a "semantic type of the data element" within case data.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
-     <access_arguments>administer CiviCase</access_arguments>
+     <access_arguments>administer CiviCRM data,administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
   </item>
   <item>
@@ -90,7 +90,7 @@
      <title>Case Statuses</title>
      <desc>List of statuses that can be assigned to a case.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
-     <access_arguments>administer CiviCase</access_arguments>
+     <access_arguments>administer CiviCRM data,administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
   </item>
   <item>
@@ -98,7 +98,7 @@
      <title>Encounter Mediums</title>
      <desc>List of encounter mediums.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
-     <access_arguments>administer CiviCase</access_arguments>
+     <access_arguments>administer CiviCRM data,administer CiviCase</access_arguments>
      <adminGroup>CiviCase</adminGroup>
   </item>
   <item>

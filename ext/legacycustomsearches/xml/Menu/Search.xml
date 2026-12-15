@@ -19,6 +19,7 @@
     <title>Manage Custom Searches</title>
     <desc>Developers and accidental techies with a bit of PHP and SQL knowledge can create new search forms to handle specific search and reporting needs which aren't covered by the built-in Advanced Search and Search Builder features.</desc>
     <page_callback>CRM_Admin_Page_Options</page_callback>
+    <access_arguments>administer CiviCRM data</access_arguments>
     <adminGroup>Customize Data and Screens</adminGroup>
  </item>
 </menu>

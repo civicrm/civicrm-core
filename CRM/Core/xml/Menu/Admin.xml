@@ -73,6 +73,7 @@
      <title>Activity Types</title>
      <desc>CiviCRM has several built-in activity types (meetings, phone calls, emails sent). Track other types of interactions by creating custom activity types here.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -98,6 +99,7 @@
      <title>Gender Options</title>
      <desc>Options for assigning gender to individual contacts (e.g. Male, Female, Other).</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -105,6 +107,7 @@
      <title>Individual Prefixes (Ms, Mr...)</title>
      <desc>Options for individual contact prefixes (e.g. Ms., Mr., Dr. etc.).</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -112,6 +115,7 @@
      <title>Individual Suffixes (Jr, Sr...)</title>
      <desc>Options for individual contact suffixes (e.g. Jr., Sr. etc.).</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -125,6 +129,7 @@
      <title>Website Types</title>
      <desc>Options for assigning website types to contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -132,6 +137,7 @@
      <title>Instant Messenger Services</title>
      <desc>List of IM services which can be used when recording screen-names for contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -139,6 +145,7 @@
      <title>Mobile Phone Providers</title>
      <desc>List of mobile phone providers which can be assigned when recording contact phone numbers.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -147,6 +154,7 @@
     <desc>Options for assigning phone type to contacts (e.g Phone,
     Mobile, Fax, Pager)</desc>
     <page_callback>CRM_Admin_Page_Options</page_callback>
+    <access_arguments>administer CiviCRM data</access_arguments>
     <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -183,6 +191,7 @@
      <title>Word Replacements</title>
      <desc>Word Replacements.</desc>
      <page_callback>CRM_Admin_Form_WordReplacements</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Customize Data and Screens</adminGroup>
   </item>
   <item>
@@ -205,6 +214,7 @@
      <desc>List of email addresses which can be used when sending emails to contacts.</desc>
      <page_callback>CRM_Core_Page_Redirect</page_callback>
      <page_arguments>url=civicrm/admin/options/site_email_address</page_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
@@ -245,6 +255,7 @@
      <title>Preferred Communication Methods</title>
      <desc>One or more preferred methods of communication can be assigned to each contact. Customize the available options here.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
@@ -276,6 +287,7 @@
      <title>Communication Style Options</title>
      <desc>Options for Communication Style selection.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
@@ -283,6 +295,7 @@
      <title>Email Greeting Formats</title>
      <desc>Options for assigning email greetings to individual and household contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
@@ -290,6 +303,7 @@
      <title>Postal Greeting Formats</title>
      <desc>Options for assigning postal greetings to individual and household contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
@@ -297,6 +311,7 @@
      <title>Addressee Formats</title>
      <desc>Options for assigning addressee to individual, household and organization contacts.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Communications</adminGroup>
   </item>
   <item>
@@ -322,6 +337,7 @@
      <title>Preferred Languages</title>
      <desc>Options for contact languages.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Localization</adminGroup>
   </item>
   <item>
@@ -423,6 +439,7 @@
      <title>Safe File Extension Options</title>
      <desc>File Extensions that can be considered safe.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data,administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
@@ -548,6 +565,7 @@
      <title>Grant Types</title>
      <desc>List of types which can be assigned to Grants. (Enable CiviGrant from Administer > System Settings > Enable Components if you want to track grants.)</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
      <adminGroup>Option Lists</adminGroup>
   </item>
   <item>
