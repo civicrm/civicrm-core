@@ -99,14 +99,6 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
     ],
   ];
 
-  public function tearDown(): void {
-    parent::tearDown();
-    $vc = new CRM_Utils_VersionCheck();
-    if (file_exists($vc->cacheFile)) {
-      unlink($vc->cacheFile);
-    }
-  }
-
   protected function getMock(array $responseData): CRM_Utils_VersionCheck {
     $this->createMockHandler([json_encode($responseData)]);
     $this->setUpClientWithHistoryContainer();
@@ -114,33 +106,29 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
     return new CRM_Utils_VersionCheck($client);
   }
 
-  public function testCronFallback(): void {
+  public function testCaching(): void {
     $vc = $this->getMock($this->sampleVersionInfo);
 
-    // If the cachefile doesn't exist, fallback should kick in
-    if (file_exists($vc->cacheFile)) {
-      unlink($vc->cacheFile);
-    }
-    $vc->initialize();
-    $this->assertEquals($this->sampleVersionInfo, $vc->versionInfo);
-    unset($vc);
+    // When no cache, shoud fetch remote
+    CRM_Utils_VersionCheck::clearCache();
+    $messages = Invasive::call([$vc, 'getOrFetch']);
+    $this->assertEquals($this->sampleVersionInfo, $messages);
 
     // Update "remote" source data
     $remoteData = ['4.3' => $this->sampleVersionInfo['4.3']];
 
-    // Cache was just updated, so fallback should not happen - assert we are still using cached data
+    // Cache was just updated, so should return from cache rather than (updated) local
     $vc = $this->getMock($remoteData);
-    $vc->initialize();
-    $this->assertEquals($this->sampleVersionInfo, $vc->versionInfo);
-    unset($vc);
+    $messages = Invasive::call([$vc, 'getOrFetch']);
+    $this->assertEquals($this->sampleVersionInfo, $messages);
 
-    // Ensure fallback happens if file is too old
+    // TODO: it would be nice to expire the cache by advancing time 13 hours
+    // but doesnt seem a nice way to do that for cache ttls
+    // e.g. \CRM_Utils_Time::setTime('+13h'); doesnt work
+    CRM_Utils_VersionCheck::clearCache();
     $vc = $this->getMock($remoteData);
-    // Set cachefile to be 1 minute older than expire time
-    touch($vc->cacheFile, time() - 60 - $vc::CACHEFILE_EXPIRE);
-    clearstatcache();
-    $vc->initialize();
-    $this->assertEquals($remoteData, $vc->versionInfo);
+    $messages = Invasive::call([$vc, 'getOrFetch']);
+    $this->assertEquals($remoteData, $messages);
   }
 
   public function testGetSiteStats(): void {
@@ -167,9 +155,10 @@ class CRM_Utils_versionCheckTest extends CiviUnitTestCase {
     $this->createTestEntity('Address', $address_params);
 
     // Build stats and test them.
-    $vc = new CRM_Utils_VersionCheck();
-    Invasive::call([$vc, 'getSiteStats']);
-    $stats = Invasive::get([$vc, 'stats']);
+    $checker = new CRM_Utils_VersionCheck();
+    Invasive::call([$checker, 'collectVersionInfo']);
+    Invasive::call([$checker, 'collectStats']);
+    $stats = Invasive::get([$checker, 'stats']);
 
     // Stats array should have correct elements.
     $this->assertArrayHasKey('version', $stats);
