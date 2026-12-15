@@ -152,15 +152,16 @@ class Get extends \Civi\Api4\Generic\BasicGetAction {
   }
 
   public static function parseFieldPath(string $fieldPath) {
+    // Custom field names contain a dot (CustomGroup.field), so only split the path prefix.
     $parts = explode('.', $fieldPath);
     if (empty($parts[0])) {
       return NULL;
     }
+    $suffix = NULL;
 
     // extra.field_name
     if ($parts[0] === 'extra' && isset($parts[1])) {
-      $lastPart = $parts[1];
-      $suffix = NULL;
+      $lastPart = implode('.', array_slice($parts, 1));
       if (str_contains($lastPart, ':')) {
         [$lastPart, $suffix] = explode(':', $lastPart, 2);
       }
@@ -171,26 +172,14 @@ class Get extends \Civi\Api4\Generic\BasicGetAction {
       ];
     }
 
-    // EntityName.Index.FieldName
-    if (count($parts) === 3) {
-      [$entityName, $index, $lastPart] = $parts;
-      $suffix = NULL;
-      if (str_contains($lastPart, ':')) {
-        [$lastPart, $suffix] = explode(':', $lastPart, 2);
-      }
-      return [
-        'type' => 'entity',
-        'entityName' => $entityName,
-        'index' => $index,
-        'field' => $lastPart,
-        'suffix' => $suffix,
-      ];
+    if (count($parts) < 3 || !\CRM_Utils_Rule::integer($parts[1])) {
+      return NULL;
     }
 
     // EntityName.Index.JoinName.Index.FieldName
-    if (count($parts) === 5) {
-      [$entityName, $index, $joinEntity, $joinIndex, $lastPart] = $parts;
-      $suffix = NULL;
+    if (count($parts) >= 5 && \CRM_Utils_Rule::integer($parts[3])) {
+      [$entityName, $index, $joinEntity, $joinIndex] = $parts;
+      $lastPart = implode('.', array_slice($parts, 4));
       if (str_contains($lastPart, ':')) {
         [$lastPart, $suffix] = explode(':', $lastPart, 2);
       }
@@ -205,7 +194,19 @@ class Get extends \Civi\Api4\Generic\BasicGetAction {
       ];
     }
 
-    return NULL;
+    // EntityName.Index.FieldName
+    [$entityName, $index] = $parts;
+    $lastPart = implode('.', array_slice($parts, 2));
+    if (str_contains($lastPart, ':')) {
+      [$lastPart, $suffix] = explode(':', $lastPart, 2);
+    }
+    return [
+      'type' => 'entity',
+      'entityName' => $entityName,
+      'index' => $index,
+      'field' => $lastPart,
+      'suffix' => $suffix,
+    ];
   }
 
   protected function resolveAndFormatField(string $expression, array $data, ?\Civi\Afform\FormDataModel $formDataModel, array $entitySpecs) {
