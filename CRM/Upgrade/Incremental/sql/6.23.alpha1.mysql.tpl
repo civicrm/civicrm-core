@@ -131,3 +131,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviEvent,administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/badgelayout?reset=1'
   AND `permission` = 'access CiviEvent,administer CiviCRM';
+
+-- Financial Accounts: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data,view all contacts'
+WHERE `url` = 'civicrm/admin/financial/financialAccount?reset=1'
+  AND `permission` = 'access CiviContribute,administer CiviCRM';
