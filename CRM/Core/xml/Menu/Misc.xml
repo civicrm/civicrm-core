@@ -24,12 +24,6 @@
      <access_arguments>administer CiviCRM data,administer CiviCRM</access_arguments>
   </item>
   <item>
-     <path>civicrm/acl</path>
-     <title>Manage ACLs</title>
-     <page_callback>CRM_ACL_Page_ACL</page_callback>
-     <access_arguments>administer CiviCRM</access_arguments>
-  </item>
-  <item>
      <path>civicrm/acl/edit</path>
      <title>Manage ACLs</title>
      <page_callback>CRM_ACL_Form_ACL</page_callback>
