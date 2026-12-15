@@ -217,13 +217,11 @@ class CRM_Member_Page_Tab extends CRM_Core_Page {
 
     //Below code gives list of all Membership Types associated
     //with an Organization(CRM-2016)
-    $membershipTypesResult = civicrm_api3('MembershipType', 'get', [
-      'member_of_contact_id' => $this->_contactId,
-      'options' => [
-        'limit' => 0,
-      ],
-    ]);
-    $membershipTypes = $membershipTypesResult['values'] ?? NULL;
+    $membershipTypes = (array) \Civi\Api4\MembershipType::get(FALSE)
+      ->addSelect('id', 'name', 'period_type', 'fixed_period_start_day', 'minimum_fee', 'duration_unit', 'visibility')
+      ->addWhere('member_of_contact_id', '=', $this->_contactId)
+      ->execute()
+      ->indexBy('id');
 
     foreach ($membershipTypes as $key => $value) {
       $membershipTypes[$key]['action'] = CRM_Core_Action::formLink(self::membershipTypeslinks(),
