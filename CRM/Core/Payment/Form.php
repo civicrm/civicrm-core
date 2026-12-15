@@ -99,7 +99,7 @@ class CRM_Core_Payment_Form {
     foreach ($paymentFields as $name => $field) {
       $field['extra'] ??= NULL;
       if ($field['htmlType'] == 'chainSelect') {
-        $form->addChainSelect($field['name'], ['required' => FALSE]);
+        $form->addChainSelect($field['name'], ['required' => FALSE] + ($field['attributes'] ?? []));
       }
       else {
         $form->add($field['htmlType'],
