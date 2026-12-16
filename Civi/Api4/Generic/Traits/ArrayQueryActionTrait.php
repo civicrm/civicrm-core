@@ -289,16 +289,35 @@ trait ArrayQueryActionTrait {
     foreach ($this->getOrderBy() as $field => $dir) {
       $modifier = $dir == 'ASC' ? 1 : -1;
       if (isset($a[$field], $b[$field])) {
-        if ($a[$field] == $b[$field]) {
+        $aValue = self::getSortableValue($a[$field]);
+        $bValue = self::getSortableValue($b[$field]);
+        if ($aValue == $bValue) {
           continue;
         }
-        return (strnatcasecmp($a[$field], $b[$field]) * $modifier);
+        return (strnatcasecmp($aValue, $bValue) * $modifier);
       }
       elseif (isset($a[$field]) || isset($b[$field])) {
         return ((isset($a[$field]) ? 1 : -1) * $modifier);
       }
     }
     return 0;
+  }
+
+  /**
+   * Flattens array values (e.g. from multi-value fields) to a string so they can be compared.
+   *
+   * @param mixed $value
+   * @return mixed
+   */
+  private static function getSortableValue($value) {
+    if (!is_array($value)) {
+      return $value;
+    }
+    $items = [];
+    array_walk_recursive($value, function($item) use (&$items) {
+      $items[] = $item;
+    });
+    return implode(', ', $items);
   }
 
   /**

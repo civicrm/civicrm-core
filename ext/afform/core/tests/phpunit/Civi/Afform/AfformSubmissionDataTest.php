@@ -33,6 +33,7 @@ class AfformSubmissionDataTest extends \PHPUnit\Framework\TestCase implements He
     Afform::revert(FALSE)
       ->addWhere('name', 'IN', [$this->formName, $this->formName . '_own'])
       ->execute();
+    $this->deleteTestRecords();
     parent::tearDown();
   }
 
@@ -344,6 +345,133 @@ EOHTML;
       ->addWhere('Individual1.0.first_name', '=', 'Bob')
       ->execute();
     $this->assertCount(0, $results);
+  }
+
+  public function testCustomFields(): void {
+    $this->createFormWithCustomFields();
+    $this->createTestRecord('AfformSubmission', [
+      'afform_name' => $this->formName,
+      'data' => [
+        'Individual1' => [
+          [
+            'fields' => [
+              'SubmissionPerson.nickname' => 'Bobby',
+              'SubmissionPerson.colors' => ['r', 'b'],
+            ],
+            'joins' => [
+              'Address' => [
+                ['SubmissionAddress.landmark' => 'Clock tower'],
+              ],
+            ],
+          ],
+        ],
+      ],
+    ]);
+
+    $record = AfformSubmissionData::get(FALSE)
+      ->setAfformName($this->formName)
+      ->addSelect('*', 'Individual1.0.SubmissionPerson.colors:label')
+      ->execute()
+      ->single();
+
+    $this->assertSame('Bobby', $record['Individual1.0.SubmissionPerson.nickname']);
+    $this->assertSame(['r', 'b'], $record['Individual1.0.SubmissionPerson.colors']);
+    $this->assertSame(['Red', 'Blue'], $record['Individual1.0.SubmissionPerson.colors:label']);
+    $this->assertSame('Clock tower', $record['Individual1.0.Address.0.SubmissionAddress.landmark']);
+  }
+
+  public function testSortByMultiValueFields(): void {
+    $this->createFormWithCustomFields();
+    $submissions = [
+      'Red and Blue' => ['SubmissionPerson.colors' => ['r', 'b'], 'preferred_communication_method' => ['2']],
+      'Green' => ['SubmissionPerson.colors' => ['g'], 'preferred_communication_method' => ['1', '2']],
+      'None' => [],
+      'Blue' => ['SubmissionPerson.colors' => ['b'], 'preferred_communication_method' => ['1']],
+    ];
+    foreach ($submissions as $firstName => $fields) {
+      $this->createTestRecord('AfformSubmission', [
+        'afform_name' => $this->formName,
+        'data' => ['Individual1' => [['fields' => ['first_name' => $firstName] + $fields]]],
+      ]);
+    }
+
+    $this->assertSame(['None', 'Blue', 'Green', 'Red and Blue'], $this->getSortedFirstNames('Individual1.0.SubmissionPerson.colors:label', 'ASC'));
+    $this->assertSame(['Red and Blue', 'Green', 'Blue', 'None'], $this->getSortedFirstNames('Individual1.0.SubmissionPerson.colors:label', 'DESC'));
+    $this->assertSame(['None', 'Blue', 'Green', 'Red and Blue'], $this->getSortedFirstNames('Individual1.0.preferred_communication_method', 'ASC'));
+  }
+
+  private function getSortedFirstNames(string $sortField, string $direction): array {
+    return AfformSubmissionData::get(FALSE)
+      ->setAfformName($this->formName)
+      ->addSelect('Individual1.0.first_name', $sortField)
+      ->addOrderBy($sortField, $direction)
+      ->execute()
+      ->column('Individual1.0.first_name');
+  }
+
+  private function createFormWithCustomFields(): void {
+    $this->createTestRecord('CustomGroup', [
+      'name' => 'SubmissionPerson',
+      'title' => 'Submission Person',
+      'extends' => 'Individual',
+    ]);
+    $this->createTestRecord('CustomGroup', [
+      'name' => 'SubmissionAddress',
+      'title' => 'Submission Address',
+      'extends' => 'Address',
+    ]);
+    $this->saveTestRecords('CustomField', [
+      'records' => [
+        [
+          'custom_group_id.name' => 'SubmissionPerson',
+          'name' => 'nickname',
+          'label' => 'Nickname',
+          'html_type' => 'Text',
+          'data_type' => 'String',
+        ],
+        [
+          'custom_group_id.name' => 'SubmissionPerson',
+          'name' => 'colors',
+          'label' => 'Colors',
+          'html_type' => 'CheckBox',
+          'data_type' => 'String',
+          'serialize' => \CRM_Core_DAO::SERIALIZE_SEPARATOR_BOOKEND,
+          'option_values' => ['r' => 'Red', 'g' => 'Green', 'b' => 'Blue'],
+        ],
+        [
+          'custom_group_id.name' => 'SubmissionAddress',
+          'name' => 'landmark',
+          'label' => 'Landmark',
+          'html_type' => 'Text',
+          'data_type' => 'String',
+        ],
+      ],
+    ]);
+
+    $layout = <<<EOHTML
+<af-form ctrl="afform">
+  <af-entity type="Individual" name="Individual1" label="Individual 1" actions="{create: true, update: true}" security="RBAC" />
+  <fieldset af-fieldset="Individual1" class="af-container" af-title="Individual 1">
+    <af-field name="first_name" />
+    <af-field name="preferred_communication_method" />
+    <af-field name="SubmissionPerson.nickname" />
+    <af-field name="SubmissionPerson.colors" />
+    <div af-join="Address">
+      <af-field name="SubmissionAddress.landmark" />
+    </div>
+  </fieldset>
+</af-form>
+EOHTML;
+
+    Afform::create(FALSE)
+      ->setLayoutFormat('html')
+      ->setValues([
+        'title' => 'Test Custom Field Form',
+        'name' => $this->formName,
+        'layout' => $layout,
+        'create_submission' => TRUE,
+      ])
+      ->execute();
   }
 
   /**
