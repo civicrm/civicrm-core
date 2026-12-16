@@ -109,6 +109,30 @@ class CRM_Core_Permission_BaseTest extends CiviUnitTestCase {
     $this->assertTrue(CRM_Core_Permission::check('view all contacts'));
   }
 
+  public function testCheckMenuItemByPath(): void {
+    $contactId = $this->createLoggedInUser();
+    $permissionClass = CRM_Core_Config::singleton()->userPermissionClass;
+    $permissionClass->permissions = ['access CiviCRM'];
+
+    $path = 'civicrm/admin/custom/group/edit';
+    $this->assertFalse(CRM_Core_Permission::checkMenuItemByPath($path));
+    $this->assertFalse(CRM_Core_Permission::checkMenuItemByPath('/civicrm/admin/custom/group/edit?action=update&reset=1&id=5#tab'));
+    $this->assertFalse(CRM_Core_Permission::checkMenuItemByPath($path, $contactId));
+
+    // External, non-CiviCRM, and empty/fragment paths are not blocked by menu permissions
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('https://example.com/civicrm/admin/custom/group/edit'));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('//example.com/civicrm/admin/custom/group/edit'));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('mailto:test@example.com'));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('node/123'));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath(''));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('#section'));
+
+    $permissionClass->permissions[] = 'administer CiviCRM data';
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath($path));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('/civicrm/admin/custom/group/edit?action=update&reset=1&id=5#tab'));
+    $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath($path, $contactId));
+  }
+
   /**
    * Test compound permissions with nested arrays representing AND/OR combinations.
    *

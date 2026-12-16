@@ -531,36 +531,64 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @param $args
+   * @param array|mixed $args
    * @param string $op
+   * @param int|null $contactId
    *
    * @return bool
    */
-  public static function checkMenu(&$args, $op = 'and') {
+  public static function checkMenu($args, string $op = 'and', ?int $contactId = NULL): bool {
     if (!is_array($args)) {
-      return $args;
+      return (bool) $args;
     }
     foreach ($args as $str) {
-      $res = CRM_Core_Permission::check($str);
-      if ($op == 'or' && $res) {
-        return TRUE;
+      $res = CRM_Core_Permission::check($str, $contactId);
+      if ($op === 'or') {
+        if ($res) {
+          return TRUE;
+        }
       }
-      elseif ($op == 'and' && !$res) {
+      elseif (!$res) {
         return FALSE;
       }
     }
-    return ($op == 'or') ? FALSE : TRUE;
+    return $op !== 'or';
   }
 
   /**
-   * @param $item
+   * Check access to an internal route by path or relative URL, caching the route lookup for this request.
    *
-   * @return bool|mixed
+   * External URLs (with scheme or host) and empty paths return TRUE because they cannot be checked.
+   *
+   * @param string $path
+   * @param int|null $contactId
+   * @return bool
+   */
+  public static function checkMenuItemByPath(string $path, ?int $contactId = NULL): bool {
+    $url = parse_url($path);
+    if (!is_array($url) || !empty($url['host']) || !empty($url['scheme'])) {
+      return TRUE;
+    }
+    $routePath = trim($url['path'] ?? '', '/');
+    if ($routePath === '') {
+      return TRUE;
+    }
+    if (!array_key_exists($routePath, Civi::$statics[__METHOD__] ?? [])) {
+      Civi::$statics[__METHOD__][$routePath] = Civi::router()->get($routePath);
+    }
+    $item = Civi::$statics[__METHOD__][$routePath];
+    return !$item || self::checkMenuItem($item, $contactId);
+  }
+
+  /**
+   * @param array $item
+   * @param int|null $contactId
+   *
+   * @return bool
    * @throws Exception
    */
-  public static function checkMenuItem(&$item) {
+  public static function checkMenuItem(array $item, ?int $contactId = NULL): bool {
     if (!array_key_exists('access_callback', $item)) {
-      CRM_Core_Error::backtrace();
       throw new CRM_Core_Exception('Missing Access Callback key in menu item');
     }
 
@@ -582,7 +610,7 @@ class CRM_Core_Permission {
     // check whether the following Ajax requests submitted the right key
     // FIXME: this should be integrated into ACLs proper
     if (($item['page_type'] ?? NULL) == 3) {
-      if (!CRM_Core_Key::validate($_REQUEST['key'], $item['path'])) {
+      if (!CRM_Core_Key::validate($_REQUEST['key'] ?? '', $item['path'])) {
         return FALSE;
       }
     }
@@ -593,10 +621,10 @@ class CRM_Core_Permission {
       $item['access_callback'][1] == 'checkMenu'
     ) {
       $op = $item['access_arguments'][1] ?? 'and';
-      return self::checkMenu($item['access_arguments'][0], $op);
+      return self::checkMenu($item['access_arguments'][0] ?? FALSE, $op, $contactId);
     }
     else {
-      return call_user_func_array($item['access_callback'], $item['access_arguments']);
+      return (bool) call_user_func_array($item['access_callback'], $item['access_arguments'] ?? []);
     }
   }
 

@@ -14,7 +14,6 @@ namespace Civi\Api4\Action;
 
 use Civi\API\Request;
 use Civi\Api4\Generic\BasicGetAction;
-use Civi\Api4\Generic\Result;
 use Civi\Api4\Utils\CoreUtil;
 use Civi\Core\Event\GenericHookEvent;
 
@@ -48,15 +47,13 @@ class GetLinks extends BasicGetAction {
    */
   protected bool $expandMultiple = FALSE;
 
-  public function _run(Result $result) {
-    parent::_run($result);
-    // Do expensive processing *after* parent has filtered down the result per the WHERE clause
-    if ($this->getSelect() !== ['row_count']) {
-      $links = $result->getArrayCopy();
-      $this->replaceTokens($links);
-      $this->filterByPermission($links);
-      $result->exchangeArray(array_values($links));
-    }
+  protected function filterArray($values) {
+    $values = parent::filterArray($values);
+    // Do expensive processing *after* parent has filtered down the result per the WHERE clause,
+    // and *before* queryArray() counts, limits, or discards fields like `path` needed for filtering.
+    $this->replaceTokens($values);
+    $this->filterByPermission($values);
+    return array_values($values);
   }
 
   protected function getRecords(): array {
@@ -165,7 +162,9 @@ class GetLinks extends BasicGetAction {
       return;
     }
     foreach ($links as $index => $link) {
-      if (!$this->isActionAllowed($link['entity'], $link['api_action'])) {
+      if (!$this->isActionAllowed($link['entity'], $link['api_action']) ||
+        !empty($link['path']) && !\CRM_Core_Permission::checkMenuItemByPath($link['path'])
+      ) {
         unset($links[$index]);
         continue;
       }
