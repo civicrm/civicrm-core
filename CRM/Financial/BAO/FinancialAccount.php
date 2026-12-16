@@ -63,29 +63,29 @@ class CRM_Financial_BAO_FinancialAccount extends CRM_Financial_DAO_FinancialAcco
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if ($event->action === 'delete') {
-      // Check dependencies before deleting, with a message that says what is blocking it.
-      $financialTypes = CRM_Core_DAO::executeQuery("
-        SELECT ft.name
-        FROM civicrm_entity_financial_account efa
-        INNER JOIN civicrm_financial_type ft ON ft.id = efa.entity_id
-        WHERE efa.entity_table = 'civicrm_financial_type' AND efa.financial_account_id = %1",
-        [1 => [$event->id, 'Integer']]
-      )->fetchMap('name', 'name');
-      if ($financialTypes) {
-        throw new CRM_Core_Exception(ts('This financial account cannot be deleted because it is assigned to the following financial type(s): %1. Change those financial type accounts before deleting it.', [1 => implode(', ', $financialTypes)]));
+      $assignments = self::getAssignments((int) $event->id);
+      if ($assignments) {
+        throw new CRM_Core_Exception(ts('This financial account cannot be deleted because it is assigned to: %1. Remove those assignments before deleting it.', [1 => implode('; ', $assignments)]));
       }
-      $dependency = [
-        ['Financial', 'FinancialTypeAccount', 'financial_account_id', ts('This financial account cannot be deleted because it is assigned to a payment method or other entity. Remove that assignment before deleting it.')],
-        ['Core', 'FinancialTrxn', 'to_financial_account_id', ts('This financial account cannot be deleted because financial transactions have been recorded against it.')],
-        ['Financial', 'FinancialItem', 'financial_account_id', ts('This financial account cannot be deleted because financial items have been recorded against it.')],
-      ];
-      foreach ($dependency as $name) {
-        $className = "CRM_{$name[0]}_BAO_{$name[1]}";
-        $bao = new $className();
-        $bao->{$name[2]} = $event->id;
-        if ($bao->find(TRUE)) {
-          throw new CRM_Core_Exception($name[3]);
-        }
+      $trxnCount = \Civi\Api4\FinancialTrxn::get(FALSE)
+        ->addClause('OR', ['to_financial_account_id', '=', $event->id], ['from_financial_account_id', '=', $event->id])
+        ->selectRowCount()
+        ->execute()->count();
+      if ($trxnCount) {
+        throw new CRM_Core_Exception(ts('This financial account cannot be deleted because a financial transaction has been recorded against it.', [
+          'plural' => 'This financial account cannot be deleted because %count financial transactions have been recorded against it.',
+          'count' => $trxnCount,
+        ]));
+      }
+      $itemCount = \Civi\Api4\FinancialItem::get(FALSE)
+        ->addWhere('financial_account_id', '=', $event->id)
+        ->selectRowCount()
+        ->execute()->count();
+      if ($itemCount) {
+        throw new CRM_Core_Exception(ts('This financial account cannot be deleted because a financial item has been recorded against it.', [
+          'plural' => 'This financial account cannot be deleted because %count financial items have been recorded against it.',
+          'count' => $itemCount,
+        ]));
       }
     }
     if ($event->action === 'create' || $event->action === 'edit') {
@@ -108,6 +108,39 @@ class CRM_Financial_BAO_FinancialAccount extends CRM_Financial_DAO_FinancialAcco
         CRM_Core_DAO::executeQuery($query, $queryParams);
       }
     }
+  }
+
+  /**
+   * Describe the financial types, payment methods, etc. a financial account is assigned to.
+   *
+   * @param int $financialAccountID
+   * @return string[]
+   *   e.g. ['Financial Type: Member Dues, Donation', 'Payment Instrument: Check']
+   */
+  private static function getAssignments(int $financialAccountID): array {
+    $entityIdsByTable = [];
+    $entityFinancialAccounts = \Civi\Api4\EntityFinancialAccount::get(FALSE)
+      ->addSelect('entity_table', 'entity_id')
+      ->addWhere('financial_account_id', '=', $financialAccountID)
+      ->execute();
+    foreach ($entityFinancialAccounts as $entityFinancialAccount) {
+      $entityIdsByTable[$entityFinancialAccount['entity_table']][] = $entityFinancialAccount['entity_id'];
+    }
+    $tableLabels = CRM_Financial_BAO_EntityFinancialAccount::entityTables();
+    $assignments = [];
+    foreach ($entityIdsByTable as $table => $entityIds) {
+      $entityName = \Civi\Api4\Utils\CoreUtil::getApiNameFromTableName($table);
+      $labelField = $entityName ? \Civi\Api4\Utils\CoreUtil::getInfoItem($entityName, 'label_field') : NULL;
+      $labels = $labelField ? civicrm_api4($entityName, 'get', [
+        'checkPermissions' => FALSE,
+        'select' => [$labelField],
+        'where' => [['id', 'IN', $entityIds]],
+        'orderBy' => [$labelField => 'ASC'],
+      ])->column($labelField) : [];
+      // Live and test payment processors share a title, so list each label once.
+      $assignments[] = ($tableLabels[$table] ?? $table) . ': ' . implode(', ', array_unique($labels ?: $entityIds));
+    }
+    return $assignments;
   }
 
   /**
