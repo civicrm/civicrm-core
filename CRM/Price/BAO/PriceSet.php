@@ -810,10 +810,12 @@ WHERE  id = %1";
    *
    * @param int $id
    *   The price set id to copy.
+   * @param array $params
+   *   Values to save to the copy in place of those of the original, e.g. from the price set form.
    *
    * @return CRM_Price_DAO_PriceSet
    */
-  public static function copy($id) {
+  public static function copy($id, array $params = []) {
     $maxId = CRM_Core_DAO::singleValueQuery("SELECT max(id) FROM civicrm_price_set");
     $priceSet = civicrm_api3('PriceSet', 'getsingle', ['id' => $id]);
 
@@ -854,6 +856,9 @@ WHERE  id = %1";
       }
     }
     $copy->save();
+    if ($params) {
+      $copy = self::writeRecord(['id' => $copy->id] + $params);
+    }
 
     CRM_Utils_Hook::copy('Set', $copy, $id);
     unset(\Civi::$statics['CRM_Core_PseudoConstant']);

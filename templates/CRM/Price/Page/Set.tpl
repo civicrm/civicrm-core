@@ -7,7 +7,7 @@
  | and copyright information, see https://civicrm.org/licensing       |
  +--------------------------------------------------------------------+
 *}
-{if $action eq 1 or $action eq 2 or $action eq 4}
+{if $action eq 1 or $action eq 2 or $action eq 4 or $action eq 16384}
     {include file="CRM/Price/Form/Set.tpl"}
 {elseif $action eq 1024}
     {include file="CRM/Price/Form/Preview.tpl"}

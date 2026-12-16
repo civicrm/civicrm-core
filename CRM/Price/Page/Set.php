@@ -43,7 +43,6 @@ class CRM_Price_Page_Set extends CRM_Core_Page {
     if (!isset(self::$_actionLinks)) {
       // helper variable for nicer formatting
       $deleteExtra = ts('Are you sure you want to delete this price set?');
-      $copyExtra = ts('Are you sure you want to make a copy of this price set?');
       self::$_actionLinks = [
         CRM_Core_Action::BROWSE => [
           'name' => ts('View and Edit Price Fields'),
@@ -88,10 +87,9 @@ class CRM_Price_Page_Set extends CRM_Core_Page {
         ],
         CRM_Core_Action::COPY => [
           'name' => ts('Copy Price Set'),
-          'url' => CRM_Utils_System::currentPath(),
-          'qs' => 'action=copy&sid=%%sid%%&qfKey=%%key%%',
+          'url' => 'civicrm/admin/price/edit',
+          'qs' => 'action=copy&reset=1&sid=%%sid%%',
           'title' => ts('Make a Copy of Price Set'),
-          'extra' => 'onclick = "return confirm(\'' . $copyExtra . '\');"',
           'weight' => 120,
         ],
       ];
@@ -126,20 +124,11 @@ class CRM_Price_Page_Set extends CRM_Core_Page {
       CRM_Price_BAO_PriceSet::checkPermission($sid);
     }
     // what action to take ?
-    if ($action & (CRM_Core_Action::UPDATE | CRM_Core_Action::ADD)) {
+    if ($action & (CRM_Core_Action::UPDATE | CRM_Core_Action::ADD | CRM_Core_Action::COPY)) {
       $this->edit($sid, $action);
     }
     elseif ($action & CRM_Core_Action::PREVIEW) {
       $this->preview($sid);
-    }
-    elseif ($action & CRM_Core_Action::COPY) {
-      $key = $_POST['qfKey'] ?? $_GET['qfKey'] ?? $_REQUEST['qfKey'] ?? NULL;
-      $k = CRM_Core_Key::validate($key, CRM_Utils_System::getClassName($this));
-      if (!$k) {
-        $this->invalidKey();
-      }
-      CRM_Core_Session::setStatus(ts('A copy of the price set has been created'), ts('Saved'), 'success');
-      $this->copy();
     }
     else {
 
@@ -295,7 +284,7 @@ class CRM_Price_Page_Set extends CRM_Core_Page {
         $actionLinks[CRM_Core_Action::BROWSE]['name'] = ts('View Price Fields');
       }
       $priceSet[$dao->id]['action'] = CRM_Core_Action::formLink($actionLinks, $action,
-        ['sid' => $dao->id, 'key' => CRM_Core_Key::get(CRM_Utils_System::getClassName($this))],
+        ['sid' => $dao->id],
         ts('more'),
         FALSE,
         'priceSet.row.actions',
@@ -304,22 +293,6 @@ class CRM_Price_Page_Set extends CRM_Core_Page {
       );
     }
     $this->assign('rows', $priceSet);
-  }
-
-  /**
-   * make a copy of a price set, including
-   * all the fields in the page
-   *
-   * @return void
-   */
-  public function copy() {
-    $id = CRM_Utils_Request::retrieve('sid', 'Positive',
-      $this, TRUE, 0, 'GET'
-    );
-
-    CRM_Price_BAO_PriceSet::copy($id);
-
-    CRM_Utils_System::redirect(CRM_Utils_System::url(CRM_Utils_System::currentPath(), 'reset=1'));
   }
 
 }
