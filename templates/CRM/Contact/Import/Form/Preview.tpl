@@ -123,13 +123,14 @@
 </summary>
  <div class="crm-accordion-body">
 
-        <table class="form-layout-compressed">
-            <tr><td style="width: 14em;"></td>
-             <td class="listing-box" style="margin-bottom: 0em; width: 15em;">
-               {$form.tag.html}
-            </td>
-          </tr>
-        </table>
+        <div class="form-item">
+        <table><tr><td style="width: 14em;"></td><td>
+          {if !empty($form.tag)}
+            <div class="crm-section tag-section">{$form.tag.html}</div>
+          {/if}
+          {include file="CRM/common/Tagset.tpl"}
+        </td></tr></table>
+        </div>
  </div>
 </details>
 </div> {* End of preview-info div. We hide this on form submit. *}
