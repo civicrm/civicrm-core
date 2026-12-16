@@ -93,6 +93,40 @@ class OptionValueTest extends Api4TestBase implements TransactionalInterface {
     $this->assertTrue($checkAccess('create', ['option_group_id:name' => 'event_type', 'label' => 'Test']));
   }
 
+  /**
+   * Changing or deleting an option group needs the same extra permissions as its values,
+   * so renaming a group can't get round them.
+   */
+  public function testGroupWritePermissions(): void {
+    $genderGroupID = \CRM_Core_BAO_OptionGroup::getIdByName('gender');
+    $safeExtensionGroupID = \CRM_Core_BAO_OptionGroup::getIdByName('safe_file_extension');
+    $userPermissions = \CRM_Core_Config::singleton()->userPermissionClass;
+    $checkAccess = fn(string $action, array $values) => OptionGroup::checkAccess()
+      ->setAction($action)
+      ->setValues($values)
+      ->execute()->first()['access'];
+
+    $userPermissions->permissions = ['administer CiviCRM data'];
+    $this->assertTrue($checkAccess('update', ['id' => $genderGroupID]));
+    $this->assertFalse($checkAccess('update', ['id' => $safeExtensionGroupID, 'name' => 'tmp']));
+    $this->assertFalse($checkAccess('update', ['id' => $genderGroupID, 'name' => 'safe_file_extension']));
+    $this->assertFalse($checkAccess('delete', ['id' => $genderGroupID]));
+    try {
+      civicrm_api3('OptionGroup', 'create', ['id' => $safeExtensionGroupID, 'name' => 'tmp', 'check_permissions' => 1]);
+      $this->fail('APIv3 should refuse to rename safe_file_extension without administer CiviCRM system');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('permission', $e->getMessage());
+    }
+    $this->assertSame('safe_file_extension', \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $safeExtensionGroupID, 'name', 'id', TRUE));
+
+    $userPermissions->permissions = ['administer CiviCRM data', 'administer CiviCRM system'];
+    $this->assertTrue($checkAccess('update', ['id' => $safeExtensionGroupID, 'name' => 'tmp']));
+
+    $userPermissions->permissions = ['administer CiviCRM'];
+    $this->assertTrue($checkAccess('delete', ['id' => $genderGroupID]));
+  }
+
   public function testUpdateWeights(): void {
     $getValues = function($groupName) {
       return OptionValue::get(FALSE)

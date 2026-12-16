@@ -1741,8 +1741,7 @@ class CRM_Core_Permission {
         'manage event profiles',
       ],
     ];
-    $permissions['option_group'] = $permissions['uf_group'];
-    // Option values are data configuration. Some option groups need more:
+    // Option groups and values are data configuration. Some option groups need more:
     // @see CRM_Core_BAO_OptionValue::getWritePermissions()
     $permissions['option_value'] = [
       'get' => [
@@ -1757,6 +1756,11 @@ class CRM_Core_Permission {
       'delete' => [
         'administer CiviCRM data',
       ],
+    ];
+    $permissions['option_group'] = $permissions['option_value'];
+    // Deleting a group also deletes all its values.
+    $permissions['option_group']['delete'] = [
+      'administer CiviCRM',
     ];
 
     // User Job permissions - we access these using acls on the get action.

@@ -24,6 +24,7 @@ use Civi\Api4\Activity;
 use Civi\Api4\Contact;
 use Civi\Api4\ContactType;
 use Civi\Api4\Individual;
+use Civi\Api4\OptionGroup;
 use Civi\Api4\RelationshipCache;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\HookInterface;
@@ -195,6 +196,20 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
       ->execute();
     $this->assertCount(1, $linksMultiple);
     $this->assertSame('add', $linksMultiple[0]['ui_action']);
+  }
+
+  public function testOptionGroupValuesLinks(): void {
+    $getPath = fn(array $values) => OptionGroup::getLinks(FALSE)
+      ->setValues($values)
+      ->addWhere('ui_action', '=', 'values')
+      ->execute()->single()['path'];
+    // A group without its own screen uses the generic values screen
+    $this->assertSame('civicrm/admin/option/group/values#?gid=12', $getPath(['id' => 12, 'name' => 'contribution_status']));
+    // A group with its own screen links there
+    $this->assertSame('civicrm/admin/options/from_email_address?reset=1', $getPath(['id' => 13, 'name' => 'from_email_address']));
+    // The name is looked up when only the id is given
+    $groupId = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', 'contribution_status', 'id', 'name');
+    $this->assertSame("civicrm/admin/option/group/values#?gid=$groupId", $getPath(['id' => $groupId]));
   }
 
   public function tearDown(): void {

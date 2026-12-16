@@ -13,8 +13,8 @@ return [
     'label_field' => 'title',
   ],
   'getPaths' => fn() => [
-    'add' => 'civicrm/admin/options?action=add&reset=1',
-    'update' => 'civicrm/admin/options?action=update&reset=1&id=[id]',
+    'add' => 'civicrm/admin/option/group/add?reset=1',
+    'update' => 'civicrm/admin/option/group/update?reset=1&id=[id]',
   ],
   'getIndices' => fn() => [
     'UI_name' => [
