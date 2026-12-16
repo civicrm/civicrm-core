@@ -92,6 +92,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Configure name badge layouts for event participants, including logos and what data to include on the badge.'),
           'url' => 'civicrm/admin/badgelayout',
         ],
+        'PersonalCampaignPages' => [
+          'title' => ts('Personal Campaign Pages'),
+          'desc' => ts('View and manage existing personal campaign pages.'),
+          'url' => 'civicrm/admin/pcp',
+        ],
       ],
       'CiviMember' => [
         'MembershipTypes' => [
@@ -120,6 +125,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'title' => ts('Financial Accounts'),
           'desc' => NULL,
           'url' => 'civicrm/admin/financial/financialAccount',
+        ],
+        'PersonalCampaignPages' => [
+          'title' => ts('Personal Campaign Pages'),
+          'desc' => ts('View and manage existing personal campaign pages.'),
+          'url' => 'civicrm/admin/pcp',
         ],
       ],
     ];

@@ -1,17 +1,13 @@
 <?php
 
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_contribute extension.
-if (!CRM_Core_Component::isEnabled('CiviContribute')) {
-  return [];
-}
+use CRM_Contribute_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Personal_Campaign_Pages',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -28,7 +24,7 @@ return [
             'goal_amount',
             'status_id:label',
             'is_active',
-            'SUM(PCP_Contact_contact_id_01_Contact_ContributionSoft_contact_id_01.amount) AS SUM_PCP_Contact_contact_id_01_Contact_ContributionSoft_contact_id_01_amount',
+            'SUM(PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01.total_amount) AS SUM_PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01_total_amount',
           ],
           'orderBy' => [],
           'where' => [],
@@ -64,12 +60,31 @@ return [
               ['page_type', '=', '\'event\''],
             ],
             [
-              'ContributionSoft AS PCP_Contact_contact_id_01_Contact_ContributionSoft_contact_id_01',
+              'ContributionSoft AS PCP_ContributionSoft_pcp_id_01',
               'LEFT',
               [
-                'PCP_Contact_contact_id_01.id',
+                'id',
                 '=',
-                'PCP_Contact_contact_id_01_Contact_ContributionSoft_contact_id_01.contact_id',
+                'PCP_ContributionSoft_pcp_id_01.pcp_id',
+              ],
+            ],
+            [
+              'Contribution AS PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01',
+              'LEFT',
+              [
+                'PCP_ContributionSoft_pcp_id_01.contribution_id',
+                '=',
+                'PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01.id',
+              ],
+              [
+                'PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01.contribution_status_id:name',
+                '=',
+                '\'Completed\'',
+              ],
+              [
+                'PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01.is_test',
+                '=',
+                FALSE,
               ],
             ],
           ],
@@ -82,7 +97,8 @@ return [
   [
     'name' => 'SavedSearch_Personal_Campaign_Pages_SearchDisplay_Personal_Campaign_Pages',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -155,7 +171,7 @@ return [
             ],
             [
               'type' => 'field',
-              'key' => 'SUM_PCP_Contact_contact_id_01_Contact_ContributionSoft_contact_id_01_amount',
+              'key' => 'SUM_PCP_ContributionSoft_pcp_id_01_ContributionSoft_Contribution_contribution_id_01_total_amount',
               'dataType' => 'Money',
               'label' => 'Raised',
               'sortable' => TRUE,
@@ -237,7 +253,13 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'action' => '',
-                  'conditions' => [],
+                  'conditions' => [
+                    [
+                      'check user permission',
+                      '=',
+                      ['delete in CiviContribute'],
+                    ],
+                  ],
                 ],
               ],
               'type' => 'menu',

@@ -137,3 +137,12 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviContribute,administer CiviCRM data,view all contacts'
 WHERE `url` = 'civicrm/admin/financial/financialAccount?reset=1'
   AND `permission` = 'access CiviContribute,administer CiviCRM';
+
+-- Personal Campaign Pages: the screen reads its page type filter from the URL fragment, and menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data'
+WHERE `url` IN ('civicrm/admin/pcp?reset=1&page_type=contribute', 'civicrm/admin/pcp?reset=1&page_type=event')
+  AND `permission` IN ('access CiviContribute,administer CiviCRM', 'access CiviEvent,administer CiviCRM');
+UPDATE `civicrm_navigation`
+SET `url` = REPLACE(`url`, '&page_type=', '#/?page_type=')
+WHERE `url` IN ('civicrm/admin/pcp?reset=1&page_type=contribute', 'civicrm/admin/pcp?reset=1&page_type=event');
