@@ -114,29 +114,24 @@ class HierarchicalEntitySubscriber {
     $requestId = $event->getRequestId();
     $state = self::$requestState[$requestId] ?? NULL;
     unset(self::$requestState[$requestId]);
-
-    $result = $event->getResponse();
     if (!$state) {
       return;
     }
 
     /** @var \Civi\Api4\Generic\AbstractGetAction $apiRequest */
     $apiRequest = $event->getApiRequest();
-    $originalLimit = $state['originalLimit'];
-    $originalOffset = $state['originalOffset'];
-    $originalSelect = $state['originalSelect'];
-
+    $result = $event->getResponse();
     if (!$result->count()) {
-      $apiRequest
-        ->setSelect($originalSelect)
-        ->setLimit($originalLimit)
-        ->setOffset($originalOffset);
+      self::restoreRequest($apiRequest, $state);
       return;
     }
 
-    $needsHydration = $state['needsHydration'];
-    $baseRequest = $state['baseRequest'];
-    $idName = $state['idName'];
+    [
+      'originalLimit' => $originalLimit,
+      'originalOffset' => $originalOffset,
+      'originalSelect' => $originalSelect,
+      'idName' => $idName,
+    ] = $state;
 
     $entityName = $apiRequest->getEntityName();
     $records = $result->getArrayCopy();
@@ -146,23 +141,7 @@ class HierarchicalEntitySubscriber {
     // If the parentField uses a DFK, check if the original entity is excluded via the where clause
     // If so, an extra query will be needed to fetch the children
     $dfkControlName = !empty($parentField['dfk_entities']) ? ($parentField['input_attrs']['control_field'] ?? NULL) : NULL;
-    $dfkValue = NULL;
-    $needsExtraDfkQuery = FALSE;
-    $whereClause = $apiRequest->getWhere();
-    if ($dfkControlName) {
-      $dfkOptions = array_column(\Civi::entity($entityName)->getOptions($dfkControlName), NULL, 'name');
-      $dfkValue = $dfkOptions[$entityName]['id'];
-      foreach ($whereClause as $index => $clause) {
-        if (is_array($clause) && !empty($clause[2]) && empty($clause[3]) && in_array($clause[1], ['=', 'IN'], TRUE) && ($clause[0] === $dfkControlName || str_starts_with($clause[0], "$dfkControlName:"))) {
-          $suffix = FormattingUtil::getSuffix($clause[0]) ?? 'id';
-          $needsExtraDfkQuery = !in_array($dfkOptions[$entityName][$suffix], (array) $clause[2], TRUE);
-          $whereClause[$index] = [$dfkControlName, '=', $dfkValue];
-        }
-        if (is_array($clause) && ($clause[0] === $parentName || str_starts_with($clause[0], "$parentName:"))) {
-          unset($whereClause[$index]);
-        }
-      }
-    }
+    [$dfkValue, $needsExtraDfkQuery, $whereClause] = $this->scanDfkWhereClause($apiRequest->getWhere(), $entityName, $parentName, $dfkControlName);
 
     $maxRows = $originalLimit > 0 ? ($originalOffset ?: 0) + $originalLimit : PHP_INT_MAX;
     $topLevel = [];
@@ -188,15 +167,14 @@ class HierarchicalEntitySubscriber {
       }
       // Exclude duplicate child rows from top-level if another parent matched in this result set
       $topLevel = array_diff_key($topLevel, $hasParentIds);
-      if ($originalLimit > 0) {
-        $topLevel = array_slice($topLevel, 0, $maxRows, TRUE);
-      }
     }
     else {
       $topLevel = array_column($records, NULL, $idName);
-      if ($originalLimit > 0) {
-        $topLevel = array_slice($topLevel, 0, $maxRows, TRUE);
-      }
+    }
+    if ($originalLimit > 0) {
+      $topLevel = array_slice($topLevel, 0, $maxRows, TRUE);
+    }
+    if ($needsExtraDfkQuery) {
       $parentIds = array_keys($topLevel);
       $childQuery = clone $apiRequest;
       $childQuery->setSelect(array_diff($apiRequest->getSelect(), self::$_extraFields));
@@ -211,33 +189,22 @@ class HierarchicalEntitySubscriber {
       }
     }
 
-    $countOnly = !$originalLimit && array_diff($originalSelect, self::$_extraFields) === ['row_count'];
-    if ($countOnly) {
-      $maxRows = 0;
-    }
+    $countOnly = !$originalLimit && array_values(array_diff($originalSelect, self::$_extraFields)) === ['row_count'];
     $needsDescendents = $countOnly || in_array('_descendents', $originalSelect, TRUE);
-    $flattened = [];
-    $memo = [];
-    $totalRows = 0;
-    foreach ($topLevel as $node) {
-      if (!$countOnly && count($flattened) >= $maxRows) {
-        break;
-      }
-      $totalRows += 1 + self::flattenTreeNode($node, 0, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened, $memo);
-    }
+    [$flattened, $totalRows] = self::flattenTree($topLevel, $childrenByParent, $idName, $countOnly ? 0 : $maxRows, $needsDescendents);
 
     if ($originalOffset > 0) {
       $flattened = array_slice($flattened, $originalOffset, $originalLimit ?: NULL);
     }
 
     // Hydrate deferred fields for the sliced records on this page
-    if ($needsHydration && !empty($flattened) && $baseRequest) {
+    if ($state['needsHydration'] && $flattened && $state['baseRequest']) {
       $hydrationSelect = array_diff($originalSelect, self::$_extraFields, ['row_count']);
       if (!in_array($idName, $hydrationSelect, TRUE)) {
         $hydrationSelect[] = $idName;
       }
 
-      $hydrationQuery = clone $baseRequest;
+      $hydrationQuery = clone $state['baseRequest'];
       $hydrationQuery->setSelect($hydrationSelect);
       $hydrationQuery->setWhere([[$idName, 'IN', array_unique(array_column($flattened, $idName))]]);
       $hydrationQuery->setLimit(0);
@@ -258,10 +225,7 @@ class HierarchicalEntitySubscriber {
     $result->exchangeArray($flattened);
     $result->rowCount = $countOnly ? $totalRows : count($flattened);
 
-    $apiRequest
-      ->setSelect($originalSelect)
-      ->setLimit($originalLimit)
-      ->setOffset($originalOffset);
+    self::restoreRequest($apiRequest, $state);
   }
 
   #[CiviEventListener(event: 'civi.api.exception', priority: 100)]
@@ -270,71 +234,121 @@ class HierarchicalEntitySubscriber {
     $state = self::$requestState[$requestId] ?? NULL;
     unset(self::$requestState[$requestId]);
     if ($state) {
-      /** @var \Civi\Api4\Generic\AbstractGetAction $apiRequest */
-      $apiRequest = $event->getApiRequest();
-      $apiRequest
-        ->setSelect($state['originalSelect'])
-        ->setLimit($state['originalLimit'])
-        ->setOffset($state['originalOffset']);
+      self::restoreRequest($event->getApiRequest(), $state);
     }
   }
 
   /**
-   * Appends a node and its descendants in pre-order DFS, computing `_depth` and `_descendents`.
+   * Put back the select, limit & offset that onApiPrepare replaced.
    */
-  private static function flattenTreeNode(
-    array $node,
-    int $depth,
-    string $idName,
-    int $maxRows,
-    bool $needsDescendents,
-    array &$childrenByParent,
-    array &$flattened,
-    array &$memo,
-    array $visited = []
-  ): int {
-    $id = $node[$idName];
-    $emit = count($flattened) < $maxRows;
-    if (!$emit) {
-      if (!$needsDescendents) {
+  private static function restoreRequest(AbstractGetAction $apiRequest, array $state): void {
+    $apiRequest
+      ->setSelect($state['originalSelect'])
+      ->setLimit($state['originalLimit'])
+      ->setOffset($state['originalOffset']);
+  }
+
+  /**
+   * For a parent field that is a DFK, find where the where clause filters on the control field.
+   *
+   * @return array
+   *   [$dfkValue, $needsExtraDfkQuery, $whereClause] where $whereClause is
+   *   rewritten for fetching children: the control field is pinned to this entity
+   *   and any filter on the parent field is removed.
+   */
+  private function scanDfkWhereClause(array $whereClause, string $entityName, string $parentName, ?string $dfkControlName): array {
+    if (!$dfkControlName) {
+      return [NULL, FALSE, $whereClause];
+    }
+    $dfkOptions = array_column(\Civi::entity($entityName)->getOptions($dfkControlName), NULL, 'name');
+    $dfkValue = $dfkOptions[$entityName]['id'];
+    $needsExtraDfkQuery = FALSE;
+    foreach ($whereClause as $index => $clause) {
+      if (!is_array($clause)) {
+        continue;
+      }
+      if (!empty($clause[2]) && empty($clause[3]) && in_array($clause[1], ['=', 'IN'], TRUE) && ($clause[0] === $dfkControlName || str_starts_with($clause[0], "$dfkControlName:"))) {
+        $suffix = FormattingUtil::getSuffix($clause[0]) ?? 'id';
+        $needsExtraDfkQuery = !in_array($dfkOptions[$entityName][$suffix], (array) $clause[2], TRUE);
+        $whereClause[$index] = [$dfkControlName, '=', $dfkValue];
+      }
+      if ($clause[0] === $parentName || str_starts_with($clause[0], "$parentName:")) {
+        unset($whereClause[$index]);
+      }
+    }
+    return [$dfkValue, $needsExtraDfkQuery, $whereClause];
+  }
+
+  /**
+   * Flattens the tree in pre-order DFS, computing `_depth` and `_descendents`.
+   *
+   * Emits at most $maxRows rows (0 for count-only). When $needsDescendents is set,
+   * keeps walking past that limit to count descendants (memoized per subtree).
+   *
+   * @return array
+   *   [$flattened, $totalRows]
+   */
+  private static function flattenTree(array $topLevel, array $childrenByParent, string $idName, int $maxRows, bool $needsDescendents): array {
+    $flattened = [];
+    $memo = [];
+    // Ids on the current path, for cycle detection
+    $visited = [];
+
+    // Returns the number of descendants of $node.
+    // Sets $cycleDetected if a cycle was skipped anywhere in its subtree: such a
+    // count depends on the path taken, so neither it nor its ancestors are memoized.
+    $flattenNode = function (array $node, int $depth, bool &$cycleDetected) use (&$flattenNode, &$flattened, &$memo, &$visited, $childrenByParent, $idName, $maxRows, $needsDescendents): int {
+      $id = $node[$idName];
+      $cycleDetected = FALSE;
+      $emit = count($flattened) < $maxRows;
+      if (!$emit && !$needsDescendents) {
         return 0;
       }
-      if (isset($memo[$id])) {
+      if (!$emit && isset($memo[$id])) {
         return $memo[$id];
       }
-    }
+      if ($emit) {
+        $node['_depth'] = $depth;
+        $node['_descendents'] = 0;
+        $pos = count($flattened);
+        $flattened[] = $node;
+      }
 
-    $visited[$id] = TRUE;
-    $descendents = 0;
-    $cycleDetected = FALSE;
-    if ($emit) {
-      $node['_depth'] = $depth;
-      $node['_descendents'] = 0;
-      $pos = count($flattened);
-      $flattened[] = $node;
-    }
-
-    if (!empty($childrenByParent[$id])) {
-      foreach ($childrenByParent[$id] as $child) {
+      $visited[$id] = TRUE;
+      $descendents = 0;
+      foreach ($childrenByParent[$id] ?? [] as $child) {
         if (isset($visited[$child[$idName]])) {
           $cycleDetected = TRUE;
           continue;
         }
-        $descendents += 1 + self::flattenTreeNode($child, $depth + 1, $idName, $maxRows, $needsDescendents, $childrenByParent, $flattened, $memo, $visited);
+        $childCycleDetected = FALSE;
+        $descendents += 1 + $flattenNode($child, $depth + 1, $childCycleDetected);
+        $cycleDetected = $cycleDetected || $childCycleDetected;
         if (!$needsDescendents && count($flattened) >= $maxRows) {
           break;
         }
       }
+      unset($visited[$id]);
+
       if ($emit) {
         $flattened[$pos]['_descendents'] = $descendents;
       }
-    }
+      if ($needsDescendents && !$cycleDetected) {
+        $memo[$id] = $descendents;
+      }
+      return $descendents;
+    };
 
-    if ($needsDescendents && !$cycleDetected) {
-      $memo[$id] = $descendents;
+    $totalRows = 0;
+    foreach ($topLevel as $node) {
+      // A $maxRows of 0 means count-only: walk every node without emitting any
+      if ($maxRows && count($flattened) >= $maxRows) {
+        break;
+      }
+      $cycleDetected = FALSE;
+      $totalRows += 1 + $flattenNode($node, 0, $cycleDetected);
     }
-
-    return $descendents;
+    return [$flattened, $totalRows];
   }
 
   /**
