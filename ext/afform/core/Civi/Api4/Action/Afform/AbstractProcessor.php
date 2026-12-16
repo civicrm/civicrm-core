@@ -6,11 +6,11 @@ use Civi\Afform\Event\AfformEntitySortEvent;
 use Civi\Afform\Event\AfformPrefillEvent;
 use Civi\Afform\Event\AfformSubmitEvent;
 use Civi\Afform\Event\AfformSubmittedEvent;
+use Civi\Afform\Expression;
 use Civi\Afform\FormDataModel;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\AfformSubmission;
 use Civi\Api4\File;
-use Civi\Api4\Generic\BasicGetAction;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\Utils\CoreUtil;
 use CRM_Afform_ExtensionUtil as E;
@@ -1241,6 +1241,55 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
     return $actions;
   }
 
+  private function getTokenValues(): array {
+    $values = [];
+
+    foreach ($this->_entityValues as $entityName => $entities) {
+      foreach ($entities as $index => $record) {
+        foreach ($record['fields'] ?? [] as $field => $value) {
+          $token = "{$entityName}.{$index}.{$field}";
+          $values[$token] = $value;
+        }
+        foreach ($record['joins'] ?? [] as $joinEntityName => $joinEntities) {
+          foreach ($joinEntities as $joinIndex => $joinRecords) {
+            foreach ($joinRecords as $joinField => $value) {
+              $token = "{$entityName}.{$index}.{$joinEntityName}.{$joinIndex}.{$joinField}";
+              $values[$token] = $value;
+            }
+          }
+        }
+      }
+    }
+
+    foreach ($this->_entityIds as $entityName => $entities) {
+      foreach ($entities as $index => $record) {
+        $token = "{$entityName}.{$index}.id";
+        $values[$token] = $record['id'] ?? NULL;
+        foreach ($record['joins'] ?? [] as $joinEntityName => $joinEntities) {
+          foreach ($joinEntities as $joinIndex => $joinRecord) {
+            $token = "{$entityName}.{$index}.{$joinEntityName}.{$joinIndex}.id";
+            $values[$token] = $joinRecord['id'] ?? NULL;
+          }
+        }
+      }
+    }
+
+    foreach ($this->_submissionTokenValues as $entityName => $entities) {
+      foreach ($entities as $index => $fields) {
+        foreach ($fields as $field => $value) {
+          $token = "{$entityName}.{$index}.{$field}";
+          $values[$token] = $value;
+        }
+      }
+    }
+
+    return array_map(fn ($v) => Expression::castUnanswered($v), $values);
+  }
+
+  public function evaluateExpression(Expression $expression): mixed {
+    return $expression->evaluate($this->getTokenValues());
+  }
+
   /**
    * Function to replace tokens with entity values in e.g. redirect urls
    *
@@ -1248,121 +1297,26 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
    *
    * Except for special case of JWT submission token [token]
    *
-   * @param string $text
+   * @param string $message
    * @param string $format
    *   Context the values are inserted into: 'html' or 'url'.
    *
    * @return string
    */
-  public function replaceTokens(string $text, string $format = 'html'): string {
-    // Token values are user input: encode them for the context, in a single pass.
-    $text = preg_replace_callback('/\[[a-zA-Z0-9_]+\.[0-9]+\.[^]]+]/', function ($match) use ($format) {
-      $value = $this->getTokenDisplayValue($match[0]);
-      return $format === 'url' ? rawurlencode($value) : htmlspecialchars($value);
-    }, $text);
+  public function replaceExpressions(string $message, string $format = 'html'): string {
+    $tokenValues = $this->getTokenValues();
+
+    $message = Expression::replaceExpressions($message, $tokenValues, $format);
 
     // handle special case of JWT token token
-    $text = str_replace('[token]', $this->_response['token'] ?? '', $text);
+    $message = str_replace('[token]', $this->_response['token'] ?? '', $message);
 
-    return $text;
+    return $message;
   }
 
-  private function getTokenDisplayValue(string $token): string {
-    $raw = $this->getTokenRawValue($token);
-    if (is_null($raw)) {
-      return '';
-    }
-    if (is_array($raw)) {
-      return implode(', ', array_map(fn ($i) => (string) $i, $raw));
-    }
-    return (string) $raw;
-  }
-
-  private function getTokenRawValue(string $token): mixed {
-    $token = \trim($token, '[]');
-    // split Individual1.0.first_name
-    // remember: custom field field names can contain .
-    if (\substr_count($token, '.') < 2) {
-      // invalid token
-      return NULL;
-    }
-    [$entityName, $index, $field] = explode('.', $token, 3);
-    if ($field === 'id') {
-      return $this->castUnanswered($this->_entityIds[$entityName][$index]['id']);
-    }
-    if (isset($this->_submissionTokenValues[$entityName][$index][$field])) {
-      return $this->castUnanswered($this->_submissionTokenValues[$entityName][$index][$field]);
-    }
-    if (isset($this->_entityValues[$entityName][$index]['fields'][$field])) {
-      return $this->castUnanswered($this->_entityValues[$entityName][$index]['fields'][$field]);
-    }
-    if (\substr_count($field, '.') >= 2) {
-      // we may have a join token
-      [$joinEntity, $joinIndex, $joinField] = explode('.', $field, 3);
-      if ($joinField === 'id') {
-        return $this->castUnanswered($this->_entityIds[$entityName][$index]['joins'][$joinEntity][$joinIndex]['id']);
-      }
-      if (isset($this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField])) {
-        return $this->castUnanswered($this->_entityValues[$entityName][$index]['joins'][$joinEntity][$joinIndex][$joinField]);
-      }
-    }
-    return NULL;
-  }
-
-  /**
-   * PHP interpretation of the "af-if" directive to determine conditional status.
-   * @return bool - Is this conditional true or not.
-   */
-  public function checkAfformConditional(array $conditional) : bool {
-    if (array_all($conditional, fn ($clause) => \is_array($clause))) {
-      // implicit AND => explicit AND
-      return $this->checkAfformConditional(['AND', $conditional]);
-    }
-    if ($conditional[0] === 'AND') {
-      return array_all($conditional[1], fn ($subcondition) => $this->checkAfformConditional($subcondition));
-    }
-    if ($conditional[0] === 'OR') {
-      return array_any($conditional[1], fn ($subcondition) => $this->checkAfformConditional($subcondition));
-    }
-    if ($conditional[0] === 'NOT') {
-      return array_all($conditional[1], fn ($subcondition) => !$this->checkAfformConditional($subcondition));
-    }
-    return $this->checkAfformConditionalClause($conditional[0], $conditional[1], $conditional[2] ?? '');
-  }
-
-  private function checkAfformConditionalClause(string $value1, string $operator, mixed $value2) {
-    // `==` is deprecated in favor of `=`
-    if ($operator === '==') {
-      $operator = '=';
-    }
-    // NOTE: currently we only support the first value
-    // being a single token
-    $submitted = $this->getTokenRawValue($value1);
-    $expected = $this->castUnanswered($value2);
-
-    // BasicGetAction is too generous with NULL and FALSE in that it allows NULL == FALSE and NULL == 0
-    // but in Afform context [unanswered] != [answered No] and [unanswered] != [answered 0]
-    if (array_any([$submitted, $expected], fn ($v) => $v === FALSE || $v === NULL)) {
-      switch ($operator) {
-        case '=':
-          return $submitted === $expected;
-
-        case '!=':
-        case '<>':
-          return $submitted !== $expected;
-      }
-    }
-
-    return BasicGetAction::compareValues($submitted, $operator, $expected);
-  }
-
-  /**
-   * For Afform values, '' and NULL both represent [unanswered]
-   *
-   * Use NULL as the canonical value
-   */
-  private function castUnanswered(mixed $value) {
-    return ($value === '') ? NULL : $value;
+  public function replaceTokens(string $message, string $format = 'html'): string {
+    \CRM_Core_Error::deprecatedFunctionWarning('replaceExpressions');
+    return $this->replaceExpressions($message, $format);
   }
 
 }

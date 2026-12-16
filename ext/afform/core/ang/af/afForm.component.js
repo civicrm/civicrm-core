@@ -540,7 +540,7 @@
           });
         }
 
-        Object.keys(values).forEach((key) => values[key] = CRM.expression.castUnanswered(values[key]))
+        Object.keys(values).forEach((key) => values[key] = CRM.expression.castUnanswered(values[key]));
 
         return values;
       };
