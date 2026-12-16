@@ -1,9 +1,35 @@
 #!/usr/bin/env php
 <?php
 $deletedFiles = [];
-// This is as far back as the log reasonably needs to go; typically one major version less than
-// CRM_Upgrade_Form::MINIMUM_UPGRADABLE_VERSION
-$minVer = '4.6.0';
+
+/**
+ * Get the release before CRM_Upgrade_Form::MINIMUM_UPGRADABLE_VERSION.
+ *
+ * This is as far back as the log reasonably needs to go.
+ */
+function getMinVer(): string {
+  // Extract the constant from source because Civi classes can't be loaded without bootstrapping CiviCRM.
+  $source = file_get_contents(__DIR__ . '/../../CRM/Upgrade/Form.php');
+  if (!preg_match("/const MINIMUM_UPGRADABLE_VERSION = '([0-9.]+)'/", $source, $matches)) {
+    fwrite(STDERR, "Could not find CRM_Upgrade_Form::MINIMUM_UPGRADABLE_VERSION\n");
+    exit(1);
+  }
+  $minUpgradable = $matches[1];
+  // Find the newest X.Y.0 release tag older than the minimum upgradable version
+  $minVer = NULL;
+  foreach (explode("\n", trim((string) `git tag`)) as $tag) {
+    if (preg_match('/^\d+\.\d+\.0$/', $tag) && version_compare($tag, $minUpgradable, '<') && (!$minVer || version_compare($tag, $minVer, '>'))) {
+      $minVer = $tag;
+    }
+  }
+  if (!$minVer) {
+    fwrite(STDERR, "Could not find a release tag older than $minUpgradable. Try `git fetch --tags`.\n");
+    exit(1);
+  }
+  return $minVer;
+}
+
+$minVer = getMinVer();
 
 // Ignore deleted files in these directories.
 // Because this list is primarily for consumption by sites that install
@@ -13,7 +39,7 @@ $excludeDirectories = [
   'tools',
 ];
 
-function parseLog($logString, &$deletedFiles, $prefix = '', $trackedFiles = [], $trackedDirs = []) {
+function parseLog($logString, &$deletedFiles, $prefix = '', $trackedFiles = [], $trackedDirs = [], $releasedFiles = NULL) {
   global $excludeDirectories;
   $log = preg_split("/\r\n|\n|\r/", $logString);
   foreach ($log as $line) {
@@ -48,6 +74,10 @@ function parseLog($logString, &$deletedFiles, $prefix = '', $trackedFiles = [], 
       }
     }
     $fullPath = $prefix . $fileName;
+    // Skip files that were added and removed between releases (e.g. created and deleted on master)
+    if ($releasedFiles !== NULL && !isset($releasedFiles[$fullPath])) {
+      continue;
+    }
     if (!isset($trackedFiles[$fullPath])) {
       // Was the file deleted or was the entire directory deleted?
       $path = explode('/', $fullPath);
@@ -100,17 +130,63 @@ function getTrackedTree($prefix = '') {
   return [$files, $dirs];
 }
 
+/**
+ * Get every file that has shipped in a release since $minVer.
+ *
+ * Releases are identified by version tags (e.g. `6.21.0`).
+ *
+ * @return array|null
+ */
+function getReleasedFiles($prefix = '') {
+  global $minVer;
+  $git = $prefix ? 'git -C ' . escapeshellarg($prefix) : 'git';
+  $tags = [];
+  foreach (explode("\n", trim((string) `$git tag`)) as $tag) {
+    if (preg_match('/^\d+\.\d+\.\d+$/', $tag) && version_compare($tag, $minVer, '>=')) {
+      $tags[] = $tag;
+    }
+  }
+  // No release tags available (e.g. a shallow clone), so don't filter anything
+  if (!$tags) {
+    return NULL;
+  }
+  usort($tags, 'version_compare');
+  $commitArgs = implode(' ', array_map(fn($tag) => escapeshellarg("refs/tags/$tag^{commit}"), $tags));
+  $commits = explode("\n", trim((string) `$git rev-parse $commitArgs`));
+
+  // Listing every release tree is slow, so list the oldest release in full, then
+  // add the files each release added compared with the one before it.
+  $output = (string) `$git ls-tree -r --name-only {$commits[0]}`;
+  $pairs = '';
+  for ($i = 1; $i < count($commits); $i++) {
+    $pairs .= "{$commits[$i]} {$commits[$i - 1]}\n";
+  }
+  if ($pairs) {
+    $output .= (string) shell_exec('printf %s ' . escapeshellarg($pairs) . " | $git diff-tree --stdin --no-commit-id -r --name-only --diff-filter=A");
+  }
+
+  $files = [];
+  foreach (explode("\n", $output) as $file) {
+    if ($file !== '') {
+      $files[$prefix . $file] = TRUE;
+    }
+  }
+  return $files;
+}
+
 // Core files
 [$trackedFiles, $trackedDirs] = getTrackedTree();
+$releasedFiles = getReleasedFiles();
 $logString = `git log $minVer...HEAD --diff-filter=DR --summary | grep '\(delete\|rename\)'`;
-parseLog($logString, $deletedFiles, '', $trackedFiles, $trackedDirs);
+parseLog($logString, $deletedFiles, '', $trackedFiles, $trackedDirs, $releasedFiles);
 
 // Packages
 $prefix = 'packages/';
 if (is_dir($prefix . '.git')) {
   [$packagesTrackedFiles, $packagesTrackedDirs] = getTrackedTree($prefix);
+  $packagesReleasedFiles = getReleasedFiles($prefix);
   $logString = `(cd $prefix && git log $minVer...HEAD --diff-filter=DR --summary | grep '\(delete\|rename\)')`;
-  parseLog($logString, $deletedFiles, $prefix, $packagesTrackedFiles, $packagesTrackedDirs);
+  parseLog($logString, $deletedFiles, $prefix, $packagesTrackedFiles, $packagesTrackedDirs, $packagesReleasedFiles);
 }
 
 // Vendor: these files are managed by composer not git.
