@@ -114,6 +114,7 @@
               result.forEach((item) => {
                 // Object.entries handles item.values whether an array or an object (if array keys are not sequential)
                 Object.entries(item.values || {}).forEach(([index, values]) => {
+                  objectifyPrefillRecord(values);
                   data[item.name][index] = data[item.name][index] || {};
                   data[item.name][index].joins = data[item.name][index].joins || {};
                   angular.merge(data[item.name][index], values, {fields: structuredClone(schema[item.name]?.data || {})});
@@ -140,6 +141,26 @@
           data[selectedEntity][selectedIndex].joins = {};
         }
       };
+
+      // PHP encodes an empty associative array as JSON `[]`. A value set as a property of an
+      // Array is left out by JSON.stringify, so a field typed into it would never be submitted.
+      function objectifyPrefillRecord(record) {
+        if (!record || typeof record !== 'object') {
+          return;
+        }
+        ['fields', 'extras', 'joins'].forEach((key) => {
+          if (Array.isArray(record[key])) {
+            record[key] = {...record[key]};
+          }
+        });
+        Object.values(record.joins || {}).forEach((joinRecords) => {
+          Object.keys(joinRecords || {}).forEach((joinIndex) => {
+            if (Array.isArray(joinRecords[joinIndex])) {
+              joinRecords[joinIndex] = {...joinRecords[joinIndex]};
+            }
+          });
+        });
+      }
 
       function displaySubmitButton(args) {
         if (args.sid && args.sid.length > 0) {
