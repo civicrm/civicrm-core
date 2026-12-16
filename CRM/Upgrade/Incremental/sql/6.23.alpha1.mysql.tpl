@@ -113,3 +113,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviContribute,administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/contribute/managePremiums?reset=1'
   AND `permission` = 'access CiviContribute,administer CiviCRM';
+
+-- Financial Types: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data,view all contacts'
+WHERE `url` = 'civicrm/admin/financial/financialType?reset=1'
+  AND `permission` = 'access CiviContribute,administer CiviCRM';

@@ -102,6 +102,13 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'url' => 'civicrm/admin/contribute/managePremiums',
         ],
       ],
+      'CiviContribute' => [
+        'FinancialTypes' => [
+          'title' => ts('Financial Types'),
+          'desc' => ts('Financial types are used to categorize contributions for reporting and accounting purposes. These are also referred to as Funds.'),
+          'url' => 'civicrm/admin/financial/financialType',
+        ],
+      ],
     ];
     // The SMS Providers screen is in the civi_sms extension, which can be disabled.
     if (CRM_Extension_System::singleton()->getMapper()->isActiveModule('civi_sms')) {
