@@ -65,7 +65,7 @@
   --crm-secondary-color: #5d677b;
   --crm-secondary-hover-color: color-mix(in srgb,var(--crm-secondary-color) 75%,#000 25%);
   --crm-secondary-text-color: var(--crm-text-light-color);
-  --crm-secondary-hover-text-color: var(--crm-text-light-color);
+  --crm-secondary-hover-text-color: var(--crm-secondary-text-color);
   --crm-secondary-ink-color: var(--crm-secondary-hover-color);
   --crm-success-color: var(--crm-c-green-dark); /* Main colour for emphasis */
   --crm-success-text-color: var(--crm-text-light-color); /* Text colour on top */
