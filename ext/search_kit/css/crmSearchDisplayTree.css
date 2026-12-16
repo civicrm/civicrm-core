@@ -4,22 +4,44 @@
 }
 #bootstrap-theme ul.crm-search-display-tree-branch {
   list-style: none;
+  display: flex;
+  flex-direction: column;
   /* Padding gives subtree a size, allows items to be dragged in even if it's empty */
-  padding-top: 1em;
+  padding-top: 0.1rem;
 }
 /* Guidelines make it easier to see the hierarchy levels */
 #bootstrap-theme ul.crm-search-display-tree-branch ul.crm-search-display-tree-branch {
-  border-left: 3px dotted lightgray;
+  border-left: 2px dotted var(--crm-c-gray-200, lightgray);
   margin-left: 6px;
+  padding-top: 0;
+  margin-top: 0;
+}
+#bootstrap-theme ul.crm-search-display-tree-branch > li {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px dotted var(--crm-c-gray-200, lightgray);
+  padding: var(--crm-l-small, 0.25rem) var(--crm-l-medium, 0.5rem) !important;
+  align-items: center;
+  flex-wrap: wrap;
+}
+crm-search-display-tree-branch crm-search-display-tree-branch:has( > ul > li) {
+  flex-basis: 100%;
+}
+#bootstrap-theme .crm-search-display-tree-collapse-toggle {
+  background: var(--crm-c-gray-200, #d5d5d5);
+  color: var(--crm-text-color, inherit);
+  padding: var(--crm-btn-icon-padding, 0.25rem) var(--crm-l-medium, 0.5rem) var(--crm-btn-icon-padding, 0.25rem) 0 !important /* vs crmSearchAdmin */;
 }
 #bootstrap-theme li.crm-search-display-tree-branch-collapsed {
   /* For collapsed items, add bottom padding to compensate for the hidden subtree */
-  padding-bottom: 1em;
+  padding-bottom: 0.1rem;
 }
 #bootstrap-theme li.crm-search-display-tree-branch-collapsed .crm-search-display-tree-collapse-toggle i,
 /* During drag operation, present as collapsed */
 #bootstrap-theme ul.crm-search-display-tree-branch li.ui-sortable-helper .crm-search-display-tree-collapse-toggle i {
   rotate: -90deg;
+  border: 0;
+  background: transparent;
 }
 #bootstrap-theme .crm-search-display-tree-branch-count,
 /* During drag operation, present as collapsed */
@@ -34,11 +56,17 @@
 
 /* ui-sortable drop zone */
 #bootstrap-theme .crm-search-display-tree-placeholder {
-  border: 2px dashed grey;
-  background-color: #f5f5f5;
-  visibility: visible!important;
+  border: 2px dashed var(--crm-c-gray-200, grey);
+  background-color: var(--crm-c-gray-100, #f5f5f5);
+  visibility: visible !important;
   height: 2em;
   width: 50%;
+}
+crm-search-display-tree-branch crm-search-display-editable form {
+  display: grid;
+  grid-template-columns: 1fr 80px;
+  gap: 0.25rem;
+  margin: 0;
 }
 
 /* During drag operation, present as collapsed */
@@ -48,10 +76,10 @@
 
 /* Used for navigation menu editor in AdminUI */
 .crm-separator-above {
-  border-top: 2px dotted #2786c2;
-  padding-top: 10px;
+  border-top: 2px solid var(--crm-c-blue, #2786c2);
+  padding-top: var(--crm-l-small, 10px);
 }
 .crm-separator-below {
-  border-bottom: 2px dotted #2786c2;
-  margin-bottom: 10px;
+  border-bottom: 2px solid var(--crm-c-blue, #2786c2);
+  margin-bottom: var(--crm-l-small, 10px);
 }
