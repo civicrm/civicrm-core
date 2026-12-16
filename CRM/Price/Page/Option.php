@@ -218,7 +218,7 @@ class CRM_Price_Page_Option extends CRM_Core_Page {
     $session = CRM_Core_Session::singleton();
 
     $session->pushUserContext(CRM_Utils_System::url('civicrm/admin/price/field/option',
-      "reset=1&action=browse&fid={$this->_fid}&sid={$this->_sid}"
+      "reset=1&action=browse&fid={$this->_fid}&sid={$this->_sid}", FALSE, "/?fid={$this->_fid}"
     ));
     $controller = new CRM_Core_Controller_Simple('CRM_Price_Form_Option', ts('Price Field Option'), $action);
     $controller->set('fid', $this->_fid);
@@ -277,7 +277,7 @@ class CRM_Price_Page_Option extends CRM_Core_Page {
     $breadcrumb = [
       [
         'title' => ts('Price Fields'),
-        'url' => CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&sid=' . $this->_sid),
+        'url' => CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&sid=' . $this->_sid, FALSE, '/?sid=' . $this->_sid),
       ],
     ];
     CRM_Utils_System::appendBreadCrumb($breadcrumb);

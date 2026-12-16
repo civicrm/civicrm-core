@@ -215,7 +215,7 @@ class CRM_Price_Page_Set extends CRM_Core_Page {
     $session = CRM_Core_Session::singleton();
     $context = CRM_Utils_Request::retrieve('context', 'Alphanumeric', $this);
     if ($context == 'field') {
-      $session->pushUserContext(CRM_Utils_System::url('civicrm/admin/price/field', "action=browse&sid={$sid}"));
+      $session->pushUserContext(CRM_Utils_System::url('civicrm/admin/price/field', "action=browse&sid={$sid}", FALSE, "/?sid={$sid}"));
     }
     else {
       $session->pushUserContext(CRM_Utils_System::url('civicrm/admin/price', 'action=browse'));

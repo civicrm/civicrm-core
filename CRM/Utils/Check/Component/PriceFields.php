@@ -52,10 +52,7 @@ class CRM_Utils_Check_Component_PriceFields extends CRM_Utils_Check_Component {
       $url = CRM_Utils_System::url('civicrm/admin/price/edit', ['reset' => 1, 'action' => 'update', 'sid' => $dao->ps_id]);
       $view_ps = "<a href='$url'>" . htmlspecialchars($dao->ps_title) . '</a>';
       // Link to view Price Set Fields
-      $url = CRM_Utils_System::url('civicrm/admin/price/field', ['reset' => 1, 'action' => 'browse', 'sid' => $dao->ps_id]);
-      if (function_exists('civicrm_admin_ui_civicrm_config')) {
-        $url = CRM_Utils_System::url('civicrm/admin/price/field#/?sid=' . $dao->ps_id);
-      }
+      $url = CRM_Utils_System::url('civicrm/admin/price/field', ['reset' => 1, 'action' => 'browse', 'sid' => $dao->ps_id], FALSE, '/?sid=' . $dao->ps_id);
       $view_psf = "<a href='$url'>" . htmlspecialchars($dao->psf_label) . '</a>';
       // Link to view Financial Type, if any
       $view_ft = ts('Deleted');
@@ -116,7 +113,7 @@ class CRM_Utils_Check_Component_PriceFields extends CRM_Utils_Check_Component {
         'reset' => 1,
         'action' => 'browse',
         'sid' => $dao->ps_id,
-      ]);
+      ], FALSE, '/?sid=' . $dao->ps_id);
       $html .= "<tr><td>$dao->ps_title</td><td>$dao->psf_label</td><td><a href='$url'>" . ts('View Price Set Fields') . '</a></td></tr>';
     }
     if ($count > 0) {

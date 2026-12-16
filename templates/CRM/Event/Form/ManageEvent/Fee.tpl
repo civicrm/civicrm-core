@@ -306,7 +306,7 @@
           {/literal}
           var dataUrl  = '{crmURL p="civicrm/ajax/quickconfig" h=0 q="context=civicrm_event&id=$eventId"}';
           {literal}
-        $.getJSON(dataUrl).done(function(result) {window.location = CRM.url("civicrm/admin/price/field", {reset: 1, action: 'browse', sid: result});});
+        $.getJSON(dataUrl).done(function(result) {window.location = CRM.url("civicrm/admin/price/field", {reset: 1, action: 'browse', sid: result}) + '#/?sid=' + result;});
         });
       });
     });
