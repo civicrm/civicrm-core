@@ -94,8 +94,8 @@
           // Default conditions are user-editable in the SK UI
           params.push(... structuredClone(join.defaults || []));
           this.apiParams.join.push(params);
-          if (entity.search_fields && $scope.controls.joinType !== 'EXCLUDE') {
-            // Add columns for newly-joined entity
+          if (entity.search_fields && $scope.controls.joinType !== 'EXCLUDE' && !this.crmSearchAdmin.isEntitySet()) {
+            // Add columns for newly-joined entity (not in an EntitySet as these would have to fit into existing rows)
             this.apiParams.select = this.apiParams.select || [];
             entity.search_fields.forEach((fieldName) => {
               // Try to avoid adding duplicate columns
