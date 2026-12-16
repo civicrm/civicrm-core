@@ -15,8 +15,11 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\PaymentProcessorType;
+
 /**
- * This class generates form components for Location Type.
+ * This class generates form components for Payment Processor Type.
  */
 class CRM_Admin_Form_PaymentProcessorType extends CRM_Admin_Form {
   public $_id = NULL;
@@ -27,6 +30,13 @@ class CRM_Admin_Form_PaymentProcessorType extends CRM_Admin_Form {
    * @var bool
    */
   public $submitOnce = TRUE;
+
+  /**
+   * @return string
+   */
+  public function getDefaultEntity() {
+    return 'PaymentProcessorType';
+  }
 
   public function preProcess() {
     parent::preProcess();
@@ -44,6 +54,7 @@ class CRM_Admin_Form_PaymentProcessorType extends CRM_Admin_Form {
       ],
       [
         'name' => 'billing_mode',
+        'type' => 'number',
         'label' => ts('Billing Mode'),
         'required' => TRUE,
         'rule' => 'positiveInteger',
@@ -128,6 +139,21 @@ class CRM_Admin_Form_PaymentProcessorType extends CRM_Admin_Form {
         'rule' => 'url',
         'msg' => ts('Enter a valid URL'),
       ],
+      [
+        'name' => 'is_active',
+        'label' => ts('Is this Payment Processor Type active?'),
+        'type' => 'advcheckbox',
+      ],
+      [
+        'name' => 'is_default',
+        'label' => ts('Is this Payment Processor Type the default?'),
+        'type' => 'advcheckbox',
+      ],
+      [
+        'name' => 'is_recur',
+        'label' => ts('Does this Payment Processor Type support recurring donations?'),
+        'type' => 'advcheckbox',
+      ],
     ];
   }
 
@@ -147,18 +173,14 @@ class CRM_Admin_Form_PaymentProcessorType extends CRM_Admin_Form {
 
     foreach ($this->_fields as $field) {
       $required = $field['required'] ?? FALSE;
-      $this->add('text', $field['name'],
-        $field['label'], $attributes['name'], $required
+      $type = $field['type'] ?? 'text';
+      $this->add($type, $field['name'],
+        $field['label'], $type !== 'advcheckbox' ? $attributes['name'] : NULL, $required
       );
       if (!empty($field['rule'])) {
         $this->addRule($field['name'], $field['msg'], $field['rule']);
       }
     }
-
-    // is this processor active ?
-    $this->add('checkbox', 'is_active', ts('Is this Payment Processor Type active?'));
-    $this->add('checkbox', 'is_default', ts('Is this Payment Processor Type the default?'));
-    $this->add('checkbox', 'is_recur', ts('Does this Payment Processor Type support recurring donations?'));
   }
 
   /**
@@ -190,40 +212,39 @@ class CRM_Admin_Form_PaymentProcessorType extends CRM_Admin_Form {
 
   /**
    * Process the form submission.
+   *
+   * Writes go through APIv4 so the form enforces the same permissions as the API.
+   *
+   * @throws \CRM_Core_Exception
    */
   public function postProcess() {
-    Civi::rebuild(['system' => TRUE])->execute();
-
     if ($this->_action & CRM_Core_Action::DELETE) {
-      CRM_Financial_BAO_PaymentProcessorType::del($this->_id);
+      try {
+        PaymentProcessorType::delete()
+          ->addWhere('id', '=', $this->_id)
+          ->execute();
+        CRM_Core_Session::setStatus(ts('Selected Payment Processor type has been deleted.'), '', 'success');
+      }
+      catch (UnauthorizedException $e) {
+        throw $e;
+      }
+      catch (CRM_Core_Exception $e) {
+        CRM_Core_Session::setStatus($e->getMessage(), ts('Deletion Error'), 'error');
+      }
       return;
     }
 
     $values = $this->controller->exportValues($this->_name);
 
-    if (!empty($values['is_default'])) {
-      $query = "
-UPDATE civicrm_payment_processor SET is_default = 0";
-      CRM_Core_DAO::executeQuery($query);
-    }
-
-    $dao = new CRM_Financial_DAO_PaymentProcessorType();
-
-    $dao->id = $this->_id;
-    $dao->is_default = $values['is_default'] ?? 0;
-    $dao->is_active = $values['is_active'] ?? 0;
-    $dao->is_recur = $values['is_recur'] ?? 0;
-
-    $dao->name = $values['name'];
-    $dao->description = $values['description'];
-
+    $record = $this->_id ? ['id' => $this->_id] : [];
     foreach ($this->_fields as $field) {
-      $dao->{$field['name']} = trim($values[$field['name']]);
-      if (empty($dao->{$field['name']})) {
-        $dao->{$field['name']} = 'null';
-      }
+      $value = trim($values[$field['name']] ?? '');
+      $record[$field['name']] = $value === '' ? NULL : $value;
     }
-    $dao->save();
+
+    PaymentProcessorType::save()
+      ->addRecord($record)
+      ->execute();
   }
 
 }
