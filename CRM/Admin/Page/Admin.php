@@ -89,6 +89,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts("Define the types of memberships you want to offer. For each type, you can specify a 'name' (Gold Member, Honor Society Member...), a description, duration, and a minimum fee."),
           'url' => 'civicrm/admin/member/membershipType',
         ],
+        'MembershipStatus' => [
+          'title' => ts('Membership Status Rules'),
+          'desc' => ts("Status 'rules' define the current status for a membership based on that membership's start and end dates. You can adjust the default status options and rules as needed to meet your needs."),
+          'url' => 'civicrm/admin/member/membershipStatus',
+        ],
       ],
       'CiviContribute' => [
         'ManagePremiums' => [

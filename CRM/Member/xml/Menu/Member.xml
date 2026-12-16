@@ -18,17 +18,9 @@
      <component>CiviMember</component>
   </item>
   <item>
-     <path>civicrm/admin/member/membershipStatus</path>
-     <title>Membership Status Rules</title>
-     <page_callback>CRM_Member_Page_MembershipStatus</page_callback>
-     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
-     <desc>Status 'rules' define the current status for a membership based on that membership's start and end dates. You can adjust the default status options and rules as needed to meet your needs.</desc>
-     <adminGroup>CiviMember</adminGroup>
-  </item>
-  <item>
      <path>civicrm/admin/member/membershipStatus/add</path>
      <title>Membership Status Rules</title>
-     <page_callback>CRM_Member_Page_MembershipStatus</page_callback>
+     <page_callback>CRM_Member_Form_MembershipStatus</page_callback>
      <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
   </item>
   <item>

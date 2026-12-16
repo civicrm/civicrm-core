@@ -70,7 +70,9 @@ class CRM_Member_Form_MembershipStatus extends CRM_Core_Form {
   }
 
   public function preProcess() {
-    $this->_id = $this->get('id');
+    $this->_id = CRM_Utils_Request::retrieve('id', 'Positive', $this);
+    // After saving, go back to the Membership Status Rules screen.
+    $this->pushUrlToUserContext('civicrm/admin/member/membershipStatus?reset=1');
   }
 
   /**
