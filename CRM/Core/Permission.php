@@ -1428,6 +1428,13 @@ class CRM_Core_Permission {
     $permissions['rule_group']['get'] = [['merge duplicate contacts', 'administer CiviCRM']];
     // Loc block is only used for events
     $permissions['loc_block'] = $permissions['event'];
+    // Name badge layouts are event configuration (the Badge Layouts admin screen).
+    $permissions['print_label'] = [
+      'default' => [
+        'access CiviEvent',
+        'administer CiviCRM data',
+      ],
+    ];
 
     $permissions['state_province'] = [
       'get' => [

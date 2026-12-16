@@ -87,6 +87,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Administrators can create Event Templates - which are basically master event records pre-filled with default values'),
           'url' => 'civicrm/admin/eventTemplate',
         ],
+        'BadgeLayouts' => [
+          'title' => ts('Event Name Badge Layouts'),
+          'desc' => ts('Configure name badge layouts for event participants, including logos and what data to include on the badge.'),
+          'url' => 'civicrm/admin/badgelayout',
+        ],
       ],
       'CiviMember' => [
         'MembershipTypes' => [

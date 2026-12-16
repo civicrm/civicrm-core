@@ -114,14 +114,6 @@
      <adminGroup>CiviEvent</adminGroup>
   </item>
   <item>
-     <path>civicrm/admin/badgelayout</path>
-     <title>Event Name Badge Layouts</title>
-     <desc>Configure name badge layouts for event participants, including logos and what data to include on the badge.</desc>
-     <path_arguments>action=browse</path_arguments>
-     <page_callback>CRM_Badge_Page_Layout</page_callback>
-     <adminGroup>CiviEvent</adminGroup>
-  </item>
-  <item>
      <path>civicrm/admin/setting/preferences/event</path>
      <title>CiviEvent Component Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
