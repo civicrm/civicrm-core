@@ -155,6 +155,60 @@ trait CRMTraits_Event_ScenarioTrait {
   }
 
   /**
+   * Create a participant registration with 2 registered_by participants, in which
+   * the primary participant selects zero line-items.
+   *
+   * This follows the front end form multiple participant flow with tax enabled.
+   *
+   * @throws \Civi\API\Exception\UnauthorizedException
+   * @throws \CRM_Core_Exception
+   */
+  protected function createScenarioMultipleParticipantPendingWithTaxNoPrimaryFee(): void {
+    $this->eventCreatePaid();
+    \Civi\Api4\PriceField::update(FALSE)
+      ->addWhere('id', '=', $this->ids['PriceField']['PaidEvent'])
+      ->addValue('is_required', FALSE)
+      ->execute();
+    $this->addTaxAccountToFinancialType($this->getFinancialTypeID('Event Fee'));
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [
+      'first_name' => 'Participant1',
+      'last_name' => 'LastName',
+      'job_title' => 'oracle',
+      'email-Primary' => 'participant1@example.com',
+      'additional_participants' => 1,
+      'payment_processor_id' => 0,
+      'priceSetId' => $this->getPriceSetID('PaidEvent'),
+      'price_' . $this->ids['PriceField']['PaidEvent'] => 0,
+      'defaultRole' => 1,
+      'participant_role_id' => '1',
+      'button' => '_qf_Register_upload',
+    ], ['id' => $this->getEventID()])
+      ->addSubsequentForm('CRM_Event_Form_Registration_AdditionalParticipant', [
+        'first_name' => 'Participant2',
+        'last_name' => 'LastName',
+        'job_title' => 'wizard',
+        'email-Primary' => 'participant2@example.com',
+        'priceSetId' => $this->getPriceSetID('PaidEvent'),
+        'price_' . $this->ids['PriceField']['PaidEvent'] => $this->ids['PriceFieldValue']['PaidEvent_student'],
+      ])
+      ->addSubsequentForm('CRM_Event_Form_Registration_Confirm')
+      ->processForm();
+    $this->assertSame(110.0, $form->getTotalAmount());
+    $this->assertSame(10.0, $form->getTotalTaxAmount());
+    $this->sentMail = $form->getMail();
+    $participants = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $this->getEventID('PaidEvent'))
+      ->addOrderBy('registered_by_id')
+      ->execute();
+    foreach ($participants as $index => $participant) {
+      $identifier = $participant['registered_by_id'] ? 'participant_' . $index : 'primary';
+      $this->setTestEntity('Participant', $participant, $identifier);
+      $this->setTestEntityID('Contact', $participant['contact_id'], $identifier);
+    }
+
+  }
+
+  /**
    * Create a participant registration with 2 registered_by participants.
    *
    * This follows the front end form multiple participant flow with tax enabled.
