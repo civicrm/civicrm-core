@@ -80,9 +80,9 @@ class ContactAutocompleteProvider {
         $includeEmailWithName = \Civi::settings()->get('includeEmailInName');
 
         if ($useFtsForSortName) {
-          // strip FULLTEXT BOOLEAN special characters to avoid invalid expression
-          // (assumes they are not valid in names)
-          $ftsNameInput = \preg_replace('/[*()\"%@+\-<>~]/', '', $input);
+          // Split into words as the full-text index does: it keeps only letters, digits
+          // and underscores together. This also removes the boolean operators.
+          $ftsNameInput = \preg_replace('/[^\p{L}\p{M}\p{N}_]+/u', ' ', $input) ?? '';
           // add trailing wildcards in between each word
           // NOTE trailing wildcard will be added to the very end
           // when the apiParams are composed below
