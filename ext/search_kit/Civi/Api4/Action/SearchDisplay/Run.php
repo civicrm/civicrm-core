@@ -126,6 +126,10 @@ class Run extends AbstractRunAction {
         if (empty($apiParams['having'])) {
           $apiParams['select'] = [];
         }
+        // Hierarchical displays may expand multi-parent rows, so row_count must run through HierarchicalEntitySubscriber
+        if (!empty($this->display['settings']['hierarchical']) && !in_array('_depth', $apiParams['select'], TRUE)) {
+          $apiParams['select'][] = '_depth';
+        }
         if (!in_array('row_count', $apiParams['select'], TRUE)) {
           $apiParams['select'][] = 'row_count';
         }
@@ -193,7 +197,10 @@ class Run extends AbstractRunAction {
       }
       $result->exchangeArray(array_values(array_unique($keys)));
     }
-    elseif (in_array($runMode, ['row_count', 'draggableWeight'], TRUE)) {
+    elseif ($runMode === 'row_count') {
+      $result->exchangeArray([]);
+    }
+    elseif ($runMode === 'draggableWeight') {
       $result->exchangeArray($apiResult->getArrayCopy());
     }
     else {

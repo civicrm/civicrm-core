@@ -4562,6 +4562,48 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertContains($childGroup['id'], $returnedIds, 'Matching child group should be returned when filtering by title');
   }
 
+  /**
+   * Test row_count for a hierarchical SearchDisplay with multi-parent groups.
+   */
+  public function testHierarchicalMultiParentRowCount(): void {
+    $prefix = uniqid(__FUNCTION__) . '_';
+    $parent1 = $this->createTestRecord('Group', ['title' => $prefix . 'P1']);
+    $parent2 = $this->createTestRecord('Group', ['title' => $prefix . 'P2']);
+    $child = $this->createTestRecord('Group', [
+      'title' => $prefix . 'Child',
+      'parents' => [$parent1['id'], $parent2['id']],
+    ]);
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Group',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['id', 'title'],
+          'where' => [['id', 'IN', [$parent1['id'], $parent2['id'], $child['id']]]],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'settings' => [
+          'hierarchical' => TRUE,
+          'limit' => 2,
+          'columns' => [
+            ['type' => 'field', 'key' => 'title', 'sortable' => TRUE],
+          ],
+        ],
+      ],
+    ];
+
+    $page1 = civicrm_api4('SearchDisplay', 'run', ['return' => 'page:1'] + $params);
+    $this->assertCount(2, $page1);
+
+    $rowCount = civicrm_api4('SearchDisplay', 'run', ['return' => 'row_count'] + $params);
+    $this->assertSame(4, $rowCount->count());
+    $this->assertSame(0, $rowCount->countFetched());
+  }
+
   public function testMultiEntityAndGroupByRowKeys(): void {
     $lastName = uniqid(__FUNCTION__);
     $cids = $this->saveTestRecords('Contact', [
