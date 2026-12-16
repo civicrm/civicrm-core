@@ -1,54 +1,19 @@
 <?php
 use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
+// Display on the shared option values search (SavedSearch_Administer_Option_Values.mgd.php), filtered by option group in the afform.
 return [
   [
-    'name' => 'SavedSearch_Label_Formats',
-    'entity' => 'SavedSearch',
-    'cleanup' => 'always',
-    'update' => 'unmodified',
-    'params' => [
-      'version' => 4,
-      'values' => [
-        'name' => 'Label_Formats',
-        'label' => E::ts('Label Formats'),
-        'api_entity' => 'OptionValue',
-        'api_params' => [
-          'version' => 4,
-          'select' => [
-            'label',
-            'option_group_id:label',
-            'grouping',
-            'is_default',
-            'is_reserved',
-          ],
-          'orderBy' => [],
-          'where' => [
-            [
-              'option_group_id:name',
-              'IN',
-              ['label_format', 'name_badge'],
-            ],
-          ],
-          'groupBy' => [],
-          'join' => [],
-          'having' => [],
-        ],
-      ],
-      'match' => ['name'],
-    ],
-  ],
-  [
-    'name' => 'SavedSearch_Label_Formats_SearchDisplay_Label_Formats_Table_1',
+    'name' => 'SavedSearch_Administer_Option_Values_SearchDisplay_Label_Formats_Table',
     'entity' => 'SearchDisplay',
     'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
-        'name' => 'Label_Formats_Table_1',
-        'label' => E::ts('Label Formats Table'),
-        'saved_search_id.name' => 'Label_Formats',
+        'name' => 'Label_Formats_Table',
+        'label' => E::ts('Label Formats'),
+        'saved_search_id.name' => 'Administer_Option_Values',
         'type' => 'table',
         'settings' => [
           'description' => NULL,
