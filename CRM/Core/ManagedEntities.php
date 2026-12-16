@@ -152,26 +152,49 @@ class CRM_Core_ManagedEntities {
    * @param array[] $plan
    */
   private function reconcileEntities(array $plan): void {
-    $byAction = [];
-    foreach ($plan as $item) {
-      $byAction[$item['managed_action']][] = $item;
-    }
-    foreach ($byAction['migrate'] ?? [] as $item) {
+    foreach ($this->filterPlanByAction($plan, 'migrate') as $item) {
       $this->migrateManagedRecord($item);
     }
-    foreach ($byAction['update'] ?? [] as $item) {
-      $this->updateExistingEntity($item);
+    $queue = array_merge(
+      $this->filterPlanByAction($plan, 'update'),
+      // Reverse-order so that child entities are deleted before their parents
+      array_reverse($this->filterPlanByAction($plan, 'delete')),
+      // Do create after delete so that rename-without-match will remove the old record before inserting a duplicate
+      $this->filterPlanByAction($plan, 'create')
+    );
+    while ($queue) {
+      $deferred = [];
+      foreach ($queue as $item) {
+        try {
+          match ($item['managed_action']) {
+            'update' => $this->updateExistingEntity($item, TRUE),
+            'delete' => $this->removeStaleEntity($item),
+            'create' => $this->insertNewEntity($item, TRUE),
+          };
+        }
+        catch (CRM_Core_Exception $e) {
+          $deferred[] = [$item, $e];
+        }
+      }
+      if (!$deferred || count($deferred) === count($queue)) {
+        foreach ($deferred as [$item, $e]) {
+          $this->onApiError($item['module'], $item['name'], $item['managed_action'] === 'create' ? 'save' : 'update', $e->getMessage(), $e);
+        }
+        break;
+      }
+      $queue = array_column($deferred, 0);
     }
-    // reverse-order so that child entities are cleaned up before their parents
-    foreach (array_reverse($byAction['delete'] ?? []) as $item) {
-      $this->removeStaleEntity($item);
-    }
-    foreach ($byAction['create'] ?? [] as $item) {
-      $this->insertNewEntity($item);
-    }
-    foreach ($byAction['disable'] ?? [] as $item) {
+    foreach ($this->filterPlanByAction($plan, 'disable') as $item) {
       $this->disableEntity($item);
     }
+  }
+
+  private function filterPlanByAction(array $plan, string $action): array {
+    return array_filter($plan, fn($item) => $item['managed_action'] === $action);
+  }
+
+  private function isRetryableError(Throwable $e): bool {
+    return $e instanceof CRM_Core_Exception && in_array($e->getErrorCode(), ['fk_missing', 'invalid_pseudoconstant'], TRUE);
   }
 
   /**
@@ -230,8 +253,10 @@ class CRM_Core_ManagedEntities {
    *
    * @param array $item
    *   Entity specification (per hook_civicrm_managedEntities).
+   * @param bool $allowDefer
+   *   Rethrow retryable errors so reconciliation can retry after dependencies.
    */
-  protected function insertNewEntity(array $item) {
+  protected function insertNewEntity(array $item, bool $allowDefer = FALSE) {
     // If entity has previously been created, only re-insert if 'update' policy is 'always'
     // NOTE: $item[id] is the id of the `civicrm_managed` row not the entity itself
     // If that id exists, then we know the entity was inserted previously and subsequently deleted.
@@ -249,6 +274,9 @@ class CRM_Core_ManagedEntities {
         $result = civicrm_api4($item['entity_type'], 'save', $params);
       }
       catch (Throwable $e) {
+        if ($allowDefer && $this->isRetryableError($e)) {
+          throw $e;
+        }
         $this->onApiError($item['module'], $item['name'], 'save', $e->getMessage(), $e);
         return;
       }
@@ -307,8 +335,10 @@ class CRM_Core_ManagedEntities {
    *
    * @param array $item
    *   Entity specification (per hook_civicrm_managedEntities).
+   * @param bool $allowDefer
+   *   Rethrow retryable errors so reconciliation can retry after dependencies.
    */
-  private function updateExistingEntity(array $item) {
+  private function updateExistingEntity(array $item, bool $allowDefer = FALSE) {
     $policy = $item['update'] ?? 'always';
     $doUpdate = ($policy === 'always');
 
@@ -365,6 +395,9 @@ class CRM_Core_ManagedEntities {
         civicrm_api4($item['entity_type'], 'update', $params);
       }
       catch (Throwable $e) {
+        if ($allowDefer && $this->isRetryableError($e)) {
+          throw $e;
+        }
         $this->onApiError($item['module'], $item['name'], 'update', $e->getMessage(), $e);
         return;
       }
@@ -652,7 +685,8 @@ class CRM_Core_ManagedEntities {
    * @return array[]
    */
   protected function createPlan(array $declarations, ?array $scope = NULL): array {
-    $managedFetch = Managed::get(FALSE);
+    // Deterministic sorting ensures records are deleted in correct order
+    $managedFetch = Managed::get(FALSE)->addOrderBy('id');
 
     if ($scope) {
       $managedFetch->setWhere($scope);
