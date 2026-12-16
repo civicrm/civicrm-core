@@ -1324,6 +1324,11 @@ class CRM_Core_Permission {
       'administer CiviCRM data',
     ];
     $permissions['financial_account']['get'] = $permissions['contribution']['get'];
+    // Financial accounts are configuration: changing them matches the Financial Accounts admin screen.
+    $permissions['financial_account']['default'] = [
+      'access CiviContribute',
+      'administer CiviCRM data',
+    ];
     $permissions['financial_trxn']['get'] = $permissions['contribution']['get'];
     $permissions['contribution_soft'] = $permissions['contribution'];
     $permissions['contribution_product'] = $permissions['contribution'];

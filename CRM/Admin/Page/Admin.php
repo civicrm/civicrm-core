@@ -111,12 +111,15 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('CiviContribute allows you to configure any number of Premiums which can be offered to contributors as incentives / thank-you gifts. Define the premiums you want to offer here.'),
           'url' => 'civicrm/admin/contribute/managePremiums',
         ],
-      ],
-      'CiviContribute' => [
         'FinancialTypes' => [
           'title' => ts('Financial Types'),
           'desc' => ts('Financial types are used to categorize contributions for reporting and accounting purposes. These are also referred to as Funds.'),
           'url' => 'civicrm/admin/financial/financialType',
+        ],
+        'FinancialAccounts' => [
+          'title' => ts('Financial Accounts'),
+          'desc' => NULL,
+          'url' => 'civicrm/admin/financial/financialAccount',
         ],
       ],
     ];
