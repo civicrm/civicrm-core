@@ -1443,7 +1443,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     sort($tagIDs);
     $this->assertEquals($expected, $tagIDs);
   }
-  
+
   /**
    * A PHP error while importing one row marks that row as failed and the other rows are imported.
    *
