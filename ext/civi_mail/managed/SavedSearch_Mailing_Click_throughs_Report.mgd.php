@@ -1,16 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
-
-// Temporary check can be removed when moving this file to the civi_mail extension.
-if (!CRM_Core_Component::isEnabled('CiviMail')) {
-  return [];
-}
+use CRM_Mailing_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Mailing_Click_throughs_Report',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
@@ -66,7 +62,8 @@ return [
   [
     'name' => 'SavedSearch_Mailing_Click_throughs_Report_SearchDisplay_Mailing_Click_throughs_Results',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
