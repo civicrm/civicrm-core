@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_ACL_Roles',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'ACL_Roles',
-        'label' => E::ts('ACL Roles'),
+        'label' => ts('ACL Roles'),
         'api_entity' => 'ACLEntityRole',
         'api_params' => [
           'version' => 4,
@@ -48,19 +48,23 @@ return [
   [
     'name' => 'SavedSearch_ACL_Roles_SearchDisplay_ACL_Roles_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'ACL_Roles_Table_1',
-        'label' => E::ts('ACL Roles Table'),
+        'label' => ts('ACL Roles Table'),
         'saved_search_id.name' => 'ACL_Roles',
         'type' => 'table',
         'settings' => [
           'actions' => TRUE,
           'description' => NULL,
-          'sort' => [],
+          'sort' => [
+            ['acl_role_id:label', 'ASC'],
+            ['ACLEntityRole_Group_entity_id_01.title', 'ASC'],
+          ],
           'limit' => 50,
           'pager' => [
             'show_count' => TRUE,
