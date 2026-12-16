@@ -12,9 +12,9 @@ return [
     'add' => '4.3',
   ],
   'getPaths' => fn() => [
-    'add' => 'civicrm/admin/financial/financialType/accounts?action=add&reset=1&aid=[entity_id]',
-    'update' => 'civicrm/admin/financial/financialType/accounts?action=update&id=[id]&aid=[entity_id]&reset=1',
-    'delete' => 'civicrm/admin/financial/financialType/accounts?action=delete&id=[id]&aid=[entity_id]&reset=1',
+    'add' => 'civicrm/admin/financial/financialType/accounts/edit?action=add&reset=1&aid=[entity_id]',
+    'update' => 'civicrm/admin/financial/financialType/accounts/edit?action=update&id=[id]&aid=[entity_id]&reset=1',
+    'delete' => 'civicrm/admin/financial/financialType/accounts/edit?action=delete&id=[id]&aid=[entity_id]&reset=1',
   ],
   'getIndices' => fn() => [
     'index_entity_id_entity_table_account_relationship' => [

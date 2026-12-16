@@ -60,8 +60,7 @@ class CRM_Financial_Form_FinancialTypeAccount extends CRM_Core_Form {
     if (!$this->_id && ($this->_action & CRM_Core_Action::UPDATE)) {
       $this->_id = CRM_Utils_Type::escape($this->_id, 'Positive');
     }
-    $url = CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts',
-      "reset=1&action=browse&aid={$this->_aid}");
+    $url = $this->getListUrl();
 
     $this->_BAOName = 'CRM_Financial_BAO_EntityFinancialAccount';
     if ($this->_aid && ($this->_action & CRM_Core_Action::ADD)) {
@@ -286,7 +285,7 @@ class CRM_Financial_Form_FinancialTypeAccount extends CRM_Core_Form {
       }
       catch (CRM_Core_Exception $e) {
         CRM_Core_Session::setStatus($e->getMessage());
-        CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts', "reset=1&action=browse&aid={$this->_aid}"));
+        CRM_Utils_System::redirect($this->getListUrl());
       }
       CRM_Core_Session::setStatus(ts('Selected financial type account has been deleted.'));
     }
@@ -319,13 +318,21 @@ class CRM_Financial_Form_FinancialTypeAccount extends CRM_Core_Form {
 
     if ($buttonName == $this->getButtonName('next', 'new')) {
       CRM_Core_Session::setStatus(ts('You can add another Financial Account Type.'));
-      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts',
+      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts/edit',
         "reset=1&action=add&aid={$this->_aid}"));
     }
     else {
-      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts',
-        "reset=1&action=browse&aid={$this->_aid}"));
+      $session->replaceUserContext($this->getListUrl());
     }
+  }
+
+  /**
+   * URL of the Assigned Financial Accounts screen for this financial type.
+   *
+   * @return string
+   */
+  protected function getListUrl(): string {
+    return CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts/list', NULL, FALSE, "/?entity_id={$this->_aid}");
   }
 
 }

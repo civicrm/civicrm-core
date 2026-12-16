@@ -207,9 +207,10 @@
     <is_public>true</is_public>
   </item>
   <item>
-    <path>civicrm/admin/financial/financialType/accounts</path>
+    <path>civicrm/admin/financial/financialType/accounts/edit</path>
     <title>Financial Type Accounts</title>
-    <page_callback>CRM_Financial_Page_FinancialTypeAccount</page_callback>
+    <page_callback>CRM_Financial_Form_FinancialTypeAccount</page_callback>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/financial/batch</path>

@@ -49,8 +49,8 @@ class CRM_Financial_Page_FinancialType extends CRM_Core_Page_Basic {
       self::$_links = [
         CRM_Core_Action::BROWSE => [
           'name' => ts('Accounts'),
-          'url' => 'civicrm/admin/financial/financialType/accounts',
-          'qs' => 'reset=1&action=browse&aid=%%id%%',
+          'url' => 'civicrm/admin/financial/financialType/accounts/list',
+          'qs' => 'reset=1#/?entity_id=%%id%%',
           'title' => ts('Accounts'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::VIEW),
         ],

@@ -137,21 +137,22 @@ class CRM_Financial_Form_FinancialType extends CRM_Core_Form {
         CRM_Core_Session::setStatus(ts('The financial type "%1" has been updated.', [1 => $params['label']]), ts('Saved'), 'success');
       }
       else {
-        $url = CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts', 'reset=1&action=browse&aid=' . $financialType['id']);
+        $url = CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts/list', NULL, FALSE, '/?entity_id=' . $financialType['id']);
 
         $statusArray = [
           1 => $params['label'],
         ];
-        $financialAccounts = civicrm_api3('EntityFinancialAccount', 'get', [
-          'return' => ['financial_account_id.name'],
-          'entity_table' => 'civicrm_financial_type',
-          'entity_id' => $financialType['id'],
-          'options' => ['sort' => "id"],
-          'account_relationship' => ['!=' => 'Income Account is'],
-        ]);
-        if (!empty($financialAccounts['values'])) {
-          foreach ($financialAccounts['values'] as $financialAccount) {
-            $statusArray[] = $financialAccount['financial_account_id.name'];
+        $financialAccounts = \Civi\Api4\EntityFinancialAccount::get(FALSE)
+          ->addSelect('financial_account_id.name')
+          ->addWhere('entity_table', '=', 'civicrm_financial_type')
+          ->addWhere('entity_id', '=', $financialType['id'])
+          ->addWhere('account_relationship:name', '!=', 'Income Account is')
+          ->addOrderBy('id')
+          ->execute()
+          ->column('financial_account_id.name');
+        if ($financialAccounts) {
+          foreach ($financialAccounts as $financialAccountName) {
+            $statusArray[] = $financialAccountName;
           }
           $text = ts('Your Financial "%1" Type has been created, along with a corresponding income account "%1". That income account, along with standard financial accounts "%2", "%3" and "%4" have been linked to the financial type. You may edit or replace those relationships here.', $statusArray);
         }
