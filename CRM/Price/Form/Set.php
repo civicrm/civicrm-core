@@ -30,6 +30,13 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
   protected $_sid;
 
   /**
+   * When copying, the id of the price set being copied.
+   *
+   * @var int|null
+   */
+  protected $_originalId;
+
+  /**
    * Get the entity id being edited.
    *
    * @return int|null
@@ -80,16 +87,29 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
     // current set id
     $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
 
+    // Copy opens the form filled in from the original set, without an id, so saving creates a new set
+    if ($this->_action & CRM_Core_Action::COPY) {
+      $this->_originalId = $this->_sid;
+      $this->_sid = NULL;
+      if (!$this->_originalId) {
+        throw new CRM_Core_Exception(ts('Could not find valid value for %1', [1 => 'sid']));
+      }
+    }
+
     // setting title for html page
     $title = ts('New Price Set');
-    if ($this->getEntityId()) {
-      $title = CRM_Utils_API_HTMLInputCoder::singleton()->decodeValue(CRM_Price_BAO_PriceSet::getTitle($this->getEntityId()));
+    $sourceId = $this->getEntityId() ?: $this->_originalId;
+    if ($sourceId) {
+      $title = CRM_Utils_API_HTMLInputCoder::singleton()->decodeValue(CRM_Price_BAO_PriceSet::getTitle($sourceId));
     }
     if ($this->_action & CRM_Core_Action::UPDATE) {
       $title = ts('Edit %1', [1 => $title]);
     }
     elseif ($this->_action & CRM_Core_Action::VIEW) {
       $title = ts('Preview %1', [1 => $title]);
+    }
+    elseif ($this->_action & CRM_Core_Action::COPY) {
+      $title = ts('Copy %1', [1 => $title]);
     }
     $this->setTitle($title);
 
@@ -228,14 +248,18 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
    */
   public function setDefaultValues() {
     $defaults = ['is_active' => TRUE];
-    if ($this->getEntityId()) {
-      $params = ['id' => $this->getEntityId()];
+    $sourceId = $this->getEntityId() ?: $this->_originalId;
+    if ($sourceId) {
+      $params = ['id' => $sourceId];
       CRM_Price_BAO_PriceSet::retrieve($params, $defaults);
       $extends = explode(CRM_Core_DAO::VALUE_SEPARATOR, $defaults['extends']);
       unset($defaults['extends']);
       foreach ($extends as $compId) {
         $defaults['extends'][$compId] = 1;
       }
+    }
+    if ($this->_originalId) {
+      $defaults['title'] = $this->getCopyTitle(CRM_Utils_API_HTMLInputCoder::singleton()->decodeValue($defaults['title']));
     }
 
     return $defaults;
@@ -265,15 +289,20 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
     if ($this->_action & CRM_Core_Action::UPDATE) {
       $params['id'] = $this->getEntityId();
     }
-    else {
+    elseif (!$this->_originalId) {
       $params['name'] = CRM_Utils_String::titleToVar($params['title'], $nameLength['maxlength'] ?? NULL);
     }
 
-    $set = CRM_Price_BAO_PriceSet::create($params);
-    if ($this->_action & CRM_Core_Action::UPDATE) {
+    if ($this->_originalId) {
+      $set = CRM_Price_BAO_PriceSet::copy($this->_originalId, $params);
+      CRM_Core_Session::setStatus(ts("The Set '%1' has been created as a copy, including its fields.", [1 => $set->title]), ts('Saved'), 'success');
+    }
+    elseif ($this->_action & CRM_Core_Action::UPDATE) {
+      $set = CRM_Price_BAO_PriceSet::create($params);
       CRM_Core_Session::setStatus(ts("The Set '%1' has been saved.", [1 => $set->title]), ts('Saved'), 'success');
     }
     else {
+      $set = CRM_Price_BAO_PriceSet::create($params);
       // Jump directly to adding a field if popups are disabled
       $action = CRM_Core_Resources::singleton()->ajaxPopupsEnabled ? 'browse' : 'add';
       $url = CRM_Utils_System::url('civicrm/admin/price/field/edit', [
@@ -288,6 +317,23 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
       $session = CRM_Core_Session::singleton();
       $session->replaceUserContext($url);
     }
+  }
+
+  /**
+   * Get a title for the copy that no other price set has.
+   *
+   * @param string $originalTitle
+   *
+   * @return string
+   */
+  private function getCopyTitle(string $originalTitle): string {
+    $count = 1;
+    $newTitle = ts('Copy of %1', [1 => $originalTitle]);
+    while (CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceSet', $newTitle, 'id', 'title')) {
+      $count++;
+      $newTitle = ts('Copy %1 of %2', [1 => $count, 2 => $originalTitle]);
+    }
+    return $newTitle;
   }
 
 }

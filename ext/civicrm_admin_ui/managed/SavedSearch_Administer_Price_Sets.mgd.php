@@ -187,7 +187,6 @@ return [
                 [
                   'entity' => 'PriceSet',
                   'action' => 'copy',
-                  'csrf' => 'qfKey',
                   'join' => '',
                   'icon' => 'fa-copy',
                   'text' => 'Copy',
@@ -195,7 +194,7 @@ return [
                   'path' => '',
                   'task' => '',
                   'conditions' => [],
-                  'target' => '',
+                  'target' => 'crm-popup',
                 ],
               ],
               'type' => 'menu',
