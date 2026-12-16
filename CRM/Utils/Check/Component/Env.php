@@ -474,10 +474,12 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
 
     // Show a notice if the version_check job is disabled
     if (!$force && empty($vc->cronJob['is_active'])) {
-      $args = empty($vc->cronJob['id']) ? ['reset' => 1] : ['reset' => 1, 'action' => 'update', 'id' => $vc->cronJob['id']];
+      $url = empty($vc->cronJob['id']) ?
+        CRM_Utils_System::url('civicrm/admin/job', 'reset=1') :
+        CRM_Utils_System::url('civicrm/admin/job/edit', ['reset' => 1, 'action' => 'update', 'id' => $vc->cronJob['id']]);
       $messages[] = new CRM_Utils_Check_Message(
         'checkVersionDisabled',
-        ts('The check for new versions of CiviCRM has been disabled. <a %1>Re-enable the scheduled job</a> to receive important security update notifications.', [1 => 'href="' . CRM_Utils_System::url('civicrm/admin/job', $args) . '"']),
+        ts('The check for new versions of CiviCRM has been disabled. <a %1>Re-enable the scheduled job</a> to receive important security update notifications.', [1 => 'href="' . $url . '"']),
         ts('Update Check Disabled'),
         \Psr\Log\LogLevel::NOTICE,
         'fa-times-circle-o'

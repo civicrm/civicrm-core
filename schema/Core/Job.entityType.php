@@ -15,6 +15,7 @@ return [
     'add' => 'civicrm/admin/job/add?reset=1&action=add',
     'delete' => 'civicrm/admin/job/edit?reset=1&action=delete&id=[id]',
     'update' => 'civicrm/admin/job/edit?reset=1&action=update&id=[id]',
+    'copy' => 'civicrm/admin/job/edit?reset=1&action=copy&id=[id]',
     'browse' => 'civicrm/admin/job',
   ],
   'getFields' => fn() => [

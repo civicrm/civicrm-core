@@ -63,6 +63,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Payment Processor setup for CiviCRM transactions'),
           'url' => 'civicrm/admin/paymentProcessor',
         ],
+        'ScheduledJobs' => [
+          'title' => ts('Scheduled Jobs'),
+          'desc' => ts('Managing periodically running tasks.'),
+          'url' => 'civicrm/admin/job',
+        ],
       ],
       'CiviMail' => [
         'MailingComponents' => [

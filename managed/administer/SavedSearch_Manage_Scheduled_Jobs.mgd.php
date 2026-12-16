@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Scheduled_Jobs',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Scheduled_Jobs',
-        'label' => E::ts('Scheduled Jobs'),
+        'label' => ts('Scheduled Jobs'),
         'api_entity' => 'Job',
         'api_params' => [
           'version' => 4,
@@ -41,13 +41,14 @@ return [
   [
     'name' => 'SavedSearch_Scheduled_Jobs_SearchDisplay_Scheduled_Jobs_Table_2',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Scheduled_Jobs_Table_2',
-        'label' => E::ts('Scheduled Jobs Table'),
+        'label' => ts('Scheduled Jobs Table'),
         'saved_search_id.name' => 'Scheduled_Jobs',
         'type' => 'table',
         'settings' => [
@@ -169,15 +170,14 @@ return [
                   'conditions' => [],
                 ],
                 [
-                  'entity' => '',
-                  'action' => '',
+                  'entity' => 'Job',
+                  'action' => 'copy',
                   'join' => '',
                   'target' => '',
                   'icon' => 'fa-clone',
                   'text' => 'Copy',
                   'style' => 'default',
-                  'path' => 'civicrm/admin/job/edit?action=copy&id=[id]',
-                  'csrf' => 'qfKey',
+                  'path' => '',
                   'conditions' => [],
                 ],
                 [

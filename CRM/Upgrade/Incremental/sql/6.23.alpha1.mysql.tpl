@@ -119,3 +119,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviContribute,administer CiviCRM data,view all contacts'
 WHERE `url` = 'civicrm/admin/financial/financialType?reset=1'
   AND `permission` = 'access CiviContribute,administer CiviCRM';
+
+-- Scheduled Jobs: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` = 'civicrm/admin/job?reset=1'
+  AND `permission` = 'administer CiviCRM';
