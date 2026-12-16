@@ -307,6 +307,12 @@
           case 'IS NOT EMPTY':
             return !compareValues(value, 'IS EMPTY', expected);
 
+          case 'IS NULL':
+            return value === null;
+
+          case 'IS NOT NULL':
+            return !compareValues(value, 'IS NULL', expected);
+
           case 'CONTAINS':
             if (Array.isArray(value)) {
               return value.includes(expected);
