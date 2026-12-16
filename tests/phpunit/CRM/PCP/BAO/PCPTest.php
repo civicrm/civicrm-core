@@ -81,6 +81,49 @@ class CRM_PCP_BAO_PCPTest extends CiviUnitTestCase {
     $this->assertEquals($params['is_active'], $pcp->is_active, 'Check for is_active.');
   }
 
+  /**
+   * Approving or rejecting a page (e.g. from the SearchKit tasks) emails the supporter.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testStatusChangeNotifiesSupporter(): void {
+    $block = CRM_PCP_BAO_PCPBlock::writeRecord($this->pcpBlockParams());
+    $pcpID = \Civi\Api4\PCP::create(FALSE)
+      ->addValue('contact_id', $this->individualCreate())
+      ->addValue('title', 'My PCP')
+      ->addValue('page_id', $block->entity_id)
+      ->addValue('pcp_block_id', $block->id)
+      ->addValue('status_id:name', 'Waiting Review')
+      ->execute()->first()['id'];
+    // Status emails aren't sent while the site From address is the placeholder
+    \Civi\Api4\SiteEmailAddress::update(FALSE)
+      ->addWhere('domain_id', '=', 'current_domain')
+      ->addWhere('is_default', '=', TRUE)
+      ->addValue('email', 'site@example.org')
+      ->execute();
+    // The status email includes a login link, which the UnitTests user system doesn't provide
+    $userSystem = $this->getMockBuilder(CRM_Utils_System_UnitTests::class)
+      ->onlyMethods(['getLoginURL'])
+      ->getMock();
+    $userSystem->method('getLoginURL')->willReturn('');
+    CRM_Core_Config::singleton()->userSystem = $userSystem;
+    $mut = new CiviMailUtils($this, TRUE);
+
+    $update = fn(array $values) => \Civi\Api4\PCP::update(FALSE)->addWhere('id', '=', $pcpID)->setValues($values)->execute();
+
+    $update(['status_id:name' => 'Approved']);
+    $mut->checkMailLog(['has been approved and is now live']);
+    $mut->clearMessages();
+
+    // No email when the status doesn't change
+    $update(['status_id:name' => 'Approved', 'title' => 'My PCP renamed']);
+    $mut->assertMailLogEmpty();
+
+    $update(['status_id:name' => 'Not Approved']);
+    $mut->checkMailLog(['prevented us from approving the page']);
+    $mut->stop();
+  }
+
   public function testDeletePCP(): void {
 
     $pcp = CRM_Core_DAO::createTestObject('CRM_PCP_DAO_PCP');

@@ -41,6 +41,39 @@ class CRM_PCP_BAO_PCP extends CRM_PCP_DAO_PCP {
       // Supply default for `currency`
       $event->params['currency'] ??= Civi::settings()->get('defaultCurrency');
     }
+    // Remember the old status, so the post hook can tell the supporter about a change
+    if ($event->action === 'edit' && $event->id && isset($event->params['status_id'])) {
+      Civi::$statics[__CLASS__]['previousStatus'][$event->id] = CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $event->id, 'status_id');
+    }
+  }
+
+  /**
+   * Callback for hook_civicrm_post().
+   *
+   * Emails the supporter when their page is approved or rejected.
+   *
+   * @param \Civi\Core\Event\PostEvent $event
+   */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
+  public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event): void {
+    if ($event->action !== 'edit' || !$event->id || !isset(Civi::$statics[__CLASS__]['previousStatus'][$event->id])) {
+      return;
+    }
+    $previousStatus = (int) Civi::$statics[__CLASS__]['previousStatus'][$event->id];
+    unset(Civi::$statics[__CLASS__]['previousStatus'][$event->id]);
+    $newStatus = (int) CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $event->id, 'status_id');
+    $statusName = CRM_Core_PseudoConstant::getName('CRM_PCP_BAO_PCP', 'status_id', $newStatus);
+    if ($newStatus === $previousStatus || !in_array($statusName, ['Approved', 'Not Approved'], TRUE)) {
+      return;
+    }
+    $pageType = CRM_Core_DAO::getFieldValue('CRM_PCP_DAO_PCP', $event->id, 'page_type');
+    try {
+      self::sendStatusUpdate($event->id, $newStatus, FALSE, $pageType);
+    }
+    catch (Exception $e) {
+      // E.g. no site From address: the status change itself has been saved
+      Civi::log()->warning('PCP {id}: status change notification not sent: {message}', ['id' => $event->id, 'message' => $e->getMessage()]);
+    }
   }
 
   /**
