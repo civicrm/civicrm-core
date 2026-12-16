@@ -134,7 +134,7 @@ class CRM_Contact_Import_Form_Preview extends CRM_Import_Form_Preview {
     }
     return array_values($tagIDs);
   }
-  
+
   /**
    * Process the mapped fields and map it into the uploaded file.
    *
