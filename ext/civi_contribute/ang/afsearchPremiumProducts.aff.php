@@ -1,12 +1,12 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
+use CRM_Contribute_ExtensionUtil as E;
 
 return [
   'type' => 'search',
   'title' => E::ts('Premium Products'),
   'server_route' => 'civicrm/admin/contribute/managePremiums',
   'permission' => [
-    'administer CiviCRM system',
+    'access CiviContribute',
     'administer CiviCRM data',
   ],
 ];
