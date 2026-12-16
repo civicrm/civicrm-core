@@ -621,7 +621,7 @@ trait SavedSearchInspectorTrait {
         else {
           $andGroup = [];
           foreach ($value as $operator => $val) {
-            $andGroup[] = [$fieldName, $operator, $val];
+            $andGroup[] = [$fieldName, $operator, $val, FALSE];
           }
           if (count($andGroup) === 1) {
             $filterClauses[] = $andGroup[0];
