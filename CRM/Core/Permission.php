@@ -1347,6 +1347,7 @@ class CRM_Core_Permission {
         'administer payment processors',
       ],
     ];
+    $permissions['payment_processor_type'] = $permissions['payment_processor'];
 
     // Custom field permissions
     $permissions['custom_field'] = [
