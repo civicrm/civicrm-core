@@ -15,7 +15,7 @@ use CRM_Afform_ExtensionUtil as E;
  *   1. **_Managing_ forms:**
  *      The `create`, `get`, `save`, `update`, & `revert` actions read/write form html & json files.
  *   2. **_Using_ forms:**
- *      The `prefill`, `submit`, `submitFile`, `submitDraft` & `process` actions are used for preparing forms and processing submissions.
+ *      The `prefill`, `submit`, `submitFile`, `submitDraft`, `deleteDraft` & `process` actions are used for preparing forms and processing submissions.
  *
  * @see https://lab.civicrm.org/extensions/afform
  * @labelField title
@@ -130,6 +130,15 @@ class Afform extends Generic\AbstractEntity {
    */
   public static function submitDraft($checkPermissions = TRUE) {
     return (new Action\Afform\SubmitDraft('Afform', __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
+   * @param bool $checkPermissions
+   * @return Action\Afform\DeleteDraft
+   */
+  public static function deleteDraft($checkPermissions = TRUE) {
+    return (new Action\Afform\DeleteDraft('Afform', __FUNCTION__))
       ->setCheckPermissions($checkPermissions);
   }
 
@@ -477,6 +486,7 @@ class Afform extends Generic\AbstractEntity {
       'submit' => [],
       'submitFile' => [],
       'submitDraft' => [],
+      'deleteDraft' => [],
     ];
   }
 
