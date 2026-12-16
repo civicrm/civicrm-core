@@ -171,6 +171,18 @@ WHERE pp.payment_processor_type_id = ppt.id AND ppt.id = %1";
   }
 
   /**
+   * Callback for hook_civicrm_post().
+   */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
+  public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event): void {
+    self::$_defaultPaymentProcessorType = NULL;
+    // Only an existing type can have processors: a new type has none yet, and a type in use cannot be deleted.
+    if ($event->action === 'edit') {
+      \Civi\Payment\System::singleton()->flushProcessors();
+    }
+  }
+
+  /**
    * @param string $attr
    *
    * @return array
