@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Location_Types',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Location_Types',
-        'label' => E::ts('Administer Location Types'),
+        'label' => ts('Administer Location Types'),
         'api_entity' => 'LocationType',
         'api_params' => [
           'version' => 4,
@@ -37,13 +37,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Location_Types_SearchDisplay_Location_Types_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Location_Types_Table',
-        'label' => E::ts('Location Types Table'),
+        'label' => ts('Location Types Table'),
         'saved_search_id.name' => 'Administer_Location_Types',
         'type' => 'table',
         'settings' => [

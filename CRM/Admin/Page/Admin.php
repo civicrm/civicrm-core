@@ -46,6 +46,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => NULL,
           'url' => 'civicrm/admin/setting/preferences/date',
         ],
+        'LocationTypes' => [
+          'title' => ts('Location Types (Home, Work...)'),
+          'desc' => ts('Options for categorizing contact addresses and phone numbers (e.g. Home, Work, Billing, etc.).'),
+          'url' => 'civicrm/admin/locationType',
+        ],
       ],
       'System Settings' => [
         'Mappings' => [

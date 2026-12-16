@@ -60,7 +60,7 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
         'civicrm/tag/edit?action=add&parent_id=',
       ],
       'Location Type' => [
-        'civicrm/admin/locationType?reset=1',
+        'civicrm/admin/locationType/edit?action=add&reset=1',
       ],
       'Add Option Value' => [
         'civicrm/admin/option/group/values/add?reset=1&gid=gender',
