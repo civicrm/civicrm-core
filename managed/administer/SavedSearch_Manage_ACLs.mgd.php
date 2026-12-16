@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Manage_ACLs',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Manage_ACLs',
-        'label' => E::ts('Manage ACLs'),
+        'label' => ts('Manage ACLs'),
         'api_entity' => 'ACL',
         'api_params' => [
           'version' => 4,
@@ -38,13 +38,14 @@ return [
   [
     'name' => 'SavedSearch_Manage_ACLs_SearchDisplay_Manage_ACLs_Table_1',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Manage_ACLs_Table_1',
-        'label' => E::ts('Manage ACLs'),
+        'label' => ts('Manage ACLs'),
         'saved_search_id.name' => 'Manage_ACLs',
         'type' => 'table',
         'settings' => [
