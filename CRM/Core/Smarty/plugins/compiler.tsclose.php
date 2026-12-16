@@ -36,6 +36,11 @@ class smarty_compiler_tsclose extends \Smarty\Compile\Base {
       $runtimeParams[] = var_export($k, TRUE) . ' => ' . $v;
     }
 
+    if (!isset($_attr['domain'])) {
+      // Inside {crmScope extensionKey=...}, look the string up in the extension's translations first.
+      $runtimeParams[] = "'domain' => \\CRM_Core_Smarty::getTsDomain(\$_smarty_tpl->getValue('extensionKey'))";
+    }
+
     $output = '_ts(ob_get_clean(), array(' . implode(', ', $runtimeParams) . '))';
 
     if ($saved['nofilter']) {
