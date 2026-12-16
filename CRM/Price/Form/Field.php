@@ -91,7 +91,7 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
 
     $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
     $this->_fid = CRM_Utils_Request::retrieve('fid', 'Positive', $this);
-    $url = CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$this->_sid}");
+    $url = CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$this->_sid}", FALSE, "/?sid={$this->_sid}");
     $breadCrumb = [['title' => ts('Price Set Fields'), 'url' => $url]];
 
     $this->_extendComponentId = [];
@@ -358,7 +358,7 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
     // if view mode pls freeze it with the done button.
     if ($this->_action & CRM_Core_Action::VIEW) {
       $this->freeze();
-      $url = CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&action=browse&sid=' . $this->_sid);
+      $url = CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&action=browse&sid=' . $this->_sid, FALSE, '/?sid=' . $this->_sid);
       $this->addElement('xbutton',
         'done',
         ts('Done'),
@@ -621,7 +621,7 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
       $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/price/field/edit', 'reset=1&action=add&sid=' . $this->_sid));
     }
     else {
-      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&action=browse&sid=' . $this->_sid));
+      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&action=browse&sid=' . $this->_sid, FALSE, '/?sid=' . $this->_sid));
     }
   }
 
