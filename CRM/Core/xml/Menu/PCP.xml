@@ -19,10 +19,4 @@
      <access_callback>1</access_callback>
      <is_public>true</is_public>
   </item>
-  <item>
-     <path>civicrm/admin/pcp</path>
-     <title>Personal Campaign Pages</title>
-     <page_callback>CRM_PCP_Page_PCP</page_callback>
-     <desc>View and manage existing personal campaign pages.</desc>
-  </item>
 </menu>

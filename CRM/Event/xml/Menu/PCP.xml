@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="iso-8859-1" ?>
 <menu>
   <item>
-     <path>civicrm/admin/pcp</path>
-     <title>Personal Campaign Pages</title>
-     <page_callback>CRM_PCP_Page_PCP</page_callback>
-     <path_arguments>context=event</path_arguments>
-     <desc>View and manage existing personal campaign pages.</desc>
-     <adminGroup>CiviEvent</adminGroup>
-  </item>
-  <item>
      <path>civicrm/event/manage/pcp</path>
      <title>Personal Campaign Pages</title>
      <page_callback>CRM_PCP_Form_Event</page_callback>
