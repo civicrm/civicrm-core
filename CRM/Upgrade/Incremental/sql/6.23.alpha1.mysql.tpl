@@ -1,5 +1,46 @@
 {* file to handle db changes in 6.23.alpha1 during upgrade *}
 
+{* Catch-all for option-group paths still using the legacy permission *}
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` LIKE 'civicrm/admin/options/%'
+  AND `url` != 'civicrm/admin/options/custom_search?reset=1'
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` REGEXP '^civicrm/admin/options/(site_email_address|from_email_address|from_email)([?&]|$)';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system,administer CiviCRM data',
+    `permission_operator` = 'AND'
+WHERE `url` REGEXP '^civicrm/admin/options/subtype(/edit)?([?&]|$)';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data,administer CiviCRM system',
+    `permission_operator` = 'AND'
+WHERE `url` REGEXP '^civicrm/admin/options/safe_file_extension([?&]|$)';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data,administer CiviCase',
+    `permission_operator` = 'AND'
+WHERE `url` REGEXP '^civicrm/admin/options/(redaction_rule|case_status|encounter_medium)([?&]|$)';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data,administer CiviCampaign',
+    `permission_operator` = 'AND'
+WHERE `url` REGEXP '^civicrm/admin/options/(campaign_type|campaign_status|engagement_index)([?&]|$)';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,administer CiviCRM data',
+    `permission_operator` = 'AND'
+WHERE `url` REGEXP '^civicrm/admin/options/(event_type|participant_role|participant_listing)([?&]|$)';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data',
+    `permission_operator` = 'AND'
+WHERE `url` REGEXP '^civicrm/admin/options/(payment_instrument|accept_creditcard|soft_credit_type)([?&]|$)';
+
 UPDATE `civicrm_navigation`
 SET `permission` = 'administer payment processors'
 WHERE `url` LIKE 'civicrm/admin/paymentProcessor%'
@@ -12,6 +53,36 @@ WHERE `name` IN ('Administer', 'System Settings')
   AND `url` IS NULL
   AND `permission` = 'administer CiviCRM';
 
+-- Allow 'administer CiviCRM data' on Administer and its sub-parents that contain data option links (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer payment processors',
+    `permission_operator` = 'OR'
+WHERE `name` = 'Administer'
+  AND `url` IS NULL
+  AND `permission` IN ('administer CiviCRM', 'administer CiviCRM,administer payment processors');
+
+UPDATE `civicrm_navigation` child
+INNER JOIN `civicrm_navigation` parent ON child.`parent_id` = parent.`id`
+SET child.`permission` = CASE child.`name`
+  WHEN 'CiviCampaign' THEN 'administer CiviCampaign,administer CiviCRM data'
+  WHEN 'CiviContribute' THEN 'access CiviContribute,administer CiviCRM data'
+  WHEN 'CiviEvent' THEN 'access CiviEvent,administer CiviCRM data'
+  WHEN 'CiviMail' THEN 'access CiviMail,administer CiviCRM data'
+  WHEN 'CiviMember' THEN 'access CiviMember,administer CiviCRM data'
+  ELSE 'administer CiviCRM data'
+END
+WHERE parent.`name` = 'Administer'
+  AND parent.`url` IS NULL
+  AND child.`url` IS NULL
+  AND (
+    (child.`name` IN ('Customize Data and Screens', 'Communications', 'Localization') AND child.`permission` = 'administer CiviCRM')
+    OR (child.`name` = 'CiviCampaign' AND child.`permission` = 'administer CiviCampaign,administer CiviCRM')
+    OR (child.`name` = 'CiviContribute' AND child.`permission` = 'access CiviContribute,administer CiviCRM')
+    OR (child.`name` = 'CiviEvent' AND child.`permission` = 'access CiviEvent,administer CiviCRM')
+    OR (child.`name` = 'CiviMail' AND child.`permission` = 'access CiviMail,administer CiviCRM')
+    OR (child.`name` = 'CiviMember' AND child.`permission` = 'access CiviMember,administer CiviCRM')
+  );
+
 -- Headers, Footers, and Automated Messages: menu items use the same permissions as the screen (where not customised).
 UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMail,administer CiviCRM data'
@@ -21,10 +92,7 @@ WHERE `url` = 'civicrm/admin/component?reset=1'
 -- Mail Accounts: menu items use the same permissions as the screen (where not customised).
 UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMail,administer CiviCRM system'
-WHERE (
-  (`name` = 'CiviMail' AND `url` IS NULL)
-  OR `url` LIKE 'civicrm/admin/mailSettings%'
-)
+WHERE `url` LIKE 'civicrm/admin/mailSettings%'
   AND `permission` = 'access CiviMail,administer CiviCRM';
 
 -- Event Templates: menu items use the same permissions as the screen (where not customised).
@@ -34,8 +102,8 @@ SET `permission` = 'access CiviEvent,view event info,administer CiviCRM data',
 WHERE `url` = 'civicrm/admin/eventTemplate?reset=1'
   AND `permission` IN ('access CiviEvent,edit all events', 'access CiviEvent,administer CiviCRM');
 
--- Membership Types: menu item uses the same permissions as the screen (where not customised).
+-- Membership Types and Membership Status Rules: menu items use the same permissions as the screens (where not customised).
 UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMember,administer CiviCRM data'
-WHERE `url` = 'civicrm/admin/member/membershipType?reset=1'
+WHERE `url` IN ('civicrm/admin/member/membershipType?reset=1', 'civicrm/admin/member/membershipStatus?reset=1')
   AND `permission` = 'access CiviMember,administer CiviCRM';

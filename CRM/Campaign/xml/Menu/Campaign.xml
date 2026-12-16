@@ -42,6 +42,7 @@
      <title>Campaign Types</title>
      <desc>categorize your campaigns using campaign types.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data,administer CiviCampaign</access_arguments>
      <adminGroup>CiviCampaign</adminGroup>
      <component>CiviCampaign</component>
   </item>
@@ -50,6 +51,7 @@
      <title>Campaign Status</title>
      <desc>Define statuses for campaign here.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data,administer CiviCampaign</access_arguments>
      <adminGroup>CiviCampaign</adminGroup>
      <component>CiviCampaign</component>
   </item>
@@ -58,6 +60,7 @@
      <title>Engagement Index</title>
      <desc>Engagement levels.</desc>
      <page_callback>CRM_Admin_Page_Options</page_callback>
+     <access_arguments>administer CiviCRM data,administer CiviCampaign</access_arguments>
      <adminGroup>CiviCampaign</adminGroup>
      <component>CiviCampaign</component>
   </item>
