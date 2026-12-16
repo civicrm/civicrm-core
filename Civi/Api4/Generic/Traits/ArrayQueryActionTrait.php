@@ -133,16 +133,15 @@ trait ArrayQueryActionTrait {
         if (is_string($expected)) {
           $expected = strtolower($expected);
         }
-        $equal = $value == $expected;
         // PHP is too imprecise about comparing the number 0
         if ($expected === 0 || $expected === '0') {
-          $equal = ($value === 0 || $value === '0');
+          return ($value === 0 || $value === '0');
         }
         // PHP is too imprecise about comparing empty strings
         if ($expected === '') {
-          $equal = ($value === '');
+          return ($value === '');
         }
-        return $equal;
+        return $value == $expected;
 
       case '<>':
       case '!=':
