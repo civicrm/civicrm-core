@@ -5805,11 +5805,17 @@ civicrm_relationship.start_date > {$today}
 
       $tableName = CRM_Utils_SQL_TempTable::build()->createWithColumns('contact_id int primary key')->setMemory(TRUE)->getName();
 
+      // The deleted-contact filter is skipped for related contacts, so add it here.
+      $baseWhere = $where;
+      if (!$this->_skipDeleteClause) {
+        $baseWhere .= ($baseWhere ? ' AND ' : 'WHERE ') . 'contact_a.is_deleted = 0';
+      }
+
       $sql = "
 REPLACE INTO $tableName ( contact_id )
 SELECT contact_a.id
        $from
-       $where
+       $baseWhere
        $having
 ";
       CRM_Core_DAO::executeQuery($sql);

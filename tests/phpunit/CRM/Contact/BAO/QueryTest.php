@@ -1720,6 +1720,45 @@ civicrm_relationship.is_active = 1 AND
   }
 
   /**
+   * Related contacts display should ignore deleted contacts in the base search.
+   *
+   * dev/core#6855
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testDisplayRelatedContactsIgnoresDeletedContacts(): void {
+    $childOfTypeID = $this->callAPISuccess('RelationshipType', 'getvalue', ['return' => 'id', 'name_a_b' => 'Child of']);
+    $groupID = $this->groupCreate();
+    $parentID = $this->individualCreate(['first_name' => 'Parent', 'last_name' => 'Related']);
+    $deletedChildID = $this->individualCreate(['first_name' => 'Deleted', 'last_name' => 'Child']);
+    $liveChildID = $this->individualCreate(['first_name' => 'Live', 'last_name' => 'Child']);
+    foreach ([$deletedChildID, $liveChildID] as $childID) {
+      $this->callAPISuccess('Relationship', 'create', ['contact_id_a' => $childID, 'contact_id_b' => $parentID, 'relationship_type_id' => $childOfTypeID]);
+      $this->callAPISuccess('GroupContact', 'create', ['contact_id' => $childID, 'group_id' => $groupID]);
+    }
+    $this->callAPISuccess('Contact', 'delete', ['id' => $deletedChildID]);
+
+    $search = function () use ($childOfTypeID, $groupID): array {
+      $isDeleted = FALSE;
+      $formValues = ['display_relationship_type' => $childOfTypeID . '_b_a', 'group' => [$groupID]];
+      $params = CRM_Contact_BAO_Query::convertFormValues($formValues, 0, FALSE, NULL, []);
+      $selector = new CRM_Contact_Selector('CRM_Contact_Selector', $formValues, $params, NULL, CRM_Core_Action::NONE, NULL, FALSE, 'advanced');
+      $sql = $selector->getQueryObject()->query(FALSE, FALSE, FALSE, $isDeleted);
+      return CRM_Core_DAO::executeQuery(implode(' ', $sql))->fetchAll();
+    };
+
+    // The live child still finds the parent, but the deleted child must not add a second row.
+    $rows = $search();
+    $this->assertCount(1, $rows);
+    $this->assertEquals($parentID, $rows[0]['contact_id']);
+
+    // With every child deleted, the parent should not be found.
+    $this->callAPISuccess('Contact', 'delete', ['id' => $liveChildID]);
+    Civi::$statics['CRM_Contact_BAO_Query']['related_contacts_filter'] = [];
+    $this->assertCount(0, $search());
+  }
+
+  /**
    * Tests if a space is replaced by the wildcard on sort_name when operation is 'LIKE' and there is no comma
    *
    * CRM-22060 fix if condition
