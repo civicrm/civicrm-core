@@ -1075,6 +1075,8 @@ function _civicrm_api3_custom_format_params($params, &$values, $extends, $entity
     $checkCheckBoxField = TRUE;
   }
 
+  $redundantKeys = _civicrm_api3_custom_redundant_keys($params, $entity, $entityId);
+
   foreach ($params as $key => $value) {
     [$customFieldID, $customValueID] = CRM_Core_BAO_CustomField::getKeyID($key, TRUE);
     if ($customFieldID && (!is_null($value))) {
@@ -1090,6 +1092,10 @@ function _civicrm_api3_custom_format_params($params, &$values, $extends, $entity
         }
       }
 
+      if (isset($redundantKeys[$key])) {
+        continue;
+      }
+
       if ($checkCheckBoxField && isset($fields['custom_' . $customFieldID]) && $fields['custom_' . $customFieldID]['html_type'] == 'CheckBox') {
         formatCheckBoxField($value, 'custom_' . $customFieldID, $entity);
       }
@@ -1099,6 +1105,44 @@ function _civicrm_api3_custom_format_params($params, &$values, $extends, $entity
       );
     }
   }
+}
+
+/**
+ * Find custom keys that duplicate another key for the same single-record field.
+ *
+ * A fetched record holds both custom_N and custom_N_{rowID} for one stored
+ * value, and only one of them may be written. If they agree, custom_N is kept.
+ * If they differ, the one that differs from the stored value is the edit. If
+ * both were edited, custom_N wins.
+ *
+ * @param array $params
+ * @param string $entity
+ * @param int|null $entityId
+ *
+ * @return array
+ *   Keys to ignore, as [key => TRUE].
+ */
+function _civicrm_api3_custom_redundant_keys(array $params, string $entity, $entityId): array {
+  $redundant = [];
+  foreach ($params as $key => $rowValue) {
+    [$fieldID, $rowID] = CRM_Core_BAO_CustomField::getKeyID($key, TRUE);
+    if (!$fieldID || $rowID <= 0 || is_null($rowValue) || !isset($params["custom_$fieldID"])
+      || CRM_Core_BAO_CustomField::isMultiRecordField($fieldID)
+    ) {
+      continue;
+    }
+    $redundant[$key] = TRUE;
+    $value = $params["custom_$fieldID"];
+    if (json_encode($value) === json_encode($rowValue) || !$entityId) {
+      continue;
+    }
+    $stored = civicrm_api3($entity, 'getvalue', ['id' => $entityId, 'return' => "custom_$fieldID"]);
+    if (json_encode($value) === json_encode($stored)) {
+      unset($redundant[$key]);
+      $redundant["custom_$fieldID"] = TRUE;
+    }
+  }
+  return $redundant;
 }
 
 /**
@@ -1872,6 +1916,10 @@ function _civicrm_api3_generic_replace($entity, $params) {
   catch (Exception $e) {
     $transaction->rollback();
     return civicrm_api3_create_error($e->getMessage());
+  }
+  catch (\Throwable $e) {
+    $transaction->rollback();
+    throw $e;
   }
 }
 
