@@ -1,54 +1,19 @@
 <?php
 use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
+// Display on the shared option values search (SavedSearch_Administer_Option_Values.mgd.php), filtered by option group in the afform.
 return [
   [
-    'name' => 'SavedSearch_Print_Page_PDF_Formats',
-    'entity' => 'SavedSearch',
-    'cleanup' => 'always',
-    'update' => 'unmodified',
-    'params' => [
-      'version' => 4,
-      'values' => [
-        'name' => 'Print_Page_PDF_Formats',
-        'label' => E::ts('Print Page (PDF) Formats'),
-        'api_entity' => 'OptionValue',
-        'api_params' => [
-          'version' => 4,
-          'select' => [
-            'id',
-            'label',
-            'description',
-            'is_active',
-            'is_default',
-          ],
-          'orderBy' => [],
-          'where' => [
-            [
-              'option_group_id:name',
-              '=',
-              'pdf_format',
-            ],
-          ],
-          'groupBy' => [],
-          'join' => [],
-          'having' => [],
-        ],
-      ],
-      'match' => ['name'],
-    ],
-  ],
-  [
-    'name' => 'SavedSearch_Print_Page_PDF_Formats_SearchDisplay_Option_Values_Table_1',
+    'name' => 'SavedSearch_Administer_Option_Values_SearchDisplay_PDF_Formats_Table',
     'entity' => 'SearchDisplay',
     'cleanup' => 'always',
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
-        'name' => 'Option_Values_Table_1',
-        'label' => E::ts('Print Page (PDF) Formats Table'),
-        'saved_search_id.name' => 'Print_Page_PDF_Formats',
+        'name' => 'PDF_Formats_Table',
+        'label' => E::ts('Print Page (PDF) Formats'),
+        'saved_search_id.name' => 'Administer_Option_Values',
         'type' => 'table',
         'settings' => [
           'description' => NULL,
@@ -126,7 +91,7 @@ return [
                   'text' => 'Disable',
                   'style' => 'default',
                   'path' => '',
-                  'action' => 'disable',
+                  'action' => '',
                   'conditions' => [],
                 ],
                 [
