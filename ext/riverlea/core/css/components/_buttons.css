@@ -583,6 +583,7 @@
 .crm-container .crm-icon-button:has(i.crm-i),
 #bootstrap-theme .crm-icon-button:has(i.crm-i),
 #bootstrap-theme .btn-group-sm > .crm-icon-button:has(i) {
-  /* resets padding on buttons with icons and no text */
-  padding: var(--crm-btn-icon-padding);
+  /* removes padding & icon border on buttons with icons but no text */
+  padding: 0;
+  --crm-btn-icon-border: 0;
 }
