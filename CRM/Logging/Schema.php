@@ -448,13 +448,15 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
       return;
     }
 
-    if ($resetTableCache) {
+    $logTableRefreshed = FALSE;
+    if ($resetTableCache || empty($cols)) {
       $this->resetSchemaCacheForTable($table);
     }
 
     if (empty($cols)) {
       $this->resetSchemaCacheForTable("log_$table");
       $cols = $this->columnsWithDiffSpecs($table, "log_$table");
+      $logTableRefreshed = TRUE;
     }
 
     if (empty($cols['ADD']) && empty($cols['MODIFY']) && empty($cols['OBSOLETE'])) {
@@ -464,7 +466,9 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
     // If a column that already exists on logging table is being added, we
     // should treat it as a modification.
     if (!empty($cols['ADD'])) {
-      $this->resetSchemaCacheForTable("log_$table");
+      if (!$logTableRefreshed) {
+        $this->resetSchemaCacheForTable("log_$table");
+      }
       $logTableSchema = $this->columnSpecsOf("log_$table");
       foreach ($cols['ADD'] as $colKey => $col) {
         if (array_key_exists($col, $logTableSchema)) {
@@ -497,6 +501,7 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
       }
     }
 
+    $this->resetSchemaCacheForTable($table);
     $this->resetSchemaCacheForTable("log_$table");
   }
 
@@ -705,9 +710,6 @@ WHERE  table_schema IN ('{$this->db}', '{$civiDB}')";
       if (is_a($dao, 'DB_Error')) {
         return [];
       }
-      if ($singleTable) {
-        \Civi::$statics[__CLASS__]['columnSpecs'][$table] = [];
-      }
       while ($dao->fetch()) {
         if (!array_key_exists($dao->TABLE_NAME, \Civi::$statics[__CLASS__]['columnSpecs'])) {
           \Civi::$statics[__CLASS__]['columnSpecs'][$dao->TABLE_NAME] = [];
@@ -903,6 +905,8 @@ COLS;
       civicrm_api3('Setting', 'create', ['logging_all_tables_uniquid' => 1]);
     }
     $this->logs[$table] = "log_$table";
+    $this->resetSchemaCacheForTable($table);
+    $this->resetSchemaCacheForTable("log_$table");
   }
 
   /**
@@ -1007,6 +1011,15 @@ COLS;
     }
     else {
       $tableNames = $this->tables;
+    }
+
+    if ($force) {
+      if ($tableName) {
+        $this->resetSchemaCacheForTable($tableName);
+      }
+      else {
+        $this->resetTableColumnsCache();
+      }
     }
 
     // logging is enabled, so now lets create the trigger info tables
