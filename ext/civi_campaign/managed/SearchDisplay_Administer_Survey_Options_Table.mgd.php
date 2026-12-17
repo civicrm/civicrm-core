@@ -3,35 +3,6 @@ use CRM_Campaign_ExtensionUtil as E;
 
 return [
   [
-    'name' => 'SavedSearch_Administer_Survey_Options',
-    'entity' => 'SavedSearch',
-    'cleanup' => 'always',
-    'update' => 'unmodified',
-    'params' => [
-      'version' => 4,
-      'values' => [
-        'name' => 'Administer_Survey_Options',
-        'label' => E::ts('Administer Survey Options'),
-        'form_values' => NULL,
-        'mapping_id' => NULL,
-        'search_custom_id' => NULL,
-        'api_entity' => 'OptionValue',
-        'api_params' => [
-          'version' => 4,
-          'select' => ['label', 'value', 'filter'],
-          'orderBy' => [],
-          'where' => [],
-          'groupBy' => [],
-          'join' => [],
-          'having' => [],
-        ],
-        'expires_date' => NULL,
-        'description' => NULL,
-      ],
-      'match' => ['name'],
-    ],
-  ],
-  [
     'name' => 'SavedSearch_Administer_Survey_Options_SearchDisplay_Administer_Survey_Options_Table',
     'entity' => 'SearchDisplay',
     'cleanup' => 'always',
@@ -41,7 +12,7 @@ return [
       'values' => [
         'name' => 'Administer_Survey_Options_Table',
         'label' => E::ts('Administer Survey Options'),
-        'saved_search_id.name' => 'Administer_Survey_Options',
+        'saved_search_id.name' => 'Administer_Option_Values',
         'type' => 'table',
         'settings' => [
           'description' => NULL,

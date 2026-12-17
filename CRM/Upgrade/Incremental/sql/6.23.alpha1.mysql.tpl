@@ -146,3 +146,10 @@ WHERE `url` IN ('civicrm/admin/pcp?reset=1&page_type=contribute', 'civicrm/admin
 UPDATE `civicrm_navigation`
 SET `url` = REPLACE(`url`, '&page_type=', '#/?page_type=')
 WHERE `url` IN ('civicrm/admin/pcp?reset=1&page_type=contribute', 'civicrm/admin/pcp?reset=1&page_type=event');
+
+-- Survey Options and Custom Field Options: their displays move to the shared Administer_Option_Values search.
+-- Mark them unmodified so the managed update moves them (local edits to these two displays are replaced).
+UPDATE `civicrm_managed`
+SET `entity_modified_date` = NULL
+WHERE `entity_type` = 'SearchDisplay'
+  AND `name` IN ('SavedSearch_Administer_Survey_Options_SearchDisplay_Administer_Survey_Options_Table', 'SavedSearch_Administer_Custom_Field_Options_SearchDisplay_Administer_Custom_Field_Options');
