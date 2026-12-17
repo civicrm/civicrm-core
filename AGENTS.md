@@ -81,6 +81,29 @@ Code marked `@deprecated` is being phased out. Treat it all the same way, whatev
 
 We are working towards formally deprecating APIv3. Only fix APIv3 itself for a security issue, a regression in APIv3's own behaviour, or when there is a compelling reason why switching to APIv4 is not viable. Otherwise, fix a bug in code that uses APIv3 by switching that code to APIv4. Where APIv4 can't yet be used, prefer fixing what stops it over patching APIv3.
 
+## Extension-facing surface
+
+Extensions may only use core's public, supported surface:
+
+- the API (APIv4);
+- hooks and Symfony event listeners;
+- documented endpoints such as `TokenProcessor`;
+- functions deliberately marked `@api`.
+
+Don't assume a function is supported for extensions just because it is `public`. If a function looks like it is meant for external use, a PR adding `@api` to it may be considered. Never reach `private`, `protected` or `@internal` code with Reflection, `Civi\Test\Invasive` or `Closure::bind()`, and don't copy a core method's body to reproduce what it does. `Invasive` is for tests only.
+
+To work with option values, such as a status id from its name, don't add new calls to `CRM_Core_PseudoConstant::getKey()`, `getLabel()` or `getName()`. In APIv4, use the `:name` and `:label` suffixes (`'contribution_status_id:name' => 'Completed'`) so no lookup is needed. Elsewhere, use `Civi::entity('Contribution')->getOptions('contribution_status_id')`, which returns each option's `id`, `name` and `label`.
+
+Mark new functions in core `@internal`, whether public, protected or private (a private function can later be made public), unless there is a reason for extensions to use them. If there is, mark them `@api` and make the case below.
+
+Before proposing new surface area (a new `@api` function, a newly public method, a hook or an event), establish why it makes sense for core to support it. Fitting your extension's use case is not enough on its own. In the PR:
+
+- show, ideally in a test, that the existing supported surface can't do the job. Supported methods often work in more situations than their docblocks describe: `TokenProcessor::addMessage()` still works after `evaluate()`, so a `civi.token.render` listener can render a string of its own for the current row.
+- say which supported calls you tried and why they weren't enough.
+- make the case for core owning the new surface and maintaining it long term.
+
+If a reviewer asks why an existing API doesn't already cover your case, try what they describe before you explain the gap again.
+
 ## Legacy search query objects
 
 The `BAO_Query` classes (`CRM_Contact_BAO_Query` and the component `CRM_*_BAO_Query` classes) are being replaced by SearchKit. Address any issue with them, or with the legacy search forms built on them, by progressing the migration to SearchKit (for example, moving that search or listing to a SearchKit display) rather than patching the query objects. Security fixes and regression fixes are the exceptions.

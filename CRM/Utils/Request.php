@@ -71,6 +71,7 @@ class CRM_Utils_Request {
    *   The value of the variable
    *
    * @throws \CRM_Core_Exception
+   * @api
    */
   public static function retrieve($name, $type, $store = NULL, $abort = FALSE, $default = NULL, $method = 'REQUEST') {
 
@@ -275,6 +276,7 @@ class CRM_Utils_Request {
    *
    * @return mixed
    * @throws \CRM_Core_Exception
+   * @api
    */
   public static function retrieveValue($name, $type, $defaultValue = NULL, $isRequired = FALSE, $method = 'REQUEST') {
     $null = NULL;

@@ -490,6 +490,7 @@ class CRM_Core_Session {
    *   TRUE to enable HTML filtering. This is generally a safe default.
    *   FALSE to disable HTML filtering. This is appropriate when displaying pre-boot issues (when there is no
    *   content-filtering service). When using this, double-check the escaping on any message data.
+   * @api
    */
   public static function setStatus($text, $title = '', $type = 'alert', $options = [], bool $purify = TRUE) {
     // make sure session is initialized, CRM-8120
@@ -568,6 +569,7 @@ class CRM_Core_Session {
    *
    * @return int|null
    *   contact ID of logged in user
+   * @api
    */
   public static function getLoggedInContactID(): ?int {
     $userId = CRM_Core_Session::singleton()->get('userID');

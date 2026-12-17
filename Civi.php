@@ -46,6 +46,7 @@ class Civi {
    * @return CRM_Utils_Cache_Interface
    *   NOTE: Beginning in CiviCRM v5.4, the cache instance complies with
    *   PSR-16 (\Psr\SimpleCache\CacheInterface).
+   * @api
    */
   public static function cache($name = 'default') {
     return \Civi\Core\Container::singleton()->get('cache.' . $name);
@@ -64,6 +65,7 @@ class Civi {
    * Get the event dispatcher.
    *
    * @return \Civi\Core\CiviEventDispatcherInterface
+   * @api
    */
   public static function dispatcher() {
     // NOTE: The dispatcher object is initially created as a boot service
@@ -78,6 +80,7 @@ class Civi {
 
   /**
    * @return \Civi\Core\Lock\LockManager
+   * @api
    */
   public static function lockManager() {
     return \Civi\Core\Container::getBootService('lockManager');
@@ -91,6 +94,7 @@ class Civi {
    *   This should correlate to a service "log.{NAME}".
    *
    * @return \Psr\Log\LoggerInterface
+   * @api
    */
   public static function log($channel = 'default') {
     return \Civi\Core\Container::singleton()->get('psr_log_manager')->getLog($channel);
@@ -100,6 +104,7 @@ class Civi {
    * Obtain the core file/path mapper.
    *
    * @return \Civi\Core\Paths
+   * @api
    */
   public static function paths() {
     return \Civi\Core\Container::getBootService('paths');
@@ -122,6 +127,7 @@ class Civi {
    *   Defaults: ['reset'=>FALSE, 'is_persistent'=>TRUE, 'is_autorun'=>FALSE]
    * @return \CRM_Queue_Queue
    * @see \CRM_Queue_Service
+   * @api
    */
   public static function queue(string $name, array $params = []): CRM_Queue_Queue {
     $defaults = ['reset' => FALSE, 'is_persistent' => TRUE, 'status' => 'active'];
@@ -133,6 +139,7 @@ class Civi {
    * Obtain the formatting object.
    *
    * @return \Civi\Core\Format
+   * @api
    */
   public static function format(): Format {
     return new Civi\Core\Format();
@@ -161,6 +168,7 @@ class Civi {
    *
    * @return \Symfony\Component\Filesystem\Filesystem
    * @since 6.13.beta1
+   * @api
    */
   public static function fs(): \Symfony\Component\Filesystem\Filesystem {
     Civi::$statics['symfony_filesystem'] ??= new \Symfony\Component\Filesystem\Filesystem();
@@ -247,6 +255,7 @@ class Civi {
    *     - entities: Reconcile the managed-entities.
    *
    * @return Civi\Core\Rebuilder
+   * @api
    */
   public static function rebuild($targets): Civi\Core\Rebuilder {
     return new Civi\Core\Rebuilder($targets);
@@ -254,6 +263,7 @@ class Civi {
 
   /**
    * @return CRM_Core_Resources
+   * @api
    */
   public static function resources() {
     return CRM_Core_Resources::singleton();
@@ -277,6 +287,7 @@ class Civi {
    * @throws CRM_Core_Exception
    *   If there is no contact, then there's no SettingsBag, and we'll throw
    *   an exception.
+   * @api
    */
   public static function contactSettings($contactID = NULL, $domainID = NULL) {
     return \Civi\Core\Container::getBootService('settings_manager')->getBagByContact($domainID, $contactID);
@@ -288,6 +299,7 @@ class Civi {
    * @param int|null $domainID
    *   For the default domain, leave $domainID as NULL.
    * @return \Civi\Core\SettingsBag
+   * @api
    */
   public static function settings($domainID = NULL) {
     return \Civi\Core\Container::getBootService('settings_manager')->getBagByDomain($domainID);
@@ -373,6 +385,7 @@ class Civi {
    *   - 'c': cache code for resources (aka Civi::resources()->addCacheCode())
    * @return \Civi\Core\Url
    *   URL object which may be modified or rendered as text.
+   * @api
    */
   public static function url(?string $logicalUri = NULL, ?string $flags = NULL): \Civi\Core\Url {
     return new \Civi\Core\Url($logicalUri, $flags);
@@ -383,6 +396,7 @@ class Civi {
    *
    * @param string $entityName
    * @return \Civi\Schema\EntityProvider
+   * @api
    */
   public static function entity(string $entityName): \Civi\Schema\EntityProvider {
     return new \Civi\Schema\EntityProvider($entityName);
@@ -393,6 +407,7 @@ class Civi {
    *
    * @param string $tableName
    * @return \Civi\Schema\EntityProvider
+   * @api
    */
   public static function table(string $tableName): \Civi\Schema\EntityProvider {
     $entityName = \Civi\Schema\EntityRepository::getTableIndex()[$tableName];

@@ -117,6 +117,7 @@ class CRM_Core_Permission {
    *
    * @return bool
    *   true if contact has permission(s), else false
+   * @api
    */
   public static function check($permissions, $contactId = NULL) {
     // if no contact id is passed, use the logged in contact id
