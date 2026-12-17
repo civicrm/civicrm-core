@@ -12,6 +12,7 @@ class CRM_Core_Region implements CRM_Core_Resources_CollectionInterface, CRM_Cor
    * @param bool $autocreate
    *   Whether to automatically create an empty region.
    * @return CRM_Core_Region
+   * @api
    */
   public static function &instance($name, $autocreate = TRUE) {
     if ($autocreate && !isset(Civi::$statics[__CLASS__][$name])) {

@@ -234,6 +234,7 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
    * in Singleton pattern.
    *
    * @return \CRM_Core_Smarty
+   * @api
    */
   public static function &singleton() {
     if (static::$UNDEFINED_VALUE === NULL) {

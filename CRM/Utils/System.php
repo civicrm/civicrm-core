@@ -307,6 +307,7 @@ class CRM_Utils_System {
    *
    * @return string
    *   An HTML string containing a link to the given path.
+   * @api
    */
   public static function url(
     $path = '',
@@ -547,6 +548,7 @@ class CRM_Utils_System {
    *   Document title - plain text only
    * @param string $pageTitle
    *   Page title (if different) - may include html
+   * @api
    */
   public static function setTitle($title, $pageTitle = NULL) {
     self::$title = $title = strip_tags($title ?: '');
@@ -604,6 +606,7 @@ class CRM_Utils_System {
    *   The URL to provide to the browser via the Location header.
    * @param array $context
    *   Optional additional information for the hook.
+   * @api
    */
   public static function redirect($url = NULL, $context = []) {
     if (!$url) {
@@ -1487,6 +1490,7 @@ class CRM_Utils_System {
    *   (optional) Code with which to exit.
    *
    * @param array $testParameters
+   * @api
    */
   public static function civiExit($status = 0, $testParameters = []) {
 

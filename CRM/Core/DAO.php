@@ -1776,6 +1776,7 @@ LIKE %1
    *   out all the properties that are not part of the DAO
    *
    * @throws \Civi\Core\Exception\DBQueryException
+   * @api
    */
   public static function &executeQuery(
     $query,
@@ -1854,6 +1855,7 @@ LIKE %1
    *   the result of the query if any
    *
    * @throws \CRM_Core_Exception
+   * @api
    */
   public static function &singleValueQuery(
     $query,
