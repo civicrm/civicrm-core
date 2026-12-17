@@ -114,7 +114,8 @@ return [
       'title' => ts('Email ID'),
       'sql_type' => 'int unsigned',
       'input_type' => 'EntityRef',
-      'description' => ts('Optional email to associate with this membership'),
+      'description' => ts('Unused deprecated column.'),
+      'deprecated' => TRUE,
       'add' => '1.1',
       'input_attrs' => [
         'label' => ts('Email'),
