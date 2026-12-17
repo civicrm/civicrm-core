@@ -2,36 +2,6 @@
 
 return [
   [
-    'name' => 'SavedSearch_Administer_Custom_Field_Options',
-    'entity' => 'SavedSearch',
-    'cleanup' => 'unused',
-    'update' => 'unmodified',
-    'replaces' => ['module' => 'civicrm_admin_ui'],
-    'params' => [
-      'version' => 4,
-      'values' => [
-        'name' => 'Administer_Custom_Field_Options',
-        'label' => ts('Administer Custom Field Options'),
-        'api_entity' => 'OptionValue',
-        'api_params' => [
-          'version' => 4,
-          'select' => [
-            'label',
-            'value',
-            'description',
-            'option_group_id:label',
-          ],
-          'orderBy' => [],
-          'where' => [],
-          'groupBy' => [],
-          'join' => [],
-          'having' => [],
-        ],
-      ],
-      'match' => ['name'],
-    ],
-  ],
-  [
     'name' => 'SavedSearch_Administer_Custom_Field_Options_SearchDisplay_Administer_Custom_Field_Options',
     'entity' => 'SearchDisplay',
     'cleanup' => 'unused',
@@ -42,7 +12,7 @@ return [
       'values' => [
         'name' => 'Administer_Custom_Field_Options',
         'label' => ts('Administer Custom Field Options'),
-        'saved_search_id.name' => 'Administer_Custom_Field_Options',
+        'saved_search_id.name' => 'Administer_Option_Values',
         'type' => 'table',
         'settings' => [
           'description' => '',
@@ -99,7 +69,7 @@ return [
                   'text' => 'Edit',
                   'style' => 'default',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'enable',
@@ -108,7 +78,7 @@ return [
                   'icon' => 'fa-toggle-on',
                   'text' => 'Enable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'task' => 'disable',
@@ -117,7 +87,7 @@ return [
                   'icon' => 'fa-toggle-off',
                   'text' => 'Disable',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
                 [
                   'entity' => 'OptionValue',
@@ -128,7 +98,7 @@ return [
                   'text' => 'Delete',
                   'style' => 'danger',
                   'path' => '',
-                  'condition' => [],
+                  'conditions' => [],
                 ],
               ],
               'type' => 'menu',
