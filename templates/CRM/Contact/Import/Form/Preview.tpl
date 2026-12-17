@@ -104,12 +104,18 @@
   {ts}Create a new tag and assign it to imported records{/ts}
  </summary>
  <div class="crm-accordion-body">
+        <div class="form-item">
         <table class="form-layout-compressed">
-          <tr>
-            <td class="label"></td>
-            <td>{$form.groups.html}</td>
-          </tr>
+           <tr>
+             <td class="description label">{$form.newTagName.label}</td>
+             <td>{$form.newTagName.html}</td>
+           </tr>
+           <tr>
+             <td class="description label">{$form.newTagDesc.label}</td>
+             <td>{$form.newTagDesc.html}</td>
+           </tr>
         </table>
+    </div>
 </div>
 </details>
     {* Existing Tag Imported Contact *}
