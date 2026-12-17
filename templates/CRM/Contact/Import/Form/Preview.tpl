@@ -130,7 +130,7 @@
             <td class="label"></td>
             <td>
               {if !empty($form.tag)}
-                <div class="crm-section tag-section">{$form.tag.html}</div>
+                <div class="tag-section">{$form.tag.html}</div>
               {/if}
               {include file="CRM/common/Tagset.tpl"}
             </td>
