@@ -592,6 +592,188 @@ class SearchScheduleTest extends \PHPUnit\Framework\TestCase implements Headless
   }
 
   /**
+   * The emailed attachment contains only the rows the schedule's owner is
+   * permitted to see. The owner's ACL hides two of the three matching contacts,
+   * and those rows are absent from the CSV - proving the report is filtered by
+   * the owner's permissions, not the unrestricted cron context.
+   */
+  public function testScheduledReportAttachmentRespectsOwnerAcls(): void {
+    [$owner, $display] = $this->createAclReportFixture(FALSE);
+    $emailed = $this->captureEmailedAttachments();
+
+    $session = \CRM_Core_Session::singleton();
+    $previousUser = $session->get('userID');
+    try {
+      $schedule = $this->createScheduleAsOwner((int) $owner['id'], (int) $display['id']);
+      $results = SearchSchedule::sendDue(FALSE)
+        ->setScheduleId($schedule['id'])
+        ->execute();
+    }
+    finally {
+      $session->set('userID', $previousUser);
+    }
+
+    $this->assertSame('sent', $results[0]['status']);
+    // alterMailParams fires more than once per send; the same report is
+    // captured each time, so dedupe to assert a single logical email.
+    $uniqueReports = array_values(array_unique((array) $emailed));
+    $this->assertCount(1, $uniqueReports);
+    $csv = $uniqueReports[0];
+    $this->assertStringContainsString('Visible SchedAclTarget', $csv);
+    $this->assertStringNotContainsString('HiddenOne SchedAclTarget', $csv);
+    $this->assertStringNotContainsString('HiddenTwo SchedAclTarget', $csv);
+  }
+
+  /**
+   * Documents the acl_bypass gap: a display flagged acl_bypass skips the
+   * permission check on its data query, so the scheduled report emails every
+   * matching row even though the owner's ACL would hide two of them. Reachable
+   * by an 'administer search_kit' user pointing a schedule at an acl_bypass
+   * display that a super-admin created.
+   */
+  public function testScheduledReportLeaksWithAclBypassDisplay(): void {
+    [$owner, $display] = $this->createAclReportFixture(TRUE);
+    $emailed = $this->captureEmailedAttachments();
+
+    $session = \CRM_Core_Session::singleton();
+    $previousUser = $session->get('userID');
+    try {
+      $schedule = $this->createScheduleAsOwner((int) $owner['id'], (int) $display['id']);
+      $results = SearchSchedule::sendDue(FALSE)
+        ->setScheduleId($schedule['id'])
+        ->execute();
+    }
+    finally {
+      $session->set('userID', $previousUser);
+    }
+
+    $this->assertSame('sent', $results[0]['status']);
+    // alterMailParams fires more than once per send; the same report is
+    // captured each time, so dedupe to assert a single logical email.
+    $uniqueReports = array_values(array_unique((array) $emailed));
+    $this->assertCount(1, $uniqueReports);
+    $csv = $uniqueReports[0];
+    // acl_bypass ignores the owner's ACL, so every matching row is emailed.
+    $this->assertStringContainsString('Visible SchedAclTarget', $csv);
+    $this->assertStringContainsString('HiddenOne SchedAclTarget', $csv);
+    $this->assertStringContainsString('HiddenTwo SchedAclTarget', $csv);
+  }
+
+  /**
+   * Builds three "SchedAclTarget" contacts (one visible, two hidden), an owner
+   * who may see only the visible target plus themselves (so they remain a valid
+   * report recipient), a saved search listing the targets, and a display over
+   * it. Registers the owner's ACL as a selectWhereClause listener that applies
+   * only while a query runs as the owner.
+   *
+   * @param bool $aclBypass
+   *   Whether the display skips permission checks and ACLs on its data query.
+   * @return array
+   *   [owner, display]
+   */
+  private function createAclReportFixture(bool $aclBypass): array {
+    $visible = $this->createTestEntity('Contact', [
+      'first_name' => 'Visible',
+      'last_name' => 'SchedAclTarget',
+    ], 'acl_visible');
+    $this->createTestEntity('Contact', [
+      'first_name' => 'HiddenOne',
+      'last_name' => 'SchedAclTarget',
+    ], 'acl_hidden1');
+    $this->createTestEntity('Contact', [
+      'first_name' => 'HiddenTwo',
+      'last_name' => 'SchedAclTarget',
+    ], 'acl_hidden2');
+    $owner = $this->createTestEntity('Contact', [
+      'first_name' => 'Report',
+      'last_name' => 'Owner',
+      'email_primary.email' => 'owner@example.com',
+    ], 'acl_owner');
+
+    $savedSearch = $this->createTestEntity('SavedSearch', [
+      'name' => 'Search_acl',
+      'label' => 'Search acl',
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => ['id', 'display_name'],
+        'where' => [['last_name', '=', 'SchedAclTarget']],
+      ],
+    ], 'acl_savedSearch');
+    $display = $this->createTestEntity('SearchDisplay', [
+      'name' => 'display_acl',
+      'label' => 'Display acl',
+      'saved_search_id' => $savedSearch['id'],
+      'type' => 'table',
+      'acl_bypass' => $aclBypass,
+      'settings' => [
+        'actions' => TRUE,
+        'columns' => [
+          ['key' => 'id', 'label' => 'ID', 'type' => 'field'],
+          ['key' => 'display_name', 'label' => 'Name', 'type' => 'field'],
+        ],
+      ],
+    ], 'acl_display');
+
+    $ownerId = (int) $owner['id'];
+    $visibleId = (int) $visible['id'];
+    $this->addScheduleListener('hook_civicrm_selectWhereClause', function ($event) use ($ownerId, $visibleId) {
+      if ($event->entity === 'Contact' && (int) $event->userId === $ownerId) {
+        $event->clauses['id'][] = "IN ($visibleId, $ownerId)";
+      }
+    });
+
+    return [$owner, $display];
+  }
+
+  /**
+   * Records the content of every file attached to outgoing mail, read while the
+   * message is being sent (before any temp-file cleanup). The returned object
+   * fills as mail is sent during the test.
+   */
+  private function captureEmailedAttachments(): \ArrayObject {
+    $reports = new \ArrayObject();
+    $this->addScheduleListener('hook_civicrm_alterMailParams', function ($event) use ($reports) {
+      foreach ($event->params['attachments'] ?? [] as $attachment) {
+        if (!empty($attachment['fullPath']) && is_readable($attachment['fullPath'])) {
+          $reports[] = file_get_contents($attachment['fullPath']);
+        }
+      }
+    });
+    return $reports;
+  }
+
+  /**
+   * Creates an active, past-due schedule for the given display, owned by the
+   * given contact (created_id defaults to the logged-in contact). Leaves the
+   * session with no logged-in user, as an unattended cron run would have.
+   */
+  private function createScheduleAsOwner(int $ownerId, int $displayId): array {
+    $session = \CRM_Core_Session::singleton();
+    $session->set('userID', $ownerId);
+    try {
+      return SearchSchedule::create(FALSE)
+        ->setValues([
+          'search_display_id' => $displayId,
+          'label' => 'ACL Report',
+          'subject' => 'ACL Report',
+          'recipients' => [$ownerId],
+          'format' => 'csv',
+          'frequency_unit' => 'day',
+          'frequency_interval' => 1,
+          'start_date' => date('Y-m-d H:i:s', strtotime('-1 day')),
+          'next_run' => date('Y-m-d H:i:s', strtotime('-1 hour')),
+          'is_active' => TRUE,
+        ])
+        ->execute()
+        ->single();
+    }
+    finally {
+      $session->set('userID', NULL);
+    }
+  }
+
+  /**
    * By default a report with no results is skipped rather than emailed, so the
    * schedule keeps its cadence without sending empty files.
    */
