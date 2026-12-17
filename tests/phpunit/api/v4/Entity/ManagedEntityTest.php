@@ -1110,7 +1110,8 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
 
   /**
    * An entity that has moved more than once lists each former location in 'replaces',
-   * and is taken over from whichever one the site still has.
+   * and is taken over from whichever one the site still has. The list can include the
+   * current location (an entity moving back), which is left as it is.
    *
    * @dataProvider formerModules
    *
@@ -1141,7 +1142,7 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
       ->execute()->single()['id'];
 
     $declaration['module'] = 'unit.test.fake.extC';
-    $declaration['replaces'] = [['module' => 'unit.test.fake.extA'], ['module' => 'unit.test.fake.extB']];
+    $declaration['replaces'] = [['module' => 'unit.test.fake.extA'], ['module' => 'unit.test.fake.extB'], ['module' => 'unit.test.fake.extC']];
     $this->_managedEntities = [$declaration];
     (new CRM_Core_ManagedEntities($allModules))->reconcile($modules);
 
@@ -1159,7 +1160,66 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
     return [
       'first location' => ['unit.test.fake.extA'],
       'second location' => ['unit.test.fake.extB'],
+      'already at the destination' => ['unit.test.fake.extC'],
     ];
+  }
+
+  /**
+   * When the site has records at more than one former location, only one takes over: the one
+   * that still has its entity. Later updates then reach that entity.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testMoveManagedEntityFromSeveralFormerRecords(): void {
+    $declaration = [
+      'module' => 'unit.test.fake.extB',
+      'name' => 'testMoveFromSeveral',
+      'entity' => 'SavedSearch',
+      'cleanup' => 'always',
+      'update' => 'unmodified',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'name' => 'TestMoveFromSeveral',
+          'label' => 'First shipped',
+        ],
+        'match' => ['name'],
+      ],
+    ];
+    $modules = ['unit.test.fake.extA', 'unit.test.fake.extB', 'unit.test.fake.extC'];
+    $allModules = array_map(fn($module) => new CRM_Core_Module($module, TRUE), $modules);
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile($modules);
+    $entityId = SavedSearch::get(FALSE)
+      ->addWhere('name', '=', 'TestMoveFromSeveral')
+      ->execute()->single()['id'];
+    // An older record at the first location, whose entity has since been deleted
+    $deletedId = SavedSearch::create(FALSE)->addValue('name', 'TestMoveFromSeveralDeleted')->execute()->single()['id'];
+    Managed::create(FALSE)->setValues([
+      'module' => 'unit.test.fake.extA',
+      'name' => 'testMoveFromSeveral',
+      'entity_type' => 'SavedSearch',
+      'entity_id' => $deletedId,
+      'cleanup' => 'always',
+    ])->execute();
+    SavedSearch::delete(FALSE)->addWhere('id', '=', $deletedId)->execute();
+
+    $declaration['module'] = 'unit.test.fake.extC';
+    $declaration['replaces'] = [['module' => 'unit.test.fake.extA'], ['module' => 'unit.test.fake.extB']];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile($modules);
+    $declaration['params']['values']['label'] = 'Second shipped';
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile($modules);
+
+    $managed = Managed::get(FALSE)
+      ->addWhere('name', '=', 'testMoveFromSeveral')
+      ->execute()->single();
+    $this->assertSame('unit.test.fake.extC', $managed['module']);
+    $this->assertSame($entityId, $managed['entity_id']);
+    $this->assertSame('Second shipped', SavedSearch::get(FALSE)
+      ->addWhere('id', '=', $entityId)
+      ->execute()->single()['label']);
   }
 
   /**
