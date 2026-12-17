@@ -63,7 +63,9 @@ class PageTokenCredential extends AutoService {
           // 'xhrFields' => ['withCredentials' => FALSE],
           // 'crossDomain' => TRUE,
         ];
-        $script = sprintf('CRM.$.ajaxSetup(%s);', json_encode($ajaxSetup));
+        // A bundled request is rejected unless every call in it is permitted, so do not auto-batch api calls.
+        // @see checkAllowedApi4Calls()
+        $script = sprintf('CRM.$.ajaxSetup(%s); CRM.api4Manager.defaultBatchSize = 1;', \CRM_Utils_JSON::encodeScriptVar($ajaxSetup));
         return "<script type='text/javascript'>\n$script\n</script>";
       },
     ]);

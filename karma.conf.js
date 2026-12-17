@@ -78,7 +78,8 @@ module.exports = function(config) {
       'ext/afform/core/ang/*.js',
       'ext/afform/core/ang/**/*.js',
       'ext/afform/core/ang/**/*.html',
-      'ext/search_kit/ang/crmSearchDisplay/traits/searchDisplayBaseTrait.service.js'
+      'ext/search_kit/ang/crmSearchDisplay/traits/searchDisplayBaseTrait.service.js',
+      'ext/search_kit/ang/crmSearchTasks/traits/searchDisplayTasksTrait.service.js'
     ],
     preprocessors : {
       'ang/**/*.html': ['ng-html2js'],

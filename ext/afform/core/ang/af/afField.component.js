@@ -184,7 +184,9 @@
         // ChainSelect - watch control field & reload options as needed
         if (this.defn.input_type === 'ChainSelect' && this.defn.input_attrs.control_field) {
           const controlField = namePrefix + this.defn.input_attrs.control_field;
+          let optionsRequestId = 0;
           $scope.$watch('dataProvider.getFieldData()["' + controlField + '"]', function(val) {
+            const requestId = ++optionsRequestId;
             if (val && (typeof val === 'number' || val.length)) {
               $('input[crm-ui-select]', $element).addClass('loading').prop('disabled', true);
               // Keep this list of params in-sync with `PageTokenCredential::getAllowedApi4Calls`
@@ -195,8 +197,12 @@
                 joinEntity: ctrl.afJoin ? ctrl.afJoin.entity : null,
                 values: $scope.dataProvider.getFieldData()
               };
-              crmApi4('Afform', 'getOptions', params)
+              // Explicit maxBatchSize: permitted by `PageTokenCredential`, so safe to bundle even when auto-batching is disabled
+              crmApi4('Afform', 'getOptions', params, {cache: true, priority: -10, maxBatchSize: 50})
                 .then((data) => {
+                  if (requestId !== optionsRequestId) {
+                    return; // Control field has changed since this request
+                  }
                   $('input[crm-ui-select]', $element)
                     .removeClass('loading')
                     .attr('placeholder', data.length ? ts('Select') : ts('None Found'))
@@ -486,7 +492,8 @@
             ctrl._entityLabels[ids.join()] = null;
             const params = ctrl.getAutocompleteParams();
             params.ids = ids;
-            crmApi4(ctrl.fkEntity, 'autocomplete', params)
+            // Explicit maxBatchSize: permitted by `PageTokenCredential`, so safe to bundle even when auto-batching is disabled
+            crmApi4(ctrl.fkEntity, 'autocomplete', params, {cache: true, priority: -10, maxBatchSize: 50})
               .then((result) => {
                 // Join all labels
                 ctrl._entityLabels[ids.join()] = result.map((item) => item.label).join(', ');
