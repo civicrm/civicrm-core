@@ -97,7 +97,7 @@ return [
         'settings' => [
           'limit' => 50,
           'sort' => [['msg_title', 'ASC']],
-          'pager' => ['show_count' => TRUE, 'expose_limit' => TRUE],
+          'pager' => ['show_count' => TRUE, 'expose_limit' => TRUE, 'hide_single' => TRUE],
           'placeholder' => 5,
           // A workflow template is looked up by `workflow_name` alone when it is sent, so
           // disabling one would not stop it and deleting one would leave the workflow with
