@@ -725,12 +725,18 @@ class CRM_Core_ManagedEntities {
     }
     // Handle managed item migrations. E.g. changed module or name.
     foreach ($declarations as $declaration) {
-      if (isset($declaration['replaces'])) {
-        // Merge oldInfo with declaration to include missing keys.
-        $oldInfo = $declaration['replaces'] + $declaration;
-        $oldKey = "{$oldInfo['module']}_{$oldInfo['name']}_{$oldInfo['entity']}";
+      if (!empty($declaration['replaces'])) {
         $newKey = "{$declaration['module']}_{$declaration['name']}_{$declaration['entity']}";
-        if (isset($plan[$oldKey])) {
+        // 'replaces' is one former location (e.g. ['module' => 'old_ext']) or a list of them, for an
+        // entity that has moved more than once: a site may be upgrading from any of them.
+        $formerLocations = isset($declaration['replaces'][0]) ? $declaration['replaces'] : [$declaration['replaces']];
+        foreach ($formerLocations as $replaces) {
+          // Merge oldInfo with declaration to include missing keys.
+          $oldInfo = $replaces + $declaration;
+          $oldKey = "{$oldInfo['module']}_{$oldInfo['name']}_{$oldInfo['entity']}";
+          if (!isset($plan[$oldKey])) {
+            continue;
+          }
           $plan[$oldKey]['managed_action'] = 'migrate';
           $plan[$oldKey]['replacement'] = $plan[$newKey];
           // Old item exists but new one does not. Do a switcheroo & the new one will take its place.

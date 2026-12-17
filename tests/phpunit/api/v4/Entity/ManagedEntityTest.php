@@ -1109,6 +1109,60 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
   }
 
   /**
+   * An entity that has moved more than once lists each former location in 'replaces',
+   * and is taken over from whichever one the site still has.
+   *
+   * @dataProvider formerModules
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testMoveManagedEntityFromAnyFormerModule(string $formerModule): void {
+    $declaration = [
+      'module' => $formerModule,
+      'name' => 'testMoveManagedEntityTwice',
+      'entity' => 'SavedSearch',
+      'cleanup' => 'always',
+      'update' => 'unmodified',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'name' => 'TestMoveManagedEntityTwice',
+          'label' => 'Moved twice',
+        ],
+        'match' => ['name'],
+      ],
+    ];
+    $modules = ['unit.test.fake.extA', 'unit.test.fake.extB', 'unit.test.fake.extC'];
+    $allModules = array_map(fn($module) => new CRM_Core_Module($module, TRUE), $modules);
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile($modules);
+    $entityId = SavedSearch::get(FALSE)
+      ->addWhere('name', '=', 'TestMoveManagedEntityTwice')
+      ->execute()->single()['id'];
+
+    $declaration['module'] = 'unit.test.fake.extC';
+    $declaration['replaces'] = [['module' => 'unit.test.fake.extA'], ['module' => 'unit.test.fake.extB']];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile($modules);
+
+    $this->assertSame($entityId, SavedSearch::get(FALSE)
+      ->addWhere('name', '=', 'TestMoveManagedEntityTwice')
+      ->execute()->single()['id']);
+    $managed = Managed::get(FALSE)
+      ->addWhere('name', '=', 'testMoveManagedEntityTwice')
+      ->execute()->single();
+    $this->assertSame('unit.test.fake.extC', $managed['module']);
+    $this->assertSame($entityId, $managed['entity_id']);
+  }
+
+  public static function formerModules(): array {
+    return [
+      'first location' => ['unit.test.fake.extA'],
+      'second location' => ['unit.test.fake.extB'],
+    ];
+  }
+
+  /**
    * @dataProvider sampleEntityTypes
    *
    * @param string $entityName
