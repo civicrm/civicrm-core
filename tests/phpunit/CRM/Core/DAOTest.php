@@ -105,6 +105,30 @@ class CRM_Core_DAOTest extends CiviUnitTestCase {
   }
 
   /**
+   * Reference counting must tolerate a reference table that does not exist yet.
+   *
+   * During an upgrade a reference can point at a table that has not been created
+   * yet - e.g. a new extension table whose schema upgrade runs after a core step
+   * that counts references to a shared entity like a message template. Counting
+   * or finding references to such a table must return nothing rather than error.
+   */
+  public function testReferenceToMissingTableDuringUpgrade(): void {
+    $ref = new CRM_Core_Reference_Basic('civicrm_not_a_real_table_zzz', 'msg_template_id', 'civicrm_msg_template', 'id');
+    $target = new CRM_Core_DAO_MessageTemplate();
+    $target->id = 1;
+
+    CRM_Core_Session::singleton()->set('isUpgradePending', TRUE);
+    try {
+      $this->assertTrue(CRM_Core_Config::isUpgradeMode());
+      $this->assertSame(0, (int) $ref->getReferenceCount($target)['count']);
+      $this->assertNull($ref->findReferences($target));
+    }
+    finally {
+      CRM_Core_Session::singleton()->set('isUpgradePending', FALSE);
+    }
+  }
+
+  /**
    * @return array
    */
   public static function composeQueryExamples() {
