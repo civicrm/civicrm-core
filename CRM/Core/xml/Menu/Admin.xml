@@ -80,7 +80,7 @@
      <path>civicrm/admin/reltype/edit</path>
      <title>Edit Relationship Type</title>
      <page_callback>CRM_Admin_Form_RelationshipType</page_callback>
-     <access_arguments>administer CiviCRM system,administer CiviCRM data,access CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/subtype/edit</path>
