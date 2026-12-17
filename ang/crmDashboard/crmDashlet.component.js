@@ -65,6 +65,7 @@
       };
 
       this.forceRefresh = function() {
+        CRM.api4Manager.clearCache();
         if (ctrl.dashlet.url) {
           reload(ctrl.dashlet.url);
         } else if (ctrl.dashlet.directive) {

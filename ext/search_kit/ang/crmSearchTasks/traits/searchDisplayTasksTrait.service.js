@@ -140,13 +140,28 @@
 
       // Use ajax to select all rows on every page
       selectAllPages: function() {
-        const ctrl = this;
-        ctrl.loadingAllRows = ctrl.allRowsSelected = true;
-        const params = ctrl.getApiParams('id');
-        crmApi4('SearchDisplay', 'run', params).then(function(ids) {
-          ctrl.loadingAllRows = false;
-          ctrl.selectedRows = [...new Set(ids)];
+        this.cancelSelectAllPages();
+        const signal = (this._selectAllAbortController = new window.AbortController()).signal;
+        this.loadingAllRows = this.allRowsSelected = true;
+        const params = this.getApiParams('id');
+        // Not cached, to avoid acting on records which no longer match.
+        // The user is waiting, so high priority & maxBatchSize: 1 to avoid being held up by slower requests.
+        crmApi4('SearchDisplay', 'run', params, {priority: 10, maxBatchSize: 1, signal}).then((ids) => {
+          if (!signal.aborted) {
+            this.loadingAllRows = false;
+            this.selectedRows = [...new Set(ids)];
+          }
+        }, () => {
+          if (!signal.aborted) {
+            this.loadingAllRows = this.allRowsSelected = false;
+          }
         });
+      },
+
+      // Discard a pending selectAllPages() request, e.g. because the filters have changed
+      cancelSelectAllPages: function() {
+        this._selectAllAbortController?.abort();
+        this.loadingAllRows = false;
       },
 
       // Select all rows on the current page
@@ -157,6 +172,7 @@
 
       // Clear any selected rows
       selectNone: function() {
+        this.cancelSelectAllPages();
         this.allRowsSelected = false;
         this.selectedRows = this.selectedRows ?? [];
         this.selectedRows.length = 0;
@@ -264,6 +280,7 @@
       // onChangeFilters callback
       onChangeFilters: [function() {
         // Reset selection when filters are changed
+        this.cancelSelectAllPages();
         this.selectedRows = [];
         this.allRowsSelected = false;
       }],
