@@ -739,6 +739,8 @@ class CRM_Core_ManagedEntities {
             $plan[$newKey]['id'] = $plan[$oldKey]['id'];
             $plan[$newKey]['entity_id'] = $plan[$oldKey]['entity_id'];
             $plan[$newKey]['checksum'] = NULL;
+            // Keep the record's modified state so that 'update' => 'unmodified' still protects local changes
+            $plan[$newKey]['entity_modified_date'] = $plan[$oldKey]['entity_modified_date'] ?? NULL;
           }
         }
       }
