@@ -41,8 +41,10 @@ class CRM_Upgrade_Headless {
       throw new Exception($error);
     }
 
-    // Disable our SQL triggers
-    CRM_Core_DAO::dropTriggers();
+    // Disable our SQL triggers before running incremental schema/data revisions.
+    if ($upgrade->hasIncrementalRevisions($currentVer)) {
+      CRM_Core_DAO::dropTriggers();
+    }
 
     // CRM-11156
     if (empty($this->preUpgradeMessage)) {

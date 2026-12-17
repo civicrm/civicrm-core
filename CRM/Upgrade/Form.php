@@ -253,6 +253,27 @@ SET    version = '$version'
   }
 
   /**
+   * Determine whether there are any incremental SQL/PHP revisions to execute
+   * when upgrading from $currentVer.
+   *
+   * Point/patch releases typically have no incremental revisions (only version
+   * updates and cache/trigger rebuilds), so upgrade runners can avoid dropping
+   * all SQL triggers upfront when no incremental revisions will run.
+   *
+   * @param string $currentVer
+   *
+   * @return bool
+   */
+  public function hasIncrementalRevisions(string $currentVer): bool {
+    foreach ($this->getRevisionSequence() as $rev) {
+      if (version_compare($currentVer, $rev) < 0) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
    * @param $tplFile
    * @param $rev
    *
