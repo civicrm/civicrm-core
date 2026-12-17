@@ -864,6 +864,47 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
   }
 
   /**
+   * An exported APIv4 managed entity omits default values such as is_active.
+   * It should still be reactivated when its module is re-enabled.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testManagedGroupReactivation(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Managed Smart Group')
+      ->execute()->single();
+
+    $export = Group::export(FALSE)
+      ->setId($original['id'])
+      ->execute()->single();
+    $this->assertArrayNotHasKey('is_active', $export['params']['values']);
+
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $declaration = ['module' => $module] + $export;
+    $modulesToReconcile = [$module];
+
+    // Create the managed group while the module is enabled.
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile($modulesToReconcile);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    // Disabling the module disables the managed group.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, FALSE)]))->reconcile($modulesToReconcile);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+
+    // Re-enabling the module reactivates the managed group.
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile($modulesToReconcile);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+  }
+
+  /**
    * Tests a scenario where a record may already exist and we want to make it a managed entity.
    *
    * @throws \CRM_Core_Exception

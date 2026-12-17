@@ -384,6 +384,9 @@ class CRM_Core_ManagedEntities {
       $params = ['checkPermissions' => FALSE] + $item['params'];
       $idField = CoreUtil::getIdFieldName($item['entity_type']);
       $params['values'][$idField] = $item['entity_id'];
+      if ($this->isActivationSupported($item['entity_type']) && !array_key_exists('is_active', $params['values'])) {
+        $params['values']['is_active'] = TRUE;
+      }
       // Exclude "weight" as that auto-adjusts
       if (CoreUtil::isType($item['entity_type'], 'SortableEntity')) {
         $weightCol = CoreUtil::getInfoItem($item['entity_type'], 'order_by');
