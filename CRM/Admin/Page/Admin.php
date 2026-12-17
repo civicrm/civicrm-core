@@ -51,6 +51,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Options for categorizing contact addresses and phone numbers (e.g. Home, Work, Billing, etc.).'),
           'url' => 'civicrm/admin/locationType',
         ],
+        'RelationshipTypes' => [
+          'title' => ts('Relationship Types'),
+          'desc' => ts('Contacts can be linked to each other through Relationships (e.g. Spouse, Employer, etc.). Define the types of relationships you want to record here.'),
+          'url' => 'civicrm/admin/reltype',
+        ],
       ],
       'System Settings' => [
         'Mappings' => [
