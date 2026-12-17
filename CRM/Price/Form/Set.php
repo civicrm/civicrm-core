@@ -84,9 +84,18 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
     if ($action) {
       $this->_action = $action;
     }
+    // Without an action (e.g. civicrm/admin/price/add), add a set
+    if (!$this->_action) {
+      $this->_action = CRM_Core_Action::ADD;
+    }
 
     // current set id
     $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
+    // Delete and preview have their own routes now
+    if ($this->_action & (CRM_Core_Action::DELETE | CRM_Core_Action::PREVIEW)) {
+      $path = ($this->_action & CRM_Core_Action::DELETE) ? 'civicrm/admin/price/delete' : 'civicrm/admin/price/preview';
+      CRM_Utils_System::redirect(CRM_Utils_System::url($path, ['reset' => 1, 'sid' => $this->_sid], FALSE, NULL, FALSE));
+    }
     if ($this->_sid) {
       // Reserved sets can't be edited or copied (the list doesn't offer it)
       $this->checkPriceSet($this->_sid, (bool) ($this->_action & (CRM_Core_Action::UPDATE | CRM_Core_Action::COPY)));
@@ -309,14 +318,13 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
     }
     else {
       $set = CRM_Price_BAO_PriceSet::create($params);
-      // Jump directly to adding a field if popups are disabled
-      $action = CRM_Core_Resources::singleton()->ajaxPopupsEnabled ? 'browse' : 'add';
-      $url = CRM_Utils_System::url('civicrm/admin/price/field/edit', [
-        'reset' => 1,
-        'action' => $action,
-        'sid' => $set->id,
-        'new' => 1,
-      ]);
+      // Go on to the set's fields, or straight to adding a field if popups are disabled
+      if (CRM_Core_Resources::singleton()->ajaxPopupsEnabled) {
+        $url = CRM_Utils_System::url('civicrm/admin/price/field', ['reset' => 1], FALSE, '/?sid=' . $set->id);
+      }
+      else {
+        $url = CRM_Utils_System::url('civicrm/admin/price/field/edit', ['reset' => 1, 'action' => 'add', 'sid' => $set->id]);
+      }
       CRM_Core_Session::setStatus(ts("Your Set '%1' has been added. You can add fields to this set now.",
         [1 => $set->title]
       ), ts('Saved'), 'success');

@@ -75,13 +75,13 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
     }
     $this->_sid = $this->getPriceSetIdForField($this->_fid);
     $this->checkPriceSet($this->_sid, $this->_action != CRM_Core_Action::VIEW);
-    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field/option', "reset=1&action=browse&fid={$this->_fid}&sid={$this->_sid}", FALSE, "/?fid={$this->_fid}"));
+    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field/option', 'reset=1', FALSE, "/?fid={$this->_fid}"));
     // Text fields have a single option
     if ($this->_action == CRM_Core_Action::ADD
       && CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceField', $this->_fid, 'html_type') === 'Text'
       && CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_price_field_value WHERE price_field_id = %1', [1 => [$this->_fid, 'Integer']])
     ) {
-      CRM_Core_Error::statusBounce(ts('A text price field has only one option.'), CRM_Utils_System::url('civicrm/admin/price/field/option', "reset=1&action=browse&fid={$this->_fid}&sid={$this->_sid}", FALSE, "/?fid={$this->_fid}"));
+      CRM_Core_Error::statusBounce(ts('A text price field has only one option.'), CRM_Utils_System::url('civicrm/admin/price/field/option', 'reset=1', FALSE, "/?fid={$this->_fid}"));
     }
     if ($this->_action == CRM_Core_Action::DELETE) {
       $this->usedBy = $this->assignPriceSetUsedBy($this->_sid);

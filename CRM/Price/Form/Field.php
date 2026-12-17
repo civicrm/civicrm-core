@@ -92,6 +92,14 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
 
     $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
     $this->_fid = CRM_Utils_Request::retrieve('fid', 'Positive', $this);
+    // Delete and preview have their own routes now
+    if ($this->_action & CRM_Core_Action::DELETE) {
+      CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/admin/price/field/delete', ['reset' => 1, 'fid' => $this->_fid], FALSE, NULL, FALSE));
+    }
+    if ($this->_action & CRM_Core_Action::PREVIEW) {
+      $params = $this->_fid ? ['fid' => $this->_fid] : ['sid' => $this->_sid, 'context' => 'field'];
+      CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/admin/price/preview', ['reset' => 1] + $params, FALSE, NULL, FALSE));
+    }
     // An existing field's set comes from the field, not the url
     if ($this->_fid) {
       $this->_sid = $this->getPriceSetIdForField($this->_fid);
@@ -100,7 +108,7 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
       CRM_Core_Error::statusBounce(ts('Price set not found.'), CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
     }
     $this->checkPriceSet($this->_sid, !($this->_action & CRM_Core_Action::VIEW));
-    $url = CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$this->_sid}", FALSE, "/?sid={$this->_sid}");
+    $url = CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, "/?sid={$this->_sid}");
     $this->setReturnUrl($url);
     $breadCrumb = [['title' => ts('Price Set Fields'), 'url' => $url]];
 
@@ -370,7 +378,7 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
     // if view mode pls freeze it with the done button.
     if ($this->_action & CRM_Core_Action::VIEW) {
       $this->freeze();
-      $url = CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&action=browse&sid=' . $this->_sid, FALSE, '/?sid=' . $this->_sid);
+      $url = CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, '/?sid=' . $this->_sid);
       $this->addElement('xbutton',
         'done',
         ts('Done'),
@@ -637,7 +645,7 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
       $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/price/field/edit', 'reset=1&action=add&sid=' . $this->_sid));
     }
     else {
-      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1&action=browse&sid=' . $this->_sid, FALSE, '/?sid=' . $this->_sid));
+      $session->replaceUserContext(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, '/?sid=' . $this->_sid));
     }
   }
 

@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_PriceField_Values',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_PriceField_Values',
-        'label' => E::ts('Administer Price Field Options'),
+        'label' => ts('Administer Price Field Options'),
         'api_entity' => 'PriceFieldValue',
         'api_params' => [
           'version' => 4,
@@ -35,13 +35,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_PriceField_Values_SearchDisplay_Administer_PriceField_Values',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_PriceField_Values',
-        'label' => E::ts('Administer Price Field Options'),
+        'label' => ts('Administer Price Field Options'),
         'saved_search_id.name' => 'Administer_PriceField_Values',
         'type' => 'table',
         'settings' => [

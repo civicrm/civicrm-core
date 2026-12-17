@@ -62,7 +62,7 @@ class CRM_Price_Form_Preview extends CRM_Core_Form {
     $this->groupId = (int) $groupId;
     $this->fieldId = $fieldId ? (int) $fieldId : NULL;
     if ($fieldId || CRM_Utils_Request::retrieve('context', 'Alphanumeric', $this) === 'field') {
-      $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$groupId}", FALSE, "/?sid={$groupId}"));
+      $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, "/?sid={$groupId}"));
     }
     else {
       $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
@@ -72,7 +72,8 @@ class CRM_Price_Form_Preview extends CRM_Core_Form {
       $groupTree = CRM_Price_BAO_PriceSet::getSetDetail($groupId);
       $this->_groupTree[$groupId]['fields'][$fieldId] = $groupTree[$groupId]['fields'][$fieldId];
       $this->assign('preview_type', 'field');
-      $url = CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$groupId}", FALSE, "/?sid={$groupId}");
+      $this->setTitle(ts('Preview Price Field'));
+      $url = CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, "/?sid={$groupId}");
       $breadCrumb = [
         [
           'title' => ts('Price Set Fields'),

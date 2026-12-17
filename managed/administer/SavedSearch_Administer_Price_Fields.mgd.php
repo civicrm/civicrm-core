@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Price_Fields',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Price_Fields',
-        'label' => E::ts('Price Fields'),
+        'label' => ts('Price Fields'),
         'api_entity' => 'PriceField',
         'api_params' => [
           'version' => 4,
@@ -50,13 +50,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Price_Fields_SearchDisplay_Administer_Price_Fields',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Price_Fields',
-        'label' => E::ts('Price Fields'),
+        'label' => ts('Price Fields'),
         'saved_search_id.name' => 'Administer_Price_Fields',
         'type' => 'table',
         'settings' => [
@@ -208,7 +209,7 @@ return [
           'draggable' => 'weight',
           'toolbar' => [
             [
-              'path' => 'civicrm/admin/price/field/edit?action=preview&sid=[price_set_id]&reset=1&context=field',
+              'path' => 'civicrm/admin/price/preview?reset=1&sid=[price_set_id]&context=field',
               'icon' => 'fa-external-link',
               'text' => 'Preview',
               'style' => 'default',

@@ -1,7 +1,8 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
-// Temporary check can be removed when moving this file to the civi_contribute extension.
+// The Price Fields screen shows this panel on every site, but the search only works with CiviContribute
+// enabled. Moving it to civi_contribute wouldn't help: a disabled extension's saved searches are kept.
+// ('cleanup' => 'always' removes it again when the component is disabled.)
 if (!CRM_Core_Component::isEnabled('CiviContribute')) {
   return [];
 }
@@ -11,12 +12,13 @@ return [
     'name' => 'SavedSearch_Price_Set_Usage_Contribution_Pages',
     'entity' => 'SavedSearch',
     'cleanup' => 'always',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Price_Set_Usage_Contribution_Pages',
-        'label' => E::ts('Price Set Usage: Contribution Pages'),
+        'label' => ts('Price Set Usage: Contribution Pages'),
         'api_entity' => 'PriceSetEntity',
         'api_params' => [
           'version' => 4,
@@ -56,12 +58,13 @@ return [
     'name' => 'SavedSearch_Price_Set_Usage_Contribution_Pages_SearchDisplay_Price_Set_Usage_Contribution_Pages',
     'entity' => 'SearchDisplay',
     'cleanup' => 'always',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Price_Set_Usage_Contribution_Pages',
-        'label' => E::ts('Price Set Usage: Contribution Pages'),
+        'label' => ts('Price Set Usage: Contribution Pages'),
         'saved_search_id.name' => 'Price_Set_Usage_Contribution_Pages',
         'type' => 'table',
         'settings' => [

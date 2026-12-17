@@ -1,17 +1,17 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
 return [
   [
     'name' => 'SavedSearch_Administer_Price_Sets',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Price_Sets',
-        'label' => E::ts('Price Sets'),
+        'label' => ts('Price Sets'),
         'api_entity' => 'PriceSet',
         'api_params' => [
           'version' => 4,
@@ -59,13 +59,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Price_Sets_SearchDisplay_Administer_Price_Sets',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Price_Sets',
-        'label' => E::ts('Price Sets'),
+        'label' => ts('Price Sets'),
         'saved_search_id.name' => 'Administer_Price_Sets',
         'type' => 'table',
         'settings' => [
@@ -108,7 +109,7 @@ return [
                   'join' => '',
                   'target' => '',
                   'icon' => 'fa-list-alt',
-                  'text' => E::ts('Fields (%1)', [1 => '[COUNT_PriceSet_PriceField_price_set_id_01_id]']),
+                  'text' => ts('Fields (%1)', [1 => '[COUNT_PriceSet_PriceField_price_set_id_01_id]']),
                   'style' => 'default',
                   'path' => 'civicrm/admin/price/field#/?sid=[id]',
                   'conditions' => [],

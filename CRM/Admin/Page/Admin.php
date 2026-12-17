@@ -56,6 +56,11 @@ class CRM_Admin_Page_Admin extends CRM_Core_Page {
           'desc' => ts('Contacts can be linked to each other through Relationships (e.g. Spouse, Employer, etc.). Define the types of relationships you want to record here.'),
           'url' => 'civicrm/admin/reltype',
         ],
+        'PriceSets' => [
+          'title' => ts('Price Sets'),
+          'desc' => ts('Price sets allow you to offer multiple options with associated fees (e.g. pre-conference workshops, additional meals, etc.). Configure Price Sets for events which need more than a single set of fee levels.'),
+          'url' => 'civicrm/admin/price',
+        ],
       ],
       'System Settings' => [
         'Mappings' => [

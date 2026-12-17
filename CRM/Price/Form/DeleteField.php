@@ -55,7 +55,7 @@ class CRM_Price_Form_DeleteField extends CRM_Core_Form {
     $this->_fid = (int) CRM_Utils_Request::retrieve('fid', 'Positive', $this);
     $setId = $this->getPriceSetIdForField($this->_fid);
     $this->checkPriceSet($setId, TRUE);
-    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid=$setId", FALSE, "/?sid=$setId"));
+    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, "/?sid=$setId"));
     $this->usedBy = $this->assignPriceSetUsedBy($setId);
 
     $this->fieldLabel = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceField',
