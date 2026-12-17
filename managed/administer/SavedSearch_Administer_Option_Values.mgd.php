@@ -1,18 +1,18 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
-// Shared by the per-group option screens (afsearchOptions*), which filter it by option group.
+// Shared by the option value screens in core and AdminUI, which each filter it by option group (often with a display of their own).
 return [
   [
     'name' => 'SavedSearch_Administer_Option_Values',
     'entity' => 'SavedSearch',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Administer_Option_Values',
-        'label' => E::ts('Administer Option Values'),
+        'label' => ts('Administer Option Values'),
         'api_entity' => 'OptionValue',
         'api_params' => [
           'version' => 4,
@@ -45,13 +45,14 @@ return [
   [
     'name' => 'SavedSearch_Administer_Option_Values_SearchDisplay_Option_Values_Table',
     'entity' => 'SearchDisplay',
-    'cleanup' => 'always',
+    'cleanup' => 'unused',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Option_Values_Table',
-        'label' => E::ts('Option Values'),
+        'label' => ts('Option Values'),
         'saved_search_id.name' => 'Administer_Option_Values',
         'type' => 'table',
         'settings' => [
