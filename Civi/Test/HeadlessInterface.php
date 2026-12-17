@@ -19,6 +19,8 @@ namespace Civi\Test;
  * @see EndToEndInterface
  * @see HookInterface
  * @see TransactionalInterface
+ *
+ * @api
  */
 interface HeadlessInterface {
 
