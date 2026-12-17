@@ -746,7 +746,7 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
       return $this->getSubmittedValue('source');
     }
     [$userName] = CRM_Contact_BAO_Contact_Location::getEmailDetails(CRM_Core_Session::singleton()->get('userID'));
-    $userName = htmlspecialchars((string) $userName, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
+    $userName = CRM_Utils_String::escapeHtml((string) $userName);
     return ts('%1 Membership: Offline membership renewal (by %2)', [
       1 => $this->getMembershipTypeValue('name'),
       2 => $userName,
