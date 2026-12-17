@@ -21,6 +21,7 @@
 class CRM_Price_Form_Field extends CRM_Core_Form {
 
   use CRM_Core_Form_EntityFormTrait;
+  use CRM_Price_Form_PriceSetCheckTrait;
 
   /**
    * Explicitly declare the entity api name.
@@ -91,7 +92,16 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
 
     $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
     $this->_fid = CRM_Utils_Request::retrieve('fid', 'Positive', $this);
+    // An existing field's set comes from the field, not the url
+    if ($this->_fid) {
+      $this->_sid = $this->getPriceSetIdForField($this->_fid);
+    }
+    if (!$this->_sid) {
+      CRM_Core_Error::statusBounce(ts('Price set not found.'), CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
+    }
+    $this->checkPriceSet($this->_sid, !($this->_action & CRM_Core_Action::VIEW));
     $url = CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$this->_sid}", FALSE, "/?sid={$this->_sid}");
+    $this->setReturnUrl($url);
     $breadCrumb = [['title' => ts('Price Set Fields'), 'url' => $url]];
 
     $this->_extendComponentId = [];
@@ -332,23 +342,25 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
     // is active ?
     $this->add('checkbox', 'is_active', ts('Active?'));
 
-    // add buttons
-    $this->addButtons([
-      [
-        'type' => 'next',
-        'name' => ts('Save'),
-        'isDefault' => TRUE,
-      ],
-      [
-        'type' => 'next',
-        'name' => ts('Save and New'),
-        'subName' => 'new',
-      ],
-      [
-        'type' => 'cancel',
-        'name' => ts('Cancel'),
-      ],
-    ]);
+    // add buttons (view mode only has Done, below)
+    if (!($this->_action & CRM_Core_Action::VIEW)) {
+      $this->addButtons([
+        [
+          'type' => 'next',
+          'name' => ts('Save'),
+          'isDefault' => TRUE,
+        ],
+        [
+          'type' => 'next',
+          'name' => ts('Save and New'),
+          'subName' => 'new',
+        ],
+        [
+          'type' => 'cancel',
+          'name' => ts('Cancel'),
+        ],
+      ]);
+    }
     // is public?
     $this->add('select', 'visibility_id', ts('Visibility'), CRM_Core_PseudoConstant::visibility());
 
@@ -608,6 +620,10 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
    * @throws \CRM_Core_Exception
    */
   public function postProcess() {
+    // View mode doesn't save (and isn't checked for reserved sets)
+    if ($this->_action & CRM_Core_Action::VIEW) {
+      return;
+    }
     // store the submitted values in an array
     $params = $this->controller->exportValues('Field');
     $params['id'] = $this->getEntityId();

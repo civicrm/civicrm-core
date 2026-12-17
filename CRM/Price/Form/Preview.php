@@ -21,6 +21,22 @@
  */
 class CRM_Price_Form_Preview extends CRM_Core_Form {
 
+  use CRM_Price_Form_PriceSetCheckTrait;
+
+  /**
+   * The price set being previewed.
+   *
+   * @var int
+   */
+  protected $groupId;
+
+  /**
+   * The price field being previewed, if only one.
+   *
+   * @var int|null
+   */
+  protected $fieldId;
+
   /**
    * The group tree data.
    *
@@ -36,9 +52,21 @@ class CRM_Price_Form_Preview extends CRM_Core_Form {
    * @return void
    */
   public function preProcess() {
-    // get the controller vars
-    $groupId = $this->get('groupId');
-    $fieldId = $this->get('fieldId');
+    // The set and field come from the url (or from a page embedding this form)
+    $fieldId = CRM_Utils_Request::retrieve('fid', 'Positive', $this) ?: $this->get('fieldId');
+    $groupId = $fieldId ? $this->getPriceSetIdForField($fieldId) : (CRM_Utils_Request::retrieve('sid', 'Positive', $this) ?: $this->get('groupId'));
+    if (!$groupId) {
+      CRM_Core_Error::statusBounce(ts('Price set not found.'), CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
+    }
+    $this->checkPriceSet($groupId, FALSE);
+    $this->groupId = (int) $groupId;
+    $this->fieldId = $fieldId ? (int) $fieldId : NULL;
+    if ($fieldId || CRM_Utils_Request::retrieve('context', 'Alphanumeric', $this) === 'field') {
+      $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field', "reset=1&action=browse&sid={$groupId}", FALSE, "/?sid={$groupId}"));
+    }
+    else {
+      $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
+    }
 
     if ($fieldId) {
       $groupTree = CRM_Price_BAO_PriceSet::getSetDetail($groupId);
@@ -76,8 +104,7 @@ class CRM_Price_Form_Preview extends CRM_Core_Form {
    */
   public function setDefaultValues() {
     $defaults = [];
-    $groupId = $this->get('groupId');
-    $fieldId = $this->get('fieldId');
+    $groupId = $this->groupId;
     if (!empty($this->_groupTree[$groupId]['fields'])) {
       foreach ($this->_groupTree[$groupId]['fields'] as $key => $val) {
         foreach ($val['options'] as $keys => $values) {

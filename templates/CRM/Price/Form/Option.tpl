@@ -8,7 +8,15 @@
  +--------------------------------------------------------------------+
 *}
 <div class="crm-form-block">
-  {if $action eq 8}
+  {if $action eq 8 and $usedBy}
+    <div id="price_set_used_by" class="messages status no-popup">
+      {icon icon="fa-info-circle"}{/icon}
+      {ts 1=$usedPriceSetTitle|purify}Unable to delete the '%1' Price Field Option - it is currently in use by one or more active events  or contribution pages or contributions.{/ts}
+      {if $usedBy.civicrm_event or $usedBy.civicrm_contribution_page}
+        {include file="CRM/Price/Page/table.tpl"}
+      {/if}
+    </div>
+  {elseif $action eq 8}
     <div class="messages status no-popup">
       {icon icon="fa-info-circle"}{/icon}
       {ts}WARNING: Deleting this option will result in the loss of all data.{/ts} {ts}This action cannot be undone.{/ts} {ts}Do you want to continue?{/ts}

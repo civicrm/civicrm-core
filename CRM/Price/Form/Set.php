@@ -21,6 +21,7 @@
 class CRM_Price_Form_Set extends CRM_Core_Form {
 
   use CRM_Core_Form_EntityFormTrait;
+  use CRM_Price_Form_PriceSetCheckTrait;
 
   /**
    * The set id saved to the session for an update.
@@ -86,6 +87,11 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
 
     // current set id
     $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
+    if ($this->_sid) {
+      // Reserved sets can't be edited or copied (the list doesn't offer it)
+      $this->checkPriceSet($this->_sid, (bool) ($this->_action & (CRM_Core_Action::UPDATE | CRM_Core_Action::COPY)));
+    }
+    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
 
     // Copy opens the form filled in from the original set, without an id, so saving creates a new set
     if ($this->_action & CRM_Core_Action::COPY) {

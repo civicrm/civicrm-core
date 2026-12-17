@@ -8,11 +8,19 @@
  +--------------------------------------------------------------------+
 *}
 {* this template is used for confirmation of delete for a price set  *}
+{if $usedBy}
+    <div id="price_set_used_by" class="messages status no-popup">
+      {icon icon="fa-info-circle"}{/icon}
+      {ts 1=$title|purify}Unable to delete the '%1' price set - it is currently in use by one or more active events or contribution pages or contributions or event templates.{/ts}
+      {include file="CRM/Price/Page/table.tpl" action=8}
+    </div>
+{else}
     <div class="messages status no-popup">
      <img src="{$config->resourceBase}i/Inform.gif" alt="{ts escape='htmlattribute'}status{/ts}"/>
-          {ts 1=$title}WARNING: Deleting this price set will result in the loss of all '%1' data.{/ts} {ts}This action cannot be undone.{/ts} {ts}Do you want to continue?{/ts}
+          {ts 1=$title|purify}WARNING: Deleting this price set will result in the loss of all '%1' data.{/ts} {ts}This action cannot be undone.{/ts} {ts}Do you want to continue?{/ts}
 
     </div>
+{/if}
 
 <div class="form-item">
     {include file="CRM/common/formButtons.tpl" location=''}
