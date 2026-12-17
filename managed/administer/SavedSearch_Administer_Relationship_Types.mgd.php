@@ -85,14 +85,14 @@ return [
             [
               'type' => 'field',
               'key' => 'contact_sub_type_a:label',
-              'rewrite' => '{if $contact_sub_type_a_label}[contact_sub_type_a:label]{elseif $contact_type_a_label}[contact_type_a:label]{else}{ts}Any{/ts}{/if}',
+              'rewrite' => '{if $contact_sub_type_a_label}{$contact_sub_type_a_label}{elseif $contact_type_a_label}{$contact_type_a_label}{else}{ts}Any{/ts}{/if}',
               'label' => 'Contact Type A',
               'sortable' => TRUE,
             ],
             [
               'type' => 'field',
               'key' => 'contact_sub_type_b:label',
-              'rewrite' => '{if $contact_sub_type_b_label}[contact_sub_type_b:label]{elseif $contact_type_b_label}[contact_type_b:label]{else}{ts}Any{/ts}{/if}',
+              'rewrite' => '{if $contact_sub_type_b_label}{$contact_sub_type_b_label}{elseif $contact_type_b_label}{$contact_type_b_label}{else}{ts}Any{/ts}{/if}',
               'label' => 'Contact Type B',
               'sortable' => TRUE,
             ],
