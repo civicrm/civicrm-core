@@ -598,6 +598,145 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
   }
 
   /**
+   * Verify explicit single-table schema changes refresh cached source metadata
+   * before logging triggers are rebuilt (both removing and adding ON UPDATE).
+   */
+  public function testTriggerInfoRefreshesSourceMetadataAfterExplicitSchemaChange(): void {
+    CRM_Core_DAO::executeQuery("CREATE TABLE `civicrm_test_table` (
+      id int(10) unsigned NOT NULL AUTO_INCREMENT,
+      label varchar(64) DEFAULT NULL,
+      marker timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    Civi::settings()->set('logging', TRUE);
+
+    $schema = new CRM_Logging_Schema();
+    // Warm columnSpecs cache while marker has ON UPDATE CURRENT_TIMESTAMP.
+    $schema->columnsWithDiffSpecs('civicrm_test_table', 'log_civicrm_test_table');
+
+    // Case 1: Remove ON UPDATE CURRENT_TIMESTAMP and reconcile with explicit MODIFY.
+    CRM_Core_DAO::executeQuery('ALTER TABLE `civicrm_test_table` MODIFY `marker` timestamp NULL DEFAULT NULL');
+    $schema->fixSchemaDifferencesFor('civicrm_test_table', ['MODIFY' => ['marker']]);
+
+    $info = [];
+    $schema->triggerInfo($info, 'civicrm_test_table');
+    $updateSql = implode("\n", array_column(array_filter($info, fn($trigger) => $trigger['event'][0] === 'UPDATE'), 'sql'));
+    $this->assertStringContainsString("IFNULL(OLD.`marker`,'') <> IFNULL(NEW.`marker`,'')", $updateSql);
+
+    Civi::service('sql_triggers')->rebuild('civicrm_test_table', TRUE);
+    CRM_Core_DAO::executeQuery("INSERT INTO `civicrm_test_table` (`label`, `marker`) VALUES ('a', '2024-01-01 00:00:00')");
+    CRM_Core_DAO::executeQuery("UPDATE `civicrm_test_table` SET `marker` = '2025-01-01 00:00:00' WHERE `id` = 1");
+    $logCount = (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM `log_civicrm_test_table`');
+    $this->assertSame(2, $logCount, 'Updating a column that no longer has ON UPDATE CURRENT_TIMESTAMP should be logged.');
+
+    // Case 2: Re-add ON UPDATE CURRENT_TIMESTAMP and reconcile with explicit MODIFY.
+    $schema->columnsWithDiffSpecs('civicrm_test_table', 'log_civicrm_test_table');
+    CRM_Core_DAO::executeQuery('ALTER TABLE `civicrm_test_table` MODIFY `marker` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP');
+    $schema->fixSchemaDifferencesFor('civicrm_test_table', ['MODIFY' => ['marker']]);
+
+    $info = [];
+    $schema->triggerInfo($info, 'civicrm_test_table');
+    $updateSql = implode("\n", array_column(array_filter($info, fn($trigger) => $trigger['event'][0] === 'UPDATE'), 'sql'));
+    $this->assertStringNotContainsString("IFNULL(OLD.`marker`,'') <> IFNULL(NEW.`marker`,'')", $updateSql);
+
+    // Case 3: Add a new ON UPDATE CURRENT_TIMESTAMP column and reconcile with explicit ADD.
+    $schema->columnsWithDiffSpecs('civicrm_test_table', 'log_civicrm_test_table');
+    CRM_Core_DAO::executeQuery('ALTER TABLE `civicrm_test_table` ADD COLUMN `marker_added` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP');
+    $schema->fixSchemaDifferencesFor('civicrm_test_table', ['ADD' => ['marker_added']]);
+    Civi::service('sql_triggers')->rebuild('civicrm_test_table', TRUE);
+
+    $info = [];
+    $schema->triggerInfo($info, 'civicrm_test_table');
+    $updateSql = implode("\n", array_column(array_filter($info, fn($trigger) => $trigger['event'][0] === 'UPDATE'), 'sql'));
+    $this->assertStringContainsString('`marker_added`', $updateSql);
+    $this->assertStringNotContainsString("IFNULL(OLD.`marker_added`,'') <> IFNULL(NEW.`marker_added`,'')", $updateSql);
+  }
+
+  /**
+   * Verify fixSchemaDifferencesFor() refreshes source-table metadata when
+   * calculating differences after multiple tables are altered in one request.
+   */
+  public function testFixSchemaDifferencesForRefreshesSourceMetadataAcrossMultipleTables(): void {
+    CRM_Core_DAO::executeQuery("CREATE TABLE `civicrm_test_table_a` (
+      id int(10) unsigned NOT NULL AUTO_INCREMENT,
+      PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    CRM_Core_DAO::executeQuery("CREATE TABLE `civicrm_test_table_b` (
+      id int(10) unsigned NOT NULL AUTO_INCREMENT,
+      PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    try {
+      $schema = new CRM_Logging_Schema();
+      $schema->fixSchemaDifferencesFor('civicrm_test_table_a');
+      $schema->fixSchemaDifferencesFor('civicrm_test_table_b');
+
+      // Warm columnSpecs cache for both tables.
+      $schema->columnsWithDiffSpecs('civicrm_test_table_a', 'log_civicrm_test_table_a');
+      $schema->columnsWithDiffSpecs('civicrm_test_table_b', 'log_civicrm_test_table_b');
+
+      // Alter both tables in the same request.
+      CRM_Core_DAO::executeQuery('ALTER TABLE `civicrm_test_table_a` ADD COLUMN `newvalue` int DEFAULT NULL');
+      CRM_Core_DAO::executeQuery('ALTER TABLE `civicrm_test_table_b` ADD COLUMN `newvalue` int DEFAULT NULL');
+
+      // Sync the first with an explicit column list, then reconcile the second
+      // without passing $resetTableCache = TRUE.
+      $schema->fixSchemaDifferencesFor('civicrm_test_table_a', ['ADD' => ['newvalue']]);
+      $schema->fixSchemaDifferencesFor('civicrm_test_table_b');
+
+      $dao = CRM_Core_DAO::executeQuery('SHOW CREATE TABLE `log_civicrm_test_table_b`');
+      $dao->fetch();
+      $this->assertStringContainsString('`newvalue`', $dao->Create_Table, 'Second log table should receive the newly added column even when $resetTableCache is FALSE.');
+
+      $logSpecs = Invasive::call([$schema, 'columnSpecsOf'], ['log_civicrm_test_table_b']);
+      $this->assertArrayHasKey('newvalue', $logSpecs);
+    }
+    finally {
+      CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS `log_civicrm_test_table_a`');
+      CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS `log_civicrm_test_table_b`');
+      CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS `civicrm_test_table_a`');
+      CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS `civicrm_test_table_b`');
+    }
+  }
+
+  /**
+   * Verify checking schema differences before a log table exists does not
+   * retain a stale empty cache entry after the log table is created.
+   */
+  public function testColumnSpecsDoesNotCacheMissingLogTable(): void {
+    CRM_Core_DAO::executeQuery("CREATE TABLE `civicrm_test_table` (
+      id int(10) unsigned NOT NULL AUTO_INCREMENT,
+      val int DEFAULT NULL,
+      PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $schema = new CRM_Logging_Schema();
+    // Before log_civicrm_test_table exists, all source columns appear under ADD.
+    $before = $schema->columnsWithDiffSpecs('civicrm_test_table', 'log_civicrm_test_table');
+    $this->assertSame(['id', 'val'], array_values($before['ADD']));
+
+    // Create the missing log table.
+    $schema->fixSchemaDifferencesFor('civicrm_test_table');
+
+    // Subsequent lookups must see the newly created log table columns.
+    $after = $schema->columnsWithDiffSpecs('civicrm_test_table', 'log_civicrm_test_table');
+    $this->assertSame([], array_values($after['ADD']));
+    $this->assertSame([], array_values($after['MODIFY']));
+    $this->assertSame([], array_values($after['OBSOLETE']));
+
+    $logSpecs = Invasive::call([$schema, 'columnSpecsOf'], ['log_civicrm_test_table']);
+    $this->assertArrayHasKey('log_conn_id', $logSpecs);
+    $this->assertArrayHasKey('id', $logSpecs);
+    $this->assertArrayHasKey('val', $logSpecs);
+
+    // updateLogTableSchema() relies on log_conn_id being present in columnSpecsOf().
+    $this->assertSame(0, $schema->updateLogTableSchema([
+      'updateChangedEngineConfig' => FALSE,
+      'forceEngineMigration' => FALSE,
+    ]));
+  }
+
+  /**
    * Determine if we are running on MySQL 8 version 8.0.19 or later.
    *
    * @return bool
