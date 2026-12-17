@@ -63,7 +63,6 @@ class CRM_Contact_Import_Form_Preview extends CRM_Import_Form_Preview {
     $tags = CRM_Core_BAO_Tag::getColorTags('civicrm_contact');
     if (!empty($tags)) {
       $this->add('select2', 'tag', ts('Tag imported records'), $tags, FALSE, [
-        'class' => 'huge',
         'placeholder' => ts('- select -'),
         'multiple' => TRUE,
       ]);
