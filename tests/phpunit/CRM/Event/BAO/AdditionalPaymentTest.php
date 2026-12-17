@@ -11,7 +11,10 @@
 
 use Civi\Api4\Contribution;
 use Civi\Api4\EntityFinancialAccount;
+use Civi\Api4\LineItem;
 use Civi\Api4\OptionValue;
+use Civi\Api4\Participant;
+use Civi\Api4\Payment;
 
 /**
  * Class CRM_Event_BAO_AdditionalPaymentTest
@@ -19,6 +22,10 @@ use Civi\Api4\OptionValue;
  * @group headless
  */
 class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
+
+  use CRMTraits_Financial_OrderTrait;
+
+  protected $_apiversion = 4;
 
   /**
    * Contact ID.
@@ -49,95 +56,65 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
    */
   public function tearDown(): void {
     $this->quickCleanUpFinancialEntities();
+    if (!empty($this->ids['OptionValue'])) {
+      OptionValue::delete(FALSE)
+        ->addWhere('id', 'IN', $this->ids['OptionValue'])
+        ->execute();
+    }
     parent::tearDown();
   }
 
   /**
    * Helper function to record participant with paid contribution.
    *
-   * @param float $actualPaidAmt
-   * @param array $participantParams
-   * @param array $contributionParams
+   * @param float $amountPaid
+   * @param array $participantValues
+   * @param array $contributionValues
    *
    * @return array
    */
-  protected function addParticipantWithPayment(float $actualPaidAmt, array $participantParams = [], array $contributionParams = []): array {
-    // -- processing priceSet using the BAO
-    $lineItems = [];
-
-    $participantParams = array_merge(
-      [
-        'send_receipt' => 1,
-        'is_test' => 0,
-        'is_pay_later' => 0,
-        'event_id' => $this->eventID,
-        'register_date' => date('Y-m-d') . ' 00:00:00',
-        'role_id' => 1,
-        'status_id' => 14,
-        'source' => 'Event_' . $this->eventID,
-        'contact_id' => $this->contactID,
-        'note' => 'Note added for Event_' . $this->eventID,
-        'fee_level' => 'Price_Field - 55',
-      ],
-      $participantParams
-    );
-
-    // create participant contribution with partial payment
-    $contributionParams = array_merge(
-      [
-        'source' => 'Fall Fundraiser Dinner: Offline registration',
-        'currency' => 'USD',
-        'receipt_date' => 'today',
-        'contact_id' => $this->contactID,
-        'financial_type_id' => $this->getFinancialTypeID('Event Fee'),
-        'payment_instrument_id' => 4,
-        'contribution_status_id' => 'Pending',
-        'receive_date' => 'today',
-        'api.Payment.create' => ['total_amount' => $actualPaidAmt],
-        'line_items' => [
-          [
-            'line_item' => [
-              [
-                'entity_table' => 'civicrm_participant',
-                'price_field_value_id' => $this->ids['PriceFieldValue']['PaidEvent_student'],
-              ],
-            ],
-            'params' => $participantParams,
-          ],
-        ],
-      ],
-      $contributionParams
-    );
-
-    $contribution = $this->callAPISuccess('Order', 'create', $contributionParams);
-    $this->ids['Contribution']['PaidEvent'] = $contribution['id'];
-    $participant = $this->callAPISuccessGetSingle('Participant', []);
-    $this->callAPISuccessGetSingle('ParticipantPayment', ['contribution_id' => $contribution['id'], 'participant_id' => $participant['id']]);
-
-    // Check it is correct.
-    try {
-      $contribution = Contribution::get(FALSE)
-        ->addWhere('id', '=', $contribution['id'])
-        ->addSelect('paid_amount', 'total_amount', 'balance_amount', 'contribution_status_id:label')
-        ->execute()
-        ->first();
-
-      $this->assertSame(100.0, $contribution['total_amount']);
-      $this->assertEquals($actualPaidAmt, $contribution['paid_amount'], 'Amount paid is not correct');
-      $this->assertEquals(100 - $actualPaidAmt, $contribution['balance_amount'], 'Balance is not correct');
-      if ($actualPaidAmt > 0) {
-        $this->assertSame('Partially paid', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
-      }
-      else {
-        $this->assertSame('Pending Label**', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
-      }
+  protected function addParticipantWithPayment(float $amountPaid, array $participantValues = [], array $contributionValues = []): array {
+    $order = $this->createSingleParticipantOrder(array_merge([
+      'contact_id' => $this->contactID,
+      'status_id:name' => 'Partially paid',
+      'is_pay_later' => FALSE,
+      'source' => 'Event_' . $this->eventID,
+    ], $participantValues), array_merge([
+      'source' => 'Fall Fundraiser Dinner: Offline registration',
+      'receive_date' => date('Y-m-d'),
+      'receipt_date' => date('Y-m-d'),
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+    ], $contributionValues));
+    $this->ids['Contribution']['PaidEvent'] = $order['id'];
+    if ($amountPaid) {
+      Payment::create(FALSE)
+        ->addValue('contribution_id', $order['id'])
+        ->addValue('total_amount', $amountPaid)
+        ->execute();
     }
-    catch (CRM_Core_Exception $e) {
-      $this->fail('Failed to retrieve contribution ' . $e->getMessage());
-    }
+
+    $participant = Participant::get(FALSE)
+      ->addWhere('event_id', '=', $this->eventID)
+      ->addSelect('id', 'status_id:name')
+      ->execute()->single();
+    $this->assertCount(1, LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $order['id'])
+      ->addWhere('entity_table', '=', 'civicrm_participant')
+      ->addWhere('entity_id', '=', $participant['id'])
+      ->execute());
+
+    $contribution = Contribution::get(FALSE)
+      ->addWhere('id', '=', $order['id'])
+      ->addSelect('contact_id', 'paid_amount', 'total_amount', 'balance_amount', 'contribution_status_id:name')
+      ->execute()->single();
+    $this->assertSame(100.0, $contribution['total_amount']);
+    $this->assertSame($amountPaid, $contribution['paid_amount'], 'Amount paid is not correct');
+    $this->assertSame(100 - $amountPaid, $contribution['balance_amount'], 'Balance is not correct');
+    $this->assertSame($amountPaid > 0 ? 'Partially paid' : 'Pending', $contribution['contribution_status_id:name'], 'Contribution status is not correct');
+
     return [
       'participant' => $participant,
-      'contribution' => $this->callAPISuccessGetSingle('Contribution', ['id' => $contribution['id']]),
+      'contribution' => $contribution,
     ];
   }
 
@@ -151,48 +128,29 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
     $paymentInstrumentID = $this->createPaymentInstrument(['label' => 'Undetermined'], 'Accounts Receivable');
 
     // record pending payment for an event
-    $result = $this->addParticipantWithPayment(
-      0,
-      ['is_pay_later' => 1],
-      [
-        'total_amount' => 100,
-        'payment_instrument_id' => $paymentInstrumentID,
-        'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'),
-      ]
-    );
+    $this->addParticipantWithPayment(0, ['is_pay_later' => TRUE], ['payment_instrument_id' => $paymentInstrumentID]);
     $contributionID = $this->ids['Contribution']['PaidEvent'];
 
-    $_REQUEST['id'] = $contributionID;
     // make additional payment via 'Record Payment' form
-    $form = $this->getFormObject('CRM_Contribute_Form_AdditionalPayment', [
-      'contact_id' => $result['contribution']['contact_id'],
-      'contribution_id' => $contributionID,
+    $this->getTestForm('CRM_Contribute_Form_AdditionalPayment', [
       'total_amount' => 100,
       'currency' => 'USD',
       'trxn_date' => '2017-04-11 13:05:11',
       'payment_processor_id' => 0,
       'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
       'check_number' => '#123',
-    ]);
-    $form->preProcess();
-    $form->buildForm();
-    $form->postProcess();
+    ], ['id' => $contributionID])->processForm();
 
     $contribution = Contribution::get(FALSE)
       ->addWhere('id', '=', $contributionID)
-      ->addSelect('paid_amount', 'total_amount', 'balance_amount', 'contribution_status_id:label')
+      ->addSelect('paid_amount', 'total_amount', 'balance_amount', 'contribution_status_id:name')
       ->execute()
-      ->first();
+      ->single();
 
     $this->assertSame(100.0, $contribution['total_amount']);
     $this->assertSame(100.0, $contribution['paid_amount'], 'Amount paid is not correct');
     $this->assertSame(0.0, $contribution['balance_amount'], 'Balance is not correct');
-    $this->assertSame('Completed', $contribution['contribution_status_id:label'], 'Contribution status is not correct');
-
-    OptionValue::delete(FALSE)
-      ->addWhere('option_group_id:name', '=', 'payment_instrument')
-      ->addWhere('value', '=', $paymentInstrumentID)
-      ->execute();
+    $this->assertSame('Completed', $contribution['contribution_status_id:name'], 'Contribution status is not correct');
   }
 
   /**
@@ -207,24 +165,25 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
    * @noinspection PhpUnhandledExceptionInspection
    */
   protected function createPaymentInstrument(array $params = [], string $financialAccountName = 'Donation'): int {
-    $params = array_merge([
-      'label' => 'Payment Instrument - new',
-      'option_group_id' => 'payment_instrument',
-      'is_active' => 1,
-    ], $params);
-    $newPaymentInstrument = $this->callAPISuccess('OptionValue', 'create', $params)['id'];
+    $paymentInstrument = OptionValue::create(FALSE)
+      ->setValues(array_merge([
+        'label' => 'Payment Instrument - new',
+        'option_group_id:name' => 'payment_instrument',
+        'is_active' => TRUE,
+      ], $params))
+      ->execute()->single();
+    $this->ids['OptionValue'][] = $paymentInstrument['id'];
 
-    $relationTypeID = key(CRM_Core_PseudoConstant::accountOptionValues('account_relationship', NULL, " AND v.name LIKE 'Asset Account is' "));
+    EntityFinancialAccount::create(FALSE)
+      ->setValues([
+        'entity_table' => 'civicrm_option_value',
+        'entity_id' => $paymentInstrument['id'],
+        'account_relationship:name' => 'Asset Account is',
+        'financial_account_id:name' => $financialAccountName,
+      ])
+      ->execute();
 
-    $financialAccountParams = [
-      'entity_table' => 'civicrm_option_value',
-      'entity_id' => $newPaymentInstrument,
-      'account_relationship' => $relationTypeID,
-      'financial_account_id' => $this->callAPISuccess('FinancialAccount', 'getValue', ['name' => $financialAccountName, 'return' => 'id']),
-    ];
-    EntityFinancialAccount::create()->setValues($financialAccountParams)->execute();
-
-    return $this->getPaymentInstrumentID($params['label']);
+    return (int) $paymentInstrument['value'];
   }
 
   /**
@@ -235,11 +194,14 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
   public function testAddPartialPayment(): void {
     // First add an unrelated contribution since otherwise the contribution and
     // participant ids are all 1 so they might match by accident.
-    $this->contributionCreate(['contact_id' => $this->individualCreate([], 0, TRUE)]);
+    $this->createTestEntity('Contribution', [
+      'contact_id' => $this->individualCreate([], 0, TRUE),
+      'financial_type_id:name' => 'Donation',
+      'total_amount' => 10,
+    ], 'unrelated');
 
-    $amtPaid = (float) 60;
-    $result = $this->addParticipantWithPayment($amtPaid);
-    $this->assertSame('Partially paid', $result['participant']['participant_status']);
+    $result = $this->addParticipantWithPayment(60.0);
+    $this->assertSame('Partially paid', $result['participant']['status_id:name']);
 
     // Check the record payment link has the right id and that it doesn't
     // match by accident.
@@ -255,16 +217,16 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function testTransactionInfo(): void {
-    $amtPaid = 80;
-    $result = $this->addParticipantWithPayment($amtPaid);
+    $result = $this->addParticipantWithPayment(80.0);
     $contributionID = $result['contribution']['id'];
 
-    $this->callAPISuccess('Payment', 'create', [
-      'contribution_id' => $contributionID,
-      'total_amount' => 20,
-      'payment_instrument_id' => 3,
-      'participant_id' => $result['participant']['id'],
-    ]);
+    Payment::create(FALSE)
+      ->setValues([
+        'contribution_id' => $contributionID,
+        'total_amount' => 20,
+        'payment_instrument_id:name' => 'Cash',
+      ])
+      ->execute();
 
     //Change selection to a lower amount.
     $this->getTestForm('CRM_Event_Form_ParticipantFeeSelection', [
@@ -274,12 +236,13 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
       'id' => $result['participant']['id'],
       'action' => CRM_Core_Action::UPDATE,
     ])->processForm();
-    $this->callAPISuccess('Payment', 'create', [
-      'total_amount' => -50,
-      'contribution_id' => $contributionID,
-      'participant_id' => $result['participant']['id'],
-      'payment_instrument_id' => 3,
-    ]);
+    Payment::create(FALSE)
+      ->setValues([
+        'contribution_id' => $contributionID,
+        'total_amount' => -50,
+        'payment_instrument_id:name' => 'Cash',
+      ])
+      ->execute();
     $paymentInfo = CRM_Contribute_BAO_Contribution::getPaymentInfo($result['participant']['id'], 'event', TRUE);
     $transaction = $paymentInfo['transaction'];
 
