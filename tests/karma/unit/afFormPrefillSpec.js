@@ -67,4 +67,26 @@ describe('afForm prefill', () => {
     });
   });
 
+  // The form-level "extra" entity is a single {fields: {...}} bag, not a list of records
+  function loadExtraPrefill(values) {
+    prefillResult = [{name: 'extra', values: values}];
+    ctrl.loadData();
+    $rootScope.$digest();
+    return ctrl.getFieldData();
+  }
+
+  it('fills extra fields without adding record keys to them', () => {
+    const extraFields = loadExtraPrefill({fields: {how_did_you_hear: 'Newsletter'}});
+
+    expect(extraFields).toEqual({how_did_you_hear: 'Newsletter'});
+  });
+
+  it('submits values entered into extra fields prefilled as empty', () => {
+    const extraFields = loadExtraPrefill({fields: []});
+
+    extraFields.how_did_you_hear = 'Newsletter';
+
+    expect(submittedData(extraFields)).toEqual({how_did_you_hear: 'Newsletter'});
+  });
+
 });

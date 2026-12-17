@@ -112,6 +112,11 @@
           return crmApi4('Afform', 'prefill', params)
             .then((result) => {
               result.forEach((item) => {
+                // The form-level "extra" entity holds no records, just {fields: {...}}
+                if (!Array.isArray(data[item.name])) {
+                  angular.merge(data[item.name], item.values);
+                  return;
+                }
                 // Object.entries handles item.values whether an array or an object (if array keys are not sequential)
                 Object.entries(item.values || {}).forEach(([index, values]) => {
                   objectifyPrefillRecord(values);
