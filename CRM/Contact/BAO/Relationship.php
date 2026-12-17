@@ -1472,6 +1472,7 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
         $membershipType = CRM_Member_BAO_MembershipType::getMembershipType($membershipValues['membership_type_id']);
         // Check if contact's relationship type exists in membership type
         $relTypeDirs = [];
+        $relDirections = [];
         if (!empty($membershipType['relationship_type_id'])) {
           $relTypeIds = (array) $membershipType['relationship_type_id'];
         }
@@ -1479,9 +1480,29 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
           $relDirections = (array) $membershipType['relationship_direction'];
         }
         foreach ($relTypeIds as $key => $value) {
-          $relTypeDirs[] = $value . '_' . $relDirections[$key];
+          $relTypeDirs[] = $value . '_' . ($relDirections[$key] ?? '');
         }
         $relTypeDir = $details['relationshipTypeId'] . $details['relationshipTypeDirection'];
+
+        // If an inherited membership is being processed for the relationship to
+        // its owner contact, expire it when no currently valid relationship
+        // grants the membership any more -- CRM-12078.
+        if (($action & CRM_Core_Action::UPDATE)
+          && !empty($membershipValues['owner_membership_id'])
+          && !empty($mainRelatedMemberships[$membershipValues['owner_membership_id']])
+          && self::isRelatedMembershipExpired($relTypeIds, (int) $cid, (int) $mainRelatedContactId, $details['relationshipTypeId'], [], $relDirections)
+        ) {
+          $expiredStatusId = CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Expired');
+          if ($expiredStatusId) {
+            $membershipValues['status_id'] = $expiredStatusId;
+            $type = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipType', $membershipValues['membership_type_id'], 'name', 'id');
+            CRM_Member_BAO_Membership::add($membershipValues);
+            self::expireDescendantMemberships((int) $membershipId, (int) $expiredStatusId);
+            CRM_Core_Session::setStatus(ts("Inherited membership %1 status was changed to Expired due to the change in relationship type.", [1 => $type]), ts('Record Updated'), 'alert');
+          }
+          continue;
+        }
+
         if (in_array($relTypeDir, $relTypeDirs)) {
           // Check if relationship being created/updated is similar to that of membership type's relationship.
 
@@ -1508,6 +1529,30 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
               if (!CRM_Core_Permission::check('delete in CiviMember')) {
                 continue;
               }
+              $existingInheritedMembershipId = (int) CRM_Core_DAO::singleValueQuery(
+                'SELECT id FROM civicrm_membership WHERE owner_membership_id = %1 AND contact_id = %2 ORDER BY id',
+                [
+                  1 => [$membershipId, 'Integer'],
+                  2 => [$relatedContactId, 'Integer'],
+                ]
+              );
+              if ($existingInheritedMembershipId) {
+                // Reuse an expired inherited membership when the relationship
+                // qualifies again, preserving its ID, history and custom data.
+                $existingInheritedMembership = new CRM_Member_DAO_Membership();
+                $existingInheritedMembership->id = $existingInheritedMembershipId;
+                if ($existingInheritedMembership->find(TRUE)) {
+                  $existingValues = [];
+                  CRM_Core_DAO::storeValues($existingInheritedMembership, $existingValues);
+                  foreach (['status_id', 'start_date', 'end_date', 'join_date', 'membership_type_id'] as $field) {
+                    if (!empty($membershipValues[$field])) {
+                      $existingValues[$field] = $membershipValues[$field];
+                    }
+                  }
+                  CRM_Member_BAO_Membership::add($existingValues);
+                }
+                continue;
+              }
               // delete the membership record for related contact before creating new membership record.
               CRM_Member_BAO_Membership::deleteRelatedMemberships($membershipId, $relatedContactId);
             }
@@ -1522,28 +1567,6 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
             }
           }
         }
-        elseif ($action & CRM_Core_Action::UPDATE) {
-          // if action is update and updated relationship do
-          // not match with the existing
-          // membership=>relationship then we need to
-          // change the status of the membership record to expired for
-          // previous relationship -- CRM-12078.
-          // CRM-16087 we need to pass ownerMembershipId to isRelatedMembershipExpired function
-          if (empty($params['relationship_ids']) && !empty($params['id'])) {
-            $relIds = [$params['id']];
-          }
-          else {
-            $relIds = $params['relationship_ids'] ?? NULL;
-          }
-          if (self::isRelatedMembershipExpired($relTypeIds, $contactId, $mainRelatedContactId, $relTypeId,
-              $relIds) && !empty($membershipValues['owner_membership_id']
-            ) && !empty($mainRelatedMemberships[$membershipValues['owner_membership_id']])) {
-            $membershipValues['status_id'] = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipStatus', 'Expired', 'id', 'label');
-            $type = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipType', $membershipValues['membership_type_id'], 'name', 'id');
-            CRM_Member_BAO_Membership::add($membershipValues);
-            CRM_Core_Session::setStatus(ts("Inherited membership %1 status was changed to Expired due to the change in relationship type.", [1 => $type]), ts('Record Updated'), 'alert');
-          }
-        }
       }
     }
   }
@@ -1551,20 +1574,39 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
   /**
    * Helper function to check whether the membership is expired or not.
    *
-   * Function takes a list of related membership types and if it is not also passed a
-   * relationship ID of that types evaluates whether the membership status should be changed to expired.
+   * Function takes the relationship types and directions configured on a
+   * membership type and evaluates whether the owner still has a qualifying
+   * relationship to the inheriting contact.
    *
    * @param array $membershipTypeRelationshipTypeIDs
    *   Relation type IDs related to the given membership type.
    * @param int $contactId
+   *   The inheriting contact ID.
    * @param int $mainRelatedContactId
+   *   The contact that owns the membership.
    * @param int $relTypeId
+   *   Relationship type ID of the updated relationship.
    * @param array $relIds
+   *   Relationship IDs of the updated relationship.
+   * @param array $relationshipDirections
+   *   Relationship directions configured on the membership type, aligned with
+   *   $membershipTypeRelationshipTypeIDs.
    *
    * @return bool
    */
-  public static function isRelatedMembershipExpired($membershipTypeRelationshipTypeIDs, $contactId, $mainRelatedContactId, $relTypeId, $relIds) {
-    if (empty($membershipTypeRelationshipTypeIDs) || in_array($relTypeId, $membershipTypeRelationshipTypeIDs)) {
+  public static function isRelatedMembershipExpired($membershipTypeRelationshipTypeIDs, $contactId, $mainRelatedContactId, $relTypeId, $relIds, array $relationshipDirections = []) {
+    if (empty($membershipTypeRelationshipTypeIDs)) {
+      return FALSE;
+    }
+
+    if (!empty($relationshipDirections)) {
+      return !self::hasQualifyingRelationshipForMembershipType((int) $contactId, (int) $mainRelatedContactId, [
+        'relationship_type_id' => (array) $membershipTypeRelationshipTypeIDs,
+        'relationship_direction' => $relationshipDirections,
+      ]);
+    }
+
+    if (in_array($relTypeId, $membershipTypeRelationshipTypeIDs)) {
       return FALSE;
     }
 
@@ -1572,21 +1614,131 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
       return FALSE;
     }
 
-    $relParamas = [
-      1 => [$contactId, 'Integer'],
-      2 => [$mainRelatedContactId, 'Integer'],
+    $today = CRM_Utils_Time::date('Y-m-d');
+    $relTypeIds = implode(',', array_map('intval', $membershipTypeRelationshipTypeIDs));
+    $relIds = implode(',', array_map('intval', (array) $relIds));
+    $params = [
+      1 => [(int) $contactId, 'Integer'],
+      2 => [(int) $mainRelatedContactId, 'Integer'],
+      3 => [$today, 'String'],
     ];
 
-    if ($contactId == $mainRelatedContactId) {
-      $recordsFound = (int) CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM civicrm_relationship WHERE relationship_type_id IN ( " . implode(',', $membershipTypeRelationshipTypeIDs) . " )  AND
-contact_id_a IN ( %1 ) OR contact_id_b IN ( %1 ) AND id IN (" . implode(',', $relIds) . ")", $relParamas);
-      if ($recordsFound) {
-        return FALSE;
+    return !CRM_Core_DAO::singleValueQuery("
+      SELECT COUNT(*)
+      FROM civicrm_relationship
+      WHERE relationship_type_id IN ({$relTypeIds})
+        AND is_active = 1
+        AND (start_date IS NULL OR start_date <= %3)
+        AND (end_date IS NULL OR end_date >= %3)
+        AND contact_id_a IN (%1, %2)
+        AND contact_id_b IN (%1, %2)
+        AND id NOT IN ({$relIds})", $params);
+  }
+
+  /**
+   * Determine whether a currently valid relationship grants a membership from
+   * its owner to the inheriting contact.
+   *
+   * @param int $inheritingContactId
+   * @param int $ownerContactId
+   * @param array $membershipType
+   *
+   * @return bool
+   */
+  private static function hasQualifyingRelationshipForMembershipType(int $inheritingContactId, int $ownerContactId, array $membershipType): bool {
+    $relationshipTypeIDs = array_map('intval', (array) ($membershipType['relationship_type_id'] ?? []));
+    $relationshipDirections = (array) ($membershipType['relationship_direction'] ?? []);
+    $allowedRelationships = [];
+    foreach ($relationshipTypeIDs as $index => $relationshipTypeID) {
+      if (!empty($relationshipDirections[$index])) {
+        $allowedRelationships[] = $relationshipTypeID . '_' . $relationshipDirections[$index];
       }
-      return TRUE;
+    }
+    if (empty($allowedRelationships)) {
+      return FALSE;
     }
 
-    return !CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM civicrm_relationship WHERE relationship_type_id IN ( " . implode(',', $membershipTypeRelationshipTypeIDs) . " ) AND contact_id_a IN ( %1, %2 ) AND contact_id_b IN ( %1, %2 ) AND id NOT IN (" . implode(',', $relIds) . ")", $relParamas);
+    $today = CRM_Utils_Time::date('Y-m-d');
+    $params = [
+      1 => [$today, 'String'],
+      2 => [$ownerContactId, 'Integer'],
+      3 => [$inheritingContactId, 'Integer'],
+    ];
+    $typePlaceholders = [];
+    foreach ($relationshipTypeIDs as $index => $relationshipTypeID) {
+      $key = $index + 4;
+      $typePlaceholders[] = "%{$key}";
+      $params[$key] = [$relationshipTypeID, 'Integer'];
+    }
+    $dao = CRM_Core_DAO::executeQuery("
+      SELECT r.contact_id_a, r.contact_id_b, r.relationship_type_id
+      FROM civicrm_relationship r
+      WHERE r.is_active = 1
+        AND (r.start_date IS NULL OR r.start_date <= %1)
+        AND (r.end_date IS NULL OR r.end_date >= %1)
+        AND r.relationship_type_id IN (" . implode(',', $typePlaceholders) . ")
+        AND ((r.contact_id_a = %2 AND r.contact_id_b = %3) OR (r.contact_id_a = %3 AND r.contact_id_b = %2))", $params);
+
+    $relationshipTypes = CRM_Core_PseudoConstant::relationshipType('name', FALSE, NULL);
+    while ($dao->fetch()) {
+      $relationshipTypeID = (int) $dao->relationship_type_id;
+      $relationshipType = $relationshipTypes[$relationshipTypeID] ?? [];
+      $isSymmetric = isset($relationshipType['name_a_b'], $relationshipType['name_b_a'])
+        && $relationshipType['name_a_b'] == $relationshipType['name_b_a'];
+      if ($isSymmetric) {
+        // relatedMemberships() treats symmetric relationship types as _a_b for both contacts.
+        $ownerDirection = 'a_b';
+      }
+      elseif ((int) $dao->contact_id_a === $ownerContactId && (int) $dao->contact_id_b === $inheritingContactId) {
+        $ownerDirection = 'a_b';
+      }
+      elseif ((int) $dao->contact_id_b === $ownerContactId && (int) $dao->contact_id_a === $inheritingContactId) {
+        $ownerDirection = 'b_a';
+      }
+      else {
+        continue;
+      }
+      if (in_array($relationshipTypeID . '_' . $ownerDirection, $allowedRelationships, TRUE)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
+   * Expire memberships inherited from an expired membership.
+   *
+   * @param int $ownerMembershipId
+   * @param int $expiredStatusId
+   * @param array $visited
+   */
+  private static function expireDescendantMemberships(int $ownerMembershipId, int $expiredStatusId, array &$visited = []): void {
+    if (isset($visited[$ownerMembershipId])) {
+      return;
+    }
+    $visited[$ownerMembershipId] = TRUE;
+    $dao = CRM_Core_DAO::executeQuery("
+      SELECT m.id, m.status_id, s.is_current_member, s.name AS status_name
+      FROM civicrm_membership m
+        LEFT JOIN civicrm_membership_status s ON s.id = m.status_id
+      WHERE m.owner_membership_id = %1", [1 => [$ownerMembershipId, 'Integer']]);
+    while ($dao->fetch()) {
+      $childID = (int) $dao->id;
+      if (isset($visited[$childID])) {
+        continue;
+      }
+      if (((int) $dao->is_current_member || $dao->status_name === 'Pending') && (int) $dao->status_id !== $expiredStatusId) {
+        $child = new CRM_Member_DAO_Membership();
+        $child->id = $childID;
+        if ($child->find(TRUE)) {
+          $childValues = [];
+          CRM_Core_DAO::storeValues($child, $childValues);
+          $childValues['status_id'] = $expiredStatusId;
+          CRM_Member_BAO_Membership::add($childValues);
+        }
+      }
+      self::expireDescendantMemberships($childID, $expiredStatusId, $visited);
+    }
   }
 
   /**
@@ -2118,55 +2270,12 @@ AND cc.sort_name LIKE '%$name%'";
    */
   private static function isContactHasValidRelationshipToInheritMembershipType(int $contactID, int $membershipTypeID, int $parentMembershipID): bool {
     $membershipType = CRM_Member_BAO_MembershipType::getMembershipType($membershipTypeID);
-
-    $existingRelationships = Relationship::get(FALSE)
-      ->addWhere('relationship_type_id', 'IN', $membershipType['relationship_type_id'])
-      ->addClause('OR', ['contact_id_a', '=', $contactID], ['contact_id_b', '=', $contactID])
-      ->addWhere('is_active', '=', TRUE)
-      ->execute()
-      ->indexBy('id')
-      ->getArrayCopy();
-
-    if (empty($existingRelationships)) {
+    $membershipInheritedFromContactID = (int) civicrm_api3('Membership', 'getvalue', ['return' => 'contact_id', 'id' => $parentMembershipID]);
+    if (!civicrm_api3('Contact', 'getcount', ['id' => $membershipInheritedFromContactID, 'is_deleted' => 0])) {
+      // Can't inherit from a deleted contact.
       return FALSE;
     }
-
-    $membershipInheritedFromContactID = (int) civicrm_api3('Membership', 'getvalue', ['return' => 'contact_id', 'id' => $parentMembershipID]);
-    // I don't think the api can correctly filter by start & end because of handling for NULL
-    // so we filter them out here.
-    foreach ($existingRelationships as $index => $existingRelationship) {
-      $otherContactID = (int) (($contactID === (int) $existingRelationship['contact_id_a']) ? $existingRelationship['contact_id_b'] : $existingRelationship['contact_id_a']);
-      if (!empty($existingRelationship['start_date'])
-        && strtotime($existingRelationship['start_date']) > time()
-      ) {
-        unset($existingRelationships[$index]);
-        continue;
-      }
-      if (!empty($existingRelationship['end_date'])
-        && strtotime($existingRelationship['end_date']) < time()
-      ) {
-        unset($existingRelationships[$index]);
-        continue;
-      }
-      if ($membershipInheritedFromContactID !== $otherContactID
-      ) {
-        // This is a weird scenario - they have been inheriting the  membership
-        // just not from this relationship - and some max_related calcs etc would be required
-        // - ie because they are no longer inheriting from this relationship's 'allowance'
-        // and now are inheriting from the other relationships  'allowance', if it has not
-        // already hit 'max_related'
-        // For now ignore here & hope it's handled elsewhere - at least that's consistent with
-        // before this function was added.
-        unset($existingRelationships[$index]);
-        continue;
-      }
-      if (!civicrm_api3('Contact', 'getcount', ['id' => $otherContactID, 'is_deleted' => 0])) {
-        // Can't inherit from a deleted contact.
-        unset($existingRelationships[$index]);
-        continue;
-      }
-    }
-    return !empty($existingRelationships);
+    return self::hasQualifyingRelationshipForMembershipType($contactID, $membershipInheritedFromContactID, $membershipType);
   }
 
   /**
@@ -2249,20 +2358,6 @@ SELECT count(*)
       ->addWhere('relationship_type_id', 'IS NOT EMPTY')
       ->execute();
 
-    $otherValidRelationshipTypes = Relationship::get(FALSE)
-      ->addSelect('relationship_type_id')
-      ->setWhere([
-        ['contact_id_a', '=', $relationship->contact_id_a],
-        ['contact_id_b', '=', $relationship->contact_id_b],
-        ['OR', [['start_date', '<=', 'now'], ['start_date', 'IS EMPTY']]],
-        ['OR', [['end_date', '>=', 'now'], ['end_date', 'IS EMPTY']]],
-        ['is_active', '=', TRUE],
-        ['relationship_type_id', '!=', $relationship->relationship_type_id],
-      ])
-      ->execute()
-      ->getArrayCopy();
-
-    $otherValidRelationshipTypeIds = !empty($otherValidRelationshipTypes) ? array_column($otherValidRelationshipTypes, 'relationship_type_id') : [];
     $params['membership_type_ids'] = [];
 
     // An update that changes the relationship type must also consider the membership
@@ -2275,15 +2370,13 @@ SELECT count(*)
     foreach ($membershipTypes as $membershipType) {
       // We have to loop through them because relationship_type_id is an array and we can't filter by a single
       // relationship id using API.
-      if (array_intersect($relationshipTypeIDs, $membershipType['relationship_type_id'])
-        && empty(array_intersect($membershipType['relationship_type_id'], $otherValidRelationshipTypeIds))) {
+      if (array_intersect($relationshipTypeIDs, $membershipType['relationship_type_id'])) {
         $relatedMembershipsNeedsToBeUpdated = TRUE;
         $params['membership_type_ids'][] = $membershipType['id'];
       }
     }
     if (empty($relatedMembershipsNeedsToBeUpdated)) {
-      // This relationship is not configured for any related membership types or there exists other valid relationships
-      // for related memberships.
+      // This relationship is not configured for any related membership types.
       return;
     }
     // Call relatedMemberships to delete/add the memberships of related contacts.
