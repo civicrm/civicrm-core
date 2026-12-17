@@ -6,6 +6,9 @@
   <td>
     <table style="width:90%">
       <tr>
+        {if !empty($readOnlyFields) && in_array($setting_name, $readOnlyFields)}
+          <i class="crm-i fa-lock disabled" role="img" aria-hidden="true"></i>
+        {/if}
         <td style="width:30%">
           <span class="label"><strong>{ts}Individual Name Fields{/ts}</strong></span>
           <ul id="contactEditNameFields" class="crm-checkbox-list">
