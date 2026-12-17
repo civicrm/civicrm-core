@@ -147,6 +147,18 @@ return [
                   'conditions' => [],
                 ],
                 [
+                  'entity' => 'Event',
+                  'action' => 'copy',
+                  'join' => '',
+                  'target' => '',
+                  'icon' => 'fa-clone',
+                  'text' => 'Copy',
+                  'style' => 'default',
+                  'path' => '',
+                  'task' => '',
+                  'conditions' => [],
+                ],
+                [
                   'task' => 'disable',
                   'entity' => 'Event',
                   'join' => '',

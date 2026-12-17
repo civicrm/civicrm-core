@@ -124,12 +124,16 @@ class CRM_Event_Form_ManageEvent_EventInfo extends CRM_Event_Form_ManageEvent {
       $this->add('text', 'template_title', ts('Template Title'), $attributes['template_title'], TRUE);
     }
 
-    if ($this->_action & CRM_Core_Action::ADD) {
+    if ($this->copyFromID) {
+      $this->preventAjaxSubmit();
+    }
+    elseif ($this->_action & CRM_Core_Action::ADD) {
       $eventTemplates = Event::get(FALSE)
         ->addWhere('is_template', '=', TRUE)
         ->addWhere('is_active', '=', TRUE)
         ->execute()
         ->column('template_title', 'id');
+      $eventTemplates = array_filter($eventTemplates, fn($templateID) => $this->canCreateFrom($templateID), ARRAY_FILTER_USE_KEY);
       if (CRM_Utils_System::isNull($eventTemplates) && !$this->_isTemplate) {
         $url = CRM_Utils_System::url('civicrm/admin/eventTemplate', ['reset' => 1]);
         CRM_Core_Session::setStatus(ts('If you find that you are creating multiple events with similar settings, you may want to use the <a href="%1">Event Templates</a> feature to streamline your workflow.', [1 => $url]), ts('Tip'), 'info');
@@ -254,12 +258,38 @@ class CRM_Event_Form_ManageEvent_EventInfo extends CRM_Event_Form_ManageEvent {
     $params['is_show_calendar_links'] ??= FALSE;
     $params['default_role_id'] ??= FALSE;
     $params['id'] = $this->getEventID();
+    if ($this->copyFromID) {
+      // Copy the event from the url, which preProcess checked, as a template: its other settings are copied too
+      $params['template_id'] = $this->copyFromID;
+    }
+    elseif ($this->getEventID()) {
+      // Only a new event is created from a template
+      unset($params['template_id']);
+    }
+    elseif (!empty($params['template_id'])) {
+      $params['template_id'] = (int) $params['template_id'];
+      if (!$this->canCreateFrom($params['template_id'], TRUE)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
+      }
+    }
     //merge params with defaults from templates
     if (!empty($params['template_id'])) {
       $params = array_merge(CRM_Event_BAO_Event::getTemplateDefaultValues($params['template_id']), $params);
     }
 
-    $params['custom'] = CRM_Core_BAO_CustomField::postProcess($this->getSubmittedValues(),
+    $customValues = $this->getSubmittedValues();
+    if (!$this->getEventID()) {
+      // A new event's custom fields come filled in from the template or the event being copied, named
+      // after its stored values (custom_N_ROWID). Save them as new values: otherwise a new file would
+      // replace that event's file.
+      foreach ($customValues as $key => $value) {
+        if (preg_match('/^custom_(\d+)_\d+$/', (string) $key, $matches)) {
+          unset($customValues[$key]);
+          $customValues["custom_{$matches[1]}_-1"] = $value;
+        }
+      }
+    }
+    $params['custom'] = CRM_Core_BAO_CustomField::postProcess($customValues,
       $this->getEventID(),
       'Event'
     );

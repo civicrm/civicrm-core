@@ -1,9 +1,13 @@
 <?php
 
 use Civi\Api4\EntityTag;
+use Civi\Api4\Event;
+use Civi\Api4\UFJoin;
 use Civi\Api4\Tag;
 
 class CRM_Event_Form_ManageEvent_EventInfoTest extends CiviUnitTestCase {
+
+  use CRMTraits_Custom_CustomDataTrait;
 
   /**
    * Set up a correct array of form values.
@@ -192,10 +196,153 @@ class CRM_Event_Form_ManageEvent_EventInfoTest extends CiviUnitTestCase {
   }
 
   /**
+   * Copy opens the new event form filled in from the original event, and only creates the copy,
+   * with the original's other settings, on submit.
+   */
+  public function testCopy(): void {
+    $this->createCustomGroupWithFieldOfType(['extends' => 'Event']);
+    $fileFieldID = (int) $this->createFileCustomField(['custom_group_id' => $this->ids['CustomGroup']['Custom Group'], 'label' => 'Attachment'])['id'];
+    $file = $this->createTestEntity('File', ['file_name' => 'agenda.txt', 'mime_type' => 'text/plain', 'content' => 'Agenda']);
+    $original = $this->eventCreateUnpaid([
+      'title' => 'Annual meeting',
+      $this->getCustomFieldName() => 'Original text',
+      'custom_' . $fileFieldID => $file['id'],
+    ]);
+    $this->createTestEntity('ActionSchedule', [
+      'title' => 'Copy test reminder',
+      'mapping_id' => CRM_Event_ActionMapping::EVENT_NAME_MAPPING_ID,
+      'entity_value' => [$original['id']],
+      'start_action_date' => 'event_start_date',
+      'start_action_offset' => 1,
+      'start_action_unit' => 'day',
+      'start_action_condition' => 'before',
+    ]);
+    $profile = $this->createTestEntity('UFGroup', ['title' => 'Copy test profile', 'name' => 'copy_test_profile']);
+    $this->createTestEntity('UFJoin', [
+      'module' => 'CiviEvent',
+      'entity_table' => 'civicrm_event',
+      'entity_id' => $original['id'],
+      'uf_group_id' => $profile['id'],
+      'weight' => 1,
+    ]);
+    $eventCount = Event::get(FALSE)->selectRowCount()->execute()->count();
+    $urlParameters = ['action' => 'copy', 'original' => $original['id']];
+
+    $form = $this->getTestForm('CRM_Event_Form_ManageEvent_EventInfo', [], $urlParameters)
+      ->processForm(\Civi\Test\FormWrapper::BUILT);
+    $defaults = $form->getDefaultValues();
+    $this->assertSame('Copy of Annual meeting', $defaults['title']);
+    $this->assertSame(Event::get(FALSE)->addWhere('id', '=', $original['id'])->execute()->single()['start_date'], $defaults['start_date']);
+    $this->assertSame($eventCount, Event::get(FALSE)->selectRowCount()->execute()->count());
+
+    // A template_id in the submission is ignored: the event in the url is copied
+    $other = $this->eventCreateUnpaid(['title' => 'Other event'], 'other');
+    $this->submitEventInfo(['title' => 'Annual meeting 2027', 'template_id' => $other['id'], $this->getCustomFieldName() => 'Copy text'], $urlParameters);
+    $copy = Event::get(FALSE)
+      ->addSelect('*', 'custom.*')
+      ->addWhere('title', '=', 'Annual meeting 2027')
+      ->execute()->single();
+    // Submitted custom values are saved, others (here a file, which the form can't resubmit) are copied
+    $this->assertSame('Copy text', $copy[$this->getCustomFieldName('text', 4)]);
+    $copyFileID = $copy[CRM_Core_BAO_CustomField::getLongNameFromShortName('custom_' . $fileFieldID)];
+    $this->assertNotEmpty($copyFileID);
+    // The copy gets its own copy of the file
+    $this->assertNotSame($file['id'], $copyFileID);
+    $copyFile = \Civi\Api4\File::get(FALSE)->addWhere('id', '=', $copyFileID)->execute()->single();
+    $this->assertStringEqualsFile(CRM_Core_Config::singleton()->customFileUploadDir . $copyFile['uri'], 'Agenda');
+    $this->assertSame(1, \Civi\Api4\ActionSchedule::get(FALSE)
+      ->addWhere('mapping_id', '=', CRM_Event_ActionMapping::EVENT_NAME_MAPPING_ID)
+      ->addWhere('entity_value', 'CONTAINS', $copy['id'])
+      ->execute()->count());
+    $this->assertNotSame($original['id'], $copy['id']);
+    $this->assertFalse($copy['is_template']);
+    $this->assertSame('Annual meeting', Event::get(FALSE)->addWhere('id', '=', $original['id'])->execute()->single()['title']);
+    $this->assertSame(1, UFJoin::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_event')
+      ->addWhere('entity_id', '=', $copy['id'])
+      ->addWhere('uf_group_id', '=', $profile['id'])
+      ->execute()->count());
+  }
+
+  /**
+   * A template the user can't see can't be used, in the url or on the form.
+   */
+  public function testTemplateNeedsAccess(): void {
+    $template = $this->eventCreateUnpaid(['is_template' => TRUE, 'template_title' => 'Private template'], 'template');
+    $this->createLoggedInUser();
+    $this->setPermissions(['access CiviCRM', 'access CiviEvent', 'view event info']);
+
+    $this->assertPermissionBounce(fn() => $this->getTestForm('CRM_Event_Form_ManageEvent_EventInfo', [], ['action' => 'add', 'template_id' => $template['id']])
+      ->processForm(\Civi\Test\FormWrapper::BUILT));
+    $this->assertPermissionBounce(fn() => $this->submitEventInfo(['template_id' => $template['id']], ['action' => 'add']));
+  }
+
+  /**
+   * Only a template can be chosen as one.
+   */
+  public function testTemplateMustBeATemplate(): void {
+    $event = $this->eventCreateUnpaid(['title' => 'Not a template']);
+    $this->assertPermissionBounce(fn() => $this->submitEventInfo(['template_id' => $event['id']], ['action' => 'add']));
+  }
+
+  /**
+   * A template is only used to create an event: it isn't applied to an existing one.
+   */
+  public function testTemplateIgnoredOnUpdate(): void {
+    $template = $this->eventCreateUnpaid(['is_template' => TRUE, 'template_title' => 'Online template', 'is_online_registration' => TRUE], 'template');
+    $event = $this->eventCreateUnpaid(['title' => 'Existing event', 'is_online_registration' => FALSE]);
+    $eventCount = $this->getEventCount();
+    $this->submitEventInfo(['title' => 'Existing event', 'template_id' => $template['id']], ['action' => 'update', 'id' => $event['id']]);
+    $this->assertSame($eventCount, $this->getEventCount());
+    $this->assertFalse(Event::get(FALSE)->addWhere('id', '=', $event['id'])->execute()->single()['is_online_registration']);
+  }
+
+  /**
+   * A user who can edit an event can copy it, even without the permission to view it; a user who can do neither can't.
+   */
+  public function testCopyWithEditPermission(): void {
+    $original = $this->eventCreateUnpaid(['title' => 'Editable event']);
+    $this->createLoggedInUser();
+    $this->setPermissions(['access CiviCRM', 'access CiviEvent', 'view event info', 'edit all events']);
+    $form = $this->getTestForm('CRM_Event_Form_ManageEvent_EventInfo', [], ['action' => 'copy', 'original' => $original['id']])
+      ->processForm(\Civi\Test\FormWrapper::BUILT);
+    $this->assertSame('Copy of Editable event', $form->getDefaultValues()['title']);
+
+    $this->setPermissions(['access CiviCRM', 'access CiviEvent', 'view event info']);
+    \Civi::$statics['CRM_Event_BAO_Event'] = [];
+    $this->assertPermissionBounce(fn() => $this->getTestForm('CRM_Event_Form_ManageEvent_EventInfo', [], ['action' => 'copy', 'original' => $original['id']])
+      ->processForm(\Civi\Test\FormWrapper::BUILT));
+  }
+
+  /**
+   * Assert the form is refused, and creates no event.
+   */
+  private function assertPermissionBounce(callable $openForm): void {
+    $eventCount = $this->getEventCount();
+    try {
+      // The form wrapper keeps the exception of a redirect in postProcess
+      $exception = $openForm()->getException();
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $exception = $e;
+    }
+    $this->assertNotNull($exception, 'The form should have been refused');
+    $this->assertStringContainsString('You do not have permission to access this page.', $exception->getMessage());
+    $this->assertSame($eventCount, $this->getEventCount());
+  }
+
+  /**
+   * Count events, templates included.
+   */
+  private function getEventCount(): int {
+    return (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_event');
+  }
+
+  /**
    * Submit the event info form.
    */
-  private function submitEventInfo(array $values, array $urlParameters): void {
-    $this->getTestForm(
+  private function submitEventInfo(array $values, array $urlParameters): \Civi\Test\FormWrapper {
+    return $this->getTestForm(
     'CRM_Event_Form_ManageEvent_EventInfo',
     array_merge($this->getCorrectFormFields(), ['end_date' => ''], $values),
     $urlParameters

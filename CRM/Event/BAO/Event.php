@@ -931,16 +931,12 @@ WHERE civicrm_event.is_active = 1
       $fieldsFix['prefix']['is_show_location'] = 0;
     }
 
-    $blockCopyOfCustomValue = (!empty($params['custom']));
-
     /** @var \CRM_Event_DAO_Event $copyEvent */
     $copyEvent = CRM_Core_DAO::copyGeneric('CRM_Event_DAO_Event',
       ['id' => $id],
       // since the location is sharable, lets use the same loc_block_id.
       ['loc_block_id' => $eventValues['loc_block_id'] ?? NULL] + $params,
-      $fieldsFix,
-      NULL,
-      $blockCopyOfCustomValue
+      $fieldsFix
     );
     CRM_Price_BAO_PriceSet::copyPriceSet('civicrm_event', $id, $copyEvent->id);
     CRM_Core_DAO::copyGeneric('CRM_Core_DAO_UFJoin',
@@ -977,7 +973,9 @@ WHERE civicrm_event.is_active = 1
 
     $copyEvent->save();
 
-    if ($blockCopyOfCustomValue) {
+    // Submitted custom values replace the copied ones. Values the form didn't submit (e.g. a file
+    // that wasn't replaced) keep the copied value.
+    if (!empty($params['custom'])) {
       foreach ($params['custom'] as &$values) {
         foreach ($values as &$value) {
           // Ensure we don't copy over the template's id if it is passed in
