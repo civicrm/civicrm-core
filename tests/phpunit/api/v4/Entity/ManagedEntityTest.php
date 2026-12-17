@@ -1053,6 +1053,62 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
   }
 
   /**
+   * Moving a managed entity to another module keeps local changes when its update policy is 'unmodified'.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testMoveModifiedManagedEntityToAnotherModule(): void {
+    $moduleA = 'unit.test.fake.extA';
+    $moduleB = 'unit.test.fake.extB';
+    $declarationA = [
+      'module' => $moduleA,
+      'name' => 'testMoveModifiedManagedEntity',
+      'entity' => 'SavedSearch',
+      'cleanup' => 'always',
+      'update' => 'unmodified',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'name' => 'TestMoveModifiedSavedSearch',
+          'label' => 'Shipped label',
+        ],
+        'match' => ['name'],
+      ],
+    ];
+    $allModules = [
+      new CRM_Core_Module($moduleA, TRUE),
+      new CRM_Core_Module($moduleB, TRUE),
+    ];
+    $this->_managedEntities = [$declarationA];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile([$moduleA, $moduleB]);
+    $entityId = SavedSearch::get(FALSE)
+      ->addWhere('name', '=', 'TestMoveModifiedSavedSearch')
+      ->execute()->single()['id'];
+
+    // A site admin edits the search
+    SavedSearch::update(FALSE)
+      ->addWhere('id', '=', $entityId)
+      ->addValue('label', 'Local label')
+      ->execute();
+
+    // Module B takes it over with a changed declaration
+    $declarationB = $declarationA;
+    $declarationB['module'] = $moduleB;
+    $declarationB['replaces'] = ['module' => $moduleA];
+    $declarationB['params']['values']['label'] = 'New shipped label';
+    $this->_managedEntities = [$declarationB];
+    (new CRM_Core_ManagedEntities($allModules))->reconcile([$moduleA, $moduleB]);
+
+    $search = SavedSearch::get(FALSE)
+      ->addWhere('id', '=', $entityId)
+      ->addSelect('label', 'base_module', 'local_modified_date')
+      ->execute()->single();
+    $this->assertSame('Local label', $search['label']);
+    $this->assertSame($moduleB, $search['base_module']);
+    $this->assertNotNull($search['local_modified_date']);
+  }
+
+  /**
    * @dataProvider sampleEntityTypes
    *
    * @param string $entityName
