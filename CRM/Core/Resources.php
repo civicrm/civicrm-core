@@ -107,6 +107,9 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
    *   New copy of the manager.
    *
    * @return CRM_Core_Resources
+   *
+   * @internal
+   *   Use Civi::resources() instead.
    */
   public static function singleton(?CRM_Core_Resources $instance = NULL) {
     if ($instance !== NULL) {

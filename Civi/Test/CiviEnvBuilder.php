@@ -119,6 +119,8 @@ class CiviEnvBuilder {
    *   see what this extension is.
    * @return CiviEnvBuilder
    * @throws \CRM_Extension_Exception_ParseException
+   *
+   * @api
    */
   public function installMe($dir) {
     return $this->addStep(new ExtensionsStep('install', $this->whoAmI($dir)));
@@ -219,6 +221,8 @@ class CiviEnvBuilder {
    *   This will slow-down the tests, but it may be appropriate for some very sloppy
    *   tests.
    * @return CiviEnvBuilder
+   *
+   * @api
    */
   public function apply($force = FALSE) {
     return \Civi\Test::asPreInstall(function() use ($force) {

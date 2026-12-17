@@ -18,6 +18,8 @@
  * EXECUTE METHODS: When writing lifecycle methods, upgrade methods, or queue
  * tasks, you may wish to execute common steps like "run a SQL file".
  * (See also: TasksTrait)
+ *
+ * @api
  */
 class CRM_Extension_Upgrader_Base implements CRM_Extension_Upgrader_Interface {
 

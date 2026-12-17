@@ -109,6 +109,8 @@ class Test {
    * ```
    *
    * @return \Civi\Test\CiviEnvBuilder
+   *
+   * @api
    */
   public static function headless() {
     $civiRoot = dirname(__DIR__);
@@ -151,6 +153,8 @@ class Test {
    * ```
    *
    * @return \Civi\Test\CiviEnvBuilder
+   *
+   * @api
    */
   public static function e2e() {
     $builder = new \Civi\Test\CiviEnvBuilder();

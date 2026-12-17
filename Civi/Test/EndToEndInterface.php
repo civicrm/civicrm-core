@@ -22,6 +22,8 @@ namespace Civi\Test;
  * flag it with HeadlessInterface.
  *
  * @see HeadlessInterface
+ *
+ * @api
  */
 interface EndToEndInterface {
 
