@@ -354,7 +354,11 @@
         // if we could pass that back up to the search kit filters
         // that would be amazing but very non-trivial
         .brushOn(false)
-        .mouseZoomable(xCol.scaleType !== 'categorical');
+        // Wheel-zoom is off by default; a display can opt in with the `enableMouseZoom` format
+        // setting (a checkbox in the display admin). On a dashboard, scroll-zoom hijacks page
+        // scrolling and the zoomed range is surfaced nowhere. A categorical (ordinal) x-axis has no
+        // continuous range to zoom, so it never enables zoom regardless of the setting.
+        .mouseZoomable((this._settings.format.enableMouseZoom ?? false) && xCol.scaleType !== 'categorical');
     }
 
     loadChartData() {
