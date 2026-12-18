@@ -413,11 +413,6 @@ class CRM_Core_BAO_EntityTag extends CRM_Core_DAO_EntityTag {
     if (isset($ancestors[$tagBId])) {
       array_unshift($sqls, "UPDATE civicrm_tag a INNER JOIN civicrm_tag b ON b.id = %2 SET a.parent_id = b.parent_id WHERE a.id = %1");
     }
-    $tables = ['civicrm_entity_tag', 'civicrm_tag'];
-
-    // Allow hook_civicrm_merge() to add SQL statements for the merge operation AND / OR
-    // perform any other actions like logging
-    CRM_Utils_Hook::merge('sqls', $sqls, $tagAId, $tagBId, $tables);
 
     // call the SQL queries in one transaction
     $transaction = new CRM_Core_Transaction();
