@@ -1,0 +1,9 @@
+<div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="title" />
+    <af-field name="end_date,start_date" defn="{label: 'Ends on or after', input_type: 'Date', search_operator: '>=', input_attrs: {time: false}, afform_default: 'now'}" />
+    <af-field name="start_day" defn="{label: 'Starts on or before', input_type: 'Date', data_type: 'Date', search_operator: '<=', input_attrs: {time: false}}" />
+    <af-field name="event_type_id" defn="{input_attrs: {multiple: true}}" />
+  </div>
+  <crm-search-display-table search-name="Administer_Events" display-name="Administer_Events_Table"></crm-search-display-table>
+</div>

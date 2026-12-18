@@ -22,6 +22,75 @@ function civicrm_admin_ui_civicrm_navigationMenu(&$navigationItems) {
   _civicrm_admin_ui_alter_mailing_navigation($navigationItems);
   // For afsearchOptionGroups
   _civicrm_admin_ui_alter_option_group_navigation($navigationItems);
+  // New screens offered alongside the legacy ones
+  $legacyScreens = _civicrm_admin_ui_get_active_legacy_screens();
+  if ($legacyScreens) {
+    _civicrm_admin_ui_alter_legacy_screen_navigation($navigationItems, $legacyScreens);
+  }
+}
+
+/**
+ * Legacy screens that AdminUI offers a new version of, alongside the legacy one.
+ *
+ * Unlike the other AdminUI screens, these don't take over the legacy route: the new screen has
+ * its own route and menu item, and the legacy menu items are labelled "(legacy)".
+ *
+ * @return array
+ *   Legacy route => name of the afform replacing it, for afforms that still have a route
+ *   (an admin can switch one off by removing its URL in FormBuilder).
+ */
+function _civicrm_admin_ui_get_active_legacy_screens(): array {
+  $screens = [
+    'civicrm/event/manage' => 'afsearchAdministerEvents',
+  ];
+  $active = (array) \Civi\Api4\Afform::get(FALSE)
+    ->addSelect('name')
+    ->addWhere('name', 'IN', array_values($screens))
+    ->addWhere('server_route', 'IS NOT EMPTY')
+    ->execute()->column('name');
+  return array_intersect($screens, $active);
+}
+
+/**
+ * Label the legacy menu items "(legacy)" and put the new screen's menu item straight after them.
+ *
+ * @param array $navigationItems
+ * @param array $legacyScreens
+ *   Legacy route => afform name.
+ */
+function _civicrm_admin_ui_alter_legacy_screen_navigation(array &$navigationItems, array $legacyScreens): void {
+  foreach (array_keys($navigationItems) as $key) {
+    $url = $navigationItems[$key]['attributes']['url'] ?? '';
+    $afformName = $url ? ($legacyScreens[parse_url($url, PHP_URL_PATH)] ?? NULL) : NULL;
+    if ($afformName) {
+      $legacy =& $navigationItems[$key]['attributes'];
+      // Menu labels are translated later, so translate this one now: the combined label isn't in the catalog
+      $legacy['label'] = E::ts('%1 (legacy)', [1 => _ts($legacy['label'], ['context' => 'menu'])]);
+      foreach (array_keys($navigationItems) as $newKey) {
+        if (($navigationItems[$newKey]['attributes']['name'] ?? NULL) !== $afformName) {
+          continue;
+        }
+        // Weights are sorted as integers, so make room after the legacy item
+        foreach (array_keys($navigationItems) as $otherKey) {
+          if ($otherKey !== $key && isset($navigationItems[$otherKey]['attributes']['weight']) && $navigationItems[$otherKey]['attributes']['weight'] > $legacy['weight']) {
+            $navigationItems[$otherKey]['attributes']['weight']++;
+          }
+        }
+        $new =& $navigationItems[$newKey]['attributes'];
+        $new['weight'] = $legacy['weight'] + 1;
+        // A separator after the legacy item now goes after the new one
+        if (($legacy['separator'] ?? NULL) == 1) {
+          $new['separator'] = 1;
+          $legacy['separator'] = NULL;
+        }
+        unset($new);
+      }
+      unset($legacy);
+    }
+    if (!empty($navigationItems[$key]['child'])) {
+      _civicrm_admin_ui_alter_legacy_screen_navigation($navigationItems[$key]['child'], $legacyScreens);
+    }
+  }
 }
 
 /**
