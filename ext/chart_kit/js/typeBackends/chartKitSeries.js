@@ -67,6 +67,55 @@
         .seriesAccessor((d) => d.key[wIndex]);
 
       displayCtrl.buildCoordinateGrid();
+
+      // dc.seriesChart draws every series' bars at the same x, so with a bar display they
+      // overlap and the taller series hides the shorter one. When showing bars, offset each
+      // series within its category band so they sit side by side (a true grouped bar). Widths
+      // and x are read from the band scale on each render (dc resets them from the scale before
+      // this renderlet fires), so repeated renders do not accumulate the offset.
+      if (displayCtrl._settings.seriesDisplayType === 'bar') {
+        displayCtrl.chart.on('renderlet.groupSeriesBars', () => {
+          const chart = displayCtrl.chart;
+          const seriesCount = chart.selectAll('g.sub').nodes().length;
+          if (seriesCount < 2) {
+            return;
+          }
+          const bandWidth = (chart.x && chart.x().bandwidth) ? chart.x().bandwidth() : NaN;
+          if (!Number.isFinite(bandWidth) || bandWidth <= 0) {
+            return;
+          }
+          // Divide the band into seriesCount + 1 equal slots: each series takes one slot and the
+          // spare slot splits into equal padding on both sides, so neighbouring category groups
+          // stay visually separated. A bar fills 4/5 of its slot; the rest is the gap between bars.
+          const seriesWidth = bandWidth / (seriesCount + 1);
+          const barWidth = Math.max(1, Math.floor(seriesWidth * 4 / 5));
+          const gap = Math.floor(seriesWidth - barWidth);
+          for (let seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++) {
+            const offset = ((seriesWidth + gap) / 2) + (seriesIndex * seriesWidth);
+            // Use chart.selectAll (dc's bundled d3 — there is no global d3 here) and offset via
+            // transform, which is absolute, so repeated renders do not accumulate the shift.
+            const seriesBars = chart.selectAll(`.sub._${seriesIndex} rect.bar`);
+            seriesBars
+              .attr('width', barWidth)
+              .attr('transform', `translate(${offset}, 0)`);
+
+            // dc draws its native bar labels centred on the full band and knows nothing about the
+            // side-by-side offset above, so without this every series' label stacks at the same x
+            // and overlapping pairs collide. Move each label to the centre of its own narrowed,
+            // offset bar. The bar keeps its band x attribute (only width and transform change), so
+            // the new centre is x + offset + barWidth / 2. Labels and bars share the child's data
+            // order, so they line up by index. Set absolutely each render, so repeats don't drift.
+            const barNodes = seriesBars.nodes();
+            chart.selectAll(`.sub._${seriesIndex} text.barLabel`).nodes().forEach((label, labelIndex) => {
+              const bar = barNodes[labelIndex];
+              if (!bar) {
+                return;
+              }
+              label.setAttribute('x', parseFloat(bar.getAttribute('x')) + offset + (barWidth / 2));
+            });
+          }
+        });
+      }
     }
   };
 })(CRM.chart_kit.dc);
