@@ -15,8 +15,8 @@ return [
   'getPaths' => fn() => [
     'add' => 'civicrm/admin/price/field/edit?reset=1&action=add&sid=[price_set_id]',
     'update' => 'civicrm/admin/price/field/edit?reset=1&action=update&sid=[price_set_id]&fid=[id]',
-    'delete' => 'civicrm/admin/price/field/edit?reset=1&action=delete&sid=[price_set_id]&fid=[id]',
-    'preview' => 'civicrm/admin/price/field/edit?reset=1&action=preview&sid=[price_set_id]&fid=[id]',
+    'delete' => 'civicrm/admin/price/field/delete?reset=1&fid=[id]',
+    'preview' => 'civicrm/admin/price/preview?reset=1&fid=[id]',
     'browse' => 'civicrm/admin/price/field',
   ],
   'getIndices' => fn() => [

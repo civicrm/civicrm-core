@@ -20,6 +20,8 @@
  */
 class CRM_Price_Form_DeleteField extends CRM_Core_Form {
 
+  use CRM_Price_Form_PriceSetCheckTrait;
+
   /**
    * The field id.
    *
@@ -28,11 +30,20 @@ class CRM_Price_Form_DeleteField extends CRM_Core_Form {
   protected $_fid;
 
   /**
-   * The title of the group being deleted.
+   * The label of the field being deleted.
+   *
+   * (Not $_title, which CRM_Core_Form::setTitle() uses for the page title.)
    *
    * @var string
    */
-  protected $_title;
+  protected $fieldLabel;
+
+  /**
+   * What uses the field's price set, if anything (its fields can't be deleted then).
+   *
+   * @var array
+   */
+  protected $usedBy = [];
 
   /**
    * Set up variables to build the form.
@@ -41,14 +52,18 @@ class CRM_Price_Form_DeleteField extends CRM_Core_Form {
    * @access protected
    */
   public function preProcess() {
-    $this->_fid = $this->get('fid');
+    $this->_fid = (int) CRM_Utils_Request::retrieve('fid', 'Positive', $this);
+    $setId = $this->getPriceSetIdForField($this->_fid);
+    $this->checkPriceSet($setId, TRUE);
+    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field', 'reset=1', FALSE, "/?sid=$setId"));
+    $this->usedBy = $this->assignPriceSetUsedBy($setId);
 
-    $this->_title = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceField',
+    $this->fieldLabel = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceField',
       $this->_fid,
       'label', 'id'
     );
 
-    $this->assign('title', $this->_title);
+    $this->assign('title', $this->fieldLabel);
 
     $this->setTitle(ts('Confirm Price Field Delete'));
   }
@@ -59,6 +74,16 @@ class CRM_Price_Form_DeleteField extends CRM_Core_Form {
    * @return void
    */
   public function buildQuickForm() {
+    if ($this->usedBy) {
+      $this->addButtons([
+        [
+          'type' => 'cancel',
+          'name' => ts('Done'),
+          'isDefault' => TRUE,
+        ],
+      ]);
+      return;
+    }
     $this->addButtons([
       [
         'type' => 'next',
@@ -78,8 +103,11 @@ class CRM_Price_Form_DeleteField extends CRM_Core_Form {
    * @return void
    */
   public function postProcess() {
+    if ($this->usedBy) {
+      return;
+    }
     if (CRM_Price_BAO_PriceField::deleteField($this->_fid)) {
-      CRM_Core_Session::setStatus(ts("The Price Field '%1' has been deleted.", [1 => $this->_title]), '', 'success');
+      CRM_Core_Session::setStatus(ts("The Price Field '%1' has been deleted.", [1 => $this->fieldLabel]), '', 'success');
     }
   }
 

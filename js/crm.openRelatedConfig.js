@@ -7,14 +7,8 @@ CRM.$(function($) {
   function setRelatedConfigLink($select, path, key) {
     var val = $select.val();
     if (val) {
-      const params = {};
-      params[key] = val;
-      // Most URLs expect reset=1
-      params.reset = 1;
-      params.action = 'browse';
-      // Sorta hackish solution to support both with and without the AdminUI extension
-      path += '#/?' + key + '=' + val;
-      var url = CRM.url(path, params);
+      // The SearchKit lists read the filter from the url fragment
+      var url = CRM.url(path, {reset: 1}) + '#/?' + key + '=' + val;
       $select.siblings('.crm-button').attr('href', url).show();
     }
     else {

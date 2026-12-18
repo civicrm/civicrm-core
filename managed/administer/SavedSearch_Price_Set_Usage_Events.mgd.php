@@ -1,7 +1,8 @@
 <?php
-use CRM_CivicrmAdminUi_ExtensionUtil as E;
 
-// Temporary check can be removed when moving this file to the civi_event extension.
+// The Price Fields screen shows this panel on every site, but the search only works with CiviEvent
+// enabled. Moving it to civi_event wouldn't help: a disabled extension's saved searches are kept.
+// ('cleanup' => 'always' removes it again when the component is disabled.)
 if (!CRM_Core_Component::isEnabled('CiviEvent')) {
   return [];
 }
@@ -11,12 +12,13 @@ return [
     'name' => 'SavedSearch_Price_Set_Usage_Events',
     'entity' => 'SavedSearch',
     'cleanup' => 'always',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Price_Set_Usage_Events',
-        'label' => E::ts('Price Set Usage: Events'),
+        'label' => ts('Price Set Usage: Events'),
         'api_entity' => 'PriceSetEntity',
         'api_params' => [
           'version' => 4,
@@ -56,12 +58,13 @@ return [
     'name' => 'SavedSearch_Price_Set_Usage_Events_SearchDisplay_Price_Set_Usage_Events',
     'entity' => 'SearchDisplay',
     'cleanup' => 'always',
+    'replaces' => ['module' => 'civicrm_admin_ui'],
     'update' => 'unmodified',
     'params' => [
       'version' => 4,
       'values' => [
         'name' => 'Price_Set_Usage_Events',
-        'label' => E::ts('Price Set Usage: Events'),
+        'label' => ts('Price Set Usage: Events'),
         'saved_search_id.name' => 'Price_Set_Usage_Events',
         'type' => 'table',
         'settings' => [

@@ -20,6 +20,7 @@
  */
 class CRM_Price_Form_Option extends CRM_Core_Form {
   use CRM_Custom_Form_CustomDataTrait;
+  use CRM_Price_Form_PriceSetCheckTrait;
 
   /**
    * The price field id saved to the session for an update.
@@ -50,6 +51,13 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
   protected $_sid;
 
   /**
+   * When deleting, what uses the option's price set, if anything (the option can't be deleted then).
+   *
+   * @var array
+   */
+  protected $usedBy = [];
+
+  /**
    * Set variables up before form is built.
    *
    * @return void
@@ -58,6 +66,30 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
     $this->setPageTitle(ts('Price Option'));
     $this->_fid = CRM_Utils_Request::retrieve('fid', 'Positive', $this);
     $this->_oid = CRM_Utils_Request::retrieve('oid', 'Positive', $this);
+    // An existing option's field and set come from the option, not the url
+    if ($this->_oid) {
+      $this->_fid = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $this->_oid, 'price_field_id');
+    }
+    if (!$this->_fid) {
+      CRM_Core_Error::statusBounce(ts('Price field not found.'), CRM_Utils_System::url('civicrm/admin/price', 'reset=1'));
+    }
+    $this->_sid = $this->getPriceSetIdForField($this->_fid);
+    $this->checkPriceSet($this->_sid, $this->_action != CRM_Core_Action::VIEW);
+    $this->setReturnUrl(CRM_Utils_System::url('civicrm/admin/price/field/option', 'reset=1', FALSE, "/?fid={$this->_fid}"));
+    // Text fields have a single option
+    if ($this->_action == CRM_Core_Action::ADD
+      && CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceField', $this->_fid, 'html_type') === 'Text'
+      && CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_price_field_value WHERE price_field_id = %1', [1 => [$this->_fid, 'Integer']])
+    ) {
+      CRM_Core_Error::statusBounce(ts('A text price field has only one option.'), CRM_Utils_System::url('civicrm/admin/price/field/option', 'reset=1', FALSE, "/?fid={$this->_fid}"));
+    }
+    if ($this->_action == CRM_Core_Action::DELETE) {
+      $this->usedBy = $this->assignPriceSetUsedBy($this->_sid);
+      $this->assign('usedPriceSetTitle', CRM_Price_BAO_PriceFieldValue::getOptionLabel($this->_oid));
+    }
+    else {
+      $this->assign('usedBy', []);
+    }
 
     // Must set entityID for defaults to load via AJAX.
     $this->assign('entityID', $this->_oid);
@@ -123,6 +155,16 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
         CRM_Core_Error::statusBounce(ts("You do not have permission to access this page"));
       }
     }
+    if ($this->_action == CRM_Core_Action::DELETE && $this->usedBy) {
+      $this->addButtons([
+        [
+          'type' => 'cancel',
+          'name' => ts('Done'),
+          'isDefault' => TRUE,
+        ],
+      ]);
+      return NULL;
+    }
     if ($this->_action == CRM_Core_Action::DELETE) {
       $this->addButtons([
         [
@@ -153,14 +195,6 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
       // label
       $this->add('text', 'label', ts('Option Label'), NULL, TRUE);
       $memberComponentId = CRM_Core_Component::getComponentID('CiviMember');
-      if ($this->_action == CRM_Core_Action::UPDATE) {
-        $this->_sid = CRM_Utils_Request::retrieve('sid', 'Positive', $this);
-      }
-      elseif ($this->_action == CRM_Core_Action::ADD ||
-        $this->_action == CRM_Core_Action::VIEW
-      ) {
-        $this->_sid = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceField', $this->_fid, 'price_set_id', 'id');
-      }
       $extendComponentId = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceSet', $this->_sid, 'extends', 'id');
       $this->assign('showMember', FALSE);
       if ($this->isComponentPriceOption($extendComponentId, 'CiviMember')) {
@@ -321,6 +355,13 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
    * @return void
    */
   public function postProcess() {
+    // View mode doesn't save (and isn't checked for reserved sets)
+    if ($this->_action == CRM_Core_Action::VIEW) {
+      return NULL;
+    }
+    if ($this->_action == CRM_Core_Action::DELETE && $this->usedBy) {
+      return NULL;
+    }
     if ($this->_action == CRM_Core_Action::DELETE) {
       $fieldValues = ['price_field_id' => $this->_fid];
       $wt = CRM_Utils_Weight::delWeight('CRM_Price_DAO_PriceFieldValue', $this->_oid, $fieldValues);

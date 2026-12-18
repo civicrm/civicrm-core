@@ -205,13 +205,6 @@
     <page_type>1</page_type>
   </item>
   <item>
-     <path>civicrm/event/price</path>
-     <title>Manage Price Sets</title>
-     <page_callback>CRM_Price_Page_Set</page_callback>
-     <access_arguments>access CiviEvent</access_arguments>
-     <page_type>1</page_type>
-  </item>
-  <item>
      <path>civicrm/event/selfsvcupdate</path>
      <title>Self-service Registration Update</title>
      <is_public>true</is_public>
