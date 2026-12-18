@@ -134,8 +134,10 @@ class CRM_Upgrade_Page_Upgrade extends CRM_Core_Page {
 
     $postUpgradeMessage = '<span class="bold">' . ts('Congratulations! Your upgrade was successful!') . '</span>';
 
-    // lets drop all the triggers here
-    CRM_Core_DAO::dropTriggers();
+    // Drop all triggers before running incremental schema/data revisions.
+    if ($upgrade->hasIncrementalRevisions($currentVer)) {
+      CRM_Core_DAO::dropTriggers();
+    }
 
     $this->set('isUpgradePending', TRUE);
 
