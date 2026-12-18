@@ -204,6 +204,7 @@ class CRM_Event_Form_ParticipantFeeSelection extends CRM_Core_Form {
       $this->assign('fee_level', $fee_level);
       $this->assign('fee_amount', $defaults['fee_amount'] ?? NULL);
     }
+    $defaults['receipt_text'] = $this->getEventValue('confirm_email_text');
     return $defaults;
   }
 
