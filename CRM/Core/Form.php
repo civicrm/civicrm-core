@@ -450,6 +450,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
       'autocomplete',
       'email',
       'numberInternational',
+      'integerInternational',
     ];
 
     foreach ($rules as $rule) {
@@ -2991,7 +2992,7 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     // Numeric fields are not in submittableMoneyFields (for now)
     $fieldRules = $this->_rules[$fieldName] ?? [];
     foreach ($fieldRules as $rule) {
-      if ('money' === $rule['type'] || 'numberInternational' === $rule['type']) {
+      if (in_array($rule['type'], ['money', 'numberInternational', 'integerInternational'], TRUE)) {
         return CRM_Utils_Rule::cleanMoney($value);
       }
     }
