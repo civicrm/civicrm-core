@@ -725,4 +725,53 @@ class CRM_Core_BAO_CustomGroupTest extends CiviUnitTestCase {
     $this->assertSame('civicrm_participant', CRM_Core_BAO_CustomGroup::mapTableName('Participant'));
   }
 
+  /**
+   * Ensure buildCustomDataView handles NULL custom value IDs without PHP 8.5 deprecation or omitting empty groups.
+   */
+  public function testBuildCustomDataViewWithEmptyCustomValue(): void {
+    $contact = $this->createTestEntity('Contact', [
+      'contact_type' => 'Individual',
+      'first_name' => 'Empty',
+      'last_name' => 'Custom',
+    ]);
+    $customGroup = $this->createTestEntity('CustomGroup', [
+      'title' => __FUNCTION__,
+      'extends' => 'Individual',
+      'style' => 'Inline',
+    ]);
+    $customField = $this->createTestEntity('CustomField', [
+      'custom_group_id' => $customGroup['id'],
+      'label' => 'Test Text Field',
+      'data_type' => 'String',
+      'html_type' => 'Text',
+    ]);
+
+    $groupTree = CRM_Core_BAO_CustomGroup::getTree(
+      'Individual',
+      NULL,
+      $contact['id'],
+      $customGroup['id'],
+      [],
+      NULL,
+      TRUE,
+      NULL,
+      FALSE,
+      CRM_Core_Permission::VIEW
+    );
+    $this->assertNull($groupTree[$customGroup['id']]['fields'][$customField['id']]['customValue'][1]['id']);
+
+    $page = new CRM_Core_Page();
+    $details = CRM_Core_BAO_CustomGroup::buildCustomDataView($page, $groupTree, FALSE, NULL, NULL, NULL, $contact['id']);
+
+    $this->assertArrayHasKey($customGroup['id'], $details);
+    $this->assertArrayHasKey('', $details[$customGroup['id']]);
+    $this->assertSame($customGroup['title'], $details[$customGroup['id']]['']['title']);
+    $this->assertSame($customField['label'], $details[$customGroup['id']]['']['fields'][$customField['id']]['field_title']);
+    $this->assertSame('', $details[$customGroup['id']]['']['fields'][$customField['id']]['field_value']);
+
+    // Filtering to a specific custom value ID still skips rows without a matching ID.
+    $filtered = CRM_Core_BAO_CustomGroup::buildCustomDataView($page, $groupTree, FALSE, NULL, NULL, 99999, $contact['id']);
+    $this->assertSame([], $filtered);
+  }
+
 }
