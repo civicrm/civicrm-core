@@ -572,7 +572,7 @@ input.crm-form-checkbox) + label {
 }
 .select2-container-multi .select2-choices .select2-search-field {
   max-width: calc(100% - 2.2ch);
-  overflow: auto;
+  overflow-x: hidden;
 }
 .select2-container-multi .select2-choices .select2-search-choice {
   padding: 1px var(--crm-l-medium) 1px var(--crm-l-reg-1);
