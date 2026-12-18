@@ -1,0 +1,27 @@
+<div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="Membership_Contact_contact_id_01.sort_name,Membership_Contact_contact_id_01.email_primary.email" defn="{label: 'Member', input_type: 'Text', input_attrs: {placeholder: 'Name or Email'}}" />
+    <af-field name="membership_type_id" defn="{required: false, input_attrs: {multiple: true}}" />
+    <af-field name="status_id" defn="{label: 'Membership Status', required: false, input_attrs: {multiple: true}}" />
+    <af-field name="Membership_MembershipStatus_status_id_01.is_current_member" defn="{input_type: 'Radio', label: 'Current Member?'}" />
+  </div>
+  <div class="af-container af-layout-inline">
+    <af-field name="join_date" defn="{label: 'Member Since', input_type: 'Select', search_range: true}" />
+    <af-field name="start_date" defn="{label: 'Start Date', input_type: 'Select', search_range: true}" />
+    <af-field name="end_date" defn="{label: 'End Date', input_type: 'Select', search_range: true}" />
+  </div>
+  <details class="af-container af-layout-inline" af-title="More Filters">
+    <af-field name="source" />
+    <af-field name="Membership_ContributionRecur_contribution_recur_id_01.contribution_status_id" defn="{label: 'Auto-renew Status', input_attrs: {multiple: true}}" />
+    <af-field name="is_primary_member" defn="{input_type: 'Radio', label: 'Primary Member?'}" />
+    <af-field name="is_override" defn="{input_type: 'Radio', label: 'Status Overridden?'}" />
+    <af-field name="is_pay_later" defn="{input_type: 'Radio', label: 'Pay Later?'}" />
+    <af-field name="campaign_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="id" defn="{label: 'Membership ID', input_attrs: {}}" />
+    <af-field name="Membership_Contact_contact_id_01.contact_type" defn="{label: 'Contact Type', input_attrs: {multiple: true}}" />
+    <af-field name="Membership_Contact_contact_id_01.groups" defn="{label: 'Groups', input_attrs: {multiple: true}}" />
+    <af-field name="Membership_Contact_contact_id_01.tags" defn="{label: 'Tags', input_attrs: {multiple: true}}" />
+    <af-field name="is_test" defn="{input_type: 'Radio', afform_default: '0', label: 'Test?'}" />
+  </details>
+  <crm-search-display-table search-name="Membership_Search" display-name="Membership_Search_Table"></crm-search-display-table>
+</div>
