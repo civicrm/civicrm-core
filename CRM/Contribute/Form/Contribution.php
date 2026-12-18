@@ -941,6 +941,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
   protected function initializeOrder(): void {
     $this->order = new CRM_Financial_BAO_Order();
     $this->order->setPriceSetID($this->getPriceSetID());
+    $this->order->setIsExcludeExpiredFields(TRUE);
     if ($this->getContributionID() && is_numeric($this->getSubmittedValue('total_amount'))
       && !$this->getSubmittedValue('price_set_id')
     ) {
