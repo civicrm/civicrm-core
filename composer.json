@@ -38,7 +38,7 @@
   },
   "config": {
     "platform": {
-      "php": "8.2"
+      "php": "8.3"
     },
     "allow-plugins": {
       "civicrm/composer-compile-plugin": true,
@@ -47,7 +47,7 @@
     }
   },
   "require": {
-    "php": "^8.2",
+    "php": "^8.3",
     "ext-bcmath": "*",
     "ext-curl": "*",
     "ext-fileinfo": "*",
@@ -100,7 +100,6 @@
     "civicrm/composer-compile-lib": "~0.6 || ~1.0",
     "ezyang/htmlpurifier": "^4.19",
     "phpoffice/phpspreadsheet": "^5.10",
-    "symfony/polyfill-php83": "^1.0",
     "symfony/polyfill-php84": "^1.30",
     "symfony/polyfill-php85": "^1.0",
     "soundasleep/html2text": "^2.1",
