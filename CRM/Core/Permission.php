@@ -1331,6 +1331,8 @@ class CRM_Core_Permission {
       'administer CiviCRM data',
     ];
     $permissions['financial_trxn']['get'] = $permissions['contribution']['get'];
+    // Links payments (financial transactions) to the contributions they pay
+    $permissions['entity_financial_trxn']['get'] = $permissions['contribution']['get'];
     $permissions['contribution_soft'] = $permissions['contribution'];
     $permissions['contribution_product'] = $permissions['contribution'];
 
