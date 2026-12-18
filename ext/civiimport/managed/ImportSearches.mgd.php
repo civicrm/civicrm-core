@@ -84,6 +84,7 @@ foreach ($importEntities as $importEntity) {
           'pager' => [
             'show_count' => TRUE,
             'expose_limit' => TRUE,
+            'hide_single' => TRUE,
           ],
           'sort' => [],
           'columns' => $columns,

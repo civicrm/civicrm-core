@@ -60,7 +60,7 @@ return [
             ],
           ],
           'limit' => 50,
-          'pager' => [],
+          'pager' => ['hide_single' => TRUE],
           'placeholder' => 5,
           'columns' => [
             [

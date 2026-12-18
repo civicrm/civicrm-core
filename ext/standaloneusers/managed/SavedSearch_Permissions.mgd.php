@@ -51,6 +51,7 @@ $items = [
           'limit' => 50,
           'pager' => [
             'expose_limit' => TRUE,
+            'hide_single' => TRUE,
           ],
           'placeholder' => 10,
           'columns' => [
