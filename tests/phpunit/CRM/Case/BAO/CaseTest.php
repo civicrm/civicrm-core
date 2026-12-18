@@ -1505,4 +1505,142 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
     $this->assertSame(0, $this->countCaseActivities($secondCase->id, $activity['id']));
   }
 
+  /**
+   * Merging contacts should move the case to the kept contact without copying it.
+   */
+  public function testMergeContactsKeepsCaseId(): void {
+    $mainContactID = $this->individualCreate();
+    $otherContactID = $this->individualCreate();
+    $loggedInUser = $this->createLoggedInUser();
+    $case = $this->createCase($otherContactID, $loggedInUser);
+    $caseActivity = $this->callAPISuccess('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'source_contact_id' => $loggedInUser,
+      'target_contact_id' => $otherContactID,
+      'case_id' => $case->id,
+    ]);
+    $activityCount = \Civi\Api4\CaseActivity::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('case_id', '=', $case->id)
+      ->execute()
+      ->rowCount;
+
+    $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $mainContactID, 'to_remove_id' => $otherContactID]);
+
+    $this->assertEquals([$mainContactID], $this->getCaseClientIDs($case->id));
+    $this->assertEquals([$mainContactID], $this->getActivityTargetIDs($caseActivity['id']));
+    $this->assertFalse((bool) CRM_Core_DAO::getFieldValue('CRM_Case_DAO_Case', $case->id, 'is_deleted'));
+    $this->assertSame(1, \Civi\Api4\CaseContact::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('contact_id', '=', $mainContactID)
+      ->execute()
+      ->rowCount);
+    $this->assertSame($activityCount, \Civi\Api4\CaseActivity::get(FALSE)
+      ->selectRowCount()
+      ->addWhere('case_id', '=', $case->id)
+      ->execute()
+      ->rowCount);
+  }
+
+  /**
+   * Merging two contacts who are both clients of the same case should leave a single client row.
+   */
+  public function testMergeContactsSharedCase(): void {
+    $mainContactID = $this->individualCreate();
+    $otherContactID = $this->individualCreate();
+    $loggedInUser = $this->createLoggedInUser();
+    $case = $this->createCase($otherContactID, $loggedInUser);
+    \Civi\Api4\CaseContact::create(FALSE)
+      ->addValue('case_id', $case->id)
+      ->addValue('contact_id', $mainContactID)
+      ->execute();
+
+    $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $mainContactID, 'to_remove_id' => $otherContactID]);
+
+    $this->assertEquals([$mainContactID], $this->getCaseClientIDs($case->id));
+  }
+
+  /**
+   * Case activities should follow the case even when activities are not moved by the merge.
+   */
+  public function testMergeContactsMovesCaseActivityContacts(): void {
+    $mainContactID = $this->individualCreate();
+    $otherContactID = $this->individualCreate();
+    $loggedInUser = $this->createLoggedInUser();
+    $case = $this->createCase($otherContactID, $loggedInUser);
+    $caseActivity = $this->callAPISuccess('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'source_contact_id' => $loggedInUser,
+      'target_contact_id' => $otherContactID,
+      'case_id' => $case->id,
+    ]);
+    $otherActivity = $this->callAPISuccess('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'source_contact_id' => $loggedInUser,
+      'target_contact_id' => $otherContactID,
+    ]);
+
+    // Merge with cases moved but not activities.
+    $sqls = [];
+    CRM_Case_BAO_Case::mergeContacts($mainContactID, $otherContactID, $sqls, ['civicrm_case_contact']);
+    foreach ($sqls as $sql) {
+      CRM_Core_DAO::executeQuery($sql);
+    }
+
+    $this->assertEquals([$mainContactID], $this->getCaseClientIDs($case->id));
+    $this->assertEquals([$mainContactID], $this->getActivityTargetIDs($caseActivity['id']));
+    $this->assertEquals([$otherContactID], $this->getActivityTargetIDs($otherActivity['id']));
+  }
+
+  /**
+   * Case roles should follow the case even when relationships are not moved by the merge.
+   */
+  public function testMergeContactsMovesCaseRoles(): void {
+    $mainContactID = $this->individualCreate();
+    $otherContactID = $this->individualCreate();
+    $managerID = $this->individualCreate();
+    $loggedInUser = $this->createLoggedInUser();
+    $case = $this->createCase($otherContactID, $loggedInUser);
+    $this->createCaseRoleRelationship($otherContactID, $managerID, $case->id);
+    $otherRelationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $otherContactID,
+      'contact_id_b' => $managerID,
+      'relationship_type_id' => $this->relationshipTypeCreate([
+        'name_a_b' => 'Non-case relation a_b',
+        'name_b_a' => 'Non-case relation b_a',
+        'contact_type_b' => 'Individual',
+      ]),
+    ]);
+
+    // Merge with cases moved but not relationships.
+    $sqls = [];
+    CRM_Case_BAO_Case::mergeContacts($mainContactID, $otherContactID, $sqls, ['civicrm_case_contact']);
+    foreach ($sqls as $sql) {
+      CRM_Core_DAO::executeQuery($sql);
+    }
+
+    $caseRole = \Civi\Api4\Relationship::get(FALSE)
+      ->addWhere('case_id', '=', $case->id)
+      ->addWhere('contact_id_b', '=', $managerID)
+      ->execute()
+      ->single();
+    $this->assertEquals($mainContactID, $caseRole['contact_id_a']);
+    $this->assertEquals($otherContactID, CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Relationship', $otherRelationship['id'], 'contact_id_a'));
+  }
+
+  private function getActivityTargetIDs(int $activityID): array {
+    return \Civi\Api4\ActivityContact::get(FALSE)
+      ->addWhere('activity_id', '=', $activityID)
+      ->addWhere('record_type_id:name', '=', 'Activity Targets')
+      ->execute()
+      ->column('contact_id');
+  }
+
+  private function getCaseClientIDs(int $caseID): array {
+    return \Civi\Api4\CaseContact::get(FALSE)
+      ->addWhere('case_id', '=', $caseID)
+      ->execute()
+      ->column('contact_id');
+  }
+
 }
