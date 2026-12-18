@@ -304,7 +304,7 @@
               params.filters[option.val()] = request.term.trim();
             }
             // Specialized Autocomplete SearchDisplay: @see ContactAutocompleteProvider
-            CRM.api4('Contact', 'autocomplete', params).then(function(result) {
+            CRM.api4('Contact', 'autocomplete', params, {priority: 100, cache: true, maxBatchSize: 1}).then(function(result) {
               var ret = [];
               if (result.length > 0) {
                 $('#crm-qsearch-input').autocomplete('widget').menu('option', 'disabled', false);

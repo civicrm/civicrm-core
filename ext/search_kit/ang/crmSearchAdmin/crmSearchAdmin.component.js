@@ -1105,7 +1105,8 @@
         afformLoad = crmApi4('Afform', 'get', {
           select: ['name', 'title', 'search_displays'],
           where: [['OR', findDisplays]]
-        }).then((afforms) => {
+        // Not cached: this is re-run on window focus to find Afforms created in another tab
+        }, {cache: false, priority: -10}).then((afforms) => {
           ctrl.afforms = afforms.map(afform => ({
             title: afform.title,
             displays: afform.search_displays,
