@@ -196,6 +196,9 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
      isset($params['financial_type_id']))) {
       $params['tax_amount'] = $taxAmount;
     }
+    if (!$contributionID && !empty($params['skipLineItem'])) {
+      CRM_Core_Error::deprecatedWarning('skipLineItem is deprecated for creating new contributions, our financial handling best supports the use of the v4 Order api');
+    }
     if (isset($params['tax_amount']) && empty($params['skipLineItem'])
       && !CRM_Utils_Money::equals($params['tax_amount'], $taxAmount, ($params['currency'] ?? Civi::settings()->get('defaultCurrency')))
     ) {
