@@ -2,6 +2,7 @@
 
 use Civi\Api4\Contribution;
 use Civi\Api4\EntityFinancialTrxn;
+use Civi\Api4\Event;
 use Civi\Api4\FinancialItem;
 use Civi\Api4\FinancialTrxn;
 use Civi\Api4\LineItem;
@@ -632,6 +633,24 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
     ])->processForm();
     $this->assertMailSentContainingString('You have been added to the WAIT LIST for this event');
     $this->assertMailSentContainingString('This is my distinctive confirmation message');
+  }
+
+  /**
+   * The confirmation message box defaults to the event's confirmation text.
+   *
+   * https://lab.civicrm.org/dev/core/-/work_items/6344
+   */
+  public function testChangeFeeSelectionDefaultsToEventConfirmationText(): void {
+    Event::update(FALSE)
+      ->addValue('confirm_email_text', 'Default event confirmation text')
+      ->addWhere('id', '=', $this->getEventID())
+      ->execute();
+    $this->registerParticipantAndPay($this->_expensiveFee);
+    $defaults = $this->getTestForm('CRM_Event_Form_ParticipantFeeSelection', [], [
+      'id' => $this->ids['Participant']['order'],
+      'action' => CRM_Core_Action::UPDATE,
+    ])->processForm(\Civi\Test\FormWrapper::BUILT)->getDefaultValues();
+    $this->assertSame('Default event confirmation text', $defaults['receipt_text']);
   }
 
   /**
