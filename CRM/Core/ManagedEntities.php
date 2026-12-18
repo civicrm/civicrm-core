@@ -11,6 +11,12 @@ use Civi\Api4\Utils\CoreUtil;
 class CRM_Core_ManagedEntities {
 
   /**
+   * Checksum stored on a managed record when its entity is disabled because
+   * the managing module was disabled.
+   */
+  private const CHECKSUM_DISABLED = 'disabled';
+
+  /**
    * Get clean up options.
    *
    * @return array
@@ -388,6 +394,11 @@ class CRM_Core_ManagedEntities {
       $params = ['checkPermissions' => FALSE] + $item['params'];
       $idField = CoreUtil::getIdFieldName($item['entity_type']);
       $params['values'][$idField] = $item['entity_id'];
+      // Reactivate entities that were disabled because their module was
+      // disabled, but preserve entities an administrator disabled manually.
+      if ($this->isActivationSupported($item['entity_type']) && !array_key_exists('is_active', $params['values']) && ($item['checksum'] ?? NULL) === self::CHECKSUM_DISABLED) {
+        $params['values']['is_active'] = TRUE;
+      }
       // Exclude "weight" as that auto-adjusts
       if (CoreUtil::isType($item['entity_type'], 'SortableEntity')) {
         $weightCol = CoreUtil::getInfoItem($item['entity_type'], 'order_by');
@@ -447,7 +458,7 @@ class CRM_Core_ManagedEntities {
     if ($this->isActivationSupported($entity_type)) {
       $dao->entity_modified_date = 'null';
     }
-    $dao->checksum = 'disabled';
+    $dao->checksum = self::CHECKSUM_DISABLED;
     $dao->update();
   }
 
