@@ -13,6 +13,7 @@ use Civi\Api4\ActivityContact;
 use Civi\Api4\Campaign;
 use Civi\Api4\Contribution;
 use Civi\Api4\ContributionRecur;
+use Civi\Api4\FinancialItem;
 use Civi\Api4\LineItem;
 use Civi\Api4\Payment;
 use Civi\Api4\Pledge;
@@ -486,16 +487,16 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'skipLineItem' => 1,
     ];
 
-    $contribution = $this->callAPISuccess('Contribution', 'create', $params);
-    $financialItems = $this->callAPISuccess('FinancialItem', 'get', ['return' => 'transaction_date']);
-    foreach ($financialItems['values'] as $financialItem) {
-      $this->assertEquals(date('Y-m-d H:i:s', strtotime($contribution['values'][$contribution['id']]['receive_date'])), date('Y-m-d H:i:s', strtotime($financialItem['transaction_date'])));
-    }
-    $this->callAPISuccessGetCount('LineItem', [
-      'entity_id' => $contribution['id'],
-      'entity_table' => 'civicrm_contribution',
-      'sequential' => 1,
-    ], 0);
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($params, &$contribution) {
+      $contribution = $this->callApiV3Success('Contribution', 'create', $params);
+    });
+    $this->assertCount(1, $deprecations);
+    $this->assertStringStartsWith('skipLineItem is deprecated', $deprecations[0]);
+
+    $this->assertCount(0, LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $contribution['id'])
+      ->execute());
+    $this->assertCount(0, FinancialItem::get(FALSE)->execute());
   }
 
   /**
