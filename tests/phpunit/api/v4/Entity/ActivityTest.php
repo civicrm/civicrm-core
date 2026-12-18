@@ -19,6 +19,7 @@
 namespace api\v4\Entity;
 
 use api\v4\Api4TestBase;
+use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Activity;
 use Civi\Api4\Contact;
 use Civi\Core\HookInterface;
@@ -31,6 +32,93 @@ use Civi\Test\TransactionalInterface;
 class ActivityTest extends Api4TestBase implements TransactionalInterface, HookInterface {
 
   use ACLPermissionTrait;
+
+  public static function restrictedWriteTypes(): array {
+    return [
+      'Meeting' => ['Meeting', [], TRUE, TRUE],
+      'Email' => ['Email', [], TRUE, TRUE],
+      'Bulk Email' => ['Bulk Email', [], TRUE, FALSE],
+      'Mass SMS' => ['Mass SMS', [], TRUE, FALSE],
+      'Inbound Email' => ['Inbound Email', [], FALSE, FALSE],
+      'Inbound Email with permission' => ['Inbound Email', ['edit inbound email basic information'], TRUE, TRUE],
+    ];
+  }
+
+  /**
+   * @dataProvider restrictedWriteTypes
+   */
+  public function testWritePermissionByActivityType(string $activityType, array $extraPermissions, bool $canUpdate, bool $canDelete): void {
+    $this->createLoggedInUser();
+    $activityID = $this->createTestRecord('Activity', ['activity_type_id:name' => $activityType])['id'];
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'view all contacts',
+      'edit all contacts',
+      'view all activities',
+      'delete activities',
+      ...$extraPermissions,
+    ];
+    $getCount = fn() => Activity::get(FALSE)->addWhere('id', '=', $activityID)->execute()->count();
+
+    foreach (['update' => $canUpdate, 'delete' => $canDelete] as $action => $isAllowed) {
+      $access = Activity::checkAccess()->setAction($action)->addValue('id', $activityID)->execute()->single();
+      $this->assertSame($isAllowed, $access['access']);
+    }
+
+    $this->assertSame($canUpdate, $this->tryUpdate($activityID, ['subject' => 'Updated']));
+
+    try {
+      Activity::delete()->addWhere('id', '=', $activityID)->execute();
+      $this->assertTrue($canDelete);
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertFalse($canDelete);
+      $this->assertSame(1, $getCount());
+      Activity::delete(FALSE)->addWhere('id', '=', $activityID)->execute();
+    }
+    $this->assertSame(0, $getCount());
+  }
+
+  /**
+   * Changing the content of an inbound email requires an extra permission.
+   */
+  public function testInboundEmailContentPermission(): void {
+    $this->createLoggedInUser();
+    $activityID = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => 'Inbound Email',
+      'details' => 'Original',
+    ])['id'];
+    $permissions = ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities'];
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [...$permissions, 'edit inbound email basic information'];
+    $this->assertFalse($this->tryUpdate($activityID, ['details' => 'Changed']));
+    $this->assertFalse($this->tryUpdate($activityID, ['details' => NULL]));
+    // Passing the existing content is not a change.
+    $this->assertTrue($this->tryUpdate($activityID, ['subject' => 'Updated', 'details' => 'Original']));
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [...$permissions, 'edit inbound email basic information and content'];
+    $this->assertTrue($this->tryUpdate($activityID, ['details' => 'Changed']));
+  }
+
+  /**
+   * Update with permission checks, verifying that nothing changes if it is refused.
+   */
+  private function tryUpdate(int $activityID, array $values): bool {
+    $getValues = fn() => Activity::get(FALSE)
+      ->setSelect(array_keys($values))
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single();
+    $original = $getValues();
+    try {
+      Activity::update()->addWhere('id', '=', $activityID)->setValues($values)->execute();
+    }
+    catch (UnauthorizedException $e) {
+      $this->assertSame($original, $getValues());
+      return FALSE;
+    }
+    $this->assertEquals($values + $original, $getValues());
+    return TRUE;
+  }
 
   public function testActivityContactVirtualFields(): void {
     $c = $this->saveTestRecords('Contact', ['records' => 4])->column('id');
