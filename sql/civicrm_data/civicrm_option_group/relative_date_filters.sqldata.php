@@ -61,7 +61,7 @@ return CRM_Core_CodeGen_OptionGroup::create('relative_date_filters', 'a/0078')
     [ts('Previous 2 fiscal years'), 'previous_2.fiscal_year'],
     [ts('Day prior to yesterday'), 'previous_before.day'],
     [ts('Week prior to previous week'), 'previous_before.week'],
-    [ts('Month prior to previous calendar month'), 'previous_before.month', 'is_default' => NULL],
+    [ts('Month prior to previous calendar month'), 'previous_before.month'],
     [ts('Quarter prior to previous quarter'), 'previous_before.quarter'],
     [ts('Year prior to previous calendar year'), 'previous_before.year'],
     [ts('Fiscal year prior to previous fiscal year'), 'previous_before.fiscal_year'],

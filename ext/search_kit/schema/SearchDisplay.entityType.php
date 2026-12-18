@@ -97,6 +97,7 @@ return [
       'title' => E::ts('Bypass ACL Permissions'),
       'sql_type' => 'boolean',
       'input_type' => 'CheckBox',
+      'required' => TRUE,
       'description' => E::ts('Skip permission checks and ACLs when running this display.'),
       'add' => '5.40',
       'default' => FALSE,

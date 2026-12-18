@@ -15,12 +15,12 @@
  * @property string|null $name
  * @property string|null $grouping
  * @property int|string|null $filter
- * @property bool|string|null $is_default
+ * @property bool|string $is_default
  * @property int|string $weight
  * @property string|null $description
- * @property bool|string|null $is_optgroup
- * @property bool|string|null $is_reserved
- * @property bool|string|null $is_active
+ * @property bool|string $is_optgroup
+ * @property bool|string $is_reserved
+ * @property bool|string $is_active
  * @property int|string|null $component_id
  * @property int|string|null $visibility_id
  * @property string|null $icon

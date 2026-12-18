@@ -162,4 +162,24 @@ ENGINE=InnoDB ROW_FORMAT=DYNAMIC";
     return TRUE;
   }
 
+  /**
+   * Make SearchDisplay.acl_bypass required (NOT NULL).
+   *
+   * @return bool
+   */
+  public function upgrade_1008(): bool {
+    $this->ctx->log->info('Applying update 1008 - make acl_bypass required.');
+    $this->executeSql("UPDATE `civicrm_search_display` SET `acl_bypass` = 0 WHERE `acl_bypass` IS NULL");
+    CRM_Upgrade_Incremental_Base::alterSchemaField(NULL, 'SearchDisplay', 'acl_bypass', [
+      'title' => E::ts('Bypass ACL Permissions'),
+      'sql_type' => 'boolean',
+      'input_type' => 'CheckBox',
+      'required' => TRUE,
+      'description' => E::ts('Skip permission checks and ACLs when running this display.'),
+      'add' => '5.40',
+      'default' => FALSE,
+    ]);
+    return TRUE;
+  }
+
 }
