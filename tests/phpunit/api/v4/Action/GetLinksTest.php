@@ -338,13 +338,13 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
       $event->links[] = [
         'ui_action' => 'test_route_permission',
         'api_action' => 'get',
-        'path' => 'civicrm/admin/custom/group/edit?reset=1&id=[id]',
+        'path' => 'civicrm/admin/reltype/edit?reset=1&action=update&id=[id]',
         'text' => 'Test route permission',
       ];
       $event->links[] = [
         'ui_action' => 'test_external_link',
         'api_action' => 'get',
-        'path' => 'https://example.com/civicrm/admin/custom/group/edit?id=[id]',
+        'path' => 'https://example.com/civicrm/admin/reltype/edit?id=[id]',
         'text' => 'Test external link',
       ];
     }

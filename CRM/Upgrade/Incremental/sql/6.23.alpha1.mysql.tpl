@@ -169,3 +169,10 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/reltype?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Custom Fields: menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data,access all custom data',
+    `permission_operator` = 'AND'
+WHERE `url` = 'civicrm/admin/custom/group?reset=1'
+  AND `permission` IN ('administer CiviCRM', 'administer CiviCRM data');

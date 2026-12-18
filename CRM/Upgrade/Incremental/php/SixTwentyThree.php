@@ -21,6 +21,12 @@
  */
 class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental_Base {
 
+  public function setPreUpgradeMessage(&$preUpgradeMessage, $rev, $currentVer = NULL) {
+    if ($rev === '6.23.alpha1') {
+      $preUpgradeMessage .= '<p>' . ts("Only the 'access all custom data' permission now bypasses custom field group ACLs. Roles with 'administer CiviCRM' or 'administer CiviCRM data' (or, on multisite, 'administer Multiple Organizations') but not 'access all custom data' will only see the custom field groups their ACLs grant, and will no longer be able to manage custom fields. Grant 'access all custom data' to any administrative role that should keep access to all custom data.") . '</p>';
+    }
+  }
+
   /**
    * Upgrade step; adds tasks including 'runSql'.
    *
