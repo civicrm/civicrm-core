@@ -15,6 +15,7 @@
   {assign var=width  value="100%"}
 {/if}
 {assign var=defaultZoom value=16}
+{crmScript file='js/crm.mapMarker.js'}
 {literal}
 <script src="//maps.googleapis.com/maps/api/js?{/literal}{if $mapKey}key={$mapKey}{/if}{literal}&sensor=false&callback=initMap" type="text/javascript" defer="defer"></script>
 <script type="text/javascript">
@@ -43,22 +44,10 @@
       {/literal}
       {if $location.lat}
     var point  = new google.maps.LatLng({$location.lat},{$location.lng});
-    var image  = null;
-    {if $location.image && ( $location.marker_class neq 'Event' )}
-       image = '{$location.image}';
-    {else}
-       {if $location.marker_class eq 'Individual'}
-           image = "{$config->resourceBase}i/contact_ind.gif";
-       {/if}
-       {if $location.marker_class eq 'Household'}
-           image = "{$config->resourceBase}i/contact_house.png";
-       {/if}
-       {if $location.marker_class eq 'Organization'}
-            image = "{$config->resourceBase}i/contact_org.gif";
-       {/if}
-                {/if}
+    var image = {if $location.image}'{$location.image|escape:'javascript'}'{else}null{/if};
+    var icon = '{$location.icon|escape:'javascript'}';
            {literal}
-                createMarker(map, point, data, image);
+                createMarker(map, point, data, image, icon);
                 bounds.extend(point);
                 {/literal}
       {/if}
@@ -73,11 +62,22 @@
   {literal}
     }
 
-    function createMarker(map, point, data, image) {
+    function createMarker(map, point, data, image, icon) {
         var marker = new google.maps.Marker({ position: point,
                                               map: map,
                                               icon: image
                                             });
+        if (!image) {
+          CRM.mapMarkerIcon(icon).then((markerImage) => {
+            if (markerImage) {
+              marker.setIcon({
+                url: markerImage.url,
+                scaledSize: new google.maps.Size(markerImage.width, markerImage.height),
+                anchor: new google.maps.Point(markerImage.width / 2, markerImage.height)
+              });
+            }
+          });
+        }
         var infowindow = new google.maps.InfoWindow();
         google.maps.event.addListener(marker, 'click', function() { infowindow.setContent(data);
                                                                     infowindow.open(map,marker);
