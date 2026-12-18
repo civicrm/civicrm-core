@@ -122,6 +122,113 @@ class CRM_Financial_BAO_FinancialAccountTest extends CiviUnitTestCase implements
   }
 
   /**
+   * Deleting an account used by a financial type should name that type, not call it a header account.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6262
+   */
+  public function testDeleteAssignedToFinancialTypeNamesType(): void {
+    $financialType = $this->createTestEntity('FinancialType', [
+      'name' => 'dues_test',
+      'label' => 'Dues Test Label',
+    ]);
+    $financialAccountID = EntityFinancialAccount::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_financial_type')
+      ->addWhere('entity_id', '=', $financialType['id'])
+      ->addWhere('account_relationship:name', '=', 'Income Account is')
+      ->execute()->single()['financial_account_id'];
+
+    try {
+      FinancialAccount::delete(FALSE)->addWhere('id', '=', $financialAccountID)->execute();
+      $this->fail('Financial account assigned to a financial type should not be deleted.');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('This financial account cannot be deleted because it is assigned to: Financial Type: Dues Test Label. Remove those assignments before deleting it.', $e->getMessage());
+    }
+  }
+
+  /**
+   * Deleting an account used by a payment method should name that payment method.
+   */
+  public function testDeleteAssignedToPaymentInstrumentNamesPaymentInstrument(): void {
+    $financialAccount = $this->createTestEntity('FinancialAccount', [
+      'name' => 'Test Asset Account',
+      'financial_account_type_id:name' => 'Asset',
+    ]);
+    $paymentInstrument = $this->createTestEntity('OptionValue', [
+      'option_group_id:name' => 'payment_instrument',
+      'label' => 'Test Payment Method',
+    ]);
+    $this->createTestEntity('EntityFinancialAccount', [
+      'entity_table' => 'civicrm_option_value',
+      'entity_id' => $paymentInstrument['id'],
+      'financial_account_id' => $financialAccount['id'],
+      'account_relationship:name' => 'Asset Account is',
+    ]);
+
+    try {
+      FinancialAccount::delete(FALSE)->addWhere('id', '=', $financialAccount['id'])->execute();
+      $this->fail('Financial account assigned to a payment method should not be deleted.');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('This financial account cannot be deleted because it is assigned to: Payment Instrument: Test Payment Method. Remove those assignments before deleting it.', $e->getMessage());
+    }
+  }
+
+  /**
+   * A live/test payment processor pair shares one title, which should be listed once.
+   */
+  public function testDeleteAssignedToPaymentProcessorListsTitleOnce(): void {
+    $financialAccount = $this->createTestEntity('FinancialAccount', [
+      'name' => 'Test Processor Account',
+      'financial_account_type_id:name' => 'Asset',
+    ]);
+    foreach (['live' => FALSE, 'test' => TRUE] as $identifier => $isTest) {
+      $this->createTestEntity('PaymentProcessor', [
+        'name' => 'test_processor',
+        'title' => 'Test Processor',
+        'payment_processor_type_id:name' => 'Dummy',
+        'is_test' => $isTest,
+        'financial_account_id' => $financialAccount['id'],
+      ], $identifier);
+    }
+
+    try {
+      FinancialAccount::delete(FALSE)->addWhere('id', '=', $financialAccount['id'])->execute();
+      $this->fail('Financial account assigned to a payment processor should not be deleted.');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('This financial account cannot be deleted because it is assigned to: Payment Processor: Test Processor. Remove those assignments before deleting it.', $e->getMessage());
+    }
+  }
+
+  /**
+   * An account only referenced as the "from" account of a transaction should not be deleted.
+   */
+  public function testDeleteUsedAsFromAccountOfTransaction(): void {
+    $financialAccount = $this->createTestEntity('FinancialAccount', [
+      'name' => 'Test From Account',
+      'financial_account_type_id:name' => 'Asset',
+    ]);
+    CRM_Financial_BAO_FinancialTrxn::writeRecord([
+      'from_financial_account_id' => $financialAccount['id'],
+      'to_financial_account_id' => FinancialAccount::get(FALSE)
+        ->addWhere('name', '=', 'Deposit Bank Account')
+        ->execute()->single()['id'],
+      'total_amount' => 10,
+      'currency' => 'USD',
+      'trxn_date' => date('YmdHis'),
+    ]);
+
+    try {
+      FinancialAccount::delete(FALSE)->addWhere('id', '=', $financialAccount['id'])->execute();
+      $this->fail('Financial account used by a financial transaction should not be deleted.');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('This financial account cannot be deleted because a financial transaction has been recorded against it.', $e->getMessage());
+    }
+  }
+
+  /**
    * Check method getAccountingCode()
    */
   public function testGetAccountingCode(): void {
