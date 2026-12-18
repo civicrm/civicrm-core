@@ -22,16 +22,6 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
   protected $_apiversion = 4;
 
   /**
-   * Should financials be checked after the test but before tear down.
-   *
-   * This test class can't utilise the post check as the test deliberately
-   * creates invalid financial items.
-   *
-   * @var bool
-   */
-  protected $isValidateFinancialsOnPostAssert = FALSE;
-
-  /**
    * Clean up after each test.
    */
   public function tearDown(): void {
@@ -42,31 +32,25 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
   /**
    * Check method add()
    *
+   * This test is of limited value as the function is deprecated for removal.
+   *
    * @throws \CRM_Core_Exception
    */
   public function testAdd(): void {
+    $this->isValidateFinancialsOnPostAssert = FALSE;
     $price = 100;
 
-    $contribution = $this->callAPISuccess('Contribution', 'create', [
+    $contribution = $this->createTestEntity('Contribution', [
       'contact_id' => $this->individualCreate(),
       'total_amount' => $price,
-      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'financial_type_id:name' => 'Donation',
       'is_active' => 1,
-      'skipLineItem' => 1,
     ]);
-    $lParams = [
-      'entity_id' => $contribution['id'],
-      'entity_table' => 'civicrm_contribution',
-      'price_field_id' => $this->getDefaultContributionPriceFieldID(),
-      'qty' => 1,
-      'label' => 'Contribution Amount',
-      'unit_price' => $price,
-      'line_total' => $price,
-      'price_field_value_id' => $this->getDefaultContributionPriceFieldValueID(),
-      'financial_type_id' => $this->getFinancialTypeID('Donation'),
-    ];
 
-    $lineItem = CRM_Price_BAO_LineItem::writeRecord($lParams);
+    $lineItem = new CRM_Price_BAO_LineItem();
+    $lineItem->contribution_id = $contribution['id'];
+    $lineItem->find(TRUE);
+
     $contributionObj = $this->getContributionObject($contribution['id']);
 
     $oldErrorLevel = error_reporting(0);
@@ -83,35 +67,26 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
   }
 
   /**
-   * Check method create()
+   * Check method create().
+   *
+   * This test is of limited value as the function should not be called except from the financial processor
+   * which is heavily tested. The intent is to remove create in favour of writeRecord anyway.
    *
    * @throws \CRM_Core_Exception
    */
   public function testCreate(): void {
     $contactID = $this->individualCreate();
     $price = 100.00;
-    $cParams = [
+
+    $contribution = $this->createTestEntity('Contribution', [
       'contact_id' => $contactID,
       'total_amount' => $price,
-      'financial_type_id' => $this->getFinancialTypeID('Donation'),
-      'is_active' => 1,
-      'skipLineItem' => 1,
-    ];
+      'financial_type_id:name' => 'Donation',
+    ]);
+    $lineItem = LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $contribution['id'])
+      ->execute()->single();
 
-    $contribution = $this->callAPISuccess('Contribution', 'create', $cParams);
-    $lParams = [
-      'entity_id' => $contribution['id'],
-      'entity_table' => 'civicrm_contribution',
-      'price_field_id' => $this->getDefaultContributionPriceFieldID(),
-      'qty' => 1,
-      'label' => 'Contribution Amount',
-      'unit_price' => $price,
-      'line_total' => $price,
-      'price_field_value_id' => $this->getDefaultContributionPriceFieldValueID(),
-      'financial_type_id' => $this->getFinancialTypeID('Donation'),
-    ];
-
-    $lineItem = CRM_Price_BAO_LineItem::writeRecord($lParams);
     $fParams = [
       'contact_id' => $contactID,
       'description' => 'Contribution Amount',
@@ -119,7 +94,7 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
       'financial_account_id' => $this->getFinancialAccountID('Donation'),
       'status_id' => 1,
       'transaction_date' => date('YmdHis'),
-      'entity_id' => $lineItem->id,
+      'entity_id' => $lineItem['id'],
       'entity_table' => 'civicrm_line_item',
     ];
     CRM_Financial_BAO_FinancialItem::create($fParams);
@@ -132,14 +107,17 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
     $this->assertCount(1, $entityTrxn);
 
     $result = FinancialItem::get()
-      ->addWhere('entity_id', '=', $lineItem->id)
+      ->addWhere('entity_id', '=', $lineItem['id'])
       ->addWhere('amount', '=', $price)
       ->execute();
-    $this->assertCount(1, $result);
+    $this->assertCount(2, $result);
   }
 
   /**
    * Check method del()
+   *
+   * This test is of limited value as the function should not be called except from the financial processor
+   *  which is heavily tested.
    *
    * @throws \CRM_Core_Exception
    */
