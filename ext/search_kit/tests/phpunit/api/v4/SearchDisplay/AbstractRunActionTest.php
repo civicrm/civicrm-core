@@ -641,17 +641,17 @@ class AbstractRunActionTest extends \PHPUnit\Framework\TestCase implements Headl
         ['OR', [['saved_search_id', 'IS NOT EMPTY'], ['children', 'IS NOT NULL']]],
       ],
     ];
-    $this->assertFalse(Invasive::call([$run, 'checkLinkConditions'], [$orLink, ['saved_search_id' => NULL, 'children' => NULL]]));
-    $this->assertTrue(Invasive::call([$run, 'checkLinkConditions'], [$orLink, ['saved_search_id' => 5, 'children' => NULL]]));
-    $this->assertTrue(Invasive::call([$run, 'checkLinkConditions'], [$orLink, ['saved_search_id' => NULL, 'children' => '1,2']]));
+    $this->assertFalse(Invasive::call([$run, 'checkConditions'], [$orLink, ['saved_search_id' => NULL, 'children' => NULL]]));
+    $this->assertTrue(Invasive::call([$run, 'checkConditions'], [$orLink, ['saved_search_id' => 5, 'children' => NULL]]));
+    $this->assertTrue(Invasive::call([$run, 'checkConditions'], [$orLink, ['saved_search_id' => NULL, 'children' => '1,2']]));
 
     $notLink = [
       'conditions' => [
         ['NOT', [['saved_search_id', 'IS NOT EMPTY']]],
       ],
     ];
-    $this->assertTrue(Invasive::call([$run, 'checkLinkConditions'], [$notLink, ['saved_search_id' => NULL]]));
-    $this->assertFalse(Invasive::call([$run, 'checkLinkConditions'], [$notLink, ['saved_search_id' => 5]]));
+    $this->assertTrue(Invasive::call([$run, 'checkConditions'], [$notLink, ['saved_search_id' => NULL]]));
+    $this->assertFalse(Invasive::call([$run, 'checkConditions'], [$notLink, ['saved_search_id' => 5]]));
   }
 
 }
