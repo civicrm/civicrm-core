@@ -4798,7 +4798,7 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
 
     $permissionClass = \CRM_Core_Config::singleton()->userPermissionClass;
 
-    // 1. User lacks both 'access CiviCRM' (Contact view route) and 'administer CiviCRM data' (custom group route)
+    // 1. User lacks both 'access CiviCRM' (Contact view route) and the custom group route's 'administer CiviCRM data' + 'access all custom data'
     $permissionClass->permissions = ['view all contacts', 'administer search_kit'];
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertSame(['External Toolbar'], array_column($result->toolbar, 'text'));
@@ -4814,8 +4814,9 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
     $this->assertArrayNotHasKey('links', $result[0]['columns'][1]);
     $this->assertSame(['View Contact', 'External Link'], array_column($result[0]['columns'][2]['links'], 'text'));
 
-    // 3. Granting 'administer CiviCRM data' reveals all links
+    // 3. Granting 'administer CiviCRM data' and 'access all custom data' reveals all links
     $permissionClass->permissions[] = 'administer CiviCRM data';
+    $permissionClass->permissions[] = 'access all custom data';
     $result = civicrm_api4('SearchDisplay', 'run', $params);
     $this->assertSame(['Restricted Toolbar', 'External Toolbar'], array_column($result->toolbar, 'text'));
     $this->assertCount(1, $result[0]['columns'][0]['links']);

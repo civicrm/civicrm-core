@@ -239,11 +239,14 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
    *
    * Option values are data configuration. Groups that belong to a component also need
    * that component's permission, and sensitive groups need a stronger permission.
+   * The options of custom fields are part of the custom field's definition, so changing
+   * them needs 'access all custom data', like the custom field itself.
    *
    * @param string|null $groupName
    *
    * @return string[]
    *   Permissions that are all required.
+   * @internal
    */
   public static function getWritePermissions(?string $groupName): array {
     $permissions = [
@@ -263,7 +266,31 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
       'soft_credit_type' => ['access CiviContribute'],
       'report_template' => ['administer Reports'],
     ];
-    return $permissions[$groupName] ?? [];
+    $groupPermissions = $permissions[$groupName] ?? [];
+    if ($groupName && self::isCustomFieldOptionGroup($groupName)) {
+      $groupPermissions[] = 'access all custom data';
+    }
+    return $groupPermissions;
+  }
+
+  /**
+   * Is the option group used by any custom field?
+   *
+   * @param string $groupName
+   *
+   * @return bool
+   */
+  private static function isCustomFieldOptionGroup(string $groupName): bool {
+    $groupId = CRM_Core_BAO_OptionGroup::getIdByName($groupName);
+    if (!$groupId) {
+      return FALSE;
+    }
+    foreach (CRM_Core_BAO_CustomGroup::getAll() as $customGroup) {
+      if (in_array($groupId, array_column($customGroup['fields'], 'option_group_id'))) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   /**
