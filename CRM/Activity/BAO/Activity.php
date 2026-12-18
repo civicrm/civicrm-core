@@ -9,7 +9,11 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\API\Event\PrepareEvent;
+use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\ActivityContact;
+use Civi\Api4\Event\AuthorizeRecordEvent;
+use Civi\Core\Attribute\CiviEventListener;
 
 /**
  *
@@ -1832,26 +1836,146 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
    * @return bool
    */
   public static function checkEditInboundEmailsPermissions() {
-    return CRM_Core_Permission::check([
-      ['edit inbound email basic information', /* OR */ 'edit inbound email basic information and content'],
-    ]);
+    return self::isActionAllowedForType('Inbound Email', 'edit');
   }
 
   /**
-   * Get the list of view only activities
+   * Get the activity types which cannot be freely edited or deleted.
    *
-   * @return array
+   * Types not listed here have no restrictions.
+   *
+   * @see self::isActionAllowedForType()
+   *
+   * @internal
+   *
+   * @return array<string, array{edit: bool|array, delete: bool|array}>
+   *   Keyed by activity type name. Each action is either always allowed (TRUE),
+   *   never allowed (FALSE), or requires permissions (array, in the format of
+   *   CRM_Core_Permission::check()).
    */
-  public static function getViewOnlyActivityTypeIDs() {
-    if (!isset(Civi::$statics[__METHOD__])) {
-      Civi::$statics[__METHOD__] = [
-        'Email' => CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Email'),
-      ];
-      if (!self::checkEditInboundEmailsPermissions()) {
-        Civi::$statics[__METHOD__]['Inbound Email'] = CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Inbound Email');
-      }
+  public static function getRestrictedActivityTypes(): array {
+    $editInboundEmail = [
+      ['edit inbound email basic information', /* OR */ 'edit inbound email basic information and content'],
+    ];
+    return [
+      'Email' => ['edit' => FALSE, 'delete' => TRUE],
+      'Inbound Email' => ['edit' => $editInboundEmail, 'delete' => $editInboundEmail],
+      // Each of these is the record of a whole mailing, shared by all its recipients.
+      'Bulk Email' => ['edit' => FALSE, 'delete' => FALSE],
+      'Mass SMS' => ['edit' => FALSE, 'delete' => FALSE],
+    ];
+  }
+
+  /**
+   * Check whether restrictions on an activity type allow the user to take an action.
+   *
+   * This is in addition to the usual permission checks for the activity.
+   *
+   * @internal
+   *
+   * @param string|null $activityTypeName
+   * @param string $action
+   *   'edit' or 'delete'. Other actions are not restricted.
+   * @param int|null $userID
+   *   Contact ID of the user, defaults to the logged in user.
+   *
+   * @return bool
+   */
+  public static function isActionAllowedForType(?string $activityTypeName, string $action, ?int $userID = NULL): bool {
+    $allowed = self::getRestrictedActivityTypes()[$activityTypeName ?? ''][$action] ?? TRUE;
+    return is_array($allowed) ? CRM_Core_Permission::check($allowed, $userID) : $allowed;
+  }
+
+  /**
+   * Check whether restrictions on an activity's type allow the user to write to it via the api.
+   *
+   * Types which can never be edited in the activity form can still be updated by
+   * the api, as it only changes the fields it is given.
+   *
+   * @internal
+   *
+   * @param int $activityID
+   * @param string $apiAction
+   *   'update' or 'delete'
+   * @param array $values
+   *   Values to update.
+   * @param int|null $userID
+   *   Contact ID of the user, defaults to the logged in user.
+   *
+   * @return bool
+   */
+  public static function isApiWriteAllowedForType(int $activityID, string $apiAction, array $values = [], ?int $userID = NULL): bool {
+    $activityTypeID = CRM_Core_DAO::getFieldValue(__CLASS__, $activityID, 'activity_type_id', 'id', TRUE);
+    $activityTypeNames = array_column(Civi::entity('Activity')->getOptions('activity_type_id', [], TRUE), 'name', 'id');
+    $activityTypeName = $activityTypeNames[$activityTypeID] ?? NULL;
+    if ($apiAction === 'delete') {
+      return self::isActionAllowedForType($activityTypeName, 'delete', $userID);
     }
-    return Civi::$statics[__METHOD__];
+    if ($activityTypeName !== 'Inbound Email') {
+      return TRUE;
+    }
+    if (!self::isActionAllowedForType($activityTypeName, 'edit', $userID)) {
+      return FALSE;
+    }
+    // Changing the content of an inbound email requires an extra permission.
+    if (array_key_exists('details', $values) && !CRM_Core_Permission::check('edit inbound email basic information and content', $userID)) {
+      $storedDetails = CRM_Core_DAO::getFieldValue(__CLASS__, $activityID, 'details', 'id', TRUE);
+      return (string) $values['details'] === (string) $storedDetails;
+    }
+    return TRUE;
+  }
+
+  /**
+   * Apply activity type restrictions to APIv4 updates and deletes.
+   *
+   * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
+   */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
+  public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
+    $record = $e->getRecord();
+    if (empty($record['id']) || !in_array($e->getActionName(), ['update', 'delete'], TRUE)) {
+      return;
+    }
+    if (!self::isApiWriteAllowedForType($record['id'], $e->getActionName(), $record, $e->getUserID())) {
+      $e->setAuthorized(FALSE);
+    }
+  }
+
+  /**
+   * Apply activity type restrictions to APIv3 updates and deletes.
+   *
+   * APIv3 doesn't use authorizeRecord. This runs after field aliases have been resolved.
+   *
+   * @see \Civi\API\Subscriber\APIv3SchemaAdapter::onApiPrepare
+   */
+  #[CiviEventListener(event: 'civi.api.prepare', priority: -50)]
+  public static function onApi3Prepare(PrepareEvent $e): void {
+    $request = $e->getApiRequest();
+    if ($request['version'] != 3 || $request['entity'] !== 'Activity' || empty($request['params']['check_permissions']) || empty($request['params']['id'])) {
+      return;
+    }
+    $values = $request['params'];
+    switch (strtolower($request['action'])) {
+      case 'delete':
+        $action = 'delete';
+        break;
+
+      case 'setvalue':
+        $action = 'update';
+        $values = [CRM_Utils_String::munge($values['field']) => $values['value']];
+        break;
+
+      case 'create':
+        $action = 'update';
+        break;
+
+      default:
+        return;
+    }
+    $activityID = $request['params']['id'];
+    if (!is_numeric($activityID) || !self::isApiWriteAllowedForType((int) $activityID, $action, $values)) {
+      throw new UnauthorizedException("Permission denied to $action this activity");
+    }
   }
 
   /**
@@ -1892,8 +2016,7 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
     // Format params and add links.
     $contactActivities = [];
 
-    // View-only activity types
-    $viewOnlyCaseActivityTypeIDs = array_flip(CRM_Activity_BAO_Activity::getViewOnlyActivityTypeIDs());
+    $activityTypeNames = array_column($activityTypeInfo['values'], 'name', 'value');
 
     if (!empty($activities)) {
       $activityStatus = CRM_Core_PseudoConstant::activityStatus();
@@ -1909,6 +2032,7 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
       $mask = CRM_Core_Action::mask($permissions);
 
       foreach ($activities as $activityId => $values) {
+        $activityTypeName = $activityTypeNames[$values['activity_type_id']] ?? NULL;
         $activity = ['source_contact_name' => '', 'target_contact_name' => ''];
         $activity['DT_RowId'] = $activityId;
         // Add class to this row if overdue.
@@ -2027,16 +2151,15 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
 
         // Get action links.
         //
-        // Note that $viewOnlyCaseActivityTypeIDs, while not a super-heavy
+        // Note that $mask, while not a super-heavy
         // calculation, makes some sense to calculate outside the loop above.
         // We could recalculate it each time inside getActionLinks if we wanted
         // to avoid passing it along. Or use caching inside getAcionLinks.
-        //   - Ditto $mask.
         $activity['links'] = self::getActionLinks(
           $values,
           $activityId,
           $params['contact_id'],
-          isset($viewOnlyCaseActivityTypeIDs[$values['activity_type_id']]),
+          !self::isActionAllowedForType($activityTypeName, 'edit'),
           $context,
           $mask,
           // I think this parameter should be ignored completely for the purpose

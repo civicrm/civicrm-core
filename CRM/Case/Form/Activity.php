@@ -90,6 +90,12 @@ class CRM_Case_Form_Activity extends CRM_Activity_Form_Activity {
 
     parent::preProcess();
 
+    if (($this->_action & CRM_Core_Action::RENEW) && $this->_activityId &&
+      !CRM_Case_BAO_Case::isActivityRestoreAllowed((int) $this->_activityId)
+    ) {
+      CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
+    }
+
     $scheduleStatusId = CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_status_id', 'Scheduled');
     $this->assign('scheduleStatusId', $scheduleStatusId);
 

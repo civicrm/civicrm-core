@@ -2987,6 +2987,10 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
       $allow = FALSE;
     }
 
+    if (!CRM_Activity_BAO_Activity::isActionAllowedForType($actTypeName, $operation)) {
+      $allow = FALSE;
+    }
+
     if ($operation === 'File On Case' &&
       in_array($actTypeName, $doNotFileNames)
     ) {
@@ -3011,6 +3015,30 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
     }
 
     return $allow;
+  }
+
+  /**
+   * Can the user take this case activity out of the trash?
+   *
+   * This needs the same access as deleting it, except that an activity of a
+   * type which can never be deleted can still be restored.
+   *
+   * @internal
+   *
+   * @param int $activityID
+   * @param int|null $activityTypeID
+   * @param int|null $userID
+   *
+   * @return bool
+   */
+  public static function isActivityRestoreAllowed(int $activityID, ?int $activityTypeID = NULL, ?int $userID = NULL): bool {
+    $activityTypeID = $activityTypeID ?: (int) CRM_Core_DAO::getFieldValue('CRM_Activity_DAO_Activity', $activityID, 'activity_type_id');
+    $activityTypeNames = array_column(Civi::entity('Activity')->getOptions('activity_type_id', [], TRUE), 'name', 'id');
+    $deleteRule = CRM_Activity_BAO_Activity::getRestrictedActivityTypes()[$activityTypeNames[$activityTypeID] ?? '']['delete'] ?? TRUE;
+    if ($deleteRule === FALSE) {
+      return CRM_Core_Permission::check('delete activities', $userID);
+    }
+    return (bool) self::checkPermission($activityID, 'delete', $activityTypeID, $userID);
   }
 
   /**

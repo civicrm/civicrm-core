@@ -27,6 +27,9 @@ class CRM_Activity_Form_Task_Delete extends CRM_Activity_Form_Task {
 
   protected function deleteRecord($id): bool {
     $activityId = is_array($id) ? ($id['id'] ?? reset($id)) : $id;
+    if (!CRM_Activity_BAO_Activity::isApiWriteAllowedForType((int) $activityId, 'delete')) {
+      return FALSE;
+    }
     $params = ['id' => $activityId];
     $moveToTrash = CRM_Case_BAO_Case::isCaseActivity($activityId);
     return (bool) CRM_Activity_BAO_Activity::deleteActivity($params, $moveToTrash);

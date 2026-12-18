@@ -498,9 +498,6 @@ class CRM_Case_Selector_Search extends CRM_Core_Selector_Base {
       if (CRM_Case_BAO_Case::checkPermission($dao->id, 'edit', $dao->activity_type_id, $userID)) {
         $permissions[] = CRM_Core_Permission::EDIT;
       }
-      if (in_array($dao->activity_type_id, CRM_Activity_BAO_Activity::getViewOnlyActivityTypeIDs())) {
-        unset($actionLinks[CRM_Core_Action::UPDATE]);
-      }
       if (CRM_Case_BAO_Case::checkPermission($dao->id, 'delete', $dao->activity_type_id, $userID)) {
         $permissions[] = CRM_Core_Permission::DELETE;
       }
@@ -508,7 +505,7 @@ class CRM_Case_Selector_Search extends CRM_Core_Selector_Base {
     }
     $extraMask = 0;
     if ($dao->deleted && !$caseDeleted
-      && (CRM_Case_BAO_Case::checkPermission($dao->id, 'delete', $dao->activity_type_id, $userID))) {
+      && CRM_Case_BAO_Case::isActivityRestoreAllowed((int) $dao->id, (int) $dao->activity_type_id, $userID)) {
       // Case is not deleted but activity is.
       // Allow user to restore activity if they have delete permissions
       unset($actionLinks[CRM_Core_Action::DELETE]);
@@ -581,9 +578,6 @@ class CRM_Case_Selector_Search extends CRM_Core_Selector_Base {
       if (CRM_Case_BAO_Case::checkPermission($activityID, 'edit', $activityTypeID, $userID)) {
         $permissions[] = CRM_Core_Permission::EDIT;
       }
-      if (in_array($activityTypeID, CRM_Activity_BAO_Activity::getViewOnlyActivityTypeIDs())) {
-        unset($actionLinks[CRM_Core_Action::UPDATE]);
-      }
       if (CRM_Case_BAO_Case::checkPermission($activityID, 'delete', $activityTypeID, $userID)) {
         $permissions[] = CRM_Core_Permission::DELETE;
       }
@@ -591,7 +585,7 @@ class CRM_Case_Selector_Search extends CRM_Core_Selector_Base {
     }
     $extraMask = 0;
     if ($activityDeleted && !$caseDeleted
-      && (CRM_Case_BAO_Case::checkPermission($activityID, 'delete', $activityTypeID, $userID))) {
+      && CRM_Case_BAO_Case::isActivityRestoreAllowed((int) $activityID, (int) $activityTypeID, $userID)) {
       // Case is not deleted but activity is.
       // Allow user to restore activity if they have delete permissions
       unset($actionLinks[CRM_Core_Action::DELETE]);

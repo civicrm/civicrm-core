@@ -288,7 +288,23 @@ class CRM_Activity_Form_Activity extends CRM_Contact_Form_Task {
     ) {
       CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
     }
-    if (($this->_action & CRM_Core_Action::VIEW) &&
+    $activityTypeName = $this->getActivityValue('activity_type_id:name');
+    $isEditable = CRM_Activity_BAO_Activity::isActionAllowedForType($activityTypeName, 'edit');
+    $isDeletable = CRM_Activity_BAO_Activity::isActionAllowedForType($activityTypeName, 'delete');
+    $refusedAction = NULL;
+    if ($this->getActivityID() && ($this->_action & CRM_Core_Action::UPDATE) && !$isEditable) {
+      $refusedAction = 'edit';
+    }
+    elseif ($this->getActivityID() && ($this->_action & CRM_Core_Action::DELETE) && !$isDeletable) {
+      $refusedAction = 'delete';
+    }
+    if ($refusedAction) {
+      $dependsOnPermission = is_array(CRM_Activity_BAO_Activity::getRestrictedActivityTypes()[$activityTypeName][$refusedAction]);
+      CRM_Core_Error::statusBounce($dependsOnPermission ? ts('You do not have permission to access this page.') : ts('Activities of this type cannot be changed.'));
+    }
+    $this->assign('isEditable', $isEditable);
+    $this->assign('isDeletable', $isDeletable);
+    if (($this->_action & CRM_Core_Action::VIEW) && $isEditable &&
       CRM_Activity_BAO_Activity::checkPermission($this->_activityId, CRM_Core_Action::UPDATE)
     ) {
       $this->assign('permission', 'edit');
