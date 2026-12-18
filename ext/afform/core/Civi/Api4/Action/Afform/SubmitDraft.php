@@ -24,6 +24,8 @@ class SubmitDraft extends AbstractProcessor {
       throw new UnauthorizedException('Only authenticated users may save a draft.');
     }
     $draftData = $this->filterDraftValues($this->getValues());
+    // Not an entity, so it is never loaded into the form
+    $draftData['_args'] = $this->args;
     AfformSubmission::replace(FALSE)
       ->addWhere('contact_id', '=', $cid)
       ->addWhere('status_id:name', '=', 'Draft')
