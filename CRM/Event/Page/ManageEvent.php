@@ -55,9 +55,6 @@ class CRM_Event_Page_ManageEvent extends CRM_Core_Page {
    */
   public function &links() {
     if (!(self::$_actionLinks)) {
-      // helper variable for nicer formatting
-      $copyExtra = ts('Are you sure you want to make a copy of this Event?');
-
       self::$_actionLinks = [
         CRM_Core_Action::DISABLE => [
           'name' => ts('Disable'),
@@ -80,9 +77,9 @@ class CRM_Event_Page_ManageEvent extends CRM_Core_Page {
         ],
         CRM_Core_Action::COPY => [
           'name' => ts('Copy'),
-          'url' => CRM_Utils_System::currentPath(),
-          'qs' => 'reset=1&action=copy&id=%%id%%&qfKey=%%key%%',
-          'extra' => 'onclick = "return confirm(\'' . $copyExtra . '\');"',
+          // Opens the new event form filled in from this event; nothing is saved until it is submitted
+          'url' => 'civicrm/event/add',
+          'qs' => 'reset=1&action=copy&original=%%id%%',
           'title' => ts('Copy Event'),
           'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::COPY),
         ],
@@ -254,14 +251,6 @@ class CRM_Event_Page_ManageEvent extends CRM_Core_Page {
       $controller->process();
       return $controller->run();
     }
-    elseif ($action & CRM_Core_Action::COPY) {
-      $key = $_POST['qfKey'] ?? $_GET['qfKey'] ?? $_REQUEST['qfKey'] ?? NULL;
-      $k = CRM_Core_Key::validate($key, CRM_Utils_System::getClassName($this));
-      if (!$k) {
-        $this->invalidKey();
-      }
-      $this->copy();
-    }
 
     // finally browse the custom groups
     $this->browse();
@@ -393,7 +382,7 @@ ORDER BY start_date desc
         );
         $manageEvent[$dao->id]['action'] = CRM_Core_Action::formLink(self::links(),
           $action,
-          ['id' => $dao->id, 'key' => CRM_Core_Key::get(CRM_Utils_System::getClassName($this))],
+          ['id' => $dao->id],
           ts('more'),
           TRUE,
           'event.manage.list',
@@ -435,28 +424,6 @@ ORDER BY start_date desc
     $findParticipants['statusCounted'] = implode(', ', array_values($statusTypes));
     $findParticipants['statusNotCounted'] = implode(', ', array_values($statusTypesPending));
     $this->assign('findParticipants', $findParticipants);
-  }
-
-  /**
-   * make a copy of a Event, including
-   * all the fields in the event wizard
-   *
-   * @return void
-   * @throws \CRM_Core_Exception
-   */
-  public function copy() {
-    $id = CRM_Utils_Request::retrieve('id', 'Positive', $this, TRUE, 0, 'GET');
-
-    $urlString = 'civicrm/event/manage';
-    $copyEvent = CRM_Event_BAO_Event::copy($id);
-    $urlParams = 'reset=1';
-    // Redirect to Copied Event Configuration
-    if ($copyEvent->id) {
-      $urlString = 'civicrm/event/manage/settings';
-      $urlParams .= '&action=update&id=' . $copyEvent->id;
-    }
-
-    return CRM_Utils_System::redirect(CRM_Utils_System::url($urlString, $urlParams));
   }
 
   public function search() {

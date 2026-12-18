@@ -407,14 +407,14 @@ return [
               'icon' => 'fa-bars',
               'links' => [
                 [
-                  'path' => 'civicrm/event/manage?reset=1&action=copy&id=[id]',
+                  'path' => '',
                   'icon' => 'fa-external-link',
                   'text' => 'Copy',
                   'style' => 'default',
-                  'condition' => [],
+                  'conditions' => [],
                   'task' => '',
-                  'entity' => '',
-                  'action' => '',
+                  'entity' => 'Event',
+                  'action' => 'copy',
                   'join' => '',
                   'target' => '',
                 ],

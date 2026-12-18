@@ -139,6 +139,10 @@
     {/if}
   </table>
   {include file="CRM/common/customDataBlock.tpl" entityID=$eventID cid=false}
+  {if $action eq 1}
+    {* A new event shows the custom values of the event it copies (or its template): their files must not be deleted from here *}
+    {literal}<style>.crm-event-manage-eventinfo-form-block .delete-attachment {display: none;}</style>{/literal}
+  {/if}
   <div class="crm-submit-buttons">
     {include file="CRM/common/formButtons.tpl" location="bottom"}
   </div>

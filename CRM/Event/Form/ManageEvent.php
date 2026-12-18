@@ -50,6 +50,16 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
   protected $_isTemplate = FALSE;
 
   /**
+   * When copying, the event being copied.
+   *
+   * Copy works like a new event from a template: the form opens filled in from the original
+   * event, and saving creates the new event with the original's other settings too.
+   *
+   * @var int|null
+   */
+  protected $copyFromID;
+
+  /**
    * Pre-populate fields based on this template event_id.
    *
    * @var int
@@ -91,6 +101,13 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
     CRM_Core_Form_RecurringEntity::preProcess('civicrm_event');
 
     $this->_action = CRM_Utils_Request::retrieve('action', 'String', $this, FALSE, 'add', 'REQUEST');
+    if ($this->_action & CRM_Core_Action::COPY) {
+      $this->copyFromID = (int) CRM_Utils_Request::retrieve('original', 'Positive', $this, TRUE);
+      if (!$this->canCreateFrom($this->copyFromID)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
+      }
+      $this->_action = CRM_Core_Action::ADD;
+    }
 
     $this->assign('action', $this->_action);
 
@@ -122,6 +139,10 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
     if ($this->_id) {
       $this->_isTemplate = $this->getEventValue('is_template');
     }
+    elseif ($this->copyFromID) {
+      // A copy of a template is a template
+      $this->_isTemplate = (bool) CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Event', $this->copyFromID, 'is_template');
+    }
     elseif ($this->_action & CRM_Core_Action::ADD) {
       $this->_isTemplate = CRM_Utils_Request::retrieve('is_template', 'Boolean', $this);
     }
@@ -138,6 +159,10 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
         $configureText = $this->_isRepeatingEvent ? ts('Configure Repeating Event') : ts('Configure Event');
         $title = $configureText . ' - ' . $this->getEventValue('title');
       }
+    }
+    elseif ($this->copyFromID) {
+      $originalTitle = CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Event', $this->copyFromID, $this->_isTemplate ? 'template_title' : 'title');
+      $title = ts('Copy %1', [1 => $originalTitle]);
     }
     elseif ($this->_action & CRM_Core_Action::ADD) {
       $title = $this->_isTemplate ? ts('New Event Template') : ts('New Event');
@@ -156,6 +181,12 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
     $this->assign('findParticipants', $findParticipants);
 
     $this->_templateId = (int) CRM_Utils_Request::retrieve('template_id', 'Integer', $this);
+    if ($this->copyFromID) {
+      $this->_templateId = $this->copyFromID;
+    }
+    elseif ($this->_templateId && !$this->canCreateFrom($this->_templateId, TRUE)) {
+      CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
+    }
 
     $this->assign('isRepeatingEntity', $this->_isRepeatingEvent);
 
@@ -207,6 +238,28 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
   }
 
   /**
+   * Can the user create a new event from this one: as a copy of it, or from it as a template?
+   *
+   * The new event gets its settings, so the user must be able to see them.
+   *
+   * @internal
+   *
+   * @param int $eventID
+   * @param bool $isTemplateRequired
+   *   Only a template can be chosen as one.
+   *
+   * @return bool
+   */
+  protected function canCreateFrom(int $eventID, bool $isTemplateRequired = FALSE): bool {
+    if ($isTemplateRequired && !CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Event', $eventID, 'is_template')) {
+      return FALSE;
+    }
+    // Check edit first: the view check alone doesn't allow 'edit all events'
+    return CRM_Event_BAO_Event::checkPermission($eventID, CRM_Core_Permission::EDIT)
+      || CRM_Event_BAO_Event::checkPermission($eventID, CRM_Core_Permission::VIEW);
+  }
+
+  /**
    * Set default values for the form.
    *
    * For edit/view mode the default values are retrieved from the database.
@@ -225,8 +278,15 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
       $defaults['is_template'] = $this->_isTemplate;
       $defaults['template_id'] = $defaults['id'];
       unset($defaults['id']);
-      unset($defaults['start_date']);
-      unset($defaults['end_date']);
+      if ($this->copyFromID) {
+        // Keep the dates, to edit; mark the copy as one
+        $titleField = $this->_isTemplate ? 'template_title' : 'title';
+        $defaults[$titleField] = ts('Copy of %1', [1 => $defaults[$titleField]]);
+      }
+      else {
+        unset($defaults['start_date']);
+        unset($defaults['end_date']);
+      }
     }
     else {
       $defaults['is_active'] = 1;
