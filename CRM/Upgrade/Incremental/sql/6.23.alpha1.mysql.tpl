@@ -237,3 +237,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/setting/preferences/date?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Organization Address and Contact Info: menu item uses the same permission as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/domain?action=update&reset=1'
+  AND `permission` = 'administer CiviCRM';
