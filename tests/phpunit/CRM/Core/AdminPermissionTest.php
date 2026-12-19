@@ -34,11 +34,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Configuration Checklist',
     'Custom Fields',
     'Dropdown Options',
-    'Message Templates',
     'Option Groups',
     'Participant Statuses',
-    'Create New Report from Template',
-    'Manage Templates',
   ];
 
   public function tearDown(): void {
@@ -117,6 +114,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/preferences/member', ['access CiviMember', 'administer CiviCRM data'], 'and'],
       ['civicrm/admin/setting/preferences/campaign', ['administer CiviCampaign'], 'and'],
       ['civicrm/admin/setting/case', ['administer CiviCase'], 'and'],
+      ['civicrm/admin/report/template/list', ['administer Reports'], 'and'],
+      ['civicrm/admin/report/options/report_template', ['administer Reports', 'administer CiviCRM data'], 'and'],
     ];
   }
 
