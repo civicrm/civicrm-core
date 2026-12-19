@@ -46,7 +46,7 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    * @throws \CRM_Core_Exception
    */
   private function getUnpaidMembershipStatus(): ?int {
-    // If is_override is empty then status_id="" (because it's a hidden field). That will trigger a recalculation in CRM_Member_BAO_Membership::create
+    // If is_override is empty then status_id="" (because it's a hidden field). That will trigger a recalculation in CRM_Member_BAO_Membership::self_hook_civicrm_pre
     //   unless is_override = TRUE or skipStatusCal = TRUE. But skipStatusCal also skips date calculations.
     // If we are recording a contribution we *do* want to trigger a recalculation of membership status so it can go from Pending->New/Current
     // So here we check if status_id is empty, default (ie. status in database) is pending and that we are not recording a contribution -
