@@ -1,0 +1,226 @@
+<?php
+
+use Civi\Api4\Afform;
+
+/**
+ * Admin screens: the route, the menu item and the API agree on who may use them.
+ *
+ * @group headless
+ */
+class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
+
+  /**
+   * Admin routes which still take their permission from a parent route.
+   *
+   * A route listed here changes permission whenever its parent does, e.g. when a
+   * FormBuilder screen replaces the parent. Do not add to this list: give a new
+   * route its own access_arguments.
+   */
+  private const ROUTES_WITHOUT_OWN_PERMISSION = [
+    'civicrm/admin/configtask',
+    'civicrm/admin/contribute',
+    'civicrm/admin/contribute/add',
+    'civicrm/admin/contribute/addProductToPage',
+    'civicrm/admin/contribute/amount',
+    'civicrm/admin/contribute/custom',
+    'civicrm/admin/contribute/membership',
+    'civicrm/admin/contribute/pcp',
+    'civicrm/admin/contribute/premium',
+    'civicrm/admin/contribute/settings',
+    'civicrm/admin/contribute/thankyou',
+    'civicrm/admin/contribute/widget',
+    'civicrm/admin/domain',
+    'civicrm/admin/labelFormats',
+    'civicrm/admin/labelFormats/edit',
+    'civicrm/admin/menu',
+    'civicrm/admin/menu/item',
+    'civicrm/admin/options',
+    'civicrm/admin/pdfFormats',
+    'civicrm/admin/pdfFormats/edit',
+    'civicrm/admin/setting/case',
+    'civicrm/admin/setting/component',
+    'civicrm/admin/setting/date',
+    'civicrm/admin/setting/debug',
+    'civicrm/admin/setting/localization',
+    'civicrm/admin/setting/mapping',
+    'civicrm/admin/setting/misc',
+    'civicrm/admin/setting/path',
+    'civicrm/admin/setting/preferences/address',
+    'civicrm/admin/setting/preferences/campaign',
+    'civicrm/admin/setting/preferences/display',
+    'civicrm/admin/setting/preferences/multisite',
+    'civicrm/admin/setting/search',
+    'civicrm/admin/setting/uf',
+    'civicrm/admin/setting/url',
+    'civicrm/admin/weight',
+  ];
+
+  /**
+   * Default menu items whose permission still differs from the route they open.
+   *
+   * Do not add to this list: give a new menu item the permission of its route.
+   */
+  private const MENU_ITEMS_UNLIKE_ROUTE = [
+    'New Contribution Page',
+    'Manage Contribution Pages',
+    'New Price Set',
+    'Manage Price Sets',
+    'Administration Console',
+    'Configuration Checklist',
+    'Custom Fields',
+    'Display Preferences',
+    'Search Preferences',
+    'Navigation Menu',
+    'Dropdown Options',
+    'Organization Address and Contact Info',
+    'Message Templates',
+    'Schedule Reminders',
+    'Label Formats',
+    'Print Page (PDF) Formats',
+    'Languages, Currency, Locations',
+    'Address Settings',
+    'Date Formats',
+    'Enable Components',
+    'Manage Extensions',
+    'CMS Integration',
+    'Debugging and Error Handling',
+    'Directories',
+    'Import/Export Mappings',
+    'Mapping and Geocoding',
+    'misc_admin_settings',
+    'Multi Site Settings',
+    'Option Groups',
+    'Outbound Email',
+    'Resource URLs',
+    'CiviCampaign Component Settings',
+    'CiviCase Settings',
+    'CiviContribute Component Settings',
+    'Participant Statuses',
+    'Mailer Settings',
+    'Create New Report from Template',
+    'Manage Templates',
+  ];
+
+  public function tearDown(): void {
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+    parent::tearDown();
+  }
+
+  public function testAdminRoutesDeclareOwnPermission(): void {
+    $inheriting = [];
+    foreach (CRM_Core_Menu::xmlItems(TRUE) as $path => $item) {
+      if (str_starts_with($path, 'civicrm/admin') && !isset($item['access_arguments'])) {
+        $inheriting[] = $path;
+      }
+    }
+    $this->assertSame([], array_values(array_diff($inheriting, self::ROUTES_WITHOUT_OWN_PERMISSION)), 'Admin routes need their own access_arguments');
+  }
+
+  /**
+   * Routes and the permission each one declares: [path, permissions, operator].
+   */
+  public static function getRoutePermissions(): array {
+    $profileAdmin = ['administer CiviCRM data', 'manage event profiles'];
+    return [
+      ['civicrm/admin/uf/group', $profileAdmin, 'or'],
+      ['civicrm/admin/uf/group/add', $profileAdmin, 'or'],
+      ['civicrm/admin/uf/group/update', $profileAdmin, 'or'],
+      ['civicrm/admin/uf/group/preview', $profileAdmin, 'or'],
+      ['civicrm/admin/uf/group/field', $profileAdmin, 'or'],
+      ['civicrm/admin/uf/group/field/add', $profileAdmin, 'or'],
+      ['civicrm/admin/uf/group/field/update', $profileAdmin, 'or'],
+    ];
+  }
+
+  /**
+   * @dataProvider getRoutePermissions
+   */
+  public function testRoutePermission(string $path, array $permissions, string $operator): void {
+    $route = CRM_Core_Menu::get($path);
+    $this->assertSame($path, $route['path']);
+    $this->assertSame([$permissions, $operator], $this->getRoutePermission($route));
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+    $this->assertFalse(CRM_Core_Permission::checkMenuItem($route), "'access CiviCRM' is not enough for $path");
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = $operator === 'or' ? [$permissions[0]] : $permissions;
+    $this->assertTrue(CRM_Core_Permission::checkMenuItem($route));
+  }
+
+  /**
+   * API actions and who may run them: [entity, action, permissions held, allowed].
+   */
+  public static function getApiPermissions(): array {
+    return [
+      ['UFGroup', 'create', ['access CiviCRM'], FALSE],
+      ['UFGroup', 'update', ['access CiviCRM', 'administer CiviCRM data'], TRUE],
+      ['UFGroup', 'update', ['access CiviCRM', 'manage event profiles'], TRUE],
+      ['UFGroup', 'delete', ['access CiviCRM', 'manage event profiles'], FALSE],
+      ['UFGroup', 'delete', ['access CiviCRM', 'administer CiviCRM data'], TRUE],
+      ['UFField', 'create', ['access CiviCRM'], FALSE],
+      ['UFField', 'delete', ['access CiviCRM', 'manage event profiles'], TRUE],
+      ['UFJoin', 'create', ['access CiviCRM'], FALSE],
+      ['UFJoin', 'create', ['access CiviCRM', 'administer CiviCRM data'], TRUE],
+    ];
+  }
+
+  /**
+   * @dataProvider getApiPermissions
+   */
+  public function testApiPermission(string $entity, string $action, array $permissionsHeld, bool $isAllowed): void {
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissionsHeld;
+    $this->assertSame($isAllowed, \Civi::service('civi_api_kernel')->runAuthorize($entity, $action, ['version' => 4, 'checkPermissions' => TRUE]));
+  }
+
+  /**
+   * Each item of the default menu is shown to the users who may open its route.
+   */
+  public function testDefaultMenuMatchesRoutes(): void {
+    $unlike = [];
+    foreach ($this->getDefaultMenuItems() as $item) {
+      $path = explode('?', $item['url'])[0];
+      $route = CRM_Core_Menu::get($path);
+      if (($route['path'] ?? NULL) !== $path) {
+        continue;
+      }
+      [$permissions, $operator] = $this->getRoutePermission($route);
+      sort($permissions);
+      $itemPermissions = explode(',', $item['permission']);
+      sort($itemPermissions);
+      $isSame = $permissions === $itemPermissions && (count($permissions) < 2 || $operator === strtolower($item['operator'] ?: 'and'));
+      if (!$isSame) {
+        $unlike[] = $item['name'];
+      }
+    }
+    $this->assertSame([], array_values(array_diff(array_unique($unlike), self::MENU_ITEMS_UNLIKE_ROUTE)), 'Menu items need the permission of their route');
+  }
+
+  /**
+   * @return array{0: array, 1: string}
+   *   The permissions a route requires and their operator, with a FormBuilder
+   *   screen's placeholder replaced by the screen's own permission.
+   */
+  private function getRoutePermission(array $route): array {
+    [$permissions, $operator] = $route['access_arguments'];
+    if (count($permissions) === 1 && str_starts_with($permissions[0], '@afform:')) {
+      $afform = Afform::get(FALSE)
+        ->addWhere('name', '=', substr($permissions[0], 8))
+        ->addSelect('permission', 'permission_operator')
+        ->execute()->single();
+      return [(array) $afform['permission'], strtolower($afform['permission_operator'] ?: 'and')];
+    }
+    return [$permissions, $operator];
+  }
+
+  /**
+   * @return array[]
+   *   The admin items of xml/templates/civicrm_navigation.tpl, each with url, name, permission and operator.
+   */
+  private function getDefaultMenuItems(): array {
+    $template = file_get_contents(Civi::paths()->getPath('[civicrm.root]/xml/templates/civicrm_navigation.tpl'));
+    preg_match_all("/\( @domainID,\s*'(?<url>civicrm\/admin[^']*)',\s*'[^']*',\s*'(?<name>[^']*)',\s*'(?<permission>[^']*)',\s*(?:'(?<operator>[^']*)'|NULL)/", $template, $items, PREG_SET_ORDER);
+    $this->assertNotEmpty($items);
+    return array_map(fn($item) => $item + ['operator' => ''], $items);
+  }
+
+}
