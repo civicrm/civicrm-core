@@ -20,6 +20,7 @@ use Civi\Api4\ContactType;
 use Civi\Api4\County;
 use Civi\Api4\DedupeRuleGroup;
 use Civi\Api4\Email;
+use Civi\Api4\EntityTag;
 use Civi\Api4\Group;
 use Civi\Api4\GroupContact;
 use Civi\Api4\IM;
@@ -32,6 +33,7 @@ use Civi\Api4\Queue;
 use Civi\Api4\Relationship;
 use Civi\Api4\RelationshipType;
 use Civi\Api4\SubscriptionHistory;
+use Civi\Api4\Tag;
 use Civi\Api4\UserJob;
 use Civi\Api4\Website;
 use Civi\Core\Exception\DBQueryException;
@@ -68,7 +70,7 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @throws \CRM_Core_Exception
    */
   public function tearDown(): void {
-    $this->quickCleanup(['civicrm_address', 'civicrm_phone', 'civicrm_openid', 'civicrm_email', 'civicrm_user_job', 'civicrm_relationship', 'civicrm_im', 'civicrm_website', 'civicrm_queue', 'civicrm_queue_item', 'civicrm_subscription_history', 'civicrm_note'], TRUE);
+    $this->quickCleanup(['civicrm_address', 'civicrm_phone', 'civicrm_openid', 'civicrm_email', 'civicrm_user_job', 'civicrm_relationship', 'civicrm_im', 'civicrm_website', 'civicrm_queue', 'civicrm_queue_item', 'civicrm_subscription_history', 'civicrm_note', 'civicrm_entity_tag', 'civicrm_tag'], TRUE);
     RelationshipType::delete()->addWhere('name_a_b', '=', 'Dad to')->execute();
     ContactType::delete()->addWhere('name', '=', 'baby')->execute();
     CRM_Core_DAO::executeQuery('DELETE FROM civicrm_setting WHERE name = "defaultContactCountry"');
@@ -1407,6 +1409,39 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
     $this->assertSame('IMPORTED', $row['_status']);
     $group = Group::get()->addWhere('title', '=', 'My New Group')->execute()->first();
     $this->assertCount(1, GroupContact::get()->addWhere('group_id', '=', $group['id'])->execute());
+  }
+
+  /**
+   * Test tagging imported contacts with existing tags, tagset tags and a new tag.
+   *
+   * The tag field and the tagset fields are select2 elements, which submit
+   * the selected tag IDs as comma-separated strings.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportContactWithTags(): void {
+    $contactID = $this->individualCreate();
+    $tag1 = $this->tagCreate(['name' => 'Import Tag 1', 'used_for' => 'civicrm_contact'])['id'];
+    $tag2 = $this->tagCreate(['name' => 'Import Tag 2', 'used_for' => 'civicrm_contact'])['id'];
+    $tagset = $this->tagCreate(['name' => 'Import Tagset', 'used_for' => 'civicrm_contact', 'is_tagset' => 1])['id'];
+    $tagsetTag = $this->tagCreate(['name' => 'Import Tagset Tag', 'used_for' => 'civicrm_contact', 'parent_id' => $tagset])['id'];
+    // The csv references the contact by id, so it is written once the contact exists.
+    file_put_contents(__DIR__ . '/../Form/data/contact_id_only.csv', "Contact ID\n$contactID\n");
+    $this->importCSV('contact_id_only.csv', [['id']], [
+      'tag' => $tag1 . ',' . $tag2,
+      'contact_taglist' => [$tagset => (string) $tagsetTag],
+      'newTagName' => 'My New Import Tag',
+    ]);
+    $newTag = Tag::get(FALSE)->addWhere('name', '=', 'My New Import Tag')->execute()->single()['id'];
+    $tagIDs = EntityTag::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_contact')
+      ->addWhere('entity_id', '=', $contactID)
+      ->addSelect('tag_id')
+      ->execute()->column('tag_id');
+    $expected = [$tag1, $tag2, $tagsetTag, $newTag];
+    sort($expected);
+    sort($tagIDs);
+    $this->assertEquals($expected, $tagIDs);
   }
 
   /**
