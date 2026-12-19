@@ -204,6 +204,7 @@
      <path_arguments>action=update</path_arguments>
      <page_callback>CRM_Contact_Form_Domain</page_callback>
      <adminGroup>Communications</adminGroup>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <!--

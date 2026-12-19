@@ -18,7 +18,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
    */
   private const ROUTES_WITHOUT_OWN_PERMISSION = [
     'civicrm/admin/configtask',
-    'civicrm/admin/domain',
     'civicrm/admin/labelFormats',
     'civicrm/admin/labelFormats/edit',
     'civicrm/admin/options',
@@ -41,7 +40,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Configuration Checklist',
     'Custom Fields',
     'Dropdown Options',
-    'Organization Address and Contact Info',
     'Message Templates',
     'Label Formats',
     'Print Page (PDF) Formats',
@@ -117,6 +115,7 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/preferences/address', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/setting/preferences/date', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/setting/preferences/date/edit', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/domain', ['administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -166,6 +165,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['SmsProvider', 'create', ['administer CiviCRM system'], TRUE],
       ['PreferencesDate', 'get', ['access CiviCRM'], FALSE],
       ['PreferencesDate', 'update', ['administer CiviCRM data'], TRUE],
+      ['Domain', 'get', ['access CiviCRM'], FALSE],
+      ['Domain', 'update', ['administer CiviCRM data'], TRUE],
     ];
   }
 
