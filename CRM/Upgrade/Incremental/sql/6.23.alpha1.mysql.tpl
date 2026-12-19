@@ -225,3 +225,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMail,administer CiviCRM system'
 WHERE `url` IN ('civicrm/admin/mail?reset=1', 'civicrm/admin/setting/preferences/mailing?reset=1')
   AND `permission` = 'access CiviMail,administer CiviCRM';
+
+-- Display Preferences, Search Preferences and Address Settings: menu items use the same permission as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` IN ('civicrm/admin/setting/preferences/display?reset=1', 'civicrm/admin/setting/search?reset=1', 'civicrm/admin/setting/preferences/address?reset=1')
+  AND `permission` = 'administer CiviCRM';
