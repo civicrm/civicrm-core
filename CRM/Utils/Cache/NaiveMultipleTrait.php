@@ -65,7 +65,7 @@ trait CRM_Utils_Cache_NaiveMultipleTrait {
       if (is_int($key)) {
         $key = (string) $key;
       }
-      $result = $this->set($key, $value, $ttl) || $result;
+      $result = $this->set($key, $value, $ttl) && $result;
     }
     return $result;
   }
@@ -86,7 +86,7 @@ trait CRM_Utils_Cache_NaiveMultipleTrait {
 
     $result = TRUE;
     foreach ($keys as $key) {
-      $result = $this->delete($key) || $result;
+      $result = $this->delete($key) && $result;
     }
     return $result;
   }
