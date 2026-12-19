@@ -182,3 +182,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/menu?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Contribution Pages: menu items use the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data'
+WHERE `url` IN ('civicrm/admin/contribute?reset=1', 'civicrm/admin/contribute?reset=1&action=add', 'civicrm/admin/contribute/add?reset=1&action=add')
+  AND `permission` = 'access CiviContribute,administer CiviCRM';

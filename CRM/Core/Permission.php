@@ -1760,6 +1760,10 @@ class CRM_Core_Permission {
       'default' => ['administer CiviCRM data'],
     ];
 
+    $permissions['contribution_page'] = [
+      'default' => ['access CiviContribute', 'administer CiviCRM data'],
+    ];
+
     // Profile permissions
     $permissions['profile'] = [
       // the profile will take care of this
