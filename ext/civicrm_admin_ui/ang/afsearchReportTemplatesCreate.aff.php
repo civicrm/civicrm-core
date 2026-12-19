@@ -7,7 +7,6 @@ return [
   'icon' => 'fa-list-alt',
   'server_route' => 'civicrm/admin/report/template/list',
   'permission' => [
-    'access CiviCRM',
-    'access CiviReport',
+    'administer Reports',
   ],
 ];
