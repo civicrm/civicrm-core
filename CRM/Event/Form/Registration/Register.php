@@ -831,11 +831,17 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
     $contactID = $form->getRegistrationContactID($fields, $isAdditional);
 
     if ($contactID) {
+      // Mirror how the participant role is chosen when the registration is saved:
+      // a submitted participant_role wins over the event's default role.
+      $participantRoleId = !empty($fields['participant_role']) && is_numeric($fields['participant_role'])
+        ? (int) $fields['participant_role']
+        : NULL;
       $errors = CRM_Event_BAO_Participant::validateExistingRegistration(
         $contactID,
         $form->_values['event']['id'],
         'public',
-        $isAdditional
+        $isAdditional,
+        $participantRoleId
       );
       $status = reset($errors);
       if (is_string($status)) {
