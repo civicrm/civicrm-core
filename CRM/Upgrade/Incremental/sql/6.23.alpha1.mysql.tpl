@@ -244,3 +244,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/mapping?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Label Formats and Print Page (PDF) Formats: menu items use the same permission as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` IN ('civicrm/admin/labelFormats?reset=1', 'civicrm/admin/pdfFormats?reset=1')
+  AND `permission` = 'administer CiviCRM';

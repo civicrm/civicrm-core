@@ -268,11 +268,13 @@
      <desc>Configure label sizes and page layouts that are used when printing mailing labels.</desc>
      <page_callback>CRM_Admin_Page_LabelFormats</page_callback>
      <adminGroup>Communications</adminGroup>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/labelFormats/edit</path>
      <title>Label Page Formats</title>
      <page_callback>CRM_Admin_Page_LabelFormats</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/pdfFormats</path>
@@ -280,11 +282,13 @@
      <desc>Configure PDF Page Formats that can be assigned to Message Templates when creating PDF letters.</desc>
      <page_callback>CRM_Admin_Page_PdfFormats</page_callback>
      <adminGroup>Communications</adminGroup>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/pdfFormats/edit</path>
      <title>Print Page (PDF) Formats</title>
      <page_callback>CRM_Admin_Page_PdfFormats</page_callback>
+     <access_arguments>administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/communication_style</path>
