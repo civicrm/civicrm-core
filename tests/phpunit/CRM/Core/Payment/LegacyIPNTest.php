@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Contribution;
+
 /**
  * Class CRM_Core_Payment_BaseIPNTest
  * @group headless
@@ -141,6 +143,65 @@ class CRM_Core_Payment_LegacyIPNTest extends CiviUnitTestCase {
     $this->assertIsArray($msg, 'Message not returned as an array');
     $this->assertSame('Mr. Anthony Anderson II', $msg['to']);
     $this->assertStringContainsString('General', $msg['html']);
+  }
+
+  /**
+   * Composing a receipt for a recurring membership whose recurring record has
+   * no payment processor must not raise an undefined $paymentObject warning.
+   */
+  public function testComposeMessageRecurringMembershipWithoutPaymentProcessor(): void {
+    $this->_setUpMembershipObjects();
+    $recur = $this->createTestEntity('ContributionRecur', [
+      'contact_id' => $this->_contactId,
+      'amount' => 150.00,
+      'currency' => 'USD',
+      'frequency_unit' => 'month',
+      'frequency_interval' => 1,
+      'financial_type_id' => $this->_financialTypeId,
+      'payment_processor_id' => NULL,
+    ]);
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $this->_contributionId)
+      ->addValue('contribution_recur_id', $recur['id'])
+      ->execute();
+
+    $contribution = new CRM_Contribute_BAO_Contribution();
+    $contribution->id = $this->_contributionId;
+    $msg = $contribution->composeMessageArray($this->input);
+
+    $this->assertIsArray($msg);
+    $this->assertStringContainsString('This membership will be renewed automatically.', $msg['html']);
+    $this->assertStringNotContainsString('civicrm/contribute/unsubscribe', $msg['html']);
+  }
+
+  /**
+   * Passing an empty string payment_processor_id in input must fall back to the
+   * recurring contribution's payment_processor_id so subscription URLs are included.
+   */
+  public function testComposeMessageRecurringMembershipEmptyPaymentProcessorInputFallsBack(): void {
+    $this->_setUpMembershipObjects();
+    $recur = $this->createTestEntity('ContributionRecur', [
+      'contact_id' => $this->_contactId,
+      'amount' => 150.00,
+      'currency' => 'USD',
+      'frequency_unit' => 'month',
+      'frequency_interval' => 1,
+      'financial_type_id' => $this->_financialTypeId,
+      'payment_processor_id' => $this->_processorId,
+    ]);
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $this->_contributionId)
+      ->addValue('contribution_recur_id', $recur['id'])
+      ->execute();
+
+    $this->input['payment_processor_id'] = '';
+    $contribution = new CRM_Contribute_BAO_Contribution();
+    $contribution->id = $this->_contributionId;
+    $msg = $contribution->composeMessageArray($this->input);
+
+    $this->assertIsArray($msg);
+    $this->assertStringContainsString('civicrm/contribute/unsubscribe', $msg['html']);
+    $this->assertStringContainsString('civicrm/contribute/updatebilling', $msg['html']);
   }
 
   /**

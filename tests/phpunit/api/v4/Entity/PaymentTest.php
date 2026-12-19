@@ -20,14 +20,23 @@
 namespace api\v4\Entity;
 
 use Civi\Api4\Contribution;
+use Civi\Api4\Order;
 use Civi\Api4\Payment;
+use Civi\Api4\PriceFieldValue;
 
 /**
  * @group headless
  */
 class PaymentTest extends \CiviUnitTestCase {
 
+  private ?\CiviMailUtils $mut = NULL;
+
   public function tearDown(): void {
+    if ($this->mut) {
+      $this->mut->stop();
+      $this->mut->clearMessages();
+      $this->mut = NULL;
+    }
     $this->quickCleanUpFinancialEntities();
     parent::tearDown();
   }
@@ -161,6 +170,63 @@ class PaymentTest extends \CiviUnitTestCase {
 
     $this->assertSame(0, $freeDuringCreate, 'create() should hold the lock while recording the payment');
     $this->assertSame(1, $isFree(), 'create() should release the lock when finished');
+  }
+
+  /**
+   * Completing a recurring membership order via Payment::create() without passing
+   * payment_processor_id should fall back to the recurring contribution's payment
+   * processor when composing the receipt email and include subscription URLs.
+   */
+  public function testCreatePaymentForRecurringMembershipSendsReceiptWithSubscriptionUrls(): void {
+    $this->mut = new \CiviMailUtils($this, TRUE);
+    $this->dummyProcessorCreate();
+    $contactID = $this->individualCreate();
+    $membershipTypeID = $this->membershipTypeCreate(['minimum_fee' => 100]);
+    $priceFieldValue = PriceFieldValue::get(FALSE)
+      ->addWhere('membership_type_id', '=', $membershipTypeID)
+      ->addSelect('id', 'price_field_id', 'amount')
+      ->execute()->single();
+
+    $order = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $contactID,
+        'financial_type_id:name' => 'Member Dues',
+        'contribution_status_id:name' => 'Pending',
+        'payment_instrument_id:name' => 'Credit Card',
+        'receive_date' => 'now',
+      ])
+      ->setContributionRecurValues([
+        'contact_id' => $contactID,
+        'amount' => $priceFieldValue['amount'],
+        'frequency_unit' => 'year',
+        'frequency_interval' => 1,
+        'currency' => 'USD',
+        'payment_processor_id' => $this->ids['PaymentProcessor']['dummy_live'],
+        'is_email_receipt' => TRUE,
+      ])
+      ->addLineItem([
+        'entity_table' => 'civicrm_membership',
+        'entity_id.membership_type_id' => $membershipTypeID,
+        'entity_id.contact_id' => $contactID,
+        'entity_id.status_id:name' => 'Pending',
+        'price_field_id' => $priceFieldValue['price_field_id'],
+        'price_field_value_id' => $priceFieldValue['id'],
+        'qty' => 1,
+        'unit_price' => $priceFieldValue['amount'],
+        'line_total' => $priceFieldValue['amount'],
+      ])
+      ->execute()->single();
+
+    Payment::create(FALSE)
+      ->addValue('contribution_id', $order['id'])
+      ->addValue('total_amount', 100)
+      ->execute();
+
+    $this->mut->checkMailLog([
+      'This membership will be renewed automatically.',
+      'civicrm/contribute/unsubscribe',
+      'civicrm/contribute/updatebilling',
+    ]);
   }
 
 }
