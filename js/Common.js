@@ -2222,26 +2222,52 @@ if (!CRM.vars) CRM.vars = {};
     return result;
   };
 
+  // Letter + ASCII pairs where ICU Latin-ASCII differs from NFKD ('ÆAE' is Æ => AE). 'ªª' keeps the letter.
+  const LATIN_ASCII_EXCEPTIONS = Object.fromEntries((
+    'ªª ºº ÆAE ÐD ØO ÞTH ßss æae ðd øo þth ĐD đd ĦH ħh ıi ĸq ĿL ŀl ŁL łl ŊN ŋn ŒOE œoe ŦT ŧt ƀb ƁB ƂB ' +
+    'ƃb ƇC ƈc ƉD ƊD ƋD ƌd ƐE ƑF ƒf ƓG ƕhv ƖI ƗI ƘK ƙk ƚl ƝN ƞn ƢOI ƣoi ƤP ƥp ƫt ƬT ƭt ƮT ƲV ƳY ƴy ƵZ ' +
+    'ƶz ǢAE ǣae ǤG ǥg ǼAE ǽae ǾO ǿo ȡd ȤZ ȥz ȴl ȵn ȶt ȷj ȸdb ȹqp ȺA ȻC ȼc ȽL ȾT ȿs ɀz ɃB ɄU ɆE ɇe ɈJ ' +
+    'ɉj ɌR ɍr ɎY ɏy ɓb ɕc ɖd ɗd ɛe ɟj ɠg ɡg ɢG ɦh ɧh ɨi ɪI ɫl ɬl ɭl ɱm ɲn ɳn ɴN ɶOE ɼr ɽr ɾr ʀR ʂs ʈt ' +
+    'ʉu ʋv ʏY ʐz ʑz ʙB ʛG ʜH ʝj ʟL ʠq ʣdz ʥdz ʦts ʪls ʫlz ᴀA ᴁAE ᴃB ᴄC ᴅD ᴆD ᴇE ᴊJ ᴋK ᴌL ᴍM ᴏO ᴘP ᴛT ' +
+    'ᴜU ᴠV ᴡW ᴢZ ᵫue ᵬb ᵭd ᵮf ᵯm ᵰn ᵱp ᵲr ᵳr ᵴs ᵵt ᵶz ᵺth ᵻI ᵽp ᵾU ᶀb ᶁd ᶂf ᶃg ᶄk ᶅl ᶆm ᶇn ᶈp ᶉr ᶊs ' +
+    'ᶌv ᶍx ᶎz ᶏa ᶑd ᶒe ᶓe ᶖi ᶙu ẚa ẜs ẝs ẞSS ỺLL ỻll ỼV ỽv ỾY ỿy ⱠL ⱡl ⱢL ⱣP ⱤR ⱥa ⱦt ⱧH ⱨh ⱩK ⱪk ⱫZ ' +
+    'ⱬz ⱮM ⱱv ⱲW ⱳw ⱴv ⱸe ⱺo ⱾS ⱿZ ꜰF ꜱS ꜲAA ꜳaa ꜴAO ꜵao ꜶAU ꜷau ꜸAV ꜹav ꜺAV ꜻav ꜼAY ꜽay ꝀK ꝁk ꝂK ꝃk ' +
+    'ꝄK ꝅk ꝆL ꝇl ꝈL ꝉl ꝊO ꝋo ꝌO ꝍo ꝎOO ꝏoo ꝐP ꝑp ꝒP ꝓp ꝔP ꝕp ꝖQ ꝗq ꝘQ ꝙq ꝞV ꝟv ꝠVY ꝡvy ꝤTH ꝥth ꝦTH ' +
+    'ꝧth ꝱd ꝲl ꝳm ꝴn ꝵr ꝶR ꝷt ꝹD ꝺd ꝻF ꝼf ꞆT ꞇt ꞐN ꞑn ꞒC ꞓc ꞠG ꞡg ꞢK ꞣk ꞤN ꞥn ꞦR ꞧr ꞨS ꞩs ꞪH'
+  ).split(' ').map(([letter, ...ascii]) => [letter, ascii.join('')]));
+
+  // Port of CRM_Utils_String::transliterateToAscii(). Modifier letters and symbols such as © are kept.
+  CRM.utils.transliterateToAscii = (str) => str
+    .replace(/(?!\p{Lm})\p{Script=Latin}/gu, (chr) => LATIN_ASCII_EXCEPTIONS[chr] ?? chr.normalize('NFKD'))
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1');
+
   // Port of CRM_Utils_String::munge()
   CRM.utils.munge = function (name, char = '_', len = 63) {
-    name = name.trim().replace(/[^a-zA-Z0-9]+/g, char);
+    name = CRM.utils.transliterateToAscii(name.trim()).replace(/[^a-zA-Z0-9]+/g, char);
     if (!name.replace(/_/, '').length) {
       name = CRM.utils.createRandom(len, ALPHANUMERIC);
     }
     return len ? name.substring(0, len) : name;
   };
 
-  // Latin-1 letters that deburr to more than one ASCII letter.
-  const DEBURRED_LETTERS = {'\u00c6': 'Ae', '\u00e6': 'ae', '\u00d0': 'D', '\u00f0': 'd', '\u00d8': 'O', '\u00f8': 'o', '\u00de': 'Th', '\u00fe': 'th', '\u00df': 'ss'};
   // An uppercase run only ends a word when at least two uppercase letters precede a capitalised word,
   // so 'LKvt' splits as 'LK' + 'vt' rather than 'L' + 'Kvt'.
   const WORD_PATTERN = /[A-Z]{2,}(?=[A-Z][a-z]+)|[A-Z]?[a-z]+|[A-Z]+|[0-9]+/g;
 
+  // 'Æ' => 'Ae', so 'Æther' stays one word
+  const titleCaseToAscii = (chr) => {
+    const ascii = CRM.utils.transliterateToAscii(chr);
+    return ascii.charAt(0) + ascii.slice(1).toLowerCase();
+  };
+
   // Accents are folded rather than dropped, so an accented word still yields its ASCII letters.
   function splitWords(str) {
-    return String(str ?? '')
-      .replace(/[\u00c0-\u00ff]/g, (chr) => DEBURRED_LETTERS[chr] || chr.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
-      .match(WORD_PATTERN) || [];
+    str = String(str ?? '');
+    if (/^[\x00-\x7f]*$/.test(str)) {
+      return str.match(WORD_PATTERN) || [];
+    }
+    const titleCased = str.replace(/\p{Lu}(?=\p{Ll})/gu, titleCaseToAscii);
+    return CRM.utils.transliterateToAscii(titleCased).match(WORD_PATTERN) || [];
   }
 
   // 'ContributionRecur' or 'contribution_recur' => 'contribution-recur'

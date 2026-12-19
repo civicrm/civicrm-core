@@ -440,6 +440,36 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
   }
 
   /**
+   * @dataProvider mungeProvider
+   */
+  public function testMunge(string $input, string $expected): void {
+    $this->assertSame($expected, CRM_Utils_String::munge($input, '_', 64));
+  }
+
+  public static function mungeProvider(): array {
+    return [
+      ['Simple label', 'Simple_label'],
+      [' Trim me ', 'Trim_me'],
+      // Finnish and Swedish
+      ['Tietosuojaseloste hyväksytty', 'Tietosuojaseloste_hyvaksytty'],
+      ['Åsikt om föreläsningen', 'Asikt_om_forelasningen'],
+      // Danish and Norwegian
+      ['Ærø og Øresund', 'AEro_og_Oresund'],
+      ['Blåbærsyltetøy', 'Blabaersyltetoy'],
+      // Icelandic
+      ['Þórsmörk Ðað', 'THorsmork_Dad'],
+      // Other Latin scripts
+      ['Straße Łódź crème brûlée', 'Strasse_Lodz_creme_brulee'],
+      ['Ĳsselmeer ﬁnal ＡＢＣ', 'IJsselmeer_final_ABC'],
+      ['Tiếng Việt', 'Tieng_Viet'],
+      // Decomposed input (a followed by a combining diaeresis)
+      ["hyva\u{0308}ksytty", 'hyvaksytty'],
+      // Non-Latin text still has no ASCII letters to keep
+      ['Привет мир 2', '_2'],
+    ];
+  }
+
+  /**
    * @dataProvider convertStringToSnakeCaseProvider
    */
   public function testConvertStringToSnakeCase(string $input, string $expected): void {
