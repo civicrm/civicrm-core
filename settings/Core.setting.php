@@ -672,7 +672,7 @@ return [
     'title' => ts('Path to weasyprint executable'),
     'is_domain' => 1,
     'is_contact' => 0,
-    'help_text' => ts('weasyprint is an alternative utility for generating PDFs. Your system administrator will need to download and install this utility, and enter the executable path here.'),
+    'help_text' => ts('weasyprint is an alternative utility for generating PDFs. Your system administrator will need to download and install this utility, and configure the executable path.'),
     'help_doc_url' => [
       'text' => 'weasyprint.org',
       'url' => 'https://weasyprint.org/',
