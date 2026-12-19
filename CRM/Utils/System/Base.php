@@ -866,7 +866,7 @@ abstract class CRM_Utils_System_Base {
     ]);
     return [
       'id' => $ufMatch['uf_id'],
-      'name' => $ufMatch['uf_name'],
+      'name' => $ufMatch['uf_name'] ?? NULL,
     ];
   }
 
