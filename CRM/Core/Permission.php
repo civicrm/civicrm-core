@@ -1784,6 +1784,22 @@ class CRM_Core_Permission {
       'default' => ['administer CiviCRM data'],
     ];
 
+    $permissions['site_email_address'] = [
+      'default' => ['administer CiviCRM system'],
+    ];
+
+    $permissions['extension'] = [
+      'default' => ['administer CiviCRM system'],
+    ];
+
+    $permissions['site_token'] = [
+      'default' => ['edit system workflow message templates'],
+    ];
+
+    $permissions['word_replacement'] = [
+      'default' => ['administer CiviCRM data'],
+    ];
+
     // Profile permissions
     $permissions['profile'] = [
       // the profile will take care of this
