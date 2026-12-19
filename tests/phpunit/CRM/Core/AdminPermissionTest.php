@@ -9,35 +9,6 @@ use Civi\Api4\Afform;
  */
 class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
 
-  /**
-   * Admin routes which still take their permission from a parent route.
-   *
-   * A route listed here changes permission whenever its parent does, e.g. when a
-   * FormBuilder screen replaces the parent. Do not add to this list: give a new
-   * route its own access_arguments.
-   */
-  private const ROUTES_WITHOUT_OWN_PERMISSION = [
-    'civicrm/admin/configtask',
-    'civicrm/admin/options',
-    'civicrm/admin/weight',
-  ];
-
-  /**
-   * Default menu items whose permission still differs from the route they open.
-   *
-   * Do not add to this list: give a new menu item the permission of its route.
-   */
-  private const MENU_ITEMS_UNLIKE_ROUTE = [
-    'New Price Set',
-    'Manage Price Sets',
-    'Administration Console',
-    'Configuration Checklist',
-    'Custom Fields',
-    'Dropdown Options',
-    'Option Groups',
-    'Participant Statuses',
-  ];
-
   public function tearDown(): void {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
     parent::tearDown();
@@ -50,7 +21,7 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
         $inheriting[] = $path;
       }
     }
-    $this->assertSame([], array_values(array_diff($inheriting, self::ROUTES_WITHOUT_OWN_PERMISSION)), 'Admin routes need their own access_arguments');
+    $this->assertSame([], $inheriting, 'Admin routes need their own access_arguments');
   }
 
   /**
@@ -116,6 +87,9 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/case', ['administer CiviCase'], 'and'],
       ['civicrm/admin/report/template/list', ['administer Reports'], 'and'],
       ['civicrm/admin/report/options/report_template', ['administer Reports', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin', ['administer CiviCRM'], 'and'],
+      ['civicrm/admin/configtask', ['administer CiviCRM'], 'and'],
+      ['civicrm/admin/options', ['administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -215,7 +189,7 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
         $unlike[] = $item['name'];
       }
     }
-    $this->assertSame([], array_values(array_diff(array_unique($unlike), self::MENU_ITEMS_UNLIKE_ROUTE)), 'Menu items need the permission of their route');
+    $this->assertSame([], array_values(array_unique($unlike)), 'Menu items need the permission of their route');
   }
 
   /**

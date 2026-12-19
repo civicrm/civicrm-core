@@ -281,3 +281,22 @@ SET `permission` = 'administer Reports,administer CiviCRM data',
     `permission_operator` = 'AND'
 WHERE `url` = 'civicrm/admin/report/options/report_template?reset=1'
   AND `permission` = 'administer Reports';
+
+-- Option Groups, Dropdown Options and Custom Fields: menu items use the same permission as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` IN ('civicrm/admin/options?reset=1', 'civicrm/admin/options?action=browse&reset=1', 'civicrm/admin/custom/group?reset=1')
+  AND `permission` = 'administer CiviCRM';
+
+-- Participant Statuses: menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/participant_status?reset=1'
+  AND `permission` = 'access CiviEvent,administer CiviCRM';
+
+-- Price Sets: menu items use the same permissions as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,access CiviEvent,access CiviMember'
+WHERE `url` IN ('civicrm/admin/price?reset=1', 'civicrm/admin/price/edit?reset=1&action=add')
+  AND `permission_operator` = 'OR'
+  AND `permission` IN ('access CiviContribute,administer CiviCRM', 'access CiviEvent,administer CiviCRM', 'access CiviEvent,edit all events', 'access CiviMember,administer CiviCRM');
