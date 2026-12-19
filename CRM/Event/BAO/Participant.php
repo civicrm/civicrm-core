@@ -1565,6 +1565,8 @@ UPDATE  civicrm_participant
   ) {
     //send emails.
     $mailSent = FALSE;
+    $isPendingFromApproval = $mailType === 'Confirm'
+      && in_array(CRM_Core_PseudoConstant::getName('CRM_Event_BAO_Participant', 'status_id', $participantValues['status_id']), ['Awaiting approval', 'Pending from approval'], TRUE);
 
     if (!$contactDetails) {
       $contactDetails = civicrm_api3('Contact', 'getsingle', [
@@ -1616,6 +1618,7 @@ UPDATE  civicrm_participant
             'isAdditional' => $participantValues['registered_by_id'],
             'isExpired' => $mailType === 'Expired',
             'isConfirm' => $mailType === 'Confirm',
+            'isPendingFromApproval' => $isPendingFromApproval,
             'checksumValue' => $checksumValue,
           ],
           'modelProps' => [
