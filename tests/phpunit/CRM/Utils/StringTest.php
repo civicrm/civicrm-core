@@ -14,22 +14,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
     $this->useTransaction();
   }
 
-  public function testEscapeHtml(): void {
-    $cases = [
-      '' => '',
-      'Müller' => 'Müller',
-      'Müller & Söhne' => 'Müller &amp; Söhne',
-      '<Test>' => '&lt;Test&gt;',
-      "O'Connor" => 'O&apos;Connor',
-      '"Test"' => '&quot;Test&quot;',
-      '&amp;' => '&amp;amp;',
-      "\xFF" => "\u{FFFD}",
-    ];
-    foreach ($cases as $input => $expected) {
-      $this->assertSame($expected, CRM_Utils_String::escapeHtml($input));
-    }
-  }
-
   public function testBase64Url(): void {
     $examples = [
       'a' => 'YQ',

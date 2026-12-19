@@ -876,18 +876,6 @@ class CRM_Utils_String {
   }
 
   /**
-   * Escape HTML/XML special characters while preserving Unicode characters.
-   *
-   * Invalid UTF-8 sequences are replaced with a replacement character.
-   * Use on plain text for HTML/XML output, not on already escaped strings.
-   *
-   * @internal
-   */
-  public static function escapeHtml(string $string): string {
-    return htmlspecialchars($string, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
-  }
-
-  /**
    * Formats a string of attributes for insertion in an html tag.
    *
    * @param array $attributes
