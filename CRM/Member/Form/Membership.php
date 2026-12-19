@@ -1643,7 +1643,7 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
       return $this->getSubmittedValue('source');
     }
     [$userName] = CRM_Contact_BAO_Contact_Location::getEmailDetails(CRM_Core_Session::getLoggedInContactID());
-    $userName = htmlentities((string) $userName);
+    $userName = (string) $userName;
     if ($this->_mode) {
       return ts('%1 Membership Signup: Credit card or direct debit (by %2)',
         [1 => $this->getSelectedMembershipLabels(), 2 => $userName]
