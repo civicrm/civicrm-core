@@ -15,6 +15,7 @@ use Civi\Api4\ContributionProduct;
 use Civi\Api4\LineItem;
 use Civi\Api4\Membership;
 use Civi\Api4\MembershipBlock;
+use Civi\Api4\MembershipType;
 use Civi\Api4\Pledge;
 use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
@@ -2156,6 +2157,137 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
       ->first();
     // Make sure that the end data has changed since payment succeeded.
     $this->assertGreaterThan($original_membership['end_date'], $membership['end_date']);
+  }
+
+  /**
+   * An employee who inherits the employer's membership pays for that
+   * membership type for themselves. They get a membership of their own and
+   * the employer's membership is left alone.
+   */
+  public function testSubmitWithInheritedMembershipCreatesOwnMembership(): void {
+    $this->createEmployeeWithInheritedMembership();
+    $employerMembership = $this->getMembership($this->ids['Membership']['employer']);
+
+    $this->submitMembershipForSelf();
+
+    $this->assertSame($employerMembership['end_date'], $this->getMembership($this->ids['Membership']['employer'])['end_date']);
+    $ownMemberships = $this->getOwnMemberships($this->ids['Contact']['logged_in']);
+    $this->assertCount(1, $ownMemberships);
+    $contributionID = Contribution::get(FALSE)
+      ->addWhere('contact_id', '=', $this->ids['Contact']['logged_in'])
+      ->execute()->single()['id'];
+    $this->assertSame($ownMemberships[0]['id'], LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $contributionID)
+      ->addWhere('entity_table', '=', 'civicrm_membership')
+      ->execute()->single()['entity_id']);
+  }
+
+  /**
+   * An employee who has their own membership as well as an inherited one
+   * renews their own, even when the inherited one started more recently.
+   */
+  public function testSubmitWithInheritedMembershipRenewsOwnMembership(): void {
+    $this->createEmployeeWithInheritedMembership([
+      'join_date' => date('Y-m-d', strtotime('-6 months')),
+      'start_date' => date('Y-m-d', strtotime('-6 months')),
+      'end_date' => date('Y-m-d', strtotime('+6 months -1 day')),
+    ]);
+    $employerMembership = $this->getMembership($this->ids['Membership']['employer']);
+    $ownMembership = $this->getMembership($this->ids['Membership']['own']);
+
+    $this->submitMembershipForSelf();
+
+    $this->assertSame($employerMembership['end_date'], $this->getMembership($this->ids['Membership']['employer'])['end_date']);
+    $this->assertCount(1, $this->getOwnMemberships($this->ids['Contact']['logged_in']));
+    $this->assertGreaterThan($ownMembership['end_date'], $this->getMembership($this->ids['Membership']['own'])['end_date']);
+  }
+
+  /**
+   * The renewal link for an inherited membership, which the contact dashboard
+   * offers once it has expired, renews the membership it is inherited from.
+   */
+  public function testSubmitRenewalLinkForInheritedMembershipRenewsOwner(): void {
+    $this->createEmployeeWithInheritedMembership();
+    $employerMembership = $this->getMembership($this->ids['Membership']['employer']);
+    $inheritedMembershipID = Membership::get(FALSE)
+      ->addWhere('owner_membership_id', '=', $employerMembership['id'])
+      ->addWhere('contact_id', '=', $this->ids['Contact']['logged_in'])
+      ->execute()->single()['id'];
+
+    $this->submitMembershipForSelf(['mid' => $inheritedMembershipID]);
+
+    $this->assertGreaterThan($employerMembership['end_date'], $this->getMembership($this->ids['Membership']['employer'])['end_date']);
+    $this->assertCount(0, $this->getOwnMemberships($this->ids['Contact']['logged_in']));
+  }
+
+  /**
+   * Create a logged-in employee who inherits the membership of their employer.
+   *
+   * The membership type on the quick config page is inherited by employees.
+   *
+   * @param array $ownMembership
+   *   Values for a membership of the employee's own, created before the
+   *   employer's, if they should have one.
+   */
+  private function createEmployeeWithInheritedMembership(array $ownMembership = []): void {
+    $employeeID = $this->createLoggedInUser();
+    $employerID = $this->organizationCreate(['organization_name' => 'Employer'], 'employer');
+    $this->contributionPageQuickConfigCreate([], [], FALSE, TRUE, FALSE, FALSE);
+    $membershipTypeID = reset($this->ids['MembershipType']);
+    MembershipType::update(FALSE)
+      ->addWhere('id', '=', $membershipTypeID)
+      ->addValue('relationship_type_id', [$this->getRelationshipTypeID('Employee of')])
+      ->addValue('relationship_direction', ['b_a'])
+      ->execute();
+    if ($ownMembership) {
+      $this->createTestEntity('Membership', $ownMembership + [
+        'contact_id' => $employeeID,
+        'membership_type_id' => $membershipTypeID,
+      ], 'own');
+    }
+    $this->createTestEntity('Membership', [
+      'contact_id' => $employerID,
+      'membership_type_id' => $membershipTypeID,
+    ], 'employer');
+    $this->createTestEntity('Relationship', [
+      'contact_id_a' => $employeeID,
+      'contact_id_b' => $employerID,
+      'relationship_type_id:name' => 'Employee of',
+    ]);
+  }
+
+  /**
+   * Submit the quick config page for its membership type, as the logged-in contact.
+   *
+   * @param array $urlParameters
+   */
+  private function submitMembershipForSelf(array $urlParameters = []): void {
+    $this->submitOnlineContributionForm($this->getBillingSubmitValues() + [
+      'price_' . $this->ids['PriceField']['membership_amount'] => $this->ids['PriceFieldValue']['membership_general'],
+    ], $this->getContributionPageID('QuickConfig'), $urlParameters);
+  }
+
+  /**
+   * @param int $membershipID
+   *
+   * @return array
+   */
+  private function getMembership(int $membershipID): array {
+    return Membership::get(FALSE)->addWhere('id', '=', $membershipID)->execute()->single();
+  }
+
+  /**
+   * Get the memberships the contact holds that are not inherited.
+   *
+   * @param int $contactID
+   *
+   * @return array
+   */
+  private function getOwnMemberships(int $contactID): array {
+    return (array) Membership::get(FALSE)
+      ->addWhere('contact_id', '=', $contactID)
+      ->addWhere('owner_membership_id', 'IS NULL')
+      ->execute();
   }
 
   /**

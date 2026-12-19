@@ -38,6 +38,7 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
    */
   public function tearDown(): void {
     $this->quickCleanUpFinancialEntities();
+    $this->quickCleanup(['civicrm_relationship']);
     if (!empty($this->ids['UFGroup'])) {
       \Civi\Api4\UFJoin::delete(FALSE)->addWhere('uf_group_id', 'IN', $this->ids['UFGroup'])->execute();
     }
@@ -401,6 +402,40 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
     $this->assertEquals([
       $priceSet['priceFieldValueIDs'][$membershipTypeIDTerm] => 1,
     ], $defaults['price_' . $priceSet['priceFieldID']]);
+  }
+
+  /**
+   * A membership inherited from an employer belongs to the employer, so it is
+   * not offered to the employee as one of their own to renew.
+   */
+  public function testInheritedMembershipIsNotOfferedForRenewal(): void {
+    $contactID = $this->createLoggedInUser();
+    $membershipTypeIDOwn = $this->membershipTypeCreate();
+    $membershipTypeIDInherited = $this->membershipTypeCreate([
+      'title' => 'Corporate',
+      'relationship_type_id' => [$this->getRelationshipTypeID('Employee of')],
+      'relationship_direction' => ['b_a'],
+    ], 'corporate');
+    $priceSet = $this->createMembershipCheckBoxPriceSet([$membershipTypeIDOwn, $membershipTypeIDInherited]);
+
+    $this->contactMembershipCreate(['contact_id' => $contactID, 'membership_type_id' => $membershipTypeIDOwn]);
+    $employerID = $this->organizationCreate();
+    // A current membership: only current memberships are inherited.
+    $this->createTestEntity('Membership', [
+      'contact_id' => $employerID,
+      'membership_type_id' => $membershipTypeIDInherited,
+    ], 'employer');
+    $this->createTestEntity('Relationship', [
+      'contact_id_a' => $contactID,
+      'contact_id_b' => $employerID,
+      'relationship_type_id:name' => 'Employee of',
+    ]);
+
+    $form = $this->getContributionForm([], ['priceSetID' => $priceSet['priceSetID']], FormWrapper::BUILT);
+
+    $this->assertEquals([
+      $priceSet['priceFieldValueIDs'][$membershipTypeIDOwn] => 1,
+    ], $form->getDefaultValues()['price_' . $priceSet['priceFieldID']]);
   }
 
   /**
