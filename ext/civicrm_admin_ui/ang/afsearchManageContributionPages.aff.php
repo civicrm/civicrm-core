@@ -7,5 +7,6 @@ return [
   'server_route' => 'civicrm/admin/contribute',
   'permission' => [
     'access CiviContribute',
+    'administer CiviCRM data',
   ],
 ];
