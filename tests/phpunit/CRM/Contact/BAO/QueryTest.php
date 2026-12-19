@@ -922,6 +922,74 @@ class CRM_Contact_BAO_QueryTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that postal code form values are trimmed by convertFormValues / fixWhereValues.
+   */
+  public function testConvertFormValuesTrimsPostalCodes(): void {
+    $formValues = [
+      'postal_code' => "  90210 \t",
+      'postal_code_low' => "  10000 \n",
+      'postal_code_high' => "\t 20000 ",
+    ];
+
+    $params = CRM_Contact_BAO_Query::convertFormValues($formValues);
+
+    $this->assertSame([
+      ['postal_code', '=', '90210', 0, 0],
+      ['postal_code_low', '=', '10000', 0, 0],
+      ['postal_code_high', '=', '20000', 0, 0],
+    ], $params);
+  }
+
+  /**
+   * Test that postal code searches ignore leading and trailing whitespace.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testPostalCodeSearchWithWhitespace(): void {
+    $contact = $this->createTestEntity('Contact', ['contact_type' => 'Individual'], 'whitespace_contact');
+    $this->createTestEntity('Address', [
+      'contact_id' => $contact['id'],
+      'postal_code' => 'EH10 4RB',
+      'location_type_id:name' => 'Home',
+    ], 'whitespace_address');
+
+    $params = [['postal_code', '=', '  EH10 4RB  ', 0, 0]];
+    $query = new CRM_Contact_BAO_Query($params, ['contact_id']);
+    $sql = $query->query(FALSE);
+    $this->assertSame("WHERE  ( civicrm_address.postal_code = 'EH10 4RB' )  AND (contact_a.is_deleted = 0)", $sql[2]);
+    $result = CRM_Core_DAO::executeQuery(implode(' ', $sql));
+    $this->assertSame(1, (int) $result->N);
+  }
+
+  /**
+   * Test that numeric postal code range searches with whitespace cast and compare properly.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testNumericPostalRangeWithWhitespace(): void {
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_address SET postal_code = NULL');
+
+    $contact = $this->createTestEntity('Contact', ['contact_type' => 'Individual'], 'numeric_contact');
+    $this->createTestEntity('Address', [
+      'contact_id' => $contact['id'],
+      'postal_code' => '500',
+      'location_type_id:name' => 'Home',
+    ], 'numeric_address');
+
+    $params = [['postal_code_low', '=', "  400 \n ", 0, 0]];
+    $query = new CRM_Contact_BAO_Query($params, ['contact_id']);
+    $sql = $query->query(FALSE);
+    $result = CRM_Core_DAO::executeQuery(implode(' ', $sql));
+    $this->assertSame(1, (int) $result->N);
+
+    $paramsHigh = [['postal_code_high', '=', " \t 600 ", 0, 0]];
+    $queryHigh = new CRM_Contact_BAO_Query($paramsHigh, ['contact_id']);
+    $sqlHigh = $queryHigh->query(FALSE);
+    $resultHigh = CRM_Core_DAO::executeQuery(implode(' ', $sqlHigh));
+    $this->assertSame(1, (int) $resultHigh->N);
+  }
+
+  /**
    * Test relationship description.
    *
    * @throws \CRM_Core_Exception
