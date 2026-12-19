@@ -41,6 +41,44 @@ class FormattingUtilTest extends Api4TestBase implements TransactionalInterface 
   }
 
   /**
+   * Output formatters receive the value as stored, because a calculated field may read a column
+   * of a different type (e.g. a Boolean derived from the id).
+   *
+   * @dataProvider getOutputFormatterExamples
+   */
+  public function testOutputFormatterReceivesStoredValue(string $dataType, string $storedValue): void {
+    $received = NULL;
+    $fields = [
+      'calculated' => [
+        'name' => 'calculated',
+        'data_type' => $dataType,
+        'output_formatters' => [
+          function (&$value) use (&$received) {
+            $received = $value;
+            $value = 'formatted';
+          },
+        ],
+      ],
+      'plain' => ['name' => 'plain', 'data_type' => 'Boolean'],
+    ];
+    $records = [['calculated' => $storedValue, 'plain' => '1']];
+
+    FormattingUtil::formatOutputValues($records, $fields);
+
+    $this->assertSame($storedValue, $received);
+    $this->assertSame(['calculated' => 'formatted', 'plain' => TRUE], $records[0]);
+  }
+
+  public static function getOutputFormatterExamples(): array {
+    return [
+      'Boolean' => ['Boolean', '123'],
+      'Integer' => ['Integer', '123'],
+      'Date' => ['Date', '2026-01-02 03:04:05'],
+      'String' => ['String', '123'],
+    ];
+  }
+
+  /**
    * Test that contextual pseudoconstants resolve when control fields are selected only with suffixes.
    */
   public function testContextualPseudoconstantOutputFormatting(): void {
