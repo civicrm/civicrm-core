@@ -115,6 +115,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/preferences/multisite', ['administer CiviCRM system'], 'and'],
       ['civicrm/admin/setting/localization', ['administer CiviCRM system'], 'and'],
       ['civicrm/admin/setting/date', ['administer CiviCRM system'], 'and'],
+      ['civicrm/admin/sms/provider', ['administer CiviCRM system'], 'and'],
+      ['civicrm/admin/sms/provider/edit', ['administer CiviCRM system'], 'and'],
     ];
   }
 
@@ -159,6 +161,9 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['ActionSchedule', 'update', ['access CiviCRM'], FALSE],
       ['ActionSchedule', 'create', ['access CiviCRM', 'edit all events'], FALSE],
       ['ActionSchedule', 'create', ['administer CiviCRM data'], TRUE],
+      ['SmsProvider', 'get', ['access CiviCRM', 'administer CiviCRM data'], FALSE],
+      ['SmsProvider', 'get', ['administer CiviCRM system'], TRUE],
+      ['SmsProvider', 'create', ['administer CiviCRM system'], TRUE],
     ];
   }
 

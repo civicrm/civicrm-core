@@ -14,7 +14,7 @@ return [
         'name' => 'SMS Providers',
         'url' => 'civicrm/admin/sms/provider?reset=1',
         'permission' => [
-          'administer CiviCRM',
+          'administer CiviCRM system',
         ],
         'permission_operator' => 'AND',
         'parent_id.name' => 'System Settings',
