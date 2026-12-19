@@ -35,6 +35,8 @@ namespace Civi\Core;
  *
  * @serviceTags event_subscriber
  * @see \Civi\Core\Event\EventScanner::findListeners
+ *
+ * @api
  */
 interface HookInterface {
 }

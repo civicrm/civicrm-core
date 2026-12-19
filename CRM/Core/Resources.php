@@ -107,6 +107,8 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
    *   New copy of the manager.
    *
    * @return CRM_Core_Resources
+   *
+   * @api
    */
   public static function singleton(?CRM_Core_Resources $instance = NULL) {
     if ($instance !== NULL) {
@@ -279,6 +281,8 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
    * @param bool $addCacheCode
    *
    * @return string, URL
+   *
+   * @api
    */
   public function getUrl($ext, $file = NULL, $addCacheCode = FALSE) {
     if ($file === NULL) {

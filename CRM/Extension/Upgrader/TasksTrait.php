@@ -25,6 +25,8 @@ trait CRM_Extension_Upgrader_TasksTrait {
    * @param string $relativePath
    *   the CustomData XML file path (relative to this extension's dir)
    * @return bool
+   *
+   * @api
    */
   public function executeCustomDataFile($relativePath) {
     $xml_file = $this->getExtensionDir() . '/' . $relativePath;
@@ -52,6 +54,8 @@ trait CRM_Extension_Upgrader_TasksTrait {
    *   The SQL file path (relative to this extension's dir, or absolute)
    *
    * @return bool
+   *
+   * @api
    */
   public function executeSqlFile($tplFile) {
     $tplFile = CRM_Utils_File::isAbsolute($tplFile) ? $tplFile : $this->getExtensionDir() . DIRECTORY_SEPARATOR . $tplFile;
@@ -90,6 +94,8 @@ trait CRM_Extension_Upgrader_TasksTrait {
    * run different queries
    *
    * @return bool
+   *
+   * @api
    */
   public function executeSql($query, $params = []) {
     // FIXME verify that we raise an exception on error

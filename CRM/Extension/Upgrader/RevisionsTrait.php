@@ -82,6 +82,8 @@ trait CRM_Extension_Upgrader_RevisionsTrait {
    *
    * @return array
    *   revisionNumbers sorted numerically
+   *
+   * @api
    */
   public function getRevisions() {
     if (!is_array($this->revisions)) {
@@ -100,6 +102,13 @@ trait CRM_Extension_Upgrader_RevisionsTrait {
     return $this->revisions;
   }
 
+  /**
+   * Get the revision the extension's schema is currently at.
+   *
+   * @return string|null
+   *
+   * @api
+   */
   public function getCurrentRevision() {
     $revision = CRM_Core_BAO_Extension::getSchemaVersion($this->getExtensionKey());
     if (!$revision) {
