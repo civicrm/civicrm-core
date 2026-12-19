@@ -295,6 +295,444 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that an inherited membership is expired when its relationship type no longer matches.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testInheritedMembershipExpiresWhenRelationshipNoLongerMatches(): void {
+    $individualID = $this->individualCreate();
+    $organisationID = $this->organizationCreate();
+
+    $inheritedRelationshipTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Inherited membership test A_B',
+      'name_b_a' => 'Inherited membership test B_A',
+    ]);
+    $otherRelationshipTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Other relationship test A_B',
+      'name_b_a' => 'Other relationship test B_A',
+    ]);
+
+    $membershipTypeID = $this->membershipTypeCreate([
+      'name' => 'Inherited membership expiry test',
+      'relationship_type_id' => [$inheritedRelationshipTypeID],
+      'relationship_direction' => ['b_a'],
+    ]);
+
+    $today = date('Y-m-d');
+    $ownerMembership = $this->createTestEntity('Membership', [
+      'membership_type_id' => $membershipTypeID,
+      'contact_id' => $organisationID,
+      'start_date' => $today,
+      'join_date' => $today,
+    ], 'owner');
+
+    $relationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organisationID,
+      'relationship_type_id' => $inheritedRelationshipTypeID,
+    ]);
+
+    $inheritedMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $individualID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+    $this->assertSame(
+      (int) $ownerMembership['id'],
+      (int) $inheritedMembership['owner_membership_id'],
+      'The membership should be inherited from the organization membership.'
+    );
+    $this->assertNotSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $inheritedMembership['status_id'],
+      'The inherited membership should not start as Expired.'
+    );
+
+    // Update the relationship to a type that is not configured on the membership type.
+    Relationship::save(FALSE)
+      ->addRecord([
+        'id' => $relationship['id'],
+        'contact_id_a' => $individualID,
+        'contact_id_b' => $organisationID,
+        'relationship_type_id' => $otherRelationshipTypeID,
+      ])
+      ->execute();
+
+    $updatedMembership = $this->callAPISuccessGetSingle('Membership', [
+      'id' => $inheritedMembership['id'],
+    ]);
+    $this->assertSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $updatedMembership['status_id'],
+      'The inherited membership should be expired when the relationship no longer matches.'
+    );
+  }
+
+  /**
+   * Test that restoring a qualifying relationship reuses an expired inherited membership.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testInheritedMembershipRestoredWhenRelationshipMatchesAgain(): void {
+    $individualID = $this->individualCreate();
+    $organisationID = $this->organizationCreate();
+
+    $inheritedRelationshipTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Restore inherited membership A_B',
+      'name_b_a' => 'Restore inherited membership B_A',
+    ]);
+    $otherRelationshipTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Restore other relationship A_B',
+      'name_b_a' => 'Restore other relationship B_A',
+    ]);
+
+    $membershipTypeID = $this->membershipTypeCreate([
+      'name' => 'Inherited membership restore test',
+      'relationship_type_id' => [$inheritedRelationshipTypeID],
+      'relationship_direction' => ['b_a'],
+    ]);
+
+    $today = date('Y-m-d');
+    $ownerMembership = $this->createTestEntity('Membership', [
+      'membership_type_id' => $membershipTypeID,
+      'contact_id' => $organisationID,
+      'start_date' => $today,
+      'join_date' => $today,
+    ], 'owner');
+
+    $relationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organisationID,
+      'relationship_type_id' => $inheritedRelationshipTypeID,
+    ]);
+
+    $inheritedMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $individualID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+    $this->callAPISuccess('Membership', 'create', [
+      'id' => $inheritedMembership['id'],
+      'source' => 'Record-specific inherited membership source',
+    ]);
+
+    Relationship::save(FALSE)
+      ->addRecord([
+        'id' => $relationship['id'],
+        'contact_id_a' => $individualID,
+        'contact_id_b' => $organisationID,
+        'relationship_type_id' => $otherRelationshipTypeID,
+      ])
+      ->execute();
+    $this->assertSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $this->callAPISuccessGetSingle('Membership', ['id' => $inheritedMembership['id']])['status_id']
+    );
+
+    Relationship::save(FALSE)
+      ->addRecord([
+        'id' => $relationship['id'],
+        'contact_id_a' => $individualID,
+        'contact_id_b' => $organisationID,
+        'relationship_type_id' => $inheritedRelationshipTypeID,
+      ])
+      ->execute();
+
+    $this->callAPISuccessGetCount('Membership', [
+      'contact_id' => $individualID,
+      'membership_type_id' => $membershipTypeID,
+    ], 1);
+    $restoredMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $individualID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+    $ownerStatusID = (int) $this->callAPISuccessGetSingle('Membership', ['id' => $ownerMembership['id']])['status_id'];
+    $this->assertSame((int) $inheritedMembership['id'], (int) $restoredMembership['id']);
+    $this->assertSame($ownerStatusID, (int) $restoredMembership['status_id']);
+    $this->assertSame('Record-specific inherited membership source', $restoredMembership['source']);
+  }
+
+  /**
+   * Test that a disabled alternative relationship does not prevent expiry.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testInheritedMembershipExpiresWhenAlternativeRelationshipIsDisabled(): void {
+    $individualID = $this->individualCreate();
+    $organisationID = $this->organizationCreate();
+
+    $firstTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Disabled alternative first A_B',
+      'name_b_a' => 'Disabled alternative first B_A',
+    ]);
+    $secondTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Disabled alternative second A_B',
+      'name_b_a' => 'Disabled alternative second B_A',
+    ]);
+    $otherTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Disabled alternative other A_B',
+      'name_b_a' => 'Disabled alternative other B_A',
+    ]);
+    $membershipTypeID = $this->membershipTypeCreate([
+      'name' => 'Disabled alternative membership test',
+      'relationship_type_id' => [$firstTypeID, $secondTypeID],
+      'relationship_direction' => ['b_a', 'b_a'],
+    ]);
+    $today = date('Y-m-d');
+    $this->createTestEntity('Membership', [
+      'membership_type_id' => $membershipTypeID,
+      'contact_id' => $organisationID,
+      'start_date' => $today,
+      'join_date' => $today,
+    ], 'owner');
+    $firstRelationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organisationID,
+      'relationship_type_id' => $firstTypeID,
+    ]);
+    $secondRelationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organisationID,
+      'relationship_type_id' => $secondTypeID,
+    ]);
+    $this->callAPISuccess('Relationship', 'create', [
+      'id' => $secondRelationship['id'],
+      'is_active' => 0,
+    ]);
+    $inheritedMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $individualID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+
+    Relationship::save(FALSE)
+      ->addRecord([
+        'id' => $firstRelationship['id'],
+        'contact_id_a' => $individualID,
+        'contact_id_b' => $organisationID,
+        'relationship_type_id' => $otherTypeID,
+      ])
+      ->execute();
+
+    $this->assertSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $this->callAPISuccessGetSingle('Membership', ['id' => $inheritedMembership['id']])['status_id']
+    );
+  }
+
+  /**
+   * Test that a relationship in the opposite direction does not qualify.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testInheritedMembershipExpiresWhenOnlyOppositeDirectionMatches(): void {
+    $individualID = $this->individualCreate();
+    $organisationID = $this->organizationCreate();
+
+    $inheritedTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Opposite direction inherited A_B',
+      'name_b_a' => 'Opposite direction inherited B_A',
+    ]);
+    $oppositeTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Opposite direction other A_B',
+      'name_b_a' => 'Opposite direction other B_A',
+    ]);
+    $membershipTypeID = $this->membershipTypeCreate([
+      'name' => 'Opposite direction membership test',
+      'relationship_type_id' => [$inheritedTypeID, $oppositeTypeID],
+      'relationship_direction' => ['b_a', 'a_b'],
+    ]);
+    $today = date('Y-m-d');
+    $this->createTestEntity('Membership', [
+      'membership_type_id' => $membershipTypeID,
+      'contact_id' => $organisationID,
+      'start_date' => $today,
+      'join_date' => $today,
+    ], 'owner');
+    $relationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organisationID,
+      'relationship_type_id' => $inheritedTypeID,
+    ]);
+    $inheritedMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $individualID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+
+    // An active alternative relationship whose direction is the opposite of
+    // what the membership type requires must not prevent expiry either.
+    $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $individualID,
+      'contact_id_b' => $organisationID,
+      'relationship_type_id' => $oppositeTypeID,
+    ]);
+    $this->assertNotSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $this->callAPISuccessGetSingle('Membership', ['id' => $inheritedMembership['id']])['status_id']
+    );
+
+    Relationship::save(FALSE)
+      ->addRecord([
+        'id' => $relationship['id'],
+        'contact_id_a' => $individualID,
+        'contact_id_b' => $organisationID,
+        'relationship_type_id' => $oppositeTypeID,
+      ])
+      ->execute();
+
+    $this->assertSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $this->callAPISuccessGetSingle('Membership', ['id' => $inheritedMembership['id']])['status_id']
+    );
+  }
+
+  /**
+   * Test that expiring an inherited membership expires its descendants.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testInheritedMembershipExpiryExpiresDescendants(): void {
+    $ownerContactID = $this->organizationCreate();
+    $middleContactID = $this->individualCreate();
+    $childContactID = $this->individualCreate();
+
+    $orgToIndividualTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Chain org to individual A_B',
+      'name_b_a' => 'Chain org to individual B_A',
+    ]);
+    $individualToIndividualTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Chain individual to individual A_B',
+      'name_b_a' => 'Chain individual to individual B_A',
+      'contact_type_a' => 'Individual',
+      'contact_type_b' => 'Individual',
+    ]);
+    $otherTypeID = $this->relationshipTypeCreate([
+      'name_a_b' => 'Chain other type A_B',
+      'name_b_a' => 'Chain other type B_A',
+      'contact_type_a' => 'Individual',
+      'contact_type_b' => 'Organization',
+    ]);
+    $membershipTypeID = $this->membershipTypeCreate([
+      'name' => 'Inherited membership chain test',
+      'relationship_type_id' => [$orgToIndividualTypeID, $individualToIndividualTypeID],
+      'relationship_direction' => ['b_a', 'b_a'],
+    ]);
+    $today = date('Y-m-d');
+    $this->createTestEntity('Membership', [
+      'membership_type_id' => $membershipTypeID,
+      'contact_id' => $ownerContactID,
+      'start_date' => $today,
+      'join_date' => $today,
+    ], 'owner');
+
+    $ownerRelationship = $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $middleContactID,
+      'contact_id_b' => $ownerContactID,
+      'relationship_type_id' => $orgToIndividualTypeID,
+    ]);
+    $middleMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $middleContactID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+    $this->callAPISuccess('Relationship', 'create', [
+      'contact_id_a' => $childContactID,
+      'contact_id_b' => $middleContactID,
+      'relationship_type_id' => $individualToIndividualTypeID,
+    ]);
+    $childMembership = $this->callAPISuccessGetSingle('Membership', [
+      'contact_id' => $childContactID,
+      'membership_type_id' => $membershipTypeID,
+    ]);
+    $this->assertSame((int) $middleMembership['id'], (int) $childMembership['owner_membership_id']);
+
+    Relationship::save(FALSE)
+      ->addRecord([
+        'id' => $ownerRelationship['id'],
+        'contact_id_a' => $middleContactID,
+        'contact_id_b' => $ownerContactID,
+        'relationship_type_id' => $otherTypeID,
+      ])
+      ->execute();
+
+    $this->assertSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $this->callAPISuccessGetSingle('Membership', ['id' => $middleMembership['id']])['status_id']
+    );
+    $this->assertSame(
+      $this->getMembershipStatusID('Expired'),
+      (int) $this->callAPISuccessGetSingle('Membership', ['id' => $childMembership['id']])['status_id']
+    );
+  }
+
+  /**
+   * Test that expiry uses the Expired status name, not its editable label.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testInheritedMembershipExpiryUsesStatusName(): void {
+    $expiredStatusID = $this->getMembershipStatusID('Expired');
+    try {
+      $this->callAPISuccess('MembershipStatus', 'get', [
+        'name' => 'Expired',
+        'api.MembershipStatus.create' => ['label' => 'Membership Expired'],
+      ]);
+      CRM_Member_PseudoConstant::flush();
+      CRM_Core_PseudoConstant::flush();
+
+      $individualID = $this->individualCreate();
+      $organisationID = $this->organizationCreate();
+      $inheritedTypeID = $this->relationshipTypeCreate([
+        'name_a_b' => 'Renamed status inherited A_B',
+        'name_b_a' => 'Renamed status inherited B_A',
+      ]);
+      $otherTypeID = $this->relationshipTypeCreate([
+        'name_a_b' => 'Renamed status other A_B',
+        'name_b_a' => 'Renamed status other B_A',
+      ]);
+      $membershipTypeID = $this->membershipTypeCreate([
+        'name' => 'Renamed status membership test',
+        'relationship_type_id' => [$inheritedTypeID],
+        'relationship_direction' => ['b_a'],
+      ]);
+      $today = date('Y-m-d');
+      $this->createTestEntity('Membership', [
+        'membership_type_id' => $membershipTypeID,
+        'contact_id' => $organisationID,
+        'start_date' => $today,
+        'join_date' => $today,
+      ], 'owner');
+      $relationship = $this->callAPISuccess('Relationship', 'create', [
+        'contact_id_a' => $individualID,
+        'contact_id_b' => $organisationID,
+        'relationship_type_id' => $inheritedTypeID,
+      ]);
+      $inheritedMembership = $this->callAPISuccessGetSingle('Membership', [
+        'contact_id' => $individualID,
+        'membership_type_id' => $membershipTypeID,
+      ]);
+
+      Relationship::save(FALSE)
+        ->addRecord([
+          'id' => $relationship['id'],
+          'contact_id_a' => $individualID,
+          'contact_id_b' => $organisationID,
+          'relationship_type_id' => $otherTypeID,
+        ])
+        ->execute();
+
+      $this->assertSame(
+        $expiredStatusID,
+        (int) $this->callAPISuccessGetSingle('Membership', ['id' => $inheritedMembership['id']])['status_id']
+      );
+    }
+    finally {
+      $this->callAPISuccess('MembershipStatus', 'create', [
+        'id' => $expiredStatusID,
+        'label' => 'Expired',
+      ]);
+      CRM_Member_PseudoConstant::flush();
+      CRM_Core_PseudoConstant::flush();
+    }
+  }
+
+  /**
    * Test CRM_Contact_BAO_Relationship::add() function directly.
    *
    * In general it's preferred to use the Relationship-create api since it does
