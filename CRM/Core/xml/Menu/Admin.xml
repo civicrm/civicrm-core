@@ -525,11 +525,13 @@
      <path>civicrm/admin/setting/preferences/campaign</path>
      <title>CiviCampaign Component Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
+     <access_arguments>administer CiviCampaign</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/event</path>
      <title>CiviEvent Component Settings</title>
      <page_callback>CRM_Admin_Form_Generic</page_callback>
+     <access_arguments>access CiviEvent,administer CiviCRM data</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/setting/preferences/mailing</path>
@@ -541,6 +543,7 @@
      <path>civicrm/admin/setting/preferences/member</path>
      <title>CiviMember Component Settings</title>
      <page_callback>CRM_Admin_Form_Preferences_Member</page_callback>
+     <access_arguments>access CiviMember,administer CiviCRM data</access_arguments>
   </item>
 
   <item>
