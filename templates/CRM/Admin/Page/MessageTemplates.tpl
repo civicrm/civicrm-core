@@ -25,23 +25,23 @@
   <div class="crm-section msg_subject-section">
   <h3 class="header-dark">{$form.msg_subject.label}</h3>
     <div class="text">
-      <textarea name="msg-subject" id="msg_subject" style="height: 6em; width: 45em;">{$form.msg_subject.value}</textarea>
-      <div class='spacer'></div>
+      <textarea name="msg-subject" id="msg_subject" rows="5">{$form.msg_subject.value}</textarea>
+      <div class="spacer"></div>
       <div class="section">
-        <a href='#' onclick='MessageTemplates.msg_subject.select(); return false;' class='button'><span>{ts}Select Subject{/ts}</span></a>
-        <div class='spacer'></div>
+        <a href='#' onclick='MessageTemplates.msg_subject.select(); return false;' class="button"><span>{ts}Select Subject{/ts}</span></a>
+        <div class="spacer"></div>
       </div>
     </div>
   </div>
 
   <div class="crm-section msg_html-section">
     <h3 class="header-dark">{$form.msg_html.label}</h3>
-    <div class='text'>
-      <textarea class="huge" name='msg_html' id='msg_html'>{$form.msg_html.value|escape:'htmlall'}</textarea>
-      <div class='spacer'></div>
+    <div class="text">
+      <textarea name="msg_html" id="msg_html" rows="20">{$form.msg_html.value|escape:'htmlall'}</textarea>
+      <div class="spacer"></div>
       <div class="section">
-        <a href='#' onclick='MessageTemplates.msg_html.select(); return false;' class='button'><span>{ts}Select HTML Message{/ts}</span></a>
-        <div class='spacer'></div>
+        <a href='#' onclick='MessageTemplates.msg_html.select(); return false;' class="button"><span>{ts}Select HTML Message{/ts}</span></a>
+        <div class="spacer"></div>
       </div>
     </div>
   </div>
@@ -49,18 +49,18 @@
   <div class="crm-section msg_txt-section">
   <h3 class="header-dark">{$form.msg_text.label}</h3>
     <div class="text">
-      <textarea class="huge" name='msg_text' id='msg_text'>{$form.msg_text.value|escape:'htmlall'}</textarea>
-      <div class='spacer'></div>
+      <textarea name="msg_text" id="msg_text" rows="10">{$form.msg_text.value|escape:'htmlall'}</textarea>
+      <div class="spacer|></div>
       <div class="section">
-        <a href='#' onclick='MessageTemplates.msg_text.select(); return false;' class='button'><span>{ts}Select Text Message{/ts}</span></a>
-        <div class='spacer'></div>
+        <a href='#' onclick='MessageTemplates.msg_text.select(); return false;' class="button"><span>{ts}Select Text Message{/ts}</span></a>
+        <div class="spacer"></div>
       </div>
     </div>
   </div>
 
   <div class="crm-section msg_html-section">
   <h3 class="header-dark">{$form.pdf_format_id.label}</h3>
-    <div class='text'>
+    <div class="text">
       {$form.pdf_format_id.html}
     </div>
   </div>
@@ -90,7 +90,7 @@
       ) or (
         $type eq 'userTemplates' && ($canEditUserDrivenMessageTemplates or $canEditMessageTemplates)
       )}
-      <div id="{if $type eq 'userTemplates'}user{else}workflow{/if}" role="tabpanel" class='ui-tabs-panel ui-widget-content ui-corner-bottom'>
+      <div id="{if $type eq 'userTemplates'}user{else}workflow{/if}" role="tabpanel" class="ui-tabs-panel ui-widget-content ui-corner-bottom">
           <div class="help">
           {if $type eq 'userTemplates'}
             {capture assign=schedRemURL}{crmURL p='civicrm/admin/scheduleReminders' q="reset=1"}{/capture}
