@@ -58,7 +58,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Dropdown Options',
     'Organization Address and Contact Info',
     'Message Templates',
-    'Schedule Reminders',
     'Label Formats',
     'Print Page (PDF) Formats',
     'Languages, Currency, Locations',
@@ -127,6 +126,7 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/contribute/pcp', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
       ['civicrm/admin/contribute/manage', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
       ['civicrm/admin/contribute/membership', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/scheduleReminders', ['administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -167,6 +167,10 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['ContributionPage', 'get', ['access CiviContribute', 'administer CiviCRM data'], TRUE],
       ['ContributionPage', 'update', ['access CiviContribute', 'administer CiviCRM data'], TRUE],
       ['ContributionPage', 'update', ['administer CiviCRM data'], FALSE],
+      ['ActionSchedule', 'get', ['access CiviCRM'], FALSE],
+      ['ActionSchedule', 'update', ['access CiviCRM'], FALSE],
+      ['ActionSchedule', 'create', ['access CiviCRM', 'edit all events'], FALSE],
+      ['ActionSchedule', 'create', ['administer CiviCRM data'], TRUE],
     ];
   }
 
