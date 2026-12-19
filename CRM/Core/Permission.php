@@ -1779,6 +1779,11 @@ class CRM_Core_Permission {
       'default' => ['administer CiviCRM data'],
     ];
 
+    // @see \Civi\Api4\ContactType::permissions() for 'get'
+    $permissions['contact_type'] = [
+      'default' => ['administer CiviCRM data'],
+    ];
+
     // Profile permissions
     $permissions['profile'] = [
       // the profile will take care of this
