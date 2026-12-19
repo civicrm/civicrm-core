@@ -1771,6 +1771,10 @@ class CRM_Core_Permission {
       'default' => ['administer CiviCRM system'],
     ];
 
+    $permissions['preferences_date'] = [
+      'default' => ['administer CiviCRM data'],
+    ];
+
     // Profile permissions
     $permissions['profile'] = [
       // the profile will take care of this
