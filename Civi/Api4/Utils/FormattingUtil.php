@@ -334,6 +334,10 @@ class FormattingUtil {
           $fieldExpr->formatOutputValue($dataType, $result, $key, $query);
           $value = $result[$key] ?? NULL;
         }
+        // Output formatters expect the stored value, not one cast to the dataType of the formatted output
+        if (isset($formatKeys[$key]) && $dataType === $columnMeta[$key]['dataType']) {
+          $dataType = NULL;
+        }
         // Evaluate pseudoconstant suffixes
         $fieldOptions = NULL;
         if (isset($value) && $columnMeta[$key]['suffix']) {
