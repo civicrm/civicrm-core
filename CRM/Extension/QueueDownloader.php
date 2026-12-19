@@ -223,6 +223,10 @@ class CRM_Extension_QueueDownloader {
           );
           $needEnable = $findByStatus([CRM_Extension_Manager::STATUS_UNINSTALLED, CRM_Extension_Manager::STATUS_DISABLED, CRM_Extension_Manager::STATUS_DISABLED_MISSING]);
           $needUpgrade = $findByStatus([CRM_Extension_Manager::STATUS_INSTALLED, CRM_Extension_Manager::STATUS_DISABLED, CRM_Extension_Manager::STATUS_DISABLED_MISSING]);
+          if (!$batch['autoApply'] && $findByStatus([CRM_Extension_Manager::STATUS_INSTALLED, CRM_Extension_Manager::STATUS_INSTALLED_MISSING])) {
+            // The code of a live extension has changed, so anything cached from the old code is stale.
+            $queue->createItem(static::task(ts('Clear caches'), 'clearCaches'));
+          }
           if ($batch['autoApply'] && $needEnable) {
             $queue->createItem(static::task(ts('Enable %1', [1 => $this->quotedList($needEnable)]), 'enable', [$needEnable]));
           }
