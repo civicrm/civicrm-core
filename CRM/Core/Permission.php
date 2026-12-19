@@ -1698,14 +1698,16 @@ class CRM_Core_Permission {
       ],
     ];
 
-    //CRM-16777: Disable schedule reminder for user that have 'edit all events' and 'administer CiviCRM' permission.
+    // CRM-16777: 'edit all events' may update the reminders of events they can edit.
+    // @see CRM_Core_BAO_ActionSchedule::self_civi_api4_authorizeRecord()
     $permissions['action_schedule'] = [
       'update' => [
         [
-          'access CiviCRM',
+          'administer CiviCRM data',
           'edit all events',
         ],
       ],
+      'default' => ['administer CiviCRM data'],
     ];
 
     $permissions['pledge_payment'] = [
