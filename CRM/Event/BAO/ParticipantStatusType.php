@@ -1,4 +1,7 @@
 <?php
+use Civi\Core\Attribute\CiviEventListener;
+use Civi\Core\Event\PostEvent;
+
 /*
  +--------------------------------------------------------------------+
  | Copyright CiviCRM LLC. All rights reserved.                        |
@@ -15,6 +18,19 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 class CRM_Event_BAO_ParticipantStatusType extends CRM_Event_DAO_ParticipantStatusType {
+
+  /**
+   * Flush cached status options when a status is added, changed or removed.
+   *
+   * @param \Civi\Core\Event\PostEvent $event
+   *
+   * @noinspection PhpUnusedParameterInspection
+   */
+  #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
+  public static function self_hook_civicrm_post(PostEvent $event): void {
+    CRM_Core_PseudoConstant::flush();
+    Civi::cache('metadata')->clear();
+  }
 
   /**
    * @deprecated
