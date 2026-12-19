@@ -611,6 +611,12 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup {
 
     $activityFields = CRM_Activity_BAO_Activity::getProfileFields();
     $componentFields = CRM_Core_Component::getQueryFields();
+    if (CRM_Core_Component::isEnabled('CiviCase')) {
+      // The case query fields leave out multi-record ("Tab with table") case
+      // fields, which case profiles may hold.
+      $caseCustomFields = CRM_Core_BAO_CustomField::getFieldsForImport('Case', FALSE, FALSE, FALSE, TRUE, TRUE);
+      $componentFields += array_filter($caseCustomFields, fn($field) => !empty($field['is_multiple']));
+    }
     if ($filterMode == TRUE) {
       if ($profileType == 'Activity' || $contactActivityProfile) {
         $importableFields = array_merge($importableFields, $activityFields);
@@ -687,7 +693,9 @@ class CRM_Core_BAO_UFGroup extends CRM_Core_DAO_UFGroup {
     // Fixme: why this hardcoded list? If we truly want all fields we should use CRM_Core_BAO_CustomGroup::getAll().
     $components = ['Contribution', 'Participant', 'Membership', 'Activity', 'Case'];
     foreach ($components as $value) {
-      $extraFields = CRM_Core_BAO_CustomField::getFieldsForImport($value, FALSE, FALSE, FALSE, $checkPermission);
+      // Case profiles may hold multi-record ("Tab with table") case fields.
+      $withMultiple = $value === 'Case';
+      $extraFields = CRM_Core_BAO_CustomField::getFieldsForImport($value, FALSE, FALSE, FALSE, $checkPermission, $withMultiple);
       $customFields = array_merge($customFields, $extraFields);
     }
     $addressCustomFields = CRM_Core_BAO_CustomField::getFieldsForImport('Address', FALSE, FALSE, FALSE, $checkPermission);
