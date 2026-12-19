@@ -19,8 +19,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
   private const ROUTES_WITHOUT_OWN_PERMISSION = [
     'civicrm/admin/configtask',
     'civicrm/admin/options',
-    'civicrm/admin/setting/case',
-    'civicrm/admin/setting/preferences/campaign',
     'civicrm/admin/weight',
   ];
 
@@ -38,9 +36,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Dropdown Options',
     'Message Templates',
     'Option Groups',
-    'CiviCampaign Component Settings',
-    'CiviCase Settings',
-    'CiviContribute Component Settings',
     'Participant Statuses',
     'Create New Report from Template',
     'Manage Templates',
@@ -117,6 +112,11 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/labelFormats/edit', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/pdfFormats', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/pdfFormats/edit', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/contribute', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/event', ['access CiviEvent', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/member', ['access CiviMember', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/campaign', ['administer CiviCampaign'], 'and'],
+      ['civicrm/admin/setting/case', ['administer CiviCase'], 'and'],
     ];
   }
 
@@ -131,8 +131,11 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
     $this->assertFalse(CRM_Core_Permission::checkMenuItem($route), "'access CiviCRM' is not enough for $path");
 
-    CRM_Core_Config::singleton()->userPermissionClass->permissions = $operator === 'or' ? [$permissions[0]] : $permissions;
-    $this->assertTrue(CRM_Core_Permission::checkMenuItem($route));
+    // A permission of a disabled component is never granted.
+    if (!array_diff($permissions, array_keys(CRM_Core_Permission::basicPermissions()))) {
+      CRM_Core_Config::singleton()->userPermissionClass->permissions = $operator === 'or' ? [$permissions[0]] : $permissions;
+      $this->assertTrue(CRM_Core_Permission::checkMenuItem($route));
+    }
   }
 
   /**

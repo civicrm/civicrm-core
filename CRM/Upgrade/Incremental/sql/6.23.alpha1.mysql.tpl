@@ -250,3 +250,20 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` IN ('civicrm/admin/labelFormats?reset=1', 'civicrm/admin/pdfFormats?reset=1')
   AND `permission` = 'administer CiviCRM';
+
+-- Component settings: menu items use the same permissions as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviContribute,administer CiviCRM data',
+    `permission_operator` = 'AND'
+WHERE `url` = 'civicrm/admin/setting/preferences/contribute?reset=1'
+  AND `permission` = 'administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviEvent,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/setting/preferences/event?reset=1'
+  AND `permission` = 'access CiviEvent,administer CiviCRM';
+
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMember,administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/setting/preferences/member?reset=1'
+  AND `permission` = 'access CiviMember,administer CiviCRM';
