@@ -64,4 +64,46 @@ class ActionScheduleTest extends Api4TestBase {
     $this->assertSame(0, $fields['start_action_offset']['input_attrs']['min']);
   }
 
+  /**
+   * Without 'administer CiviCRM data', only the reminders of an editable event can be updated.
+   */
+  public function testEventManagerUpdatesEventRemindersOnly(): void {
+    $event = $this->createTestRecord('Event');
+    $eventReminder = $this->createTestRecord('ActionSchedule', [
+      'mapping_id' => \CRM_Event_ActionMapping::EVENT_NAME_MAPPING_ID,
+      'entity_value' => [$event['id']],
+    ]);
+    $activityReminder = $this->createTestRecord('ActionSchedule', [
+      'mapping_id' => \CRM_Activity_ActionMapping::ACTIVITY_MAPPING_ID,
+      'entity_value' => [1],
+    ]);
+    $this->createLoggedInUser();
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'access CiviEvent', 'view event info', 'edit all events'];
+    ActionSchedule::update()
+      ->addWhere('id', '=', $eventReminder['id'])
+      ->addValue('title', 'Changed by an event manager')
+      ->execute();
+    $this->assertSame('Changed by an event manager', ActionSchedule::get(FALSE)->addWhere('id', '=', $eventReminder['id'])->execute()->single()['title']);
+
+    foreach ([
+      'another kind of reminder' => [$activityReminder['id'], ['title' => 'Changed by an event manager']],
+      'a reminder moved to another mapping' => [$eventReminder['id'], ['mapping_id' => \CRM_Activity_ActionMapping::ACTIVITY_MAPPING_ID]],
+    ] as $case => [$id, $values]) {
+      try {
+        ActionSchedule::update()->addWhere('id', '=', $id)->setValues($values)->execute();
+        $this->fail("An event manager should not update $case");
+      }
+      catch (\Civi\API\Exception\UnauthorizedException $e) {
+      }
+    }
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM data'];
+    ActionSchedule::update()
+      ->addWhere('id', '=', $activityReminder['id'])
+      ->addValue('title', 'Changed by an administrator')
+      ->execute();
+    $this->assertSame('Changed by an administrator', ActionSchedule::get(FALSE)->addWhere('id', '=', $activityReminder['id'])->execute()->single()['title']);
+  }
+
 }

@@ -18,6 +18,7 @@ use Civi\Core\Attribute\CiviEventListener;
 
 use Civi\ActionSchedule\Event\MappingRegisterEvent;
 use Civi\ActionSchedule\MappingBase;
+use Civi\Api4\Event\AuthorizeRecordEvent;
 
 /**
  * This class contains functions for managing Scheduled Reminders
@@ -59,6 +60,41 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
    */
   public static function getMapping($mappingId) {
     return $mappingId ? (self::getMappings()[$mappingId] ?? NULL) : NULL;
+  }
+
+  /**
+   * Without 'administer CiviCRM data', a reminder can only be written where its
+   * mapping grants access, e.g. the reminders of an event the user may edit.
+   *
+   * @internal
+   */
+  #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
+  public static function self_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
+    if ($e->getActionName() === 'get' || CRM_Core_Permission::check('administer CiviCRM data', $e->getUserID())) {
+      return;
+    }
+    $proposed = $e->getRecord();
+    $reminders = [];
+    if (!empty($proposed['id'])) {
+      $stored = new self();
+      $stored->id = $proposed['id'];
+      if ($stored->find(TRUE)) {
+        $reminders[] = ['mapping_id' => $stored->mapping_id, 'entity_value' => $stored->entity_value];
+      }
+    }
+    $reminders[] = $proposed + ($reminders[0] ?? []);
+    foreach ($reminders as $reminder) {
+      $mapping = self::getMapping($reminder['mapping_id'] ?? NULL);
+      $entityValue = $reminder['entity_value'] ?? [];
+      if (!is_array($entityValue)) {
+        $entityValue = CRM_Utils_Array::explodePadded($entityValue) ?? [];
+      }
+      if (!$mapping || !$mapping->checkAccess($entityValue)) {
+        $e->setAuthorized(FALSE);
+        $e->stopPropagation();
+        return;
+      }
+    }
   }
 
   /**
