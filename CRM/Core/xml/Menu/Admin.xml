@@ -644,7 +644,7 @@
      <title>Sms Providers</title>
      <desc>To configure a sms provider</desc>
      <page_callback>CRM_SMS_Form_Provider</page_callback>
-     <access_arguments>administer CiviCRM</access_arguments>
+     <access_arguments>administer CiviCRM system</access_arguments>
      <adminGroup>System Settings</adminGroup>
   </item>
   <item>
