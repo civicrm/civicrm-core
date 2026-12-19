@@ -852,6 +852,7 @@ class SearchAfformTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
       <div af-fieldset="">
         <af-field name="Contact_ActivityContact_Activity_01.status_id" defn="{input_attrs: {multiple: true}, join_clause: 'Contact_ActivityContact_Activity_01'}" />
         <af-field name="Contact_ActivityContact_Activity_01.subject" defn="{join_clause: 'Contact_ActivityContact_Activity_01'}" />
+        <af-field name="Contact_ActivityContact_Activity_01.activity_date_time" defn="{search_range: true, join_clause: 'Contact_ActivityContact_Activity_01'}" />
         <crm-search-display-table search-name="Contacts_and_activities" display-name=""></crm-search-display-table>
       </div>
       HTML;
@@ -878,9 +879,9 @@ class SearchAfformTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
 
     $this->saveTestRecords('Activity', [
       'records' => [
-        ['source_contact_id' => $cid[0], 'status_id' => 1, 'subject' => 'Activity 1'],
-        ['source_contact_id' => $cid[1], 'status_id' => 2, 'subject' => 'Activity 2'],
-        ['source_contact_id' => $cid[2], 'status_id' => 2, 'subject' => 'Activity 3'],
+        ['source_contact_id' => $cid[0], 'status_id' => 1, 'subject' => 'Activity 1', 'activity_date_time' => '2024-06-01 10:00:00'],
+        ['source_contact_id' => $cid[1], 'status_id' => 2, 'subject' => 'Activity 2', 'activity_date_time' => '2025-06-01 10:00:00'],
+        ['source_contact_id' => $cid[2], 'status_id' => 2, 'subject' => 'Activity 3', 'activity_date_time' => '2026-06-01 10:00:00'],
       ],
     ]);
 
@@ -903,15 +904,21 @@ class SearchAfformTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
     $this->assertNull($result[3]['data']['Contact_ActivityContact_Activity_01.subject']);
     $this->assertNull($result[4]['data']['Contact_ActivityContact_Activity_01.subject']);
 
-    // Test with join clause: subject filter
-    $params['filters'] = ['Contact_ActivityContact_Activity_01.subject' => 'Activity 2'];
-    $result = civicrm_api4('SearchDisplay', 'run', $params);
-    $this->assertCount(5, $result);
-    $this->assertNull($result[0]['data']['Contact_ActivityContact_Activity_01.subject']);
-    $this->assertSame('Activity 2', $result[1]['data']['Contact_ActivityContact_Activity_01.subject']);
-    $this->assertNull($result[2]['data']['Contact_ActivityContact_Activity_01.subject']);
-    $this->assertNull($result[3]['data']['Contact_ActivityContact_Activity_01.subject']);
-    $this->assertNull($result[4]['data']['Contact_ActivityContact_Activity_01.subject']);
+    // Test with join clause: subject filter and date range
+    $activity2Filters = [
+      ['Contact_ActivityContact_Activity_01.subject' => 'Activity 2'],
+      ['Contact_ActivityContact_Activity_01.activity_date_time' => ['>=' => '2025-01-01 00:00:00', '<=' => '2025-12-31 23:59:59']],
+    ];
+    foreach ($activity2Filters as $filters) {
+      $params['filters'] = $filters;
+      $result = civicrm_api4('SearchDisplay', 'run', $params);
+      $this->assertCount(5, $result);
+      $this->assertNull($result[0]['data']['Contact_ActivityContact_Activity_01.subject']);
+      $this->assertSame('Activity 2', $result[1]['data']['Contact_ActivityContact_Activity_01.subject']);
+      $this->assertNull($result[2]['data']['Contact_ActivityContact_Activity_01.subject']);
+      $this->assertNull($result[3]['data']['Contact_ActivityContact_Activity_01.subject']);
+      $this->assertNull($result[4]['data']['Contact_ActivityContact_Activity_01.subject']);
+    }
 
     Afform::update(FALSE)
       ->addWhere('name', '=', 'TestAfformWithSearch')
