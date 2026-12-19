@@ -11,7 +11,7 @@
     <path>civicrm/admin/contribute/friend</path>
     <title>Tell a Friend</title>
     <page_callback>CRM_Friend_Form_Contribute</page_callback>
-    <access_arguments>access CiviContribute</access_arguments>
+    <access_arguments>access CiviContribute,administer CiviCRM data</access_arguments>
   </item>
   <item>
     <path>civicrm/event/manage/friend</path>
