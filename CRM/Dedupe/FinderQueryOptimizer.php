@@ -116,7 +116,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
     }
     else {
       $select = "t1.$contactIDFieldName id1, t2.$contactIDFieldName id2, {$rule['weight']} weight";
-      $subSelect = 'id1, id2, weight';
       $where = $filter ? [
         't1.' . $filter,
         't2.' . $filter,
@@ -126,17 +125,33 @@ class CRM_Dedupe_FinderQueryOptimizer {
       $this->queries[$key]['filter'] = self::getRuleFieldFilter($rule);
     }
 
-    $sql = "SELECT $select FROM $from WHERE " . implode(' AND ', $where);
-    if ($this->contactIDs) {
+    $this->queries[$key]['query'] = "SELECT $select FROM $from WHERE " . implode(' AND ', $where);
+  }
+
+  /**
+   * Get the find query restricted to pairs that include one of the contacts being searched.
+   *
+   * Lookup queries are returned unchanged, as they match contacts against the
+   * lookup parameters rather than finding pairs.
+   *
+   * @param array $query
+   *
+   * @return string
+   * @throws \CRM_Core_Exception
+   */
+  private function getContactIDFilteredQuery(array $query): string {
+    $sql = $query['query'];
+    if ($this->contactIDs && !$this->isLookupMode()) {
+      $contactIDFieldName = $this->getContactIDFieldName($query['table']);
       $cids = $this->contactIDs;
       $sql .= " AND t1.$contactIDFieldName IN (" . implode(',', $cids) . ")
-        UNION $sql AND  t2.$contactIDFieldName IN (" . implode(',', $cids) . ")";
+        UNION $sql AND t2.$contactIDFieldName IN (" . implode(',', $cids) . ")";
 
       // The `weight` is ambiguous in the context of the union; put the whole
       // thing in a subquery.
-      $sql = "SELECT $subSelect FROM ($sql) subunion";
+      $sql = "SELECT id1, id2, weight FROM ($sql) subunion";
     }
-    $this->queries[$key]['query'] = $sql;
+    return $sql;
   }
 
   /**
@@ -594,6 +609,7 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * @return string
    * @throws \Civi\Core\Exception\DBQueryException
+   * @throws \CRM_Core_Exception
    * @internal this query is part of a refactoring process.
    *
    * Ideally it will be worked back into the FinderQueryOptimizer now.
@@ -651,20 +667,11 @@ class CRM_Dedupe_FinderQueryOptimizer {
             $dedupeCopyTemporaryTableObject->createWithQuery("SELECT * FROM $dedupeTable WHERE weight >= {$weightSum}");
 
             preg_match($patternColumn, $query, $matches);
+            // dedupe_copy only has pairs with one of the contact IDs, so the contact ID filter would do nothing here.
             $query = str_replace(' WHERE ', str_replace('column', $matches[1], $dupeCopyJoin), $query);
-
-            // CRM-19612: If there's a union, there will be two WHEREs, and you
-            // can't use the temp table twice.
-            if (preg_match('/' . $dedupeTableCopy . '[\S\s]*(union)[\S\s]*' . $dedupeTableCopy . '/i', $query, $matches, PREG_OFFSET_CAPTURE)) {
-              // Make a second temp table:
-              $dedupeTableCopy2 = CRM_Utils_SQL_TempTable::build()
-                ->setCategory('dedupe')
-                ->createWithQuery("SELECT * FROM $dedupeTable WHERE weight >= {$weightSum}")
-                ->getName();
-              // After the union, use that new temp table:
-              $part1 = substr($query, 0, $matches[1][1]);
-              $query = $part1 . str_replace($dedupeTableCopy, $dedupeTableCopy2, substr($query, $matches[1][1]));
-            }
+          }
+          else {
+            $query = $this->getContactIDFilteredQuery($optimizedQuery);
           }
           $searchWithinDupes = 1;
 
@@ -692,7 +699,8 @@ class CRM_Dedupe_FinderQueryOptimizer {
         $optimizedQuery = $this->optimizedQueries[$queryKey];
         // since queries are already sorted by weights, we can continue as is
         unset($tableQueries[$queryKey]);
-        $query = "{$insertClause} {$optimizedQuery['query']} {$groupByClause} ON DUPLICATE KEY UPDATE weight = weight + VALUES(weight)";
+        $query = $this->getContactIDFilteredQuery($optimizedQuery);
+        $query = "{$insertClause} {$query} {$groupByClause} ON DUPLICATE KEY UPDATE weight = weight + VALUES(weight)";
         $dao = CRM_Core_DAO::executeQuery($query);
         $this->setQueryResult($dao->affectedRows(), $queryKey);
         if ($this->optimizedQueries[$queryKey]['found_rows'] >= 1) {
