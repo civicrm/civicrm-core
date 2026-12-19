@@ -236,6 +236,17 @@ class CRM_Activity_Selector_Activity extends CRM_Core_Selector_Base implements C
             'weight' => -10,
           ],
         ];
+        $actionLinks += [
+          CRM_Core_Action::
+          COPY => [
+            'name' => ts('Copy'),
+            'url' => $updateUrl,
+            'qs' => "reset=1&action=copy&id=%%id%%&cid=%%cid%%&context=%%cxt%%",
+            'class' => 'no-popup',
+            'title' => ts('Copy Activity'),
+            'weight' => CRM_Core_Action::getWeight(CRM_Core_Action::COPY),
+          ],
+        ];
       }
     }
 

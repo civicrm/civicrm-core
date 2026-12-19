@@ -276,6 +276,20 @@ class CRM_Activity_Form_Activity extends CRM_Contact_Form_Task {
         CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
       }
     }
+    if ($this->getAction() & CRM_Core_Action::COPY) {
+      $id = $this->getActivityID();
+      if (!$id || !CRM_Activity_BAO_Activity::checkPermission($id, CRM_Core_Action::UPDATE)) {
+        CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
+      }
+      $copy = CRM_Activity_BAO_Activity::copy($id, [
+        'prefix' => ['subject' => ts('Copy of') . ' '],
+      ]);
+      $urlParams = "action=update&reset=1&id={$copy->id}&context=activity";
+      if ($this->_currentlyViewedContactId) {
+        $urlParams .= "&cid={$this->_currentlyViewedContactId}";
+      }
+      CRM_Utils_System::redirect(CRM_Utils_System::url('civicrm/activity/add', $urlParams));
+    }
 
     $this->_activityTypeId = $this->getActivityValue('activity_type_id') ?: CRM_Utils_Request::retrieve('atype', 'Positive', $this);
     $this->assign('atype', $this->_activityTypeId);
