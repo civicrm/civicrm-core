@@ -160,6 +160,18 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test cleanMoney does not strip the decimal comma when no thousand separator is configured.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/7016
+   */
+  public function testCleanMoneyNoThousandSeparator(): void {
+    $this->setMonetaryThousandSeparator('');
+    $this->setMonetaryDecimalPoint(',');
+    $this->assertSame('1234.56', CRM_Utils_Rule::cleanMoney('1234,56'));
+    $this->assertTrue(CRM_Utils_Rule::money('1234,56', TRUE));
+  }
+
+  /**
    * @return array
    */
   public static function moneyDataProvider() {

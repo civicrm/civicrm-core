@@ -108,7 +108,11 @@ class CRM_Utils_Number {
 
     $formatter = new \NumberFormatter($locale ?? CRM_Core_I18n::getLocale(), NumberFormatter::DECIMAL);
     $formatter->setSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL, CRM_Core_Config::singleton()->monetaryDecimalPoint);
-    $formatter->setSymbol(\NumberFormatter::GROUPING_SEPARATOR_SYMBOL, CRM_Core_Config::singleton()->monetaryThousandSeparator);
+    $thousandSeparator = (string) CRM_Core_Config::singleton()->monetaryThousandSeparator;
+    $formatter->setSymbol(\NumberFormatter::GROUPING_SEPARATOR_SYMBOL, $thousandSeparator);
+    if ($thousandSeparator === '') {
+      $formatter->setAttribute(\NumberFormatter::GROUPING_USED, 0);
+    }
 
     foreach ($attributes as $key => $value) {
       $formatter->setAttribute($key, (int) $value);

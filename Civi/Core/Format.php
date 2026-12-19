@@ -234,7 +234,11 @@ class Format extends \Civi\Core\Service\AutoService {
         $formatter->setAttribute($attribute, $value);
       }
       if ($locale === CRM_Core_I18n::getLocale() && $this->isUseSeparatorSettings()) {
-        $formatter->setSymbol(NumberFormatter::MONETARY_GROUPING_SEPARATOR_SYMBOL, CRM_Core_Config::singleton()->monetaryThousandSeparator);
+        $thousandSeparator = (string) CRM_Core_Config::singleton()->monetaryThousandSeparator;
+        $formatter->setSymbol(NumberFormatter::MONETARY_GROUPING_SEPARATOR_SYMBOL, $thousandSeparator);
+        if ($thousandSeparator === '') {
+          $formatter->setAttribute(NumberFormatter::GROUPING_USED, 0);
+        }
         $formatter->setSymbol(NumberFormatter::MONETARY_SEPARATOR_SYMBOL, CRM_Core_Config::singleton()->monetaryDecimalPoint);
       }
       \Civi::$statics[$cacheKey] = $formatter;
