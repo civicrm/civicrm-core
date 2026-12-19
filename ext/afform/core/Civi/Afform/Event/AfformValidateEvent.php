@@ -5,15 +5,14 @@ namespace Civi\Afform\Event;
 use Civi\Afform\FormDataModel;
 use Civi\Afform\Utils;
 use Civi\Api4\Action\Afform\Submit;
+use Civi\Api4\Generic\Error;
+use Civi\Api4\Generic\Result;
 
 class AfformValidateEvent extends AfformBaseEvent {
 
-  /**
-   * @var array
-   */
-  private array $errors = [];
-
   private array $entityFieldDefn = [];
+
+  private Result $result;
 
   /**
    * AfformValidateEvent constructor.
@@ -21,9 +20,18 @@ class AfformValidateEvent extends AfformBaseEvent {
    * @param array $afform
    * @param \Civi\Afform\FormDataModel $formDataModel
    * @param \Civi\Api4\Action\Afform\Submit $apiRequest
+   * @param \Civi\Api4\Generic\Result $result
    */
-  public function __construct(array $afform, FormDataModel $formDataModel, Submit $apiRequest) {
+  public function __construct(array $afform, FormDataModel $formDataModel, Submit $apiRequest, Result $result) {
     parent::__construct($afform, $formDataModel, $apiRequest);
+    $this->result = $result;
+  }
+
+  /**
+   * @return \Civi\Api4\Generic\Result
+   */
+  public function getResult(): Result {
+    return $this->result;
   }
 
   /**
@@ -36,8 +44,8 @@ class AfformValidateEvent extends AfformBaseEvent {
    * @deprecated
    */
   public function setError(string $errorMsg): void {
-    \CRM_Core_Error::deprecatedFunctionWarning('addError');
-    $this->errors[] = $errorMsg;
+    \CRM_Core_Error::deprecatedFunctionWarning('$this->getResult()->addError()');
+    $this->getResult()->addError($errorMsg);
   }
 
   /**
@@ -46,29 +54,40 @@ class AfformValidateEvent extends AfformBaseEvent {
    * @param string $errorMsg
    *
    * @return void
+   *
+   * @deprecated
    */
   public function addError(string $errorMsg): void {
-    $this->errors[] = $errorMsg;
+    \CRM_Core_Error::deprecatedFunctionWarning('$this->getResult()->addError()');
+    $this->result->addError($errorMsg);
   }
 
   /**
    * Replace all existing errors with the specified array
    *
    * @param array $errors
+   *   Error messages (strings) or \Civi\Api4\Generic\Error objects.
    *
    * @return void
+   *
+   * @deprecated
    */
   public function setErrors(array $errors): void {
-    $this->errors = $errors;
+    \CRM_Core_Error::deprecatedFunctionWarning('$this->getResult()->setErrors()');
+    $this->result->setErrors(array_map(fn($error) => $error instanceof Error ? $error : new Error((string) $error), $errors));
   }
 
   /**
    * Get all errors that have been set by other callers
    *
-   * @return array
+   * @return string[]
+   *   Error messages. Use $this->getResult()->getErrors() for the Error objects.
+   *
+   * @deprecated
    */
   public function getErrors(): array {
-    return $this->errors;
+    \CRM_Core_Error::deprecatedFunctionWarning('$this->getResult()->getErrors()');
+    return array_map(fn(Error $error) => $error->getMessage(), $this->result->getErrors());
   }
 
   /**

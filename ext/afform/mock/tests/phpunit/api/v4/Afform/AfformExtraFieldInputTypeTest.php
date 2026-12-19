@@ -247,25 +247,20 @@ EOHTML;
   public function testSubmitWithRequiredExtraFieldMissing(): void {
     $this->useRequiredExtraFieldsForm();
 
-    try {
-      Afform::submit()
-        ->setName($this->formName)
-        ->setValues([
-          'Individual1' => [
-            ['fields' => ['first_name' => 'Jane', 'last_name' => 'Doe']],
+    $result = Afform::submit()
+      ->setName($this->formName)
+      ->setValues([
+        'Individual1' => [
+          ['fields' => ['first_name' => 'Jane', 'last_name' => 'Doe']],
+        ],
+        'extra' => [
+          'fields' => [
+            'extra_checkbox' => TRUE,
           ],
-          'extra' => [
-            'fields' => [
-              'extra_checkbox' => TRUE,
-            ],
-          ],
-        ])
-        ->execute();
-      $this->fail('Should have thrown validation exception');
-    }
-    catch (\CRM_Core_Exception $e) {
-    }
-    $this->assertSame('Extra Text is a required field.', $e->getMessage());
+        ],
+      ])
+      ->execute();
+    $this->assertSame('Extra Text is a required field.', $this->getBlockingErrorMessages($result));
   }
 
 }

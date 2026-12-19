@@ -2,6 +2,7 @@
 namespace Civi\Afform;
 
 use Civi\Api4\Action\Afform\AbstractProcessor;
+use Civi\Api4\Generic\Result;
 use Civi\Test\HeadlessInterface;
 
 /**
@@ -23,7 +24,7 @@ class AfformConditionalsTest extends \PHPUnit\Framework\TestCase implements Head
         // no entity name needed
       }
 
-      protected function processForm() {
+      protected function processForm(Result $result) {
         // no processing to do
       }
 

@@ -3,6 +3,7 @@
 namespace Civi\Api4\Action\Afform;
 
 use Civi\Api4\AfformSubmission;
+use Civi\Api4\Generic\Result;
 
 /**
  * Class Process
@@ -27,7 +28,7 @@ class Process extends AbstractProcessor {
   protected function assertKnownFileId($fileId, string $entityName, string $apiEntity, $recordId, string $fieldName, $formDefault = NULL, ?string $joinEntity = NULL): void {
   }
 
-  protected function processForm() {
+  protected function processForm(Result $result) {
     // get the submitted data
     $afformSubmissionData = AfformSubmission::get(FALSE)
       ->addSelect('data')
