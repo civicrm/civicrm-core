@@ -27,6 +27,8 @@ use Civi\Api4\CustomGroup;
 use Civi\Api4\CustomValue;
 use Civi\Api4\Entity;
 use Civi\Api4\Individual;
+use Civi\Api4\OptionGroup;
+use Civi\Api4\OptionValue;
 
 /**
  * @group headless
@@ -110,7 +112,7 @@ class CustomGroupACLTest extends Api4TestBase {
 
     $this->createLoggedInUser();
 
-    // 2 scenarios, first with 'access all custom data' and then without.
+    // Only 'access all custom data' bypasses custom group ACLs; administrative permissions do not.
     $scenarios = [
       [
         'permissions' => ['access all custom data', 'access CiviCRM', 'view debug output'],
@@ -121,6 +123,13 @@ class CustomGroupACLTest extends Api4TestBase {
       ],
       [
         'permissions' => ['access CiviCRM', 'view debug output'],
+        'expectedEntities' => ['Custom_MyReadOnlyMulti', 'Custom_MyReadWriteMulti'],
+        'expectedGroups' => $visibleGroups,
+        'expectedFields' => $visibleFields,
+        'getFields' => $visibleGetFields,
+      ],
+      [
+        'permissions' => ['administer CiviCRM', 'view debug output'],
         'expectedEntities' => ['Custom_MyReadOnlyMulti', 'Custom_MyReadWriteMulti'],
         'expectedGroups' => $visibleGroups,
         'expectedFields' => $visibleFields,
@@ -455,6 +464,194 @@ class CustomGroupACLTest extends Api4TestBase {
       ->addWhere('id', '=', $editableValue['id'])
       ->execute();
     $this->assertCount(0, $remaining);
+  }
+
+  public function testCustomGroupWriteRequiresAccessAllCustomData(): void {
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM'];
+
+    try {
+      CustomGroup::create()
+        ->setValues(['title' => 'Denied Group', 'extends' => 'Individual'])
+        ->execute();
+      $this->fail('Expected UnauthorizedException when creating a custom group without access all custom data');
+    }
+    catch (\Civi\API\Exception\UnauthorizedException $e) {
+      // Expected
+    }
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM data', 'access all custom data'];
+    $customGroup = CustomGroup::create()
+      ->setValues(['title' => 'Allowed Group', 'extends' => 'Individual'])
+      ->execute()->single();
+    $this->registerTestRecord('CustomGroup', $customGroup['id']);
+    $customField = CustomField::create()
+      ->setValues(['label' => 'MyField', 'html_type' => 'Text', 'custom_group_id' => $customGroup['id']])
+      ->execute()->single();
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM data'];
+    try {
+      CustomField::update()
+        ->addWhere('id', '=', $customField['id'])
+        ->addValue('label', 'Changed')
+        ->execute();
+      $this->fail('Expected UnauthorizedException when updating a custom field without access all custom data');
+    }
+    catch (\Civi\API\Exception\UnauthorizedException $e) {
+      // Expected
+    }
+    $this->assertSame('MyField', CustomField::get(FALSE)->addWhere('id', '=', $customField['id'])->execute()->single()['label']);
+  }
+
+  public function testAccessAllCustomDataDoesNotBypassContactACL(): void {
+    $singleGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'ContactAclSingle',
+      'extends' => 'Individual',
+    ]);
+    CustomField::create(FALSE)->setValues([
+      'label' => 'MyField',
+      'html_type' => 'Text',
+      'custom_group_id' => $singleGroup['id'],
+    ])->execute();
+    $multiGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'ContactAclMulti',
+      'extends' => 'Individual',
+      'is_multiple' => TRUE,
+    ]);
+    CustomField::create(FALSE)->setValues([
+      'label' => 'MyField',
+      'html_type' => 'Text',
+      'custom_group_id' => $multiGroup['id'],
+    ])->execute();
+
+    $visibleGroup = $this->createTestRecord('Group', ['title' => 'Visible Contacts']);
+    $visibleContact = $this->createTestRecord('Individual', [
+      'first_name' => 'Visible',
+      'ContactAclSingle.MyField' => 'visible single',
+    ]);
+    $hiddenContact = $this->createTestRecord('Individual', [
+      'first_name' => 'Hidden',
+      'ContactAclSingle.MyField' => 'hidden single',
+    ]);
+    $this->createTestRecord('GroupContact', [
+      'group_id' => $visibleGroup['id'],
+      'contact_id' => $visibleContact['id'],
+      'status' => 'Added',
+    ]);
+    foreach ([$visibleContact, $hiddenContact] as $contact) {
+      CustomValue::create($multiGroup['name'], FALSE)
+        ->addValue('entity_id', $contact['id'])
+        ->addValue('MyField', $contact['first_name'] . ' multi')
+        ->execute();
+    }
+
+    $this->createLoggedInUser();
+    $this->createTestRecord('ACL', [
+      'name' => 'View VisibleGroup',
+      'entity_id' => 0,
+      'operation' => 'View',
+      'object_table' => 'civicrm_group',
+      'object_id' => $visibleGroup['id'],
+    ]);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'access all custom data'];
+
+    $contacts = Individual::get()
+      ->addSelect('id', 'ContactAclSingle.MyField')
+      ->addWhere('id', 'IN', [$visibleContact['id'], $hiddenContact['id']])
+      ->execute();
+    $this->assertSame([$visibleContact['id']], $contacts->column('id'));
+    $this->assertSame('visible single', $contacts->single()['ContactAclSingle.MyField']);
+
+    $values = CustomValue::get($multiGroup['name'])
+      ->addWhere('entity_id', 'IN', [$visibleContact['id'], $hiddenContact['id']])
+      ->execute();
+    $this->assertSame([$visibleContact['id']], $values->column('entity_id'));
+    $this->assertSame('Visible multi', $values->single()['MyField']);
+  }
+
+  /**
+   * A custom field's options are part of its definition, so changing them needs 'access all custom data' too.
+   */
+  public function testCustomFieldOptionsRequireAccessAllCustomData(): void {
+    $customGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'OptionsGroup',
+      'extends' => 'Individual',
+    ]);
+    $customField = $this->createTestRecord('CustomField', [
+      'label' => 'Colour',
+      'custom_group_id' => $customGroup['id'],
+      'html_type' => 'Select',
+      'data_type' => 'String',
+      'option_values' => ['r' => 'Red', 'g' => 'Green'],
+    ]);
+    $optionGroupID = CustomField::get(FALSE)
+      ->addWhere('id', '=', $customField['id'])
+      ->execute()->single()['option_group_id'];
+    $optionValueID = OptionValue::get(FALSE)
+      ->addWhere('option_group_id', '=', $optionGroupID)
+      ->execute()->first()['id'];
+    $checkValueAccess = fn(string $action, array $values) => OptionValue::checkAccess()
+      ->setAction($action)
+      ->setValues($values)
+      ->execute()->first()['access'];
+    $checkGroupAccess = fn(string $action, array $values) => OptionGroup::checkAccess()
+      ->setAction($action)
+      ->setValues($values)
+      ->execute()->first()['access'];
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM'];
+    $this->assertFalse($checkValueAccess('update', ['id' => $optionValueID, 'label' => 'Changed']));
+    $this->assertFalse($checkValueAccess('create', ['option_group_id' => $optionGroupID, 'label' => 'Blue']));
+    $this->assertFalse($checkGroupAccess('update', ['id' => $optionGroupID, 'title' => 'Changed']));
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM data', 'access all custom data'];
+    $this->assertTrue($checkValueAccess('update', ['id' => $optionValueID, 'label' => 'Changed']));
+    $this->assertTrue($checkValueAccess('create', ['option_group_id' => $optionGroupID, 'label' => 'Blue']));
+    $this->assertTrue($checkGroupAccess('update', ['id' => $optionGroupID, 'title' => 'Changed']));
+  }
+
+  /**
+   * APIv3 CustomValue doesn't apply custom group ACLs, so administrators need 'access all custom data' to use it.
+   */
+  public function testApi3CustomValueRequiresAccessAllCustomData(): void {
+    $customGroup = $this->createTestRecord('CustomGroup', [
+      'title' => 'Api3Secret',
+      'extends' => 'Individual',
+    ]);
+    $customField = $this->createTestRecord('CustomField', [
+      'label' => 'Secret',
+      'custom_group_id' => $customGroup['id'],
+      'html_type' => 'Text',
+      'data_type' => 'String',
+    ]);
+    $contact = $this->createTestRecord('Individual', [
+      'first_name' => 'Api3',
+      'Api3Secret.Secret' => 'hidden',
+    ]);
+    $this->createLoggedInUser();
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM', 'view all contacts', 'edit all contacts'];
+    foreach (['get', 'create'] as $action) {
+      try {
+        civicrm_api3('CustomValue', $action, [
+          'entity_id' => $contact['id'],
+          'custom_' . $customField['id'] => 'changed',
+          'check_permissions' => 1,
+        ]);
+        $this->fail("APIv3 CustomValue.$action should require access all custom data");
+      }
+      catch (\CRM_Core_Exception $e) {
+        $this->assertStringContainsString('access all custom data', $e->getMessage());
+      }
+    }
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all custom data';
+    $result = civicrm_api3('CustomValue', 'get', [
+      'entity_id' => $contact['id'],
+      'return.custom_' . $customField['id'] => 1,
+      'check_permissions' => 1,
+    ]);
+    $this->assertSame('hidden', $result['values'][$customField['id']]['latest']);
   }
 
 }

@@ -128,6 +128,9 @@ class CRM_Core_Permission_BaseTest extends CiviUnitTestCase {
     $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('#section'));
 
     $permissionClass->permissions[] = 'administer CiviCRM data';
+    $this->assertFalse(CRM_Core_Permission::checkMenuItemByPath($path));
+
+    $permissionClass->permissions[] = 'access all custom data';
     $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath($path));
     $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath('/civicrm/admin/custom/group/edit?action=update&reset=1&id=5#tab'));
     $this->assertTrue(CRM_Core_Permission::checkMenuItemByPath($path, $contactId));
@@ -165,6 +168,34 @@ class CRM_Core_Permission_BaseTest extends CiviUnitTestCase {
       ]),
       'Permission check must evaluate subsequent OR groups joined with AND.'
     );
+  }
+
+  /**
+   * Only 'access all custom data' (or the superuser permission) bypasses custom group ACLs.
+   */
+  public function testCustomGroupAdmin(): void {
+    $this->createLoggedInUser();
+
+    $this->setPermissions(['access all custom data']);
+    $this->assertTrue(CRM_Core_Permission::customGroupAdmin());
+
+    $this->setPermissions(['all CiviCRM permissions and ACLs']);
+    $this->assertTrue(CRM_Core_Permission::customGroupAdmin());
+
+    $this->setPermissions(['administer CiviCRM data']);
+    $this->assertFalse(CRM_Core_Permission::customGroupAdmin());
+
+    $this->setPermissions(['administer CiviCRM']);
+    $this->assertFalse(CRM_Core_Permission::customGroupAdmin());
+
+    $this->setPermissions(['access CiviCRM', 'view all contacts', 'edit all contacts']);
+    $this->assertFalse(CRM_Core_Permission::customGroupAdmin());
+
+    \Civi::settings()->set('multisite_is_enabled', TRUE);
+    $this->setPermissions(['administer Multiple Organizations']);
+    $isMultisiteAdminBypass = CRM_Core_Permission::customGroupAdmin();
+    \Civi::settings()->revert('multisite_is_enabled');
+    $this->assertFalse($isMultisiteAdminBypass);
   }
 
 }
