@@ -63,6 +63,7 @@ class CRM_Utils_Cache_Redis implements CRM_Utils_Cache_Interface {
     $socket = $config['socket'] ?? '';
     // Ugh.
     $pass = CRM_Utils_Constant::value('CIVICRM_DB_CACHE_PASSWORD');
+    $user = CRM_Utils_Constant::value('CIVICRM_DB_CACHE_USERNAME');
     if (!empty($socket)) {
       $id = implode(':', ['connect', $socket /* $pass is constant */]);
     }
@@ -87,7 +88,10 @@ class CRM_Utils_Cache_Redis implements CRM_Utils_Cache_Interface {
           CRM_Utils_System::civiExit();
         }
       }
-      if ($pass) {
+      if ($user && $pass) {
+        $redis->auth([$user, $pass]);
+      }
+      elseif ($pass) {
         $redis->auth($pass);
       }
       // Select the database if it is not the default 0.
@@ -116,7 +120,7 @@ class CRM_Utils_Cache_Redis implements CRM_Utils_Cache_Interface {
       $this->_prefix = $config['prefix'];
     }
     if (defined('CIVICRM_DEPLOY_ID')) {
-      $this->_prefix = CIVICRM_DEPLOY_ID . '_' . $this->_prefix;
+      $this->_prefix .= '_' . CIVICRM_DEPLOY_ID;
     }
 
     $this->_cache = self::connect($config);
@@ -181,7 +185,9 @@ class CRM_Utils_Cache_Redis implements CRM_Utils_Cache_Interface {
     // more general rethink of cache expiration/TTL.
 
     $keys = $this->_cache->keys($this->_prefix . '*');
-    $this->_cache->del($keys);
+    if ($keys) {
+      $this->_cache->del($keys);
+    }
     return TRUE;
   }
 
