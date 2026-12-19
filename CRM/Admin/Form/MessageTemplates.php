@@ -198,7 +198,8 @@ class CRM_Admin_Form_MessageTemplates extends CRM_Core_Form {
       CRM_Core_DAO::getAttribute('CRM_Core_DAO_MessageTemplate', 'msg_subject')
     );
 
-    $tokenProcessor = new TokenProcessor(Civi::dispatcher(), ['schema' => ['contactId']]);
+    $schema = CRM_Core_BAO_MessageTemplate::resolveTokenSchema($this->_values);
+    $tokenProcessor = new TokenProcessor(Civi::dispatcher(), ['schema' => $schema]);
     $tokens = $tokenProcessor->listTokens();
 
     $this->assign('tokens', CRM_Utils_Token::formatTokensForDisplay($tokens));
@@ -234,6 +235,16 @@ class CRM_Admin_Form_MessageTemplates extends CRM_Core_Form {
         'null' => ts('- default -'),
       ] + CRM_Core_BAO_PdfFormat::getList(TRUE), FALSE
     );
+
+    // Usage is only offered for User Driven templates: System Workflow templates take their token schema from the workflow.
+    if (!$this->_workflow_id && empty($this->_values['workflow_name'])) {
+      $this->addField('usage', [
+        'entity' => 'MessageTemplate',
+        'context' => 'create',
+        'label' => ts('Usage'),
+        'multiple' => TRUE,
+      ]);
+    }
 
     $this->addToggle('is_active', ts('Enabled'));
     $this->addFormRule([__CLASS__, 'formRule'], $this);
