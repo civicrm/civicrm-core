@@ -43,7 +43,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Message Templates',
     'Label Formats',
     'Print Page (PDF) Formats',
-    'Import/Export Mappings',
     'Option Groups',
     'CiviCampaign Component Settings',
     'CiviCase Settings',
@@ -118,6 +117,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/domain', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/options/subtype', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/options/subtype/edit', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/mapping', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/mapping/edit', ['administer CiviCRM data'], 'and'],
     ];
   }
 
