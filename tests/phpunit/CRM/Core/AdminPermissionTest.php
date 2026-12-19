@@ -32,8 +32,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'civicrm/admin/domain',
     'civicrm/admin/labelFormats',
     'civicrm/admin/labelFormats/edit',
-    'civicrm/admin/menu',
-    'civicrm/admin/menu/item',
     'civicrm/admin/options',
     'civicrm/admin/pdfFormats',
     'civicrm/admin/pdfFormats/edit',
@@ -70,7 +68,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Custom Fields',
     'Display Preferences',
     'Search Preferences',
-    'Navigation Menu',
     'Dropdown Options',
     'Organization Address and Contact Info',
     'Message Templates',
@@ -129,6 +126,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/uf/group/field', $profileAdmin, 'or'],
       ['civicrm/admin/uf/group/field/add', $profileAdmin, 'or'],
       ['civicrm/admin/uf/group/field/update', $profileAdmin, 'or'],
+      ['civicrm/admin/menu', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/menu/item', ['administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -161,6 +160,10 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['UFField', 'delete', ['access CiviCRM', 'manage event profiles'], TRUE],
       ['UFJoin', 'create', ['access CiviCRM'], FALSE],
       ['UFJoin', 'create', ['access CiviCRM', 'administer CiviCRM data'], TRUE],
+      ['Navigation', 'get', ['access CiviCRM'], FALSE],
+      ['Navigation', 'get', ['administer CiviCRM data'], TRUE],
+      ['Navigation', 'create', ['access CiviCRM'], FALSE],
+      ['Navigation', 'update', ['administer CiviCRM data'], TRUE],
     ];
   }
 
