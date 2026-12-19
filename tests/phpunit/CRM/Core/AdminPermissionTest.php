@@ -25,10 +25,7 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'civicrm/admin/pdfFormats',
     'civicrm/admin/pdfFormats/edit',
     'civicrm/admin/setting/case',
-    'civicrm/admin/setting/preferences/address',
     'civicrm/admin/setting/preferences/campaign',
-    'civicrm/admin/setting/preferences/display',
-    'civicrm/admin/setting/search',
     'civicrm/admin/weight',
   ];
 
@@ -43,14 +40,11 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Administration Console',
     'Configuration Checklist',
     'Custom Fields',
-    'Display Preferences',
-    'Search Preferences',
     'Dropdown Options',
     'Organization Address and Contact Info',
     'Message Templates',
     'Label Formats',
     'Print Page (PDF) Formats',
-    'Address Settings',
     'Import/Export Mappings',
     'Option Groups',
     'CiviCampaign Component Settings',
@@ -118,6 +112,9 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/sms/provider/edit', ['administer CiviCRM system'], 'and'],
       ['civicrm/admin/mail', ['access CiviMail', 'administer CiviCRM system'], 'and'],
       ['civicrm/admin/setting/preferences/mailing', ['access CiviMail', 'administer CiviCRM system'], 'and'],
+      ['civicrm/admin/setting/preferences/display', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/search', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/address', ['administer CiviCRM data'], 'and'],
     ];
   }
 
