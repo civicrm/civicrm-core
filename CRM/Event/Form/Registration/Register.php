@@ -308,14 +308,14 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
       $allowGroupOnWaitlist = TRUE;
       $this->_waitlistMsg = ts("This event has only %1 space(s) left. If you continue and register more than %1 people (including yourself ), the whole group will be wait listed. Or, you can reduce the number of people you are registering to %1 to avoid being put on the waiting list.", [1 => $this->_availableRegistrations]);
 
-      if ($this->_requireApproval) {
+      if ($this->isRequireApproval()) {
         $this->_requireApprovalMsg = $this->_values['event']['approval_req_text'] ??
           ts('Registration for this event requires approval. Once your registration(s) have been reviewed, you will receive an email with a link to a web page where you can complete the registration process.');
       }
     }
 
     //case where only approval needed - no waitlist.
-    if ($this->_requireApproval &&
+    if ($this->isRequireApproval() &&
       !$this->_allowWaitlist && !$bypassPayment
     ) {
       $this->_requireApprovalMsg = $this->_values['event']['approval_req_text'] ??
@@ -468,7 +468,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
 
     // getAvailableSpaces only checks additionaly participants so now check the primary participant
     if ($form->getEventValue('max_participants') !== NULL &&
-      !$form->_requireApproval && !$form->_allowWaitlist &&
+      !$form->isRequireApproval() && !$form->_allowWaitlist &&
       !$form->_allowConfirmation &&
       empty($fields['additional_participants'])
     ) {
@@ -515,7 +515,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
     }
 
     if (!empty($fields['priceSetId']) &&
-     !$form->_requireApproval && !$form->_allowWaitlist
+     !$form->isRequireApproval() && !$form->_allowWaitlist
      ) {
       //format params.
       $formatted = self::formatPriceSetParams($form, $fields);
@@ -550,7 +550,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
     }
 
     if ($form->isPaidEvent()) {
-      if (empty($form->_requireApproval) && $amount > 0 &&
+      if (!$form->isRequireApproval() && $amount > 0 &&
         !isset($fields['payment_processor_id'])) {
         if (!$form->showPaymentOnConfirm) {
           $errors['payment_processor_id'] = ts('Please select a Payment Method');
@@ -563,7 +563,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
 
       // also return if zero fees for valid members
       if (!empty($fields['bypass_payment']) ||
-        (!$form->_allowConfirmation && ($form->_requireApproval || $form->_allowWaitlist))
+        (!$form->_allowConfirmation && ($form->isRequireApproval() || $form->_allowWaitlist))
       ) {
         return empty($errors) ? TRUE : $errors;
       }
@@ -719,7 +719,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
         // it regardless as the function we call re-acts tot the rests of the preApproval call.
         $this->_paymentProcessor['object']->supports('preApproval')
         && !$this->_allowWaitlist &&
-        !$this->_requireApproval
+        !$this->isRequireApproval()
       ) {
 
         // The concept of contributeMode is deprecated - but still needs removal from the message templates.
@@ -891,7 +891,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
       // Value set by javascript on the form.
       return TRUE;
     }
-    return $this->isEventFull() || $this->_requireApproval;
+    return $this->isEventFull() || $this->isRequireApproval();
   }
 
   /**
@@ -905,20 +905,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
    * @throws \CRM_Core_Exception
    */
   private function isSuppressPriceSelection(): bool {
-    if (!$this->getPriceSetID()) {
-      return TRUE;
-    }
-    if ($this->_allowConfirmation) {
-      return FALSE;
-    }
-    if ($this->isEventFull()) {
-      return TRUE;
-    }
-    if ($this->_requireApproval
-      && $this->getEventValue('is_pay_later')
-      && Civi::settings()->get('allow_price_selection_during_approval_registration')
-    ) {
-      // if enabled in settings: For pay_later events with approval, do not suppress price field selection
+    if ($this->getPriceSetID() && !$this->isEventFull() && $this->isPriceSelectionDuringApproval()) {
       return FALSE;
     }
     return $this->isSuppressPayment();
