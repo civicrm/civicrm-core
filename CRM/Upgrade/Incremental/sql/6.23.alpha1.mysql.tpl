@@ -22,11 +22,6 @@ SET `permission` = 'administer CiviCRM system'
 WHERE `url` REGEXP '^civicrm/admin/options/(site_email_address|from_email_address|from_email)([?&]|$)';
 
 UPDATE `civicrm_navigation`
-SET `permission` = 'administer CiviCRM system,administer CiviCRM data',
-    `permission_operator` = 'AND'
-WHERE `url` REGEXP '^civicrm/admin/options/subtype(/edit)?([?&]|$)';
-
-UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data,administer CiviCRM system',
     `permission_operator` = 'AND'
 WHERE `url` REGEXP '^civicrm/admin/options/safe_file_extension([?&]|$)';
