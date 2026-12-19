@@ -1766,6 +1766,11 @@ class CRM_Core_Permission {
       'default' => ['access CiviContribute', 'administer CiviCRM data'],
     ];
 
+    // SMS providers hold gateway credentials, so reading them is as restricted as changing them.
+    $permissions['sms_provider'] = [
+      'default' => ['administer CiviCRM system'],
+    ];
+
     // Profile permissions
     $permissions['profile'] = [
       // the profile will take care of this
