@@ -219,3 +219,9 @@ WHERE parent.`name` = 'Administer'
     (child.`name` = 'Localization' AND child.`permission` = 'administer CiviCRM data')
     OR (child.`name` = 'System Settings' AND child.`permission` = 'administer CiviCRM,administer payment processors')
   );
+
+-- Mailer Settings and CiviMail Component Settings: menu items use the same permissions as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'access CiviMail,administer CiviCRM system'
+WHERE `url` IN ('civicrm/admin/mail?reset=1', 'civicrm/admin/setting/preferences/mailing?reset=1')
+  AND `permission` = 'access CiviMail,administer CiviCRM';
