@@ -448,6 +448,7 @@ class CRM_Import_Forms extends CRM_Core_Form {
       ->setValues([
         'created_id' => CRM_Core_Session::getLoggedInContactID(),
         'job_type' => $this->getUserJobType(),
+        'label' => $this->getTemplateJobLabel(),
         'status_id:name' => 'draft',
         // This suggests the data could be cleaned up after this.
         'expires_date' => '+1 month',
@@ -467,6 +468,15 @@ class CRM_Import_Forms extends CRM_Core_Form {
       ->first()['id'];
     $this->setUserJobID($id);
     return $id;
+  }
+
+  /**
+   * Get the label for a job using a template - the template's mapping name.
+   */
+  protected function getTemplateJobLabel(): ?string {
+    $templateJob = $this->getTemplateJob();
+    // Strip off import_ prefix from UserJob.name
+    return $templateJob ? mb_substr($templateJob['name'], 7) : NULL;
   }
 
   protected function createTemplateJob(): void {
