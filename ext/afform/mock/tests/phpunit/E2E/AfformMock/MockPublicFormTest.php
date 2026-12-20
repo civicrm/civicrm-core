@@ -39,6 +39,11 @@ class MockPublicFormTest extends \Civi\AfformMock\FormTestCase {
       ->addCred('afformjwt', [$this, 'credAfformJwt']);
   }
 
+  protected function tearDown(): void {
+    \Civi::settings()->revert('authx_login_cred');
+    parent::tearDown();
+  }
+
   public function testGetPage() {
     $r = $this->createGuzzle()->get('civicrm/mock-public-form');
     $this->assertContentType('text/html', $r);
@@ -349,6 +354,73 @@ class MockPublicFormTest extends \Civi\AfformMock\FormTestCase {
     }
     else {
       $this->assertPageNotShown($response);
+    }
+  }
+
+  /**
+   * A secret link works for the contact it was issued to, even if they are already logged in.
+   *
+   * The token grants access for that request only: it must not carry over into the session.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/issues/6862
+   */
+  public function testSecretLinkWhileLoggedIn(): void {
+    if (CIVICRM_UF !== 'Standalone') {
+      $this->markTestSkipped('Needs a logged-in user without "manage own afform". Only Standalone can set up such a user portably.');
+    }
+    \Civi\Api4\Afform::update(FALSE)
+      ->addWhere('name', '=', $this->formName)
+      ->setValues(['permission' => '@afformPageToken'])
+      ->execute();
+
+    $demoUser = $GLOBALS['_CV']['DEMO_USER'];
+    $origRoles = \Civi\Api4\User::get(FALSE)
+      ->addWhere('username', '=', $demoUser)
+      ->addSelect('roles')
+      ->execute()->single()['roles'];
+    \Civi\Api4\User::update(FALSE)
+      ->addWhere('username', '=', $demoUser)
+      ->addValue('roles:name', ['staff'])
+      ->execute();
+    \Civi::settings()->set('authx_login_cred', ['jwt']);
+
+    try {
+      $http = $this->createGuzzle([
+        'http_errors' => FALSE,
+        'cookies' => new \GuzzleHttp\Cookie\CookieJar(),
+        'allow_redirects' => FALSE,
+      ]);
+      $loginJwt = \Civi::service('crypto.jwt')->encode([
+        'exp' => \CRM_Utils_Time::time() + 600,
+        'sub' => 'cid:' . $this->getDemoCID(),
+        'scope' => 'authx',
+      ]);
+      $response = $http->post('civicrm/authx/login', ['form_params' => ['_authx' => 'Bearer ' . $loginJwt]]);
+      $this->assertStatusCode(200, $response);
+
+      $formUrl = fn() => \Civi::url('frontend://civicrm/mock-public-form', 'a');
+
+      $response = $http->get((string) $formUrl());
+      $this->assertNotSame(200, $response->getStatusCode(), 'Logged-in user should need the secret link to see the form');
+
+      $response = $http->get((string) $formUrl()->addQuery(['_aff' => $this->credAfformJwt($this->getDemoCID())]));
+      $this->assertStatusCode(200, $response);
+      $this->assertBodyRegexp('/mockPublicForm/', $response);
+
+      $response = $http->get((string) $formUrl());
+      $this->assertNotSame(200, $response->getStatusCode(), 'Secret link access should not persist into the session');
+
+      $response = $http->get((string) $formUrl()->addQuery(['_aff' => $this->credAfformJwt($this->getLebowskiCID())]));
+      $this->assertBodyRegexp('/mismatched session/', $response);
+
+      $response = $http->get('civicrm/authx/id');
+      $this->assertContactJson($this->getDemoCID(), $response);
+    }
+    finally {
+      \Civi\Api4\User::update(FALSE)
+        ->addWhere('username', '=', $demoUser)
+        ->addValue('roles', $origRoles)
+        ->execute();
     }
   }
 
