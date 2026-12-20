@@ -373,6 +373,11 @@
 
     formatChart() {
       // provide title and label accessors based on our column config
+      // dc draws these natively for every chart type that supports labels: bar/line/area
+      // (text.barLabel / text.lineLabel) as well as pie and row. Setting the accessor with .label()
+      // also flips on label rendering. renderDataLabel() only emits text for columns whose
+      // dataLabelType is 'label', so a column left on another mode shows nothing. Series child
+      // charts are the exception - the seriesChart backend has to opt them in (see chartKitSeries).
       this.chart
         .title((d) => this.renderDataLabel(d, 'title'))
         .label((d) => this.renderDataLabel(d, 'label'));
