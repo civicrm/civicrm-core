@@ -47,26 +47,31 @@
     <path>civicrm/admin/uf/group/preview</path>
     <title>Preview</title>
     <page_callback>CRM_UF_Form_Preview</page_callback>
+    <access_arguments>administer CiviCRM system;administer CiviCRM data;manage event profiles</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/uf/group/field/add</path>
      <title>Add Field</title>
      <page_callback>CRM_UF_Form_Field</page_callback>
+     <access_arguments>administer CiviCRM system;administer CiviCRM data;manage event profiles</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/uf/group/field/update</path>
      <title>Edit Field</title>
      <page_callback>CRM_UF_Form_Field</page_callback>
+     <access_arguments>administer CiviCRM system;administer CiviCRM data;manage event profiles</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/uf/group/add</path>
      <title>New CiviCRM Profile</title>
      <page_callback>CRM_UF_Form_Group</page_callback>
+     <access_arguments>administer CiviCRM system;administer CiviCRM data;manage event profiles</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/uf/group/update</path>
      <title>Profile Settings</title>
      <page_callback>CRM_UF_Form_Group</page_callback>
+     <access_arguments>administer CiviCRM system;administer CiviCRM data;manage event profiles</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/activity_type</path>
