@@ -106,6 +106,27 @@ class CRM_Member_Form_MembershipRenewalTest extends CiviUnitTestCase {
   }
 
   /**
+   * The generated contribution source keeps the logged-in user's name as entered.
+   */
+  public function testSubmitSourceWithSpecialCharactersInUserName(): void {
+    $loggedInUserID = $this->createLoggedInUser();
+    Contact::update(FALSE)
+      ->addWhere('id', '=', $loggedInUserID)
+      ->setValues(['first_name' => 'Jürgen', 'last_name' => "O'Brien & Söhne <b>X</b>", 'prefix_id' => NULL, 'suffix_id' => NULL])
+      ->execute();
+    $this->getTestForm('CRM_Member_Form_MembershipRenewal',
+      array_merge($this->getBaseSubmitParams(), ['total_amount' => 50]),
+      ['cid' => $this->ids['Contact']['individual'], 'id' => $this->ids['Membership']['default'], 'mode' => 'test'])
+      ->processForm();
+    $contribution = Contribution::get(FALSE)
+      ->addWhere('contact_id', '=', $this->ids['Contact']['individual'])
+      ->addWhere('is_test', '=', TRUE)
+      ->addSelect('source')
+      ->execute()->single();
+    $this->assertSame("AnnualFixed Membership: Offline membership renewal (by Jürgen O'Brien & Söhne <b>X</b>)", $contribution['source']);
+  }
+
+  /**
    * Test the submit function of the membership form.
    *
    * @throws \CRM_Core_Exception
