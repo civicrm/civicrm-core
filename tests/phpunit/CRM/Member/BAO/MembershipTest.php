@@ -1077,7 +1077,7 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
         'relationship_type_id:name' => 'Employee of',
         'contact_id_a' => $formerEmployeeID,
         'contact_id_b' => $employerID,
-        'end_date' => date('Y-m-d', strtotime('-1 year')),
+        'end_date' => date('Y-m-d', strtotime('-1 month')),
         'is_active' => 1,
       ], 'former_' . $formerEmployeeID);
     }

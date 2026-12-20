@@ -256,14 +256,10 @@ class CRM_Member_Form_Task_Batch extends CRM_Member_Form_Task {
         $membershipTypeId
       );
 
-      $membership = CRM_Member_BAO_Membership::add($value);
-
-      // add custom field values
-      if (!empty($value['custom']) &&
-        is_array($value['custom'])
-      ) {
-        CRM_Core_BAO_CustomValueTable::store($value['custom'], 'civicrm_membership', $membership->id);
-      }
+      $value['skipRecentView'] = TRUE;
+      $value['skipLineItem'] = TRUE;
+      $value['skipRelatedMemberships'] = TRUE;
+      CRM_Member_BAO_Membership::writeRecord(CRM_Member_BAO_Membership::useFieldNames($value));
     }
     return $value;
   }

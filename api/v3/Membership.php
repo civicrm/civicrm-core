@@ -104,7 +104,7 @@ function civicrm_api3_membership_create($params) {
       ->addWhere('entity_id', '=', $params['id'])->execute();
   }
 
-  $membershipBAO = CRM_Member_BAO_Membership::create($params);
+  $membershipBAO = CRM_Member_BAO_Membership::writeRecord($params);
 
   if (property_exists($membershipBAO, 'is_error')) {
     // In case of no valid status for given dates, $membershipBAO

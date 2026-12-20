@@ -648,7 +648,7 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
    * signup with no online payment processor is saved against the created
    * membership.
    *
-   * This goes through the direct CRM_Member_BAO_Membership::create() path
+   * This goes through APIv4 Membership.save
    * in CRM_Member_Form_Membership::submit() (no $this->_mode).
    *
    * @throws \CRM_Core_Exception
