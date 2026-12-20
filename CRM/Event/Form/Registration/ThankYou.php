@@ -36,6 +36,54 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   }
 
   /**
+   * Get id of the contribution page being acted on.
+   *
+   * Event registrations are not made through a contribution page. This
+   * overrides the trait's stub, which throws.
+   *
+   * @api This function will not change in a minor release and is supported for
+   * use outside of core. This annotation / external support for properties
+   * is only given where there is specific test cover.
+   *
+   * @return int|null
+   */
+  public function getContributionPageID(): ?int {
+    return NULL;
+  }
+
+  /**
+   * Get id of the recurring contribution being acted on.
+   *
+   * Event registrations do not create recurring contributions. This
+   * overrides the trait's stub, which throws.
+   *
+   * @api This function will not change in a minor release and is supported for
+   * use outside of core. This annotation / external support for properties
+   * is only given where there is specific test cover.
+   *
+   * @return int|null
+   */
+  public function getContributionRecurID(): ?int {
+    return NULL;
+  }
+
+  /**
+   * Get id of the pledge block being acted on.
+   *
+   * Events do not have pledge blocks. This overrides the trait's stub,
+   * which throws.
+   *
+   * @api This function will not change in a minor release and is supported for
+   * use outside of core. This annotation / external support for properties
+   * is only given where there is specific test cover.
+   *
+   * @return int|null
+   */
+  public function getPledgeBlockID(): ?int {
+    return NULL;
+  }
+
+  /**
    * Set variables up before form is built.
    *
    * @return void
