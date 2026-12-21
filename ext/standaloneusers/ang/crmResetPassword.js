@@ -32,12 +32,12 @@
         }, 0);
       };
       ctrl.requestPasswordResetEmail = () => {
-        updateAngular('busy', ts('Just a moment...'));
-        updateAngular('formSubmitted', true);
         if (!ctrl.identifier) {
           alert(ts('Please provide your username or email.'));
           return;
         }
+        updateAngular('busy', ts('Just a moment...'));
+        updateAngular('formSubmitted', true);
         crmApi4('User', 'requestPasswordResetEmail', { identifier: ctrl.identifier })
         .then(r => {
           updateAngular('busy', '');
@@ -50,17 +50,16 @@
 
       ctrl.attemptChange = () => {
         updateAngular('busy', '');
-        updateAngular('formSubmitted', true);
         updateAngular('pwnd', false);
         if (ctrl.newPassword.length < 8) {
           alert(ts("Passwords under 8 characters are not secure. Ideally you should use a secure password generator."));
           return;
         }
         if (ctrl.newPassword != ctrl.newPasswordAgain) {
-          updateAngular('formSubmitted', false);
           alert(ts("Passwords do not match"));
           return;
         }
+        updateAngular('formSubmitted', true);
 
         let promises = Promise.resolve(null);
         if (ctrl.hibp) {
@@ -95,7 +94,6 @@
 
         promises = promises.then(() => {
           updateAngular('busy', ctrl.busy + ts('Changing...'));
-          updateAngular('formSubmitted', true);
           // Now submit api request.
           return crmApi4('User', 'passwordReset', {
               token: ctrl.token,
