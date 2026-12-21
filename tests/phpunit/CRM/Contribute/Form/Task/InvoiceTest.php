@@ -12,6 +12,7 @@
 use Civi\Api4\Activity;
 use Civi\Api4\Address;
 use Civi\Api4\Domain;
+use Civi\Api4\Email;
 use Civi\Api4\EntityFile;
 
 /**
@@ -377,6 +378,46 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
       ob_end_clean();
     }
     return FALSE;
+  }
+
+  /**
+   * Emailing a contribution's invoice copies the CC chosen on the form,
+   * in place of the contribution page's own cc and bcc.
+   */
+  public function testEmailCopiesFormCc(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionPage = $this->createTestEntity('ContributionPage', [
+      'title' => 'Invoice page',
+      'financial_type_id:name' => 'Donation',
+      'cc_receipt' => 'page.cc@example.org',
+      'bcc_receipt' => 'page.bcc@example.org',
+    ]);
+    $contributionID = $this->setupContribution([
+      'contact_id' => $contactID,
+      'contribution_page_id' => $contributionPage['id'],
+    ]);
+    $ccContactID = $this->individualCreate(['email' => 'cc.invoice@example.org'], 1);
+    $ccEmailID = Email::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('contact_id', '=', $ccContactID)
+      ->execute()->single()['id'];
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+      'cc_id' => (string) $ccEmailID,
+    ], [$contactID]);
+
+    $mails = $mut->getAllMessages('array');
+    $mut->stop();
+    $this->assertCount(1, $mails);
+    $this->assertMatchesRegularExpression('/^Cc: .*cc\.invoice@example\.org/m', $mails[0]['headers']);
+    $recipients = $mails[0]['headers'] . $mails[0]['recipient_email'];
+    $this->assertStringNotContainsString('page.cc@example.org', $recipients);
+    $this->assertStringNotContainsString('page.bcc@example.org', $recipients);
   }
 
 }
