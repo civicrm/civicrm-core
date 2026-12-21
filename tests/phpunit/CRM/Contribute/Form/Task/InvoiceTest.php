@@ -296,6 +296,44 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
       ->execute());
   }
 
+  /**
+   * Emailing an invoice checks whether the contribution's contact can be
+   * emailed, not the logged-in user.
+   */
+  public function testEmailSkipsContactWhoCannotBeEmailed(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate(['do_not_email' => 1]);
+    $contributionID = $this->setupContribution(['contact_id' => $contactID]);
+    $fromEmails = CRM_Core_BAO_Email::getFromEmail();
+    $form = $this->getTestForm('CRM_Contribute_Form_Task_Invoice', [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first($fromEmails),
+      'email_comment' => '',
+    ], ['id' => $contributionID]);
+    $form->processForm();
+    $this->assertSame(0, $form->getMailCount());
+  }
+
+  /**
+   * Downloading an invoice records the activity against the contribution's
+   * contact, not the logged-in user.
+   */
+  public function testDownloadActivityTargetsContributionContact(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionID = $this->setupContribution(['contact_id' => $contactID]);
+    $form = $this->getTestForm('CRM_Contribute_Form_Task_Invoice', [
+      'output' => 'pdf_invoice',
+    ], ['id' => $contributionID]);
+    $form->processForm();
+    $this->assertSame('pdf', $form->getException()->errorData['output']);
+    $activity = Activity::get(FALSE)
+      ->addSelect('target_contact_id')
+      ->addWhere('activity_type_id:name', '=', 'Downloaded Invoice')
+      ->execute()->single();
+    $this->assertSame([$contactID], $activity['target_contact_id']);
+  }
+
   public function testPDFGenerationPermissionChecks(): void {
     $params = [
       'output' => 'pdf_invoice',
