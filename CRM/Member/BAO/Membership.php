@@ -1847,6 +1847,13 @@ INNER JOIN  civicrm_contact contact ON ( contact.id = membership.contact_id AND 
    * @throws \CRM_Core_Exception
    */
   public static function updateAllMembershipStatus($params = []) {
+    if (!CRM_Core_Component::isEnabled('CiviMember')) {
+      return [
+        'is_error' => 0,
+        'messages' => ts('CiviMember is not enabled. No membership records processed.'),
+      ];
+    }
+
     // We want all of the statuses as id => name, even the disabled ones (cf.
     // CRM-15475), to identify which are Pending, Deceased, Cancelled, and
     // Expired.

@@ -19,7 +19,10 @@
  * @copyright CiviCRM LLC https://civicrm.org/licensing
  */
 
+use Civi\Api4\Job;
 use Civi\Api4\Membership;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LogLevel;
 
 /**
  * Class api_v3_JobProcessMembershipTest
@@ -40,6 +43,11 @@ class api_v3_JobProcessMembershipTest extends CiviUnitTestCase {
    */
   private $tomorrow;
 
+  /**
+   * @var bool|null
+   */
+  private $originalProcessMembershipJobActive = NULL;
+
   public function setUp(): void {
     parent::setUp();
     $this->yesterday = date('Y-m-d', time() - 60 * 60 * 24);
@@ -49,6 +57,15 @@ class api_v3_JobProcessMembershipTest extends CiviUnitTestCase {
   }
 
   public function tearDown(): void {
+    CRM_Core_BAO_ConfigSetting::enableComponent('CiviMember');
+    if ($this->originalProcessMembershipJobActive !== NULL) {
+      Job::update(FALSE)
+        ->addWhere('api_entity', '=', 'Job')
+        ->addWhere('api_action', '=', 'process_membership')
+        ->addValue('is_active', $this->originalProcessMembershipJobActive)
+        ->execute();
+      $this->originalProcessMembershipJobActive = NULL;
+    }
     $this->restoreMembershipTypes();
     parent::tearDown();
   }
@@ -452,6 +469,109 @@ class api_v3_JobProcessMembershipTest extends CiviUnitTestCase {
     ]);
 
     $this->assertSame('Current', $this->getMembershipStatus($pendingId));
+  }
+
+  /**
+   * Test running Job.process_membership via CRM_Core_JobManager when CiviMember is disabled
+   * and after re-enabling CiviMember.
+   */
+  public function testProcessMembershipWhenCiviMemberDisabled(): void {
+    $graceId = $this->createGraceMembershipThatShouldBeCurrent();
+    $graceStatusId = $this->getMembershipStatusID('Grace');
+    $currentStatusId = $this->getMembershipStatusID('Current');
+    $deceasedStatusId = $this->getMembershipStatusID('Deceased');
+
+    $deceasedContact = $this->createTestEntity('Contact', [
+      'contact_type' => 'Individual',
+      'first_name' => 'Deceased',
+      'last_name' => 'Member',
+      'is_deceased' => TRUE,
+    ]);
+    $deceasedMembership = $this->createTestEntity('Membership', [
+      'contact_id' => $deceasedContact['id'],
+      'membership_type_id:name' => 'General',
+      'start_date' => $this->yesterday,
+      'end_date' => $this->tomorrow,
+      'status_id' => $currentStatusId,
+    ]);
+    $initialDeceasedMembershipStatusId = (int) CRM_Core_DAO::singleValueQuery(
+      'SELECT status_id FROM civicrm_membership WHERE id = %1',
+      [1 => [$deceasedMembership['id'], 'Integer']]
+    );
+    $this->assertNotSame($deceasedStatusId, $initialDeceasedMembershipStatusId);
+
+    $job = Job::get(FALSE)
+      ->addSelect('id', 'is_active')
+      ->addWhere('api_entity', '=', 'Job')
+      ->addWhere('api_action', '=', 'process_membership')
+      ->execute()
+      ->first();
+    $this->originalProcessMembershipJobActive = (bool) $job['is_active'];
+
+    Job::update(FALSE)
+      ->addWhere('id', '=', $job['id'])
+      ->addValue('is_active', TRUE)
+      ->execute();
+
+    CRM_Core_BAO_ConfigSetting::disableComponent('CiviMember');
+    $this->assertFalse(CRM_Core_Component::isEnabled('CiviMember'));
+
+    $disabledLogger = new class() extends AbstractLogger {
+      public array $errors = [];
+      public array $messages = [];
+
+      public function log($level, $message, array $context = []): void {
+        $this->messages[] = [$level, (string) $message];
+        if ($level === LogLevel::ERROR) {
+          $this->errors[] = (string) $message;
+        }
+      }
+
+    };
+
+    $jobManager = new CRM_Core_JobManager($disabledLogger);
+    $jobManager->executeJobByAction('Job', 'process_membership');
+
+    $this->assertSame([], $disabledLogger->errors);
+    $this->assertStringContainsString('Success', end($disabledLogger->messages)[1]);
+    $this->assertFalse(CRM_Core_Component::isEnabled('CiviMember'));
+
+    $jobAfterDisabledRun = Job::get(FALSE)
+      ->addSelect('is_active')
+      ->addWhere('id', '=', $job['id'])
+      ->execute()
+      ->first();
+    $this->assertTrue($jobAfterDisabledRun['is_active']);
+
+    $this->assertSame(
+      $graceStatusId,
+      (int) CRM_Core_DAO::singleValueQuery('SELECT status_id FROM civicrm_membership WHERE id = %1', [1 => [$graceId, 'Integer']])
+    );
+    $this->assertSame(
+      $initialDeceasedMembershipStatusId,
+      (int) CRM_Core_DAO::singleValueQuery('SELECT status_id FROM civicrm_membership WHERE id = %1', [1 => [$deceasedMembership['id'], 'Integer']])
+    );
+
+    CRM_Core_BAO_ConfigSetting::enableComponent('CiviMember');
+    $this->assertTrue(CRM_Core_Component::isEnabled('CiviMember'));
+
+    $enabledLogger = new class() extends AbstractLogger {
+      public array $errors = [];
+
+      public function log($level, $message, array $context = []): void {
+        if ($level === LogLevel::ERROR) {
+          $this->errors[] = (string) $message;
+        }
+      }
+
+    };
+
+    $jobManager = new CRM_Core_JobManager($enabledLogger);
+    $jobManager->executeJobByAction('Job', 'process_membership');
+
+    $this->assertSame([], $enabledLogger->errors);
+    $this->assertSame('Current', $this->getMembershipStatus($graceId));
+    $this->assertSame('Deceased', $this->getMembershipStatus($deceasedMembership['id']));
   }
 
 }
