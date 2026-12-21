@@ -358,8 +358,13 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
         break;
 
       case 'subsearch':
-        $out = $this->computeSubsearchColumn($column, $data);
-        $out['val'] = $this->rewrite($column['rewrite'] ?? '', $data);
+        if ($this->checkConditions($column, $data)) {
+          $out = $this->computeSubsearchColumn($column, $data);
+          $out['val'] = $this->rewrite($column['rewrite'] ?? '', $data);
+        }
+        else {
+          $out['val'] = $this->replaceTokens($column['empty_value'] ?? '', $data, 'view');
+        }
         break;
     }
     // Format tooltip
@@ -715,7 +720,7 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
       $out['text'] = $this->replaceTokens($column['text'], $data, 'view');
     }
     foreach ($column['links'] as $item) {
-      if (!$this->checkLinkConditions($item, $data)) {
+      if (!$this->checkConditions($item, $data)) {
         continue;
       }
       $link = $this->formatLink($item, $data);
@@ -973,23 +978,24 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
   }
 
   /**
-   * Check if a link should be shown based on its conditions.
+   * Check if a link or column should be shown based on its conditions.
    *
-   * Given a link, check if it is set to be displayed conditionally.
-   * If so, evaluate the condition, else return TRUE.
+   * Given a link or column, check if it is set to be displayed conditionally.
+   * If so, evaluate the conditions, else return TRUE.
    *
-   * @param array $link
+   * @param array $item
+   *   Link or column settings
    * @param array $data
    * @param int|null $rowCount
    *   Total matched rows, if known (only applicable to toolbar buttons, which
    *   aren't tied to a specific row - used to evaluate the "no results" condition).
    * @return bool
    */
-  protected function checkLinkConditions(array $link, array $data, ?int $rowCount = NULL): bool {
-    if (empty($link['conditions'])) {
+  protected function checkConditions(array $item, array $data, ?int $rowCount = NULL): bool {
+    if (empty($item['conditions'])) {
       return TRUE;
     }
-    $conditions = in_array($link['conditions'][0] ?? NULL, ['AND', 'OR', 'NOT'], TRUE) ? $link['conditions'] : ['AND', $link['conditions']];
+    $conditions = in_array($item['conditions'][0] ?? NULL, ['AND', 'OR', 'NOT'], TRUE) ? $item['conditions'] : ['AND', $item['conditions']];
     return $this->walkFilters($data, $conditions, function($row, $condition) use ($rowCount) {
       return $this->checkLinkCondition($condition, $row, $rowCount);
     });
@@ -1200,15 +1206,27 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
     if (!$link['path'] && !empty($link['task'])) {
       $tokens[] = !empty($link['key']) ? $link['key'] : ($link['prefix'] . $this->getIdKeyName($link['entity']));
     }
-    $conditions = $link['conditions'] ?? [];
-    $this->walkConditionLeaves($conditions, function(array $condition) use (&$tokens) {
-      $tokens[] = $condition[0];
-    });
-    return array_merge($tokens, $this->getTokens($link['path'] . $link['text'] . $link['title']));
+    return array_merge($tokens, $this->getConditionFields($link), $this->getTokens($link['path'] . $link['text'] . $link['title']));
   }
 
   /**
-   * Recursively visit each leaf clause in a link's conditions tree.
+   * Get the fields used by the conditions of a link or column.
+   *
+   * @param array $item
+   *   Link or column settings
+   * @return string[]
+   */
+  private function getConditionFields(array $item): array {
+    $fields = [];
+    $conditions = $item['conditions'] ?? [];
+    $this->walkConditionLeaves($conditions, function(array $condition) use (&$fields) {
+      $fields[] = $condition[0];
+    });
+    return $fields;
+  }
+
+  /**
+   * Recursively visit each leaf clause in a conditions tree.
    *
    * @param array $conditions
    * @param callable $fn
@@ -1744,6 +1762,9 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
         foreach ($this->getLinkTokens($link) as $token) {
           $this->addSelectExpression($token);
         }
+      }
+      foreach ($this->getConditionFields($column) as $addition) {
+        $this->addSelectExpression($addition);
       }
       foreach ($column['subsearch']['filters'] ?? [] as $filter) {
         if (!empty($filter['parent_field'])) {

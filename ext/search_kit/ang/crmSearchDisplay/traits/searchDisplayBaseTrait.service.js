@@ -503,6 +503,10 @@
             colType = 'link';
           }
         }
+        // A subsearch whose conditions are not met shows its empty placeholder as plain text
+        else if (colType === 'subsearch' && !colData.subsearch) {
+          colType = 'field';
+        }
         return '~/crmSearchDisplay/colType/' + colType + '.html';
       },
 

@@ -5,6 +5,7 @@
     bindings: {
       item: '<',
       isToolbar: '<',
+      onClear: '&',
     },
     require: {
       crmSearchAdmin: '^crmSearchAdmin'
@@ -52,6 +53,9 @@
           this.item.conditions[index][1] = '=';
         } else {
           this.item.conditions.splice(index, 1);
+          if (!this.item.conditions.length) {
+            this.onClear();
+          }
         }
       };
 

@@ -343,7 +343,7 @@ class Run extends AbstractRunAction {
       $settings['toolbar'][] = $settings['addButton'] + ['style' => 'primary', 'target' => 'crm-popup'];
     }
     foreach ($settings['toolbar'] ?? [] as $button) {
-      if (!$this->checkLinkConditions($button, $data, $rowCount)) {
+      if (!$this->checkConditions($button, $data, $rowCount)) {
         continue;
       }
       $button = $this->formatLink($button, $data, TRUE);

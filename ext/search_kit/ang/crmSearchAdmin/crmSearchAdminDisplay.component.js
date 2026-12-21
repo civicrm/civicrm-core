@@ -193,6 +193,11 @@
         }
       };
 
+      // The empty placeholder of a subsearch column only applies while it has conditions
+      this.removeEmptyVal = (col) => {
+        delete col.empty_value;
+      };
+
       this.toggleRewrite = function(col) {
         if (col.rewrite) {
           col.rewrite = '';
