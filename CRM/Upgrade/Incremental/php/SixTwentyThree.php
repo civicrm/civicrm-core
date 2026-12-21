@@ -29,6 +29,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
    */
   public function upgrade_6_23_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
+    $this->addTask('Delete old navigation setting values', 'deleteNavigationSettingValues');
     $this->addTask('Add Legal Name to the individual name fields in Display Preferences', 'addLegalNameEditOption');
     $this->addTask('Make OptionValue.is_default required', 'alterSchemaField', 'OptionValue', 'is_default', [
       'title' => ts('Option is Default?'),
@@ -120,6 +121,11 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     // The SMS Providers screen moved to the new civi_sms extension; enable it so existing sites keep it.
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
+  }
+
+  public static function deleteNavigationSettingValues(): bool {
+    \CRM_Core_DAO::executeQuery("DELETE FROM civicrm_setting WHERE name = 'navigation' AND contact_id IS NOT NULL;");
+    return TRUE;
   }
 
   /**
