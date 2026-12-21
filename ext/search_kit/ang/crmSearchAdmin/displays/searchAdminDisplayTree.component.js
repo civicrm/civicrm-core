@@ -13,29 +13,28 @@
     templateUrl: '~/crmSearchAdmin/displays/searchAdminDisplayTree.html',
     controller: function($scope, searchMeta, crmUiHelp) {
       const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
-      const ctrl = this;
       $scope.hs = crmUiHelp({file: 'CRM/Search/Help/Display'});
 
-      this.getColTypes = function() {
-        return ctrl.parent.colTypes;
+      this.getColTypes = () => {
+        return this.parent.colTypes;
       };
 
-      this.$onInit = function () {
+      this.$onInit = () => {
         // Tree can be draggable if the main entity is a SortableEntity.
-        ctrl.sortableEntity = this.parent.getMainEntity().type.includes('SortableEntity');
-        ctrl.hierarchicalEntity = this.parent.getMainEntity().type.includes('HierarchicalEntity');
+        this.sortableEntity = this.parent.getMainEntity().type.includes('SortableEntity');
+        this.hierarchicalEntity = this.parent.getMainEntity().type.includes('HierarchicalEntity');
 
-        if (!ctrl.display.settings) {
-          ctrl.display.settings = {
+        if (!this.display.settings) {
+          this.display.settings = {
             parent_field: this.parent.getMainEntity().parent_field,
             collapsible: 'closed',
-            sort: ctrl.parent.getDefaultSort(),
+            sort: this.parent.getDefaultSort(),
           };
-          if (ctrl.sortableEntity) {
-            ctrl.parent.toggleDraggable();
+          if (this.sortableEntity) {
+            this.parent.toggleDraggable();
           }
         }
-        ctrl.parent.initColumns({break: false});
+        this.parent.initColumns({break: false});
       };
 
     }
