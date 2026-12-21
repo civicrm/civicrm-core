@@ -148,6 +148,15 @@
         }
       };
 
+      // Shown is the default, so only the hidden state is stored
+      this.toggleColumnDefault = (col) => {
+        if (col.toggle_default === false) {
+          delete col.toggle_default;
+        } else {
+          col.toggle_default = false;
+        }
+      };
+
     }
   });
 
