@@ -1252,6 +1252,50 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
   }
 
   /**
+   * A disabled managed entity that moves to another module via replaces should
+   * be reactivated when the replacement module is enabled.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testModuleReactivationAfterDeclarationMoved(): void {
+    $oldModule = 'unit.test.fake.extOld';
+    $newModule = 'unit.test.fake.extNew';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Moved Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)->setId($original['id'])->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $oldDeclaration = ['module' => $oldModule] + $export;
+    $this->_managedEntities = [$oldDeclaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($oldModule, TRUE)]))->reconcile([$oldModule]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    // Disabling the old module disables the group and records the snapshot.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($oldModule, FALSE)]))->reconcile([$oldModule]);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+
+    // Another enabled module takes over the declaration with replaces.
+    $newDeclaration = ['module' => $newModule, 'replaces' => ['module' => $oldModule]] + $export;
+    $this->_managedEntities = [$newDeclaration];
+    $modules = [new CRM_Core_Module($oldModule, FALSE), new CRM_Core_Module($newModule, TRUE)];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$oldModule, $newModule]);
+
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $newModule)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertNull($managed['was_active_before_disable']);
+  }
+
+  /**
    * Tests a scenario where a record may already exist and we want to make it a managed entity.
    *
    * @throws \CRM_Core_Exception

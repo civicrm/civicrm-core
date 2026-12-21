@@ -321,7 +321,6 @@ class CRM_Core_ManagedEntities {
       $dao->module = $newItem['module'];
       $dao->entity_type = $newItem['entity_type'];
       $dao->cleanup = $newItem['cleanup'] ?? 'always';
-      $dao->copyValues(['was_active_before_disable' => '']);
       $dao->update();
     }
     elseif (!empty($oldItem['entity_id'])) {
@@ -814,6 +813,7 @@ class CRM_Core_ManagedEntities {
             $plan[$newKey]['id'] = $plan[$oldKey]['id'];
             $plan[$newKey]['entity_id'] = $plan[$oldKey]['entity_id'];
             $plan[$newKey]['checksum'] = NULL;
+            $plan[$newKey]['was_active_before_disable'] = $plan[$oldKey]['was_active_before_disable'] ?? NULL;
             // Keep the record's modified state so that 'update' => 'unmodified' still protects local changes
             $plan[$newKey]['entity_modified_date'] = $plan[$oldKey]['entity_modified_date'] ?? NULL;
           }
