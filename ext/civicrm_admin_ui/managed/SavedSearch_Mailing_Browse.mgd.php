@@ -123,13 +123,7 @@ $columns = array_merge($columns, [
         'icon' => 'fa-clone',
         'text' => 'Copy',
         'style' => 'default',
-        'conditions' => [
-          [
-            'status:name',
-            'NOT IN',
-            ['Paused', 'Scheduled', 'Running'],
-          ],
-        ],
+        'conditions' => [],
         'entity' => 'Mailing',
         'action' => 'copy',
         'join' => '',
