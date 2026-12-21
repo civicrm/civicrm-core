@@ -160,13 +160,16 @@ class Admin {
       ->addSelect('name', 'title', 'title_plural', 'bridge_title', 'type', 'primary_key', 'description', 'label_field', 'parent_field', 'search_fields', 'icon', 'dao', 'bridge', 'ui_join_filters', 'searchable', 'order_by', 'facade_of')
       ->addWhere('searchable', '!=', 'none')
       ->addOrderBy('title_plural')
-      ->setChain([
-        'get' => ['$name', 'getActions', ['where' => [['name', '=', 'get']], 'select' => ['params', 'ui_params']]],
-      ])->execute();
+      ->execute();
     foreach ($entities as $entity) {
-      // Skip if entity doesn't have a 'get' action or the user doesn't have permission to use get
-      if (!empty($entity['get'][0])) {
-        $getAction = $entity['get'][0];
+      // Skip if entity doesn't have a 'get' action or the user doesn't have permission to use get.
+      // Permission for 'getActions' itself is not required.
+      if (in_array('get', CoreUtil::getAllowedEntityActions($entity['name']), TRUE)) {
+        $getAction = civicrm_api4($entity['name'], 'getActions', [
+          'checkPermissions' => FALSE,
+          'where' => [['name', '=', 'get']],
+          'select' => ['params', 'ui_params'],
+        ])->single();
         // Add links with translatable titles
         $links = Display::getEntityLinks($entity['name']);
         if ($links) {
@@ -202,7 +205,6 @@ class Admin {
           foreach ($getAction['ui_params'] as $uiParam) {
             $entity['ui_params'][] = $uiParam + $params[$uiParam['name']];
           }
-          unset($entity['get']);
           $schema[$entity['name']] = ['params' => array_keys($params)] + $entity;
         }
       }
