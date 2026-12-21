@@ -39,6 +39,11 @@ return [
             'Membership_Membership_owner_membership_id_01.id',
             'Membership_Membership_owner_membership_id_01.contact_id',
             'Membership_Membership_owner_membership_id_01.contact_id.sort_name',
+            'Membership_Contact_contact_id_01.email_primary.email',
+            'Membership_Contact_contact_id_01.contact_type:label',
+            'campaign_id:label',
+            'is_override',
+            'is_pay_later',
           ],
           'orderBy' => [],
           'where' => [
@@ -147,6 +152,7 @@ return [
               'key' => 'source',
               'label' => 'Source',
               'sortable' => TRUE,
+              'toggle_default' => FALSE,
             ],
             [
               'type' => 'field',
@@ -165,6 +171,49 @@ return [
               'key' => 'Membership_Membership_owner_membership_id_01.contact_id.sort_name',
               'label' => 'Primary Member',
               'sortable' => TRUE,
+              'toggle_default' => FALSE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'Membership_Contact_contact_id_01.email_primary.email',
+              'label' => 'Email',
+              'sortable' => TRUE,
+              'toggle_default' => FALSE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'Membership_Contact_contact_id_01.contact_type:label',
+              'label' => 'Contact Type',
+              'sortable' => TRUE,
+              'toggle_default' => FALSE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'campaign_id:label',
+              'label' => 'Campaign',
+              'sortable' => TRUE,
+              'toggle_default' => FALSE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'is_override',
+              'label' => 'Status Overridden?',
+              'sortable' => TRUE,
+              'toggle_default' => FALSE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'is_pay_later',
+              'label' => 'Pay Later?',
+              'sortable' => TRUE,
+              'toggle_default' => FALSE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'id',
+              'label' => 'Membership ID',
+              'sortable' => TRUE,
+              'toggle_default' => FALSE,
             ],
             [
               'text' => '',
@@ -285,6 +334,7 @@ return [
           ],
           // All tasks, as the legacy search (MembershipTasksProvider)
           'actions' => TRUE,
+          'toggleColumns' => TRUE,
           'classes' => [
             'table',
             'table-striped',
