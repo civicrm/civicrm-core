@@ -160,6 +160,23 @@ return [
               'sortable' => TRUE,
             ],
             [
+              'type' => 'subsearch',
+              'label' => 'Payments',
+              'rewrite' => 'Show Payments',
+              'alignment' => '',
+              'subsearch' => [
+                'search' => 'Contribution_Payments',
+                'display' => 'Contribution_Payments_Subsearch',
+                'subsearch_mode' => 'dropdown',
+                'filters' => [
+                  [
+                    'subsearch_field' => 'FinancialTrxn_EntityFinancialTrxn_Contribution_01.id',
+                    'parent_field' => 'id',
+                  ],
+                ],
+              ],
+            ],
+            [
               'text' => '',
               'style' => 'default',
               'size' => 'btn-xs',
