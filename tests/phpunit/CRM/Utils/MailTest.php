@@ -110,8 +110,10 @@ class CRM_Utils_MailTest extends CiviUnitTestCase {
       'preSendCallback' => ['CRM_Utils_MailTest', 'mailerError'],
     ]);
 
-    $this->assertFalse(CRM_Utils_Mail::send($params));
-    $this->assertSame('Unable to send email. Please report this message to the site administrator', CRM_Core_Session::singleton()->getStatus()[0]['text']);
+    $this->assertFalse(CRM_Utils_Mail::send($params, $errorMessage));
+    $this->assertStringContainsString('You shall not pass', $errorMessage);
+    $status = array_column(CRM_Core_Session::singleton()->getStatus(TRUE), NULL, 'title');
+    $this->assertSame('Unable to send email. Please report this message to the site administrator', $status['Mailing Error']['text']);
   }
 
   public function testEmptyText(): void {
@@ -226,6 +228,21 @@ class CRM_Utils_MailTest extends CiviUnitTestCase {
 
     $this->assertTrue(is_a($result, 'PEAR_Error'));
     $this->assertSame('Failed to set sender', $result->getMessage());
+  }
+
+  public function testSendTestReportsSmtpError(): void {
+    $delegate = $this->createMock(Mail::class);
+    $delegate->expects($this->once())->method('send')->willReturnCallback(function () {
+      return PEAR::raiseError('Connection refused');
+    });
+    $mailer = new CRM_Utils_Mail_FilteredPearMailer('smtp', [], $delegate);
+    $params = ['from' => 'Sender <sender@example.org>', 'toEmail' => 'recipient@example.org', 'text' => 'Test'];
+
+    $this->assertFalse(CRM_Utils_Mail::sendTest($mailer, $params));
+    $status = array_column(CRM_Core_Session::singleton()->getStatus(TRUE), NULL, 'title');
+    $this->assertNotContains('success', array_column($status, 'type'));
+    $this->assertSame('error', $status['Mail Not Sent']['type']);
+    $this->assertStringContainsString('Connection refused', $status['Mail Not Sent']['text']);
   }
 
   /**
