@@ -2212,11 +2212,8 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       if (!empty($this->_submitValues['financial_type_id'])) {
         return (int) $this->_submitValues['financial_type_id'];
       }
-      // @todo - remove this - it might be a round about way of
-      // looking up a template contribution value - but if so
-      // we should make that explicit.
-      if (!empty($this->_values['financial_type_id'])) {
-        return $this->_values['financial_type_id'];
+      if ($this->getContributionID()) {
+        return (int) $this->getContributionValue('financial_type_id');
       }
     }
     if (!$this->getSubmittedValue('price_set_id')) {
