@@ -1216,10 +1216,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     $this->_params['amount_level'] = 0;
     $this->_params['currencyID'] = $this->_params['currency'] ?? CRM_Core_Config::singleton()->defaultCurrency;
 
-    $this->_params['pcp_display_in_roll'] = $params['pcp_display_in_roll'] ?? NULL;
-    $this->_params['pcp_roll_nickname'] = $params['pcp_roll_nickname'] ?? NULL;
-    $this->_params['pcp_personal_note'] = $params['pcp_personal_note'] ?? NULL;
-
     //Add common data to formatted params
     CRM_Contribute_Form_AdditionalInfo::postProcessCommon($params, $this->_params, $this);
 
