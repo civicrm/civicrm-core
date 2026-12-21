@@ -307,7 +307,7 @@ class CRM_Core_ManagedEntities {
     $dao->entity_id = $id;
     $dao->cleanup = $item['cleanup'] ?? 'always';
     $dao->checksum = $item['declaration_checksum'];
-    $dao->was_active_before_disable = 'null';
+    $dao->copyValues(['was_active_before_disable' => '']);
     $dao->save();
   }
 
@@ -321,7 +321,7 @@ class CRM_Core_ManagedEntities {
       $dao->module = $newItem['module'];
       $dao->entity_type = $newItem['entity_type'];
       $dao->cleanup = $newItem['cleanup'] ?? 'always';
-      $dao->was_active_before_disable = 'null';
+      $dao->copyValues(['was_active_before_disable' => '']);
       $dao->update();
     }
     elseif (!empty($oldItem['entity_id'])) {
@@ -427,7 +427,7 @@ class CRM_Core_ManagedEntities {
       // Reset the `entity_modified_date` timestamp if reverting record.
       $dao->entity_modified_date = $doUpdate ? 'null' : NULL;
       $dao->checksum = $item['declaration_checksum'];
-      $dao->was_active_before_disable = 'null';
+      $dao->copyValues(['was_active_before_disable' => '']);
       $dao->update();
     }
     elseif (($item['was_active_before_disable'] ?? NULL) !== NULL) {
@@ -435,7 +435,7 @@ class CRM_Core_ManagedEntities {
       // the update policy skipped writing the entity.
       $dao = new CRM_Core_DAO_Managed();
       $dao->id = $item['id'];
-      $dao->was_active_before_disable = 'null';
+      $dao->copyValues(['was_active_before_disable' => '']);
       $dao->update();
     }
   }
