@@ -18,17 +18,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
    */
   private const ROUTES_WITHOUT_OWN_PERMISSION = [
     'civicrm/admin/configtask',
-    'civicrm/admin/contribute',
-    'civicrm/admin/contribute/add',
-    'civicrm/admin/contribute/addProductToPage',
-    'civicrm/admin/contribute/amount',
-    'civicrm/admin/contribute/custom',
-    'civicrm/admin/contribute/membership',
-    'civicrm/admin/contribute/pcp',
-    'civicrm/admin/contribute/premium',
-    'civicrm/admin/contribute/settings',
-    'civicrm/admin/contribute/thankyou',
-    'civicrm/admin/contribute/widget',
     'civicrm/admin/domain',
     'civicrm/admin/labelFormats',
     'civicrm/admin/labelFormats/edit',
@@ -59,8 +48,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
    * Do not add to this list: give a new menu item the permission of its route.
    */
   private const MENU_ITEMS_UNLIKE_ROUTE = [
-    'New Contribution Page',
-    'Manage Contribution Pages',
     'New Price Set',
     'Manage Price Sets',
     'Administration Console',
@@ -128,6 +115,18 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/uf/group/field/update', $profileAdmin, 'or'],
       ['civicrm/admin/menu', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/menu/item', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/settings', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/amount', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/custom', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/thankyou', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/widget', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/premium', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/addProductToPage', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/add', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/pcp', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/manage', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
+      ['civicrm/admin/contribute/membership', ['access CiviContribute', 'administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -164,6 +163,10 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['Navigation', 'get', ['administer CiviCRM data'], TRUE],
       ['Navigation', 'create', ['access CiviCRM'], FALSE],
       ['Navigation', 'update', ['administer CiviCRM data'], TRUE],
+      ['ContributionPage', 'get', ['access CiviCRM', 'access CiviContribute'], FALSE],
+      ['ContributionPage', 'get', ['access CiviContribute', 'administer CiviCRM data'], TRUE],
+      ['ContributionPage', 'update', ['access CiviContribute', 'administer CiviCRM data'], TRUE],
+      ['ContributionPage', 'update', ['administer CiviCRM data'], FALSE],
     ];
   }
 
