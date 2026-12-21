@@ -98,7 +98,8 @@ class ErrorTest extends \CiviEndToEndTestCase {
     $patterns = [
       'Backdrop' => '/href=.*user\/(login|register)/',
       'Drupal' => '/href=.*user\/register/',
-      'Drupal8' => '/href=.*user\/(login|register)/',
+      // Drupal core renders the off-canvas page wrapper around every themed page.
+      'Drupal8' => '/data-off-canvas-main-canvas/',
       'WordPress' => '/( role=.navigation.| class=.site-header.| class=.page-template-default.)/',
     ];
     if (!isset($patterns[CIVICRM_UF])) {
