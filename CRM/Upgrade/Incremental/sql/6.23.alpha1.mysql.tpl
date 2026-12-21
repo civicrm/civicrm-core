@@ -176,3 +176,9 @@ SET `permission` = 'administer CiviCRM data,manage event profiles',
     `permission_operator` = 'OR'
 WHERE `url` = 'civicrm/admin/uf/group?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Navigation Menu: menu item uses the same permission as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/menu?reset=1'
+  AND `permission` = 'administer CiviCRM';
