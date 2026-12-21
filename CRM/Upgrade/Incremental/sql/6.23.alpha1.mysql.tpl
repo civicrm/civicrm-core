@@ -194,3 +194,28 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/scheduleReminders?reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- System settings forms and Extensions: menu items use the same permission as the screens (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM system'
+WHERE `url` IN ('civicrm/admin/setting/component?reset=1', 'civicrm/admin/setting/debug?reset=1', 'civicrm/admin/setting/path?reset=1', 'civicrm/admin/setting/url?reset=1', 'civicrm/admin/setting/uf?reset=1', 'civicrm/admin/setting/mapping?reset=1', 'civicrm/admin/setting/misc?reset=1', 'civicrm/admin/setting/preferences/multisite?reset=1', 'civicrm/admin/setting/localization?reset=1', 'civicrm/admin/setting/date?reset=1', 'civicrm/admin/setting/smtp?reset=1', 'civicrm/admin/extensions?reset=1')
+  AND `permission` = 'administer CiviCRM';
+
+-- Let 'administer CiviCRM system' reach the system screens through their parent menus (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM,administer CiviCRM data,administer CiviCRM system,administer payment processors'
+WHERE `name` = 'Administer'
+  AND `url` IS NULL
+  AND `permission` = 'administer CiviCRM,administer CiviCRM data,administer payment processors';
+
+UPDATE `civicrm_navigation` child
+INNER JOIN `civicrm_navigation` parent ON child.`parent_id` = parent.`id`
+SET child.`permission` = IF(child.`name` = 'Localization', 'administer CiviCRM data,administer CiviCRM system', 'administer CiviCRM system,administer CiviCRM data,administer payment processors'),
+    child.`permission_operator` = 'OR'
+WHERE parent.`name` = 'Administer'
+  AND parent.`url` IS NULL
+  AND child.`url` IS NULL
+  AND (
+    (child.`name` = 'Localization' AND child.`permission` = 'administer CiviCRM data')
+    OR (child.`name` = 'System Settings' AND child.`permission` = 'administer CiviCRM,administer payment processors')
+  );
