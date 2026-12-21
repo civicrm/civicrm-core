@@ -185,6 +185,13 @@
               {{:: ts('Sortable Header') }}
             </label>
           </div>
+          <div class="form-inline" ng-if="$ctrl.display.settings.toggleColumns">
+            <label>
+              <input type="checkbox" ng-checked="col.toggle_default !== false" ng-click="$ctrl.toggleColumnDefault(col)" >
+              {{:: ts('Show by Default') }}
+            </label>
+            <a crm-ui-help="hs({id: 'toggle_default', title: ts('Show by Default')})"></a>
+          </div>
           <div ng-include="'~/crmSearchAdmin/displays/colType/' + col.type + '.html'"></div>
           <div class="form-inline" ng-if="col.type === 'field' && $ctrl.display.settings.tally">
             <label for="crm-search-admin-edit-tally-label-{{:: $index }}">{{:: ts('Totals') }}</label>

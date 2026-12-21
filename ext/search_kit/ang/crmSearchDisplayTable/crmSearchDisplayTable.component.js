@@ -81,13 +81,9 @@
 
       this.onAfformReset = () => {
         const savedSearchParamSet = this.afFieldset.selectedSearchParamSet;
-        if (!savedSearchParamSet) {
-          this.columns.forEach((col) => col.enabled = true);
-          return;
-        }
-        const columns = savedSearchParamSet.columns ? savedSearchParamSet.columns[this.getSearchDisplayKey()] : null;
+        const columns = savedSearchParamSet?.columns?.[this.getSearchDisplayKey()];
         if (!columns || !Object.keys(columns).length) {
-          this.columns.forEach((col) => col.enabled = true);
+          this.defaultColumnToggles();
           return;
         }
         // note columns are saved as key => label if possible,
@@ -211,8 +207,8 @@
        */
       this.getToggledColumns = () => {
         const toggledColumns = this.columns.filter((col) => col.enabled);
-        // selecting all or none is ignored
-        if (!toggledColumns.length || toggledColumns.length === this.columns.length) {
+        // selecting none or the default columns is ignored
+        if (!toggledColumns.length || this.columns.every((col) => col.enabled === this.isColumnEnabledByDefault(col))) {
           return [];
         }
         const keyLabelMap = {};
@@ -232,6 +228,13 @@
         });
         this.toggleColumns();
       };
+
+      this.defaultColumnToggles = () => {
+        this.columns.forEach((col) => col.enabled = this.isColumnEnabledByDefault(col));
+        this.toggleColumns();
+      };
+
+      this.hasColumnToggleDefaults = () => this.columns.some((col) => !this.isColumnEnabledByDefault(col));
 
       this.clearColumnToggles = () => {
         this.columns.forEach((col, index) => {

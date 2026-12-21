@@ -36,8 +36,8 @@
 
         // Add keys used by crmSearchDisplayTable.toggleColumns
         const setColumnDefaults = (col) => {
-          col.enabled = true;
-          col.fetched = true;
+          col.enabled = this.isColumnEnabledByDefault(col);
+          col.fetched = col.enabled;
         };
 
         // Useful for custom include columns; used by afAdmin/afListPlacementColumn.html
@@ -313,6 +313,11 @@
       getAfformFacets() {
         const facetFields = this.afFieldset?.getFacets();
         return (facetFields && facetFields.length) ? facetFields : null;
+      },
+
+      // With a column picker, columns can be configured to start out hidden
+      isColumnEnabledByDefault: function(col) {
+        return !(this.settings.toggleColumns && col.toggle_default === false);
       },
 
       // Generate params for the SearchDisplay.run api
