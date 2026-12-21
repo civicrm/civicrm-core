@@ -201,27 +201,6 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [
-                    'activity_type_id:name',
-                    'NOT IN',
-                    ['Contribution'],
-                  ],
-                ],
-                [
-                  'entity' => '',
-                  'action' => '',
-                  'join' => '',
-                  'target' => '',
-                  'icon' => 'fa-external-link',
-                  'text' => 'View Contrib.',
-                  'style' => 'default',
-                  'path' => 'civicrm/contact/view/contribution?action=view&reset=1&id=[source_record_id]&cid=[source_contact_id]',
-                  'task' => '',
-                  'condition' => [
-                    'activity_type_id:name',
-                    '=',
-                    'Contribution',
-                  ],
                 ],
                 [
                   'entity' => 'Activity',
@@ -233,11 +212,6 @@ return [
                   'style' => 'default',
                   'path' => '',
                   'task' => '',
-                  'condition' => [
-                    'activity_type_id:name',
-                    'NOT IN',
-                    ['Contribution'],
-                  ],
                 ],
                 [
                   'entity' => 'Activity',
@@ -249,11 +223,6 @@ return [
                   'style' => 'danger',
                   'path' => '',
                   'task' => '',
-                  'condition' => [
-                    'activity_type_id:name',
-                    'NOT IN',
-                    ['Contribution'],
-                  ],
                 ],
               ],
               'type' => 'menu',

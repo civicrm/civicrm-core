@@ -13,11 +13,36 @@
 namespace Civi\Api4\Service\Links;
 
 use Civi\API\Event\RespondEvent;
+use Civi\Api4\Action\GetLinks;
+use Civi\Api4\ActivityContact;
 use Civi\Api4\OptionValue;
+use Civi\Api4\Utils\CoreUtil;
 use Civi\Core\Attribute\CiviEventListener;
 
 class ActivityLinksProvider {
   use LinksProviderTrait;
+
+  /**
+   * Activity types which log something that happened to another record.
+   *
+   * The activity's `source_record_id` is the id of that record.
+   */
+  private const SOURCE_RECORD_ENTITIES = [
+    'Contribution' => 'Contribution',
+    'Event Registration' => 'Participant',
+    'Change Registration' => 'Participant',
+    'Payment' => 'Contribution',
+    'Refund' => 'Contribution',
+    'Membership Signup' => 'Membership',
+    'Membership Renewal' => 'Membership',
+    'Change Membership Status' => 'Membership',
+    'Change Membership Type' => 'Membership',
+  ];
+
+  /**
+   * Activity types which the system creates and which are only viewed.
+   */
+  private const SYSTEM_GENERATED_TYPES = ['Pledge Reminder', 'Pledge Acknowledgment'];
 
   #[CiviEventListener(event: 'civi.api.respond')]
   public static function alterActivityLinksResult(RespondEvent $e): void {
@@ -25,8 +50,6 @@ class ActivityLinksProvider {
     if ($request['version'] == 4 && $request->getEntityName() === 'Activity' && is_a($request, '\Civi\Api4\Action\GetLinks')) {
       $links = (array) $e->getResponse();
       $addLinkIndex = self::getActionIndex($links, 'add');
-      $editLinkIndex = self::getActionIndex($links, 'update');
-      $deleteLinkIndex = self::getActionIndex($links, 'delete');
       // Expand the "add" link to multiple activity types if it exists (otherwise the WHERE clause excluded it and we should too)
       if ($request->getExpandMultiple() && isset($addLinkIndex)) {
         // Expanding the "add" link requires a value for target_contact.
@@ -52,27 +75,149 @@ class ActivityLinksProvider {
           array_splice($links, $addLinkIndex, 1, $addLinks);
         }
       }
-      // Alter edit & delete links based on activity type
-      // NOTE: CiviCase also alters links, @see CaseLinksProvider
-      if (isset($editLinkIndex) || isset($deleteLinkIndex)) {
-        $activityType = $request->getValue('activity_type_id:name');
-        $activityId = $request->getValue('id');
-        // Lookup activity type from id
-        if (!$activityType && $activityId) {
-          $activityTypeId = \CRM_Core_DAO::getFieldValue('CRM_Activity_DAO_Activity', $activityId, 'activity_type_id');
-          $activityType = \CRM_Core_PseudoConstant::getName('CRM_Activity_DAO_Activity', 'activity_type_id', $activityTypeId);
-        }
-        if ($activityType) {
-          if (isset($editLinkIndex) && !\CRM_Activity_BAO_Activity::isActionAllowedForType($activityType, 'edit')) {
-            unset($links[$editLinkIndex]);
-          }
-          if (isset($deleteLinkIndex) && !\CRM_Activity_BAO_Activity::isActionAllowedForType($activityType, 'delete')) {
-            unset($links[$deleteLinkIndex]);
-          }
-        }
-      }
+      $links = self::alterLinksByActivityType($links, $request);
       $e->getResponse()->exchangeArray(array_values($links));
     }
+  }
+
+  /**
+   * Point the view/edit/delete links at the right form for this type of activity,
+   * and remove the ones which do not apply.
+   *
+   * NOTE: CiviCase also alters links, @see CaseLinksProvider
+   */
+  private static function alterLinksByActivityType(array $links, GetLinks $request): array {
+    $viewLinkIndex = self::getActionIndex($links, 'view');
+    $editLinkIndex = self::getActionIndex($links, 'update');
+    $deleteLinkIndex = self::getActionIndex($links, 'delete');
+    if (!isset($viewLinkIndex) && !isset($editLinkIndex) && !isset($deleteLinkIndex)) {
+      return $links;
+    }
+    // The source record is not needed to decide about the edit link
+    $activity = self::getActivityValues($request, isset($viewLinkIndex) || isset($deleteLinkIndex));
+    $activityType = $activity['activity_type_id:name'];
+    if (!$activityType) {
+      return $links;
+    }
+    $activityId = $activity['id'];
+    $canEdit = \CRM_Activity_BAO_Activity::isActionAllowedForType($activityType, 'edit');
+    $canDelete = \CRM_Activity_BAO_Activity::isActionAllowedForType($activityType, 'delete');
+    $viewPath = $editPath = NULL;
+
+    if (isset(self::SOURCE_RECORD_ENTITIES[$activityType])) {
+      // The other record is edited, not the activity which logs it
+      $canEdit = FALSE;
+      $entityName = self::SOURCE_RECORD_ENTITIES[$activityType];
+      $sourceRecordId = $activity['source_record_id'];
+      if (isset($viewLinkIndex)) {
+        $viewPath = self::getSourceRecordViewPath($entityName, $sourceRecordId);
+      }
+      // If the other record has gone the activity is an orphan, which may be viewed and deleted as an activity
+      if (isset($deleteLinkIndex) && ($viewPath || self::sourceRecordExists($entityName, $sourceRecordId))) {
+        $canDelete = FALSE;
+      }
+    }
+    elseif (in_array($activityType, self::SYSTEM_GENERATED_TYPES, TRUE)) {
+      $canEdit = $canDelete = FALSE;
+    }
+    elseif (in_array($activityType, ['Email', 'Bulk Email'], TRUE)) {
+      $viewPath = 'civicrm/activity/view?reset=1&action=view&id=' . ($activityId ?: '[id]');
+    }
+    elseif ($activityType === 'Print PDF Letter' && $activityId && isset($editLinkIndex)) {
+      // The letter form re-creates the letter for one contact
+      $targetContacts = ActivityContact::get(FALSE)
+        ->addSelect('contact_id')
+        ->addWhere('activity_id', '=', $activityId)
+        ->addWhere('record_type_id:name', '=', 'Activity Targets')
+        ->setLimit(2)
+        ->execute()->column('contact_id');
+      if (count($targetContacts) === 1) {
+        $editPath = "civicrm/activity/pdf/add?reset=1&action=update&id=$activityId&cid=$targetContacts[0]";
+      }
+    }
+
+    if (isset($viewLinkIndex) && $viewPath) {
+      $links[$viewLinkIndex]['path'] = $viewPath;
+    }
+    if (isset($editLinkIndex) && $editPath) {
+      $links[$editLinkIndex]['path'] = $editPath;
+    }
+    if (isset($editLinkIndex) && !$canEdit) {
+      unset($links[$editLinkIndex]);
+    }
+    if (isset($deleteLinkIndex) && !$canDelete) {
+      unset($links[$deleteLinkIndex]);
+    }
+    return array_values($links);
+  }
+
+  /**
+   * Get the id, type and source record of the activity which links were requested for.
+   *
+   * @return array{id: ?int, 'activity_type_id:name': ?string, source_record_id: ?int}
+   */
+  private static function getActivityValues(GetLinks $request, bool $withSourceRecord): array {
+    $activityId = $request->getValue('id');
+    $values = [
+      'id' => is_numeric($activityId) ? (int) $activityId : NULL,
+      'activity_type_id:name' => $request->getValue('activity_type_id:name'),
+      'source_record_id' => $request->getValue('source_record_id'),
+    ];
+    $needsSourceRecord = $withSourceRecord && isset(self::SOURCE_RECORD_ENTITIES[$values['activity_type_id:name'] ?? '']) && !$values['source_record_id'];
+    // Lookup whatever the request did not supply
+    if ($values['id'] && (!$values['activity_type_id:name'] || $needsSourceRecord)) {
+      $record = \CRM_Core_DAO::executeQuery('SELECT activity_type_id, source_record_id FROM civicrm_activity WHERE id = %1', [
+        1 => [$values['id'], 'Integer'],
+      ])->fetchAll()[0] ?? NULL;
+      if ($record) {
+        $activityTypes = \Civi::entity('Activity')->getOptions('activity_type_id', [], TRUE);
+        $values['activity_type_id:name'] = array_column($activityTypes, 'name', 'id')[$record['activity_type_id']] ?? NULL;
+      }
+      else {
+        $values['activity_type_id:name'] = NULL;
+      }
+      $values['source_record_id'] = $record['source_record_id'] ?? NULL;
+    }
+    return $values;
+  }
+
+  /**
+   * Get the path to view the record which an activity logs (e.g. the contribution, for a "Contribution" activity).
+   *
+   * @return string|null
+   *   NULL if the record no longer exists or its component is disabled.
+   */
+  private static function getSourceRecordViewPath(string $entityName, $sourceRecordId): ?string {
+    if (!$sourceRecordId || !CoreUtil::entityExists($entityName)) {
+      return NULL;
+    }
+    $sourceRecord = civicrm_api4($entityName, 'get', [
+      'checkPermissions' => FALSE,
+      'select' => ['id', 'contact_id'],
+      'where' => [['id', '=', $sourceRecordId]],
+    ])->first();
+    if (!$sourceRecord) {
+      return NULL;
+    }
+    $viewLink = civicrm_api4($entityName, 'getLinks', [
+      'checkPermissions' => FALSE,
+      'values' => $sourceRecord,
+      'where' => [['ui_action', '=', 'view']],
+    ])->first();
+    return $viewLink['path'] ?? NULL;
+  }
+
+  /**
+   * Is the record which an activity logs still there?
+   */
+  private static function sourceRecordExists(string $entityName, $sourceRecordId): bool {
+    if (!$sourceRecordId || !CoreUtil::entityExists($entityName)) {
+      return FALSE;
+    }
+    $tableName = CoreUtil::getTableName($entityName);
+    return (bool) \CRM_Core_DAO::singleValueQuery("SELECT 1 FROM `$tableName` WHERE id = %1", [
+      1 => [$sourceRecordId, 'Integer'],
+    ]);
   }
 
   private static function getActivityTypeAddLinks($contactId, $checkPermissions): array {
