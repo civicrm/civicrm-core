@@ -2051,12 +2051,22 @@ WHERE {$whereClause}";
     while ($dao2->fetch()) {
       $processCount++;
 
-      // CRM-7248: added excludeIsAdmin param to the following fn call to prevent moving to admin statuses
-      //get the membership status as per id.
-      $newStatus = civicrm_api3('membership_status', 'calc', [
-        'membership_id' => $dao2->membership_id,
-        'ignore_admin_only' => TRUE,
-      ]);
+      // CRM-7248: exclude admin statuses, so that memberships are not moved to them.
+      $newStatus = CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate(
+        $dao2->start_date,
+        $dao2->end_date,
+        $dao2->join_date,
+        'now',
+        TRUE,
+        $dao2->membership_type_id,
+        // The membership as hook_civicrm_alterCalculatedMembershipStatus receives it from the MembershipStatus.calc API.
+        [
+          'membership_id' => $dao2->membership_id,
+          'id' => $dao2->membership_id,
+          'ignore_admin_only' => TRUE,
+          'version' => 3,
+        ]
+      );
       $newStatusId = $newStatus['id'] ?? NULL;
 
       // process only when status change.

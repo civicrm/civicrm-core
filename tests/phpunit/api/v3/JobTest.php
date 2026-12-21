@@ -19,6 +19,7 @@
  */
 
 use Civi\Api4\Contact;
+use Civi\Api4\Membership;
 
 /**
  * Class api_v3_JobTest
@@ -2231,6 +2232,30 @@ ENDSQLUPDATE;
     $jobResult = $this->callApiV3Success('Job', 'process_membership');
     $this->assertSame('Processed 1 membership records. Updated 1 records.', $jobResult['values']);
     $this->assertEquals(array_search('Current', $memStatus, TRUE), $this->callAPISuccess('Membership', 'get', ['id' => $resultCurrent['id']])['values'][$resultCurrent['id']]['status_id']);
+  }
+
+  /**
+   * An extension can change the status the job calculates, through hook_civicrm_alterCalculatedMembershipStatus.
+   */
+  public function testProcessMembershipStatusAlteredByHook(): void {
+    $this->ids['MembershipType']['General'] = $this->membershipTypeCreate();
+    $membershipID = $this->createMembershipNeedingStatusProcessing('- 6 month', '+ 6 month', 'Current');
+    $hookMembershipIDs = [];
+    $this->hookClass->setHook('civicrm_alterCalculatedMembershipStatus', function (&$membershipStatus, $arguments, $membership) use (&$hookMembershipIDs) {
+      $hookMembershipIDs[] = (int) $membership['membership_id'];
+      if ($membershipStatus['name'] === 'Current') {
+        $membershipStatus = ['id' => $this->getMembershipStatusID('Grace'), 'name' => 'Grace'];
+      }
+    });
+
+    $jobResult = $this->callApiV3Success('Job', 'process_membership');
+
+    $this->assertSame('Processed 1 membership records. Updated 1 records.', $jobResult['values']);
+    $this->assertSame([$membershipID], $hookMembershipIDs);
+    $this->assertSame('Grace', Membership::get(FALSE)
+      ->addSelect('status_id:name')
+      ->addWhere('id', '=', $membershipID)
+      ->execute()->single()['status_id:name']);
   }
 
   /**

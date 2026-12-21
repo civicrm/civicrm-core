@@ -9,6 +9,8 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\MembershipStatus;
+
 /**
  * Class CRM_Member_BAO_MembershipStatusTest
  * @group headless
@@ -103,6 +105,29 @@ class CRM_Member_BAO_MembershipStatusTest extends CiviUnitTestCase {
     $this->assertEquals($params['name'], $result['name'], 'Verify membership status record.');
 
     $this->callAPISuccess('MembershipStatus', 'Delete', ['id' => $membershipStatus->id]);
+  }
+
+  /**
+   * A status created or deleted during the request is used by the next calculation.
+   */
+  public function testGetMembershipStatusByDateAfterStatusChanges(): void {
+    $startDate = date('Y-m-d', strtotime('-6 months'));
+    $endDate = date('Y-m-d', strtotime('+6 months'));
+    $joinDate = date('Y-m-d', strtotime('-2 years'));
+    $this->assertSame('Current', CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate($startDate, $endDate, $joinDate)['name']);
+
+    $this->createTestEntity('MembershipStatus', [
+      'name' => 'Before_Current',
+      'start_event' => 'start_date',
+      'end_event' => 'end_date',
+      'weight' => 0,
+      'is_active' => TRUE,
+    ], 'before_current');
+    $this->assertSame('Before_Current', CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate($startDate, $endDate, $joinDate)['name']);
+
+    MembershipStatus::delete(FALSE)->addWhere('id', '=', $this->ids['MembershipStatus']['before_current'])->execute();
+    unset($this->ids['MembershipStatus']['before_current']);
+    $this->assertSame('Current', CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate($startDate, $endDate, $joinDate)['name']);
   }
 
   /**

@@ -80,6 +80,7 @@ class CRM_Member_BAO_MembershipStatus extends CRM_Member_DAO_MembershipStatus {
 
     $membershipStatus->save();
     CRM_Member_PseudoConstant::flush('membershipStatus');
+    unset(Civi::$statics[__CLASS__]);
     Civi::cache('metadata')->clear();
     return $membershipStatus;
   }
@@ -134,6 +135,7 @@ class CRM_Member_BAO_MembershipStatus extends CRM_Member_DAO_MembershipStatus {
       }
       CRM_Utils_Weight::delWeight('CRM_Member_DAO_MembershipStatus', $event->id);
       CRM_Member_PseudoConstant::flush('membershipStatus');
+      unset(Civi::$statics[__CLASS__]);
     }
   }
 
@@ -192,7 +194,8 @@ class CRM_Member_BAO_MembershipStatus extends CRM_Member_DAO_MembershipStatus {
  WHERE    {$where}
  ORDER BY weight ASC";
 
-    $membershipStatus = CRM_Core_DAO::executeQuery($query);
+    // Every membership is checked against the same rules, so load them once per request.
+    $statusRules = \Civi::$statics[__CLASS__]['statusRules'][$where] ??= array_map(fn($row) => (object) $row, CRM_Core_DAO::executeQuery($query)->fetchAll());
 
     $dates = [
       'start' => ($startDate && $startDate !== 'null') ? date('Ymd', CRM_Utils_Time::strtotime($startDate)) : '',
@@ -200,7 +203,7 @@ class CRM_Member_BAO_MembershipStatus extends CRM_Member_DAO_MembershipStatus {
       'join' => ($joinDate && $joinDate !== 'null') ? date('Ymd', CRM_Utils_Time::strtotime($joinDate)) : '',
     ];
 
-    while ($membershipStatus->fetch()) {
+    foreach ($statusRules as $membershipStatus) {
       $startEvent = NULL;
       $endEvent = NULL;
       foreach (['start', 'end'] as $eve) {
