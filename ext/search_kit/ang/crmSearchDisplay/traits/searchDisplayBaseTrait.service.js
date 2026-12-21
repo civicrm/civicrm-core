@@ -3,6 +3,7 @@
 
   // Trait provides base methods and properties common to all search display types
   angular.module('crmSearchDisplay').factory('searchDisplayBaseTrait', function($q, $interval, $sce, crmApi4, crmStatus) {
+    const ts = CRM.ts('org.civicrm.search_kit');
     // Shared across display instances so ORDER BY RAND() stays stable and cacheable across paging/sorting
     const randomSeed = Math.floor(Math.random() * 10e10);
 
@@ -333,6 +334,31 @@
           apiParams.toggleColumns = toggleColumns;
         }
         return apiParams;
+      },
+
+      /**
+       * Name of a column as shown in column pickers; not every column has a label.
+       *
+       * @param {Object} col
+       * @returns {String}
+       */
+      getColumnToggleLabel: function(col) {
+        if (col.label) {
+          return col.label;
+        }
+        if (col.key) {
+          return `[${col.key}]`;
+        }
+        if (col.type === 'menu') {
+          return ts('Menu');
+        }
+        if (col.type === 'buttons') {
+          return ts('Buttons');
+        }
+        if (col.type === 'links') {
+          return ts('Links');
+        }
+        return ts('Column %1', {1: col.index});
       },
 
       onClickSearchButton: function() {

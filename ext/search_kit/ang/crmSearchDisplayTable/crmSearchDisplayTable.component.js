@@ -172,25 +172,6 @@
         return cssClass;
       };
 
-      this.getColumnToggleLabel = (col) => {
-        if (col.label) {
-          return col.label;
-        }
-        if (col.key) {
-          return `[${col.key}]`;
-        }
-        if (col.type === 'menu') {
-          return ts('Menu');
-        }
-        if (col.type === 'buttons') {
-          return ts('Buttons');
-        }
-        if (col.type === 'links') {
-          return ts('Links');
-        }
-        return ts('Column %1', {1: col.index});
-      };
-
       /**
        * Update the settings for which columns to include.
        *
