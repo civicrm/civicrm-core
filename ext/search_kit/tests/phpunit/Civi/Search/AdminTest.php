@@ -2,6 +2,8 @@
 namespace Civi\Search;
 
 use api\v4\Api4TestBase;
+use Civi\API\Event\AuthorizeEvent;
+use Civi\API\Exception\UnauthorizedException;
 use Civi\Test\CiviEnvBuilder;
 
 require_once __DIR__ . '/../../../../../../tests/phpunit/api/v4/Api4TestBase.php';
@@ -278,6 +280,42 @@ class AdminTest extends Api4TestBase {
     $this->assertCount(1, $singleReverseJoins);
     $singleReverseJoin = reset($singleReverseJoins);
     $this->assertEquals([['id', '=', 'File_Contact_single_attached_file.SingleRecordFile.single_attached_file']], $singleReverseJoin['conditions']);
+  }
+
+  /**
+   * An entity whose metadata the user may not read is left out; the others still load.
+   */
+  public function testGetSchemaSkipsEntityWithoutMetaPermission(): void {
+    $denyActivityMeta = function (AuthorizeEvent $event): void {
+      $request = $event->getApiRequest();
+      if ($request['version'] == 4 && $request->getEntityName() === 'Activity'
+        && in_array($request->getActionName(), ['getActions', 'getFields'], TRUE) && $request->getCheckPermissions()) {
+        throw new UnauthorizedException('No permission to read Activity metadata');
+      }
+    };
+    \Civi::dispatcher()->addListener('civi.api.authorize', $denyActivityMeta);
+    try {
+      $schema = Admin::getSchema();
+    }
+    finally {
+      \Civi::dispatcher()->removeListener('civi.api.authorize', $denyActivityMeta);
+    }
+    $this->assertArrayHasKey('Contact', $schema);
+    $this->assertArrayNotHasKey('Activity', $schema);
+  }
+
+  public function testGetSchemaSkipsEntityWithoutGetPermission(): void {
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    unset(\Civi::$statics['Civi\Api4\Utils\CoreUtil::getAllowedEntityActions']);
+    try {
+      $schema = Admin::getSchema();
+    }
+    finally {
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+      unset(\Civi::$statics['Civi\Api4\Utils\CoreUtil::getAllowedEntityActions']);
+    }
+    $this->assertArrayHasKey('Contact', $schema);
+    $this->assertArrayNotHasKey('Contribution', $schema);
   }
 
   public function testEntityRefGetJoinsDefaults(): void {
