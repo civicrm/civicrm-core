@@ -18,11 +18,7 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
    */
   private const ROUTES_WITHOUT_OWN_PERMISSION = [
     'civicrm/admin/configtask',
-    'civicrm/admin/labelFormats',
-    'civicrm/admin/labelFormats/edit',
     'civicrm/admin/options',
-    'civicrm/admin/pdfFormats',
-    'civicrm/admin/pdfFormats/edit',
     'civicrm/admin/setting/case',
     'civicrm/admin/setting/preferences/campaign',
     'civicrm/admin/weight',
@@ -41,8 +37,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'Custom Fields',
     'Dropdown Options',
     'Message Templates',
-    'Label Formats',
-    'Print Page (PDF) Formats',
     'Option Groups',
     'CiviCampaign Component Settings',
     'CiviCase Settings',
@@ -119,6 +113,10 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/options/subtype/edit', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/mapping', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/mapping/edit', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/labelFormats', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/labelFormats/edit', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/pdfFormats', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/pdfFormats/edit', ['administer CiviCRM data'], 'and'],
     ];
   }
 
