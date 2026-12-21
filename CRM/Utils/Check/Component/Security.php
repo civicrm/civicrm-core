@@ -383,7 +383,7 @@ class CRM_Utils_Check_Component_Security extends CRM_Utils_Check_Component {
     $content = '';
     try {
       $response = (new \GuzzleHttp\Client())->request('GET', $url, [
-        'timeout' => \Civi::settings()->get('http_timeout'),
+        'timeout' => (float) \Civi::settings()->get('http_timeout'),
       ]);
       $content = $response->getBody()->getContents();
     }
@@ -426,7 +426,7 @@ class CRM_Utils_Check_Component_Security extends CRM_Utils_Check_Component {
       $content = '';
       try {
         $response = (new \GuzzleHttp\Client())->request('GET', "$url/$file", [
-          'timeout' => \Civi::settings()->get('http_timeout'),
+          'timeout' => (float) \Civi::settings()->get('http_timeout'),
         ]);
         $content = $response->getBody()->getContents();
       }

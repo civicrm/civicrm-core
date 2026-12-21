@@ -145,7 +145,7 @@ class CRM_Utils_Geocode_Google {
 
     $client = new GuzzleHttp\Client();
     try {
-      $request = $client->request('GET', $query, ['timeout' => \Civi::settings()->get('http_timeout')]);
+      $request = $client->request('GET', $query, ['timeout' => (float) \Civi::settings()->get('http_timeout')]);
     }
     catch (GuzzleHttp\Exception\ClientException | GuzzleHttp\Exception\ConnectException $e) {
       CRM_Core_Error::debug_var('Geocoding failed.  Message from Guzzle:', $e->getMessage());

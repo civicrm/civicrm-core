@@ -236,7 +236,7 @@ class CRM_Extension_Browser {
     $url = $this->getRepositoryUrl() . $this->indexPath;
     $client = $this->getGuzzleClient();
     // Timeout should be a minimum of 10 seconds. See https://lab.civicrm.org/infra/ops/-/issues/1009.
-    $timeout = max(10, \Civi::settings()->get('http_timeout'));
+    $timeout = (float) max(10, (float) \Civi::settings()->get('http_timeout'));
     try {
       $response = $client->request('GET', $url, [
         'timeout' => $timeout,
