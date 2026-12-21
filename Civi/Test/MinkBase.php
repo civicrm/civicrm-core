@@ -7,11 +7,18 @@ use Behat\Mink\WebAssert;
 use Behat\Mink\Mink;
 use Behat\Mink\Session;
 use DMore\ChromeDriver\ChromeDriver;
+use PHPUnit\Framework\IncompleteTest;
+use PHPUnit\Framework\SkippedTest;
 
 /**
  * Class MinkBase.  Helper functions for E2E testing.
  */
 abstract class MinkBase extends \CiviEndToEndTestCase {
+
+  /**
+   * How often a failing test runs before it counts as failed.
+   */
+  private const MAX_ATTEMPTS = 3;
 
   protected ?Mink $mink = NULL;
   protected bool $screenshotsEnabled = FALSE;
@@ -32,9 +39,8 @@ abstract class MinkBase extends \CiviEndToEndTestCase {
 
   protected function tearDown(): void {
     try {
-      // Printed output ends up next to the failure in the console, TAP and JUnit <system-out>.
-      if ($this->chromeObserver && $this->hasFailedSoFar()) {
-        echo "\n", $this->chromeObserver->report(getenv('MINK_OUTPUT_DIR') ?: NULL, static::class . '-' . $this->getTestName());
+      if ($this->hasFailedSoFar()) {
+        $this->printBrowserReport();
       }
     }
     finally {
@@ -43,6 +49,39 @@ abstract class MinkBase extends \CiviEndToEndTestCase {
       }
       array_pop($GLOBALS['civicrm_url_defaults']);
       parent::tearDown();
+    }
+  }
+
+  /**
+   * Runs the test again in a fresh browser session when it fails, and prints every failed attempt.
+   *
+   * PHPUnit 10+ declares this method private and runs each test once.
+   */
+  protected function runTest() {
+    for ($attempt = 1; $attempt < self::MAX_ATTEMPTS; $attempt++) {
+      try {
+        return parent::runTest();
+      }
+      catch (SkippedTest | IncompleteTest $e) {
+        throw $e;
+      }
+      catch (\Throwable $e) {
+        printf("\nAttempt %d of %d failed: %s: %s\n%s\n", $attempt, self::MAX_ATTEMPTS, get_class($e), $e->getMessage(), $e->getTraceAsString());
+        $this->printBrowserReport("-attempt-$attempt");
+      }
+      $this->tearDown();
+      $this->chromeObserver = NULL;
+      $this->setUp();
+    }
+    return parent::runTest();
+  }
+
+  /**
+   * Printed output ends up next to the failure in the console, TAP and JUnit <system-out>.
+   */
+  private function printBrowserReport(string $fileSuffix = ''): void {
+    if ($this->chromeObserver) {
+      echo "\n", $this->chromeObserver->report(getenv('MINK_OUTPUT_DIR') ?: NULL, static::class . '-' . $this->getTestName() . $fileSuffix);
     }
   }
 

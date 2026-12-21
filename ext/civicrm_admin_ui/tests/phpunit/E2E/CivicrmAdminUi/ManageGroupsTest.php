@@ -18,8 +18,6 @@ class E2E_CivicrmAdminUi_ManageGroupsTest extends \Civi\Test\MinkBase {
   }
 
   /**
-   * @group ornery
-   *
    * @return void
    * @throws \Behat\Mink\Exception\DriverException
    * @throws \Behat\Mink\Exception\ElementNotFoundException

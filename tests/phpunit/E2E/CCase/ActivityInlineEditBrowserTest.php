@@ -9,7 +9,6 @@ use Civi\Api4\Activity;
  * Inline edits of case activities in the activity lists.
  *
  * @group e2e
- * @group ornery
  */
 class ActivityInlineEditBrowserTest extends Civi\Test\MinkBase {
 

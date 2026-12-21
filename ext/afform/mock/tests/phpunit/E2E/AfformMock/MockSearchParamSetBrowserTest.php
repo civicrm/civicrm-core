@@ -29,7 +29,6 @@ class MockSearchParamSetBrowserTest extends Civi\Test\MinkBase {
   /**
    * The fields take the values of the SearchParamSet in the url.
    *
-   * @group ornery
    * @dataProvider getUrls
    */
   public function testValuesFromSavedSet(array $urlValues, string $firstName, string $lastName): void {

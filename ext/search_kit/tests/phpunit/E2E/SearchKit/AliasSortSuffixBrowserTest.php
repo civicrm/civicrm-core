@@ -9,7 +9,6 @@ use Civi\Api4\SavedSearch;
  * A sort on a column alias with a suffix, when the column changes in the SearchKit editor.
  *
  * @group e2e
- * @group ornery
  */
 class AliasSortSuffixBrowserTest extends Civi\Test\MinkBase {
 
@@ -91,7 +90,7 @@ class AliasSortSuffixBrowserTest extends Civi\Test\MinkBase {
       const el = angular.element(document.querySelector("#crm-saved-search-label"));
       el.scope().$apply(() => { el.controller("crmSearchAdmin").savedSearch.api_params.select = select; });
     })(' . json_encode($select) . ')');
-    $session->getPage()->find('xpath', '//button[normalize-space(.)="Save"]')->click();
+    $session->getPage()->find('xpath', '//div[contains(@class, "crm-search-admin-outer")]//button[normalize-space(.)="Save"]')->click();
     $this->assertTrue($session->wait(5000, '[...document.querySelectorAll("button")].some(b => b.textContent.trim() === "Saved")'), 'Saved');
 
     $stored = SavedSearch::get(FALSE)->addWhere('id', '=', $savedSearch['id'])->execute()->single();

@@ -8,7 +8,6 @@ use Civi;
  * Perform some tests against `mockLoadedValues.aff.html`.
  *
  * @group e2e
- * @group ornery
  */
 class MockLoadedValuesBrowserTest extends Civi\Test\MinkBase {
 

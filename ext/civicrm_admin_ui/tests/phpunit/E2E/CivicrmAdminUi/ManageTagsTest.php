@@ -16,9 +16,6 @@ class E2E_CivicrmAdminUi_ManageTagsTest extends \Civi\Test\MinkBase {
     \Civi\Test::e2e()->installMe(__DIR__)->apply();
   }
 
-  /**
-   * @group ornery
-   */
   public function testManageTags(): void {
     $session = $this->mink->getSession();
     $page = $session->getPage();

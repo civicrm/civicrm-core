@@ -26,8 +26,6 @@ class MockPublicFormBrowserTest extends Civi\Test\MinkBase {
    * Create a contact with middle name "Donald". Use the custom form to change the middle
    * name to "Donny".
    *
-   * @group ornery
-   *
    * @return void
    * @throws \Behat\Mink\Exception\ElementNotFoundException
    * @throws \CRM_Core_Exception
@@ -40,13 +38,7 @@ class MockPublicFormBrowserTest extends Civi\Test\MinkBase {
     $url = $this->renderToken('{form.mockPublicFormUrl}', $donny);
     $this->visit($url);
 
-    // Goal: Wait for the fields to be populated. But how...?
-    // $session->wait(5000, 'document.querySelectorAll("input#middle-name-1").length > 0');
-    // $session->wait(5000, '!!document.querySelectorAll("input#first-name-0").length && !!document.querySelectorAll("input#first-name-0")[0].value');
-    // $session->wait(5000, '!!document.querySelectorAll("input#middle-name-1").length && document.querySelectorAll("input#middle-name-1")[0].value.length > 0');
-    // $session->wait(5000, 'CRM.$(\'#middle-name-1:contains("Donald")\').length > 0');
-    // $session->wait(5000, 'window.CRM.$(\'#middle-name-1:contains("Donald")\').length > 0');
-    $session->wait(2000); /* FIXME: Cannot get wait-condition to be meaningfully used */
+    $this->assertTrue($session->wait(10000, 'document.querySelector("input#middle-name-1")?.value === "Donald"'), 'Contact loaded');
 
     $middleName = $this->assertSession()->elementExists('css', 'input#middle-name-1');
     $this->assertSame('Donald', $middleName->getValue());
@@ -55,10 +47,7 @@ class MockPublicFormBrowserTest extends Civi\Test\MinkBase {
     $submit = $this->assertSession()->elementExists('css', 'button.af-button.btn-primary');
     $submit->click();
 
-    // Goal: Wait for the "Saved" status message. But how...?
-    // $session->wait(5000, 'document.querySelectorAll(".crm-status-box-msg").length > 0');
-    // $session->wait(5000, 'CRM.$(\'.crm-status-box-msg:contains("Saved")\').length > 1');
-    $session->wait(2000); /* FIXME: Cannot get wait-condition to be meaningfully used */
+    $this->assertTrue($session->wait(10000, '!!document.querySelector(".crm-status-box-outer.status-success")'), 'Form saved');
 
     $this->assertSame('Donny', $this->getContact($donny)['middle_name'], 'Middle name has been updated');
   }
