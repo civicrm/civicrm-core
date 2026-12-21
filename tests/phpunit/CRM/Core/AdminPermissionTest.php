@@ -57,7 +57,6 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
     'CiviCase Settings',
     'CiviContribute Component Settings',
     'Participant Statuses',
-    'Mailer Settings',
     'Create New Report from Template',
     'Manage Templates',
   ];
@@ -117,6 +116,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/date', ['administer CiviCRM system'], 'and'],
       ['civicrm/admin/sms/provider', ['administer CiviCRM system'], 'and'],
       ['civicrm/admin/sms/provider/edit', ['administer CiviCRM system'], 'and'],
+      ['civicrm/admin/mail', ['access CiviMail', 'administer CiviCRM system'], 'and'],
+      ['civicrm/admin/setting/preferences/mailing', ['access CiviMail', 'administer CiviCRM system'], 'and'],
     ];
   }
 
