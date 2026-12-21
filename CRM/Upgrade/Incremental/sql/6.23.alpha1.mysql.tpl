@@ -238,3 +238,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/domain?action=update&reset=1'
   AND `permission` = 'administer CiviCRM';
+
+-- Import/Export Mappings: menu item uses the same permission as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/mapping?reset=1'
+  AND `permission` = 'administer CiviCRM';
