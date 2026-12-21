@@ -704,6 +704,10 @@ class Submit extends AbstractProcessor {
             ['is_active', '=', $isActive],
             ['relationship_type_id', '=', $relationship['relationship_type_id']],
           ];
+          // A case role only matches the same role on the same case
+          if (!empty($relationship['case_id'])) {
+            $where[] = ['case_id', '=', $relationship['case_id']];
+          }
           // Reciprocal relationship types need an extra check
           if ($isReciprocal) {
             $where[] = [
