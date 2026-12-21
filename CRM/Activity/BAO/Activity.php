@@ -460,45 +460,6 @@ class CRM_Activity_BAO_Activity extends CRM_Activity_DAO_Activity {
 
     $transaction->commit();
     if (empty($params['skipRecentView'])) {
-      $recentOther = [];
-      if (!empty($params['case_id'])) {
-        $caseId = CRM_Utils_Array::first((array) $params['case_id']);
-        $caseContactID = CRM_Core_DAO::getFieldValue('CRM_Case_DAO_CaseContact', $caseId, 'contact_id', 'case_id');
-        $url = CRM_Utils_System::url('civicrm/case/activity/view',
-          "reset=1&aid={$activity->id}&cid={$caseContactID}&caseID={$caseId}&context=home"
-        );
-      }
-      else {
-        $q = "action=view&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home";
-        if ($activity->activity_type_id != CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Email')) {
-          $url = CRM_Utils_System::url('civicrm/activity', $q);
-          if ($activity->activity_type_id == CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Print PDF Letter')) {
-            $recentOther['editUrl'] = CRM_Utils_System::url('civicrm/activity/pdf/add',
-              "action=update&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid={$params['source_contact_id']}&context=home"
-            );
-          }
-          else {
-            $recentOther['editUrl'] = CRM_Utils_System::url('civicrm/activity/add',
-              "action=update&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home"
-            );
-          }
-
-          if (CRM_Core_Permission::check("delete activities")) {
-            $recentOther['deleteUrl'] = CRM_Utils_System::url('civicrm/activity',
-              "action=delete&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home"
-            );
-          }
-        }
-        else {
-          $url = CRM_Utils_System::url('civicrm/activity/view', $q);
-          if (CRM_Core_Permission::check('delete activities')) {
-            $recentOther['deleteUrl'] = CRM_Utils_System::url('civicrm/activity',
-              "action=delete&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home"
-            );
-          }
-        }
-      }
-
       if (!isset($activity->parent_id)) {
         $recentContactDisplay = CRM_Contact_BAO_Contact::displayName($recentContactId);
         // add the recently created Activity
@@ -515,13 +476,16 @@ class CRM_Activity_BAO_Activity extends CRM_Activity_DAO_Activity {
           $title .= ' (' . $activityType . ')';
         }
 
+        // The activity has not been filed on the case yet, so the case id has to be passed in
+        $caseId = CRM_Utils_Array::first((array) ($params['case_id'] ?? NULL));
+        $links = self::getRecentItemLinks((int) $activity->id, $caseId ? (int) $caseId : NULL);
         CRM_Utils_Recent::add($title,
-          $url,
+          $links['view_url'] ?? NULL,
           $activity->id,
           'Activity',
           $recentContactId,
           $recentContactDisplay,
-          $recentOther
+          $links
         );
       }
     }
@@ -1776,11 +1740,12 @@ WHERE entity_id =%1 AND entity_table = %2";
    * @return array
    */
   protected static function getPermittedActivityTypes() {
-    $userID = (int) CRM_Core_Session::getLoggedInContactID();
-    if (!isset(Civi::$statics[__CLASS__]['permitted_activity_types'][$userID])) {
+    $componentIDs = array_keys(self::activityComponents(FALSE));
+    // Keyed by component, as the user or their permissions can change during a request
+    $cacheKey = implode(',', $componentIDs);
+    if (!isset(Civi::$statics[__CLASS__]['permitted_activity_types'][$cacheKey])) {
       $permittedActivityTypes = [];
-      $components = self::activityComponents(FALSE);
-      $componentClause = empty($components) ? '' : (' OR component_id IN (' . implode(', ', array_keys($components)) . ')');
+      $componentClause = $componentIDs ? " OR component_id IN ($cacheKey)" : '';
 
       $types = CRM_Core_DAO::executeQuery(
         "
@@ -1792,9 +1757,9 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
         $permittedActivityTypes[$type['activity_type_id']] = (int) $type['activity_type_id'];
       }
       asort($permittedActivityTypes);
-      Civi::$statics[__CLASS__]['permitted_activity_types'][$userID] = $permittedActivityTypes;
+      Civi::$statics[__CLASS__]['permitted_activity_types'][$cacheKey] = $permittedActivityTypes;
     }
-    return Civi::$statics[__CLASS__]['permitted_activity_types'][$userID];
+    return Civi::$statics[__CLASS__]['permitted_activity_types'][$cacheKey];
   }
 
   /**
@@ -1884,24 +1849,36 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
   }
 
   /**
-   * Get the edit and delete links to show with an activity in the recent items list.
+   * Get the links to show with an activity in the recent items list.
    *
-   * Only includes links to actions which the activity type and the user's permissions allow.
+   * Only includes edit and delete links which the activity type and the user's permissions allow.
    *
    * @internal
    *
    * @param int $activityID
+   * @param int|null $caseID
+   *   Only needed if the activity has not been filed on the case yet. Otherwise it is looked up.
    *
-   * @return array{edit_url?: string, delete_url?: string}
+   * @return array{view_url?: string, edit_url?: string, delete_url?: string}
    */
-  public static function getRecentItemLinks(int $activityID): array {
+  public static function getRecentItemLinks(int $activityID, ?int $caseID = NULL): array {
     // Permissions are checked below by the same rules as the activity form, which differ from the api's
-    $paths = \Civi\Api4\Activity::getLinks(FALSE)
+    $getLinks = \Civi\Api4\Activity::getLinks(FALSE)
       ->addValue('id', $activityID)
-      ->addWhere('ui_action', 'IN', ['update', 'delete'])
-      ->execute()->column('path', 'ui_action');
+      ->addWhere('ui_action', 'IN', ['view', 'update', 'delete']);
+    if ($caseID) {
+      $getLinks->addValue('case_id', $caseID);
+    }
+    $paths = $getLinks->execute()->column('path', 'ui_action');
     $links = [];
-    if (isset($paths['update']) && self::checkPermission($activityID, CRM_Core_Action::UPDATE)) {
+    if (isset($paths['view'])) {
+      $links['view_url'] = CRM_Utils_System::url($paths['view']);
+    }
+    // For an activity not yet filed on its case, `checkPermission()` would apply the rules for non-case activities
+    $canEdit = isset($paths['update']) && ($caseID ?
+      CRM_Case_BAO_Case::checkPermission($activityID, 'edit') :
+      self::checkPermission($activityID, CRM_Core_Action::UPDATE));
+    if ($canEdit) {
       $links['edit_url'] = CRM_Utils_System::url($paths['update']);
     }
     if (isset($paths['delete']) && CRM_Core_Permission::check('delete activities')) {
