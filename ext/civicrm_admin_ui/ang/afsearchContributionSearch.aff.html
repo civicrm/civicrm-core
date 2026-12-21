@@ -1,0 +1,33 @@
+<div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="Contribution_Contact_contact_id_01.sort_name,Contribution_Contact_contact_id_01.email_primary.email" defn="{label: 'Contributor', input_type: 'Text', input_attrs: {placeholder: 'Name or Email'}}" />
+    <af-field name="receive_date" defn="{label: 'Contribution Date', input_type: 'Select', search_range: true}" />
+    <af-field name="total_amount" defn="{label: 'Amount', required: false, input_type: 'Number', search_range: true}" />
+    <af-field name="contribution_status_id" defn="{input_attrs: {multiple: true}}" />
+  </div>
+  <div class="af-container af-layout-inline">
+    <af-field name="Contribution_LineItem_contribution_id_01.financial_type_id" defn="{label: 'Financial Type', input_attrs: {multiple: true}}" />
+    <af-field name="contribution_page_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="payment_instrument_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="campaign_id" defn="{input_attrs: {multiple: true}}" />
+  </div>
+  <details class="af-container af-layout-inline" af-title="More Filters">
+    <af-field name="source" />
+    <af-field name="currency" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="ISNULL_thankyou_date" defn="{input_type: 'Radio', search_operator: '!=', label: 'Thank-you Sent?'}" />
+    <af-field name="ISNULL_receipt_date" defn="{input_type: 'Radio', search_operator: '!=', label: 'Receipt Sent?'}" />
+    <af-field name="ISNULL_contribution_recur_id" defn="{input_type: 'Radio', search_operator: '!=', label: 'Recurring?'}" />
+    <af-field name="is_pay_later" defn="{input_type: 'Radio', label: 'Pay Later?'}" />
+    <af-field name="invoice_number" />
+    <af-field name="trxn_id" defn="{label: 'Transaction ID'}" />
+    <af-field name="check_number" />
+    <af-field name="cancel_date" defn="{label: 'Cancel Date', input_type: 'Select', search_range: true}" />
+    <af-field name="cancel_reason" />
+    <af-field name="id" defn="{label: 'Contribution ID', input_attrs: {}}" />
+    <af-field name="Contribution_Contact_contact_id_01.contact_type" defn="{label: 'Contact Type', input_attrs: {multiple: true}}" />
+    <af-field name="Contribution_Contact_contact_id_01.groups" defn="{label: 'Groups', input_attrs: {multiple: true}}" />
+    <af-field name="Contribution_Contact_contact_id_01.tags" defn="{label: 'Tags', input_attrs: {multiple: true}}" />
+    <af-field name="is_test" defn="{input_type: 'Radio', afform_default: '0', label: 'Test?'}" />
+  </details>
+  <crm-search-display-table search-name="Contribution_Search" display-name="Contribution_Search_Table"></crm-search-display-table>
+</div>
