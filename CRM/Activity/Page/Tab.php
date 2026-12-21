@@ -81,7 +81,9 @@ class CRM_Activity_Page_Tab extends CRM_Core_Page {
       'Print PDF Letter'
     );
 
-    switch ($activityTypeId) {
+    // The type in the url only chooses the form when adding.
+    // An existing activity goes to the activity form, which reads the type from the record.
+    switch ($this->_id ? NULL : $activityTypeId) {
       case $emailTypeValue:
         $wrapper = new CRM_Utils_Wrapper();
         $arguments = ['attachUpload' => 1];
@@ -198,7 +200,7 @@ class CRM_Activity_Page_Tab extends CRM_Core_Page {
         'Print PDF Letter'
       );
 
-      if (in_array($activityTypeId, [$emailTypeValue, $letterTypeValue])) {
+      if (!$this->_id && in_array($activityTypeId, [$emailTypeValue, $letterTypeValue])) {
         return;
       }
     }

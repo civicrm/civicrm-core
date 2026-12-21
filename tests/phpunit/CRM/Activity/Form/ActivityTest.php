@@ -535,8 +535,6 @@ ENDBODY;
   public static function viewButtonsByActivityType(): array {
     return [
       'Meeting' => ['Meeting', [], TRUE, TRUE],
-      'Email' => ['Email', [], FALSE, TRUE],
-      'Bulk Email' => ['Bulk Email', [], FALSE, FALSE],
       'Mass SMS' => ['Mass SMS', [], FALSE, FALSE],
       'Inbound Email' => ['Inbound Email', [], FALSE, FALSE],
       'Inbound Email with permission' => ['Inbound Email', ['edit inbound email basic information'], TRUE, TRUE],
@@ -615,6 +613,78 @@ ENDBODY;
 
     CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'edit inbound email basic information';
     $this->assertTrue(CRM_Case_BAO_Case::isActivityRestoreAllowed($inboundEmailID));
+  }
+
+  /**
+   * An activity with a form of its own is sent there, whichever link led to the standard form.
+   */
+  public function testRedirectToSpecializedForm(): void {
+    $contributionID = $this->createTestEntity('Contribution', [
+      'contact_id' => $this->target,
+      'financial_type_id:name' => 'Donation',
+      'total_amount' => 10,
+    ])['id'];
+    $contributionActivityID = $this->createTestEntity('Activity', [
+      'activity_type_id:name' => 'Contribution',
+      'source_contact_id' => $this->source,
+      'source_record_id' => $contributionID,
+    ], 'contribution')['id'];
+    $emailID = $this->createMailingActivity('Email');
+    $meetingID = $this->createMailingActivity('Meeting');
+
+    $this->assertSame(
+      "civicrm/contact/view/contribution?reset=1&action=view&id=$contributionID",
+      $this->getRedirectUrl($contributionActivityID, 'view')
+    );
+    $this->assertSame("civicrm/activity/view?reset=1&action=view&id=$emailID", $this->getRedirectUrl($emailID, 'view'));
+    $this->assertNull($this->getRedirectUrl($emailID, 'delete'));
+    foreach (['view', 'update', 'delete'] as $action) {
+      $this->assertNull($this->getRedirectUrl($meetingID, $action), $action);
+    }
+  }
+
+  /**
+   * A case activity is sent to the case forms, which have the fields and rules of the case.
+   */
+  public function testCaseActivityRedirectsToCaseForm(): void {
+    CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+    $caseID = $this->createTestEntity('Case', [
+      'case_type_id:name' => 'housing_support',
+      'contact_id' => $this->target,
+      'creator_id' => $this->source,
+    ])['id'];
+    $activityID = $this->createTestEntity('Activity', [
+      'activity_type_id:name' => 'Meeting',
+      'source_contact_id' => $this->source,
+      'case_id' => $caseID,
+    ], 'case meeting')['id'];
+
+    $this->assertSame("civicrm/case/activity/view?reset=1&caseid=$caseID&aid=$activityID", $this->getRedirectUrl($activityID, 'view'));
+    $this->assertSame("civicrm/case/activity?reset=1&caseid=$caseID&id=$activityID&action=update", $this->getRedirectUrl($activityID, 'update'));
+    $this->assertSame("civicrm/case/activity?reset=1&caseid=$caseID&id=$activityID&action=delete", $this->getRedirectUrl($activityID, 'delete'));
+  }
+
+  /**
+   * Open the standard activity form.
+   *
+   * @return string|null
+   *   The path and query it redirected to, or NULL if it showed the activity.
+   */
+  private function getRedirectUrl(int $activityID, string $action): ?string {
+    try {
+      $this->getTestForm('CRM_Activity_Form_Activity', [], [
+        'id' => $activityID,
+        'action' => $action,
+        'cid' => $this->target,
+      ])->processForm(FormWrapper::BUILT);
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      // Clean urls or not, return it as path?query
+      $url = urldecode($e->errorData['url'] ?? '');
+      $url = substr($url, (int) strpos($url, 'civicrm/'));
+      return str_contains($url, '?') ? $url : preg_replace('/&/', '?', $url, 1);
+    }
+    return NULL;
   }
 
   private function createMailingActivity(string $activityType): int {

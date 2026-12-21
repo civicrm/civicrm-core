@@ -288,6 +288,7 @@ class CRM_Activity_Form_Activity extends CRM_Contact_Form_Task {
     ) {
       CRM_Core_Error::statusBounce(ts('You do not have permission to access this page.'));
     }
+    $this->redirectToSpecializedForm();
     $activityTypeName = $this->getActivityValue('activity_type_id:name');
     $isEditable = CRM_Activity_BAO_Activity::isActionAllowedForType($activityTypeName, 'edit');
     $isDeletable = CRM_Activity_BAO_Activity::isActionAllowedForType($activityTypeName, 'delete');
@@ -1199,6 +1200,44 @@ class CRM_Activity_Form_Activity extends CRM_Contact_Form_Task {
       }
     }
     $this->assign('activityTypeNameAndLabel', $activityTypeNameAndLabel);
+  }
+
+  /**
+   * Go to the form which handles this activity, if it is not this one.
+   *
+   * Some activities have a form of their own: e.g. case activities, or an
+   * activity which logs a contribution and is viewed as that contribution.
+   * Activity.getLinks knows which. A link straight to this form (a bookmark,
+   * or a path typed into a SearchKit display) would otherwise show the
+   * activity without the fields and rules of its own form.
+   *
+   * @internal
+   */
+  private function redirectToSpecializedForm(): void {
+    // Subclasses are specialized forms themselves
+    if (get_class($this) !== self::class || !$this->getActivityID()) {
+      return;
+    }
+    $uiAction = NULL;
+    foreach (['view' => CRM_Core_Action::VIEW, 'update' => CRM_Core_Action::UPDATE, 'delete' => CRM_Core_Action::DELETE] as $name => $action) {
+      if ($this->_action & $action) {
+        $uiAction = $name;
+      }
+    }
+    if (!$uiAction) {
+      return;
+    }
+    $link = \Civi\Api4\Activity::getLinks(FALSE)
+      ->addValue('id', $this->getActivityID())
+      ->addWhere('ui_action', '=', $uiAction)
+      ->execute()->first();
+    $url = CRM_Utils_Url::parseUrl($link['path'] ?? '');
+    $path = $url->getPath();
+    // Paths served by this form
+    if (!$path || in_array($path, ['civicrm/activity', 'civicrm/activity/add', 'civicrm/contact/view/activity'], TRUE)) {
+      return;
+    }
+    CRM_Utils_System::redirect(CRM_Utils_System::url($path, $url->getQuery()));
   }
 
   /**
