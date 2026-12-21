@@ -2,7 +2,9 @@
   "use strict";
 
   // Trait provides base methods and properties common to all search display types
-  angular.module('crmSearchDisplay').factory('searchDisplayBaseTrait', function($q, $timeout, $interval, $sce, crmApi4, crmStatus) {
+  angular.module('crmSearchDisplay').factory('searchDisplayBaseTrait', function($q, $interval, $sce, crmApi4, crmStatus) {
+    // Shared across display instances so ORDER BY RAND() stays stable and cacheable across paging/sorting
+    const randomSeed = Math.floor(Math.random() * 10e10);
 
     // Return a base trait shared by all search display controllers
     // Gets mixed in using angular.extend()
@@ -23,14 +25,14 @@
         this.$element = $element;
         this.limit = this.settings.limit;
         this.sort = Array.isArray(this.settings.sort) ? structuredClone(this.settings.sort) : [];
-        // Used to make dom ids unique, and as a seed for ORDER BY RAND() to stabilize random results
+        // Used to make dom ids unique
         this.uniqueId = Math.floor(Math.random() * 10e10);
         this.placeholders = [];
         const placeholderCount = 'placeholder' in this.settings ? this.settings.placeholder : 5;
         for (let p=0; p < placeholderCount; ++p) {
           this.placeholders.push({});
         }
-        const isSubsearch = $element.closest('.crm-search-col-type-subsearch').length > 0;
+        const isSubsearch = this.isSubsearch = $element.closest('.crm-search-col-type-subsearch').length > 0;
 
         // Add keys used by crmSearchDisplayTable.toggleColumns
         const setColumnDefaults = (col) => {
@@ -50,7 +52,7 @@
           crmApi4('SearchDisplay', 'getDefault', {
             savedSearch: this.search,
             select: ['settings'],
-          })
+          }, {cache: true})
           .then((result) => this.columns = result[0].settings.columns)
           .then(() => this.columns.forEach(setColumnDefaults))
           .catch((error) => CRM.alert(ts('Error loading search columns')));
@@ -118,6 +120,7 @@
           }
           ctrl.page = 1;
           ctrl.rowCount = null;
+          ctrl._postRunAbortController?.abort();
           ctrl.onChangeFilters.forEach(callback => callback.call(ctrl));
           if (!ctrl.settings.button) {
             ctrl.getResultsSoon();
@@ -217,16 +220,29 @@
         // - there is a counter (e.g. a contact summary tab)
         // - and the search is hidden or not set to auto-run
         // - or afform filters are present which would interfere with an accurate total
-        // (wait a brief timeout to allow more important things to happen first)
-        $timeout(() => {
-          if (hasCounter && (!(this.loading || this.results) || !angular.equals({}, this.getAfformFilters()))) {
-            const params = this.getApiParams('row_count');
-            // Exclude afform filters
-            params.filters = this.filters;
-            crmApi4('SearchDisplay', 'run', params)
-              .then((result) => setTotalCount(result.count));
-          }
-        }, 900);
+        // (sent at low priority so it is batched with the counts of other displays on the page)
+        let countAbortController;
+        if (hasCounter) {
+          countAbortController = new window.AbortController();
+          const params = this.getApiParams('row_count');
+          // Exclude afform filters
+          params.filters = this.filters;
+          crmApi4('SearchDisplay', 'run', params, {priority: -10, cache: true, signal: countAbortController.signal}).then(
+            (result) => {
+              if (angular.equals({}, this.getAfformFilters())) {
+                this.rowCount = result.count;
+              }
+              setTotalCount(result.count);
+            },
+            () => {}
+          );
+          // Without afform filters, running the search gives the total count so a separate request isn't needed.
+          this.onPreRun.push(() => {
+            if (angular.equals({}, this.getAfformFilters())) {
+              countAbortController.abort();
+            }
+          });
+        }
 
         // Clean up the form handler, visibility poller and pending debounced
         // searches, which are not released by the $scope itself
@@ -240,6 +256,9 @@
           }
           this.getResultsPronto.cancel();
           this.getResultsSoon.cancel();
+          countAbortController?.abort();
+          this._runAbortController?.abort();
+          this._postRunAbortController?.abort();
           // Drop this display's filter labels from the Afform title (e.g. when an ng-if removes it)
           if (this.addedTitle) {
             $scope.$parent.addTitle('');
@@ -304,7 +323,7 @@
           display: this.display,
           sort: this.sort,
           limit: this.limit,
-          seed: this.uniqueId,
+          seed: randomSeed,
           filters: this.getFilters(),
           afform: this.getAfformName()
         };
@@ -317,6 +336,8 @@
       },
 
       onClickSearchButton: function() {
+        // The user explicitly asked for results, so fetch fresh data rather than serving it from cache
+        CRM.api4Manager.clearCache();
         this.rowCount = null;
         this.page = 1;
         // Clear selected rows
@@ -335,11 +356,27 @@
         apiCalls.run = ['SearchDisplay', 'run', apiParams];
         // Run all preRun callbacks
         this.onPreRun.forEach(callback => callback.call(this, apiCalls));
-
         // if there are facets clear existing counts - show blur
         this.afFieldset?.setFacetCounts(null);
 
-        const apiRequest = crmApi4(apiCalls);
+        this._runAbortController?.abort();
+        this._postRunAbortController?.abort();
+        this._runAbortController = new window.AbortController();
+        const postRunSignal = (this._postRunAbortController = new window.AbortController()).signal;
+        // Cache results of the standard `run` action (but not e.g. `runBatch`)
+        const apiConfig = {cache: apiCalls.run[1] === 'run'};
+        if (!statusParams) {
+          apiConfig.signal = this._runAbortController.signal;
+        }
+        // Run main display at high priority, subsearches at regular priority
+        if (!this.isSubsearch) {
+          apiConfig.priority = 10;
+          apiConfig.maxBatchSize = 1;
+        }
+        // When no other apiCalls provided, run singly.
+        const apiRequest = (Object.keys(apiCalls).length === 1) ?
+          crmApi4(apiCalls.run[0], apiCalls.run[1], apiCalls.run[2], apiConfig).then((run) => ({run})) :
+          crmApi4(apiCalls);
         apiRequest.then((apiResults) => {
           if (requestId < this._runCount) {
             return; // Another request started after this one
@@ -347,41 +384,41 @@
           this.results = apiResults.run;
           this.loading = false;
           this.serverError = null;
-          // Update rowCount if running for the first time or during an update op
-          if (!this.rowCount || editedRow) {
-            // No need to fetch count if on page 1 and result count is under the limit
-            if (!this.limit || (this.results.length < this.limit && this.page === 1)) {
-              this.rowCount = this.results.length;
-            }
-            else if (this.settings.pager || this.settings.headerCount) {
-              const params = this.getApiParams('row_count');
-              crmApi4('SearchDisplay', 'run', params).then((result) => {
-                if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
-                  return; // Another request started, or the filters changed, after this one
-                }
-
+          // If on page 1 and result count is under the limit, simply assign rowCount directly
+          if (!this.limit || (this.results.length < this.limit && this.page === 1)) {
+            this.rowCount = this.results.length;
+          }
+          // Fetch rowCount if running for the first time or during an update op
+          else if ((!this.rowCount || editedRow) && (this.settings.pager || this.settings.headerCount)) {
+            const params = this.getApiParams('row_count');
+            // Row counts can be time-consuming so send them singly, except in subsearches where there can be one per row
+            const maxBatchSize = this.isSubsearch ? undefined : 1;
+            crmApi4('SearchDisplay', 'run', params, {priority: -1, maxBatchSize, cache: true, signal: postRunSignal}).then((result) => {
+              // Guard against filters changing in the same $digest before onChangeFilters $watch runs
+              if (angular.equals(params.filters, this.getFilters())) {
                 this.rowCount = result.count;
-              });
-            }
+              }
+            }, () => {});
           }
           // Add any facet filter counts
-          if (this.getAfformFacets()) {
+          if (this.getAfformFacets() && !postRunSignal.aborted) {
             // If there are 0 rows and no afform filters, all facet counts are 0
             if (this.rowCount === 0 && angular.equals({}, this.getAfformFilters())) {
               this.afFieldset.setFacetCounts({});
             }
             else {
               const params = this.getApiParams('facet_counts');
-              crmApi4('SearchDisplay', 'run', params)
+              // Limit to a single call (maxBatchSize: 1) because facet queries can be intense
+              crmApi4('SearchDisplay', 'run', params, {maxBatchSize: 1, cache: true, signal: postRunSignal})
                 .then((result) => {
-                  if (requestId < this._runCount || !angular.equals(params.filters, this.getFilters())) {
-                    return; // Another request started, or the filters changed, after this one
+                  // Guard against filters changing in the same $digest before onChangeFilters $watch runs
+                  if (angular.equals(params.filters, this.getFilters())) {
+                    this.afFieldset.setFacetCounts(result);
                   }
-                  this.afFieldset.setFacetCounts(result);
                 })
-                .catch(() => {
-                  if (requestId < this._runCount) {
-                    return; // not a problem if a superceded request fails
+                .catch((error) => {
+                  if (error?.name === 'AbortError') {
+                    return; // Not a problem if an aborted request fails
                   }
                   CRM.alert(ts('Error loading option counts'), null, 'warning');
                   this.afFieldset.setFacetCounts('?');
@@ -391,15 +428,15 @@
           // Run all postRun callbacks on success
           this.onPostRun.forEach(callback => callback.call(this, apiResults, 'success', editedRow));
         }, (error) => {
-          if (requestId < this._runCount) {
-            return; // Another request started after this one
+          if (error?.name === 'AbortError' || requestId < this._runCount) {
+            return; // Aborted on destroy, or another request started after this one
           }
           this.results = [];
           this.rowCount = null;
           this.loading = false;
           this.afFieldset?.setFacetCounts('?');
           // Show error message if e.g. query timed out
-          this.serverError = error?.run?.error_message ?? ts('Connection error');
+          this.serverError = error?.run?.error_message ?? error?.error_message ?? ts('Connection error');
           // Run all postRun callbacks on error
           this.onPostRun.forEach(callback => callback.call(this, error, 'error', editedRow));
         });
