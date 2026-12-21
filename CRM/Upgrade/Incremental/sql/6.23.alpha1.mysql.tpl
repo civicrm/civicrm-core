@@ -281,3 +281,10 @@ SET `permission` = 'administer Reports,administer CiviCRM data',
     `permission_operator` = 'AND'
 WHERE `url` = 'civicrm/admin/report/options/report_template?reset=1'
   AND `permission` = 'administer Reports';
+
+-- Custom Fields: menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data,access all custom data',
+    `permission_operator` = 'AND'
+WHERE `url` = 'civicrm/admin/custom/group?reset=1'
+  AND `permission` IN ('administer CiviCRM', 'administer CiviCRM data');

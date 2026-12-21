@@ -740,7 +740,7 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
       }
 
       // Add data for popup link. Normally this is handled by CRM_Core_Form->addSelect
-      $canEditOptions = CRM_Core_Permission::check('administer CiviCRM');
+      $canEditOptions = CRM_Core_Permission::check(['administer CiviCRM data', 'access all custom data']);
       if ($field->option_group_id && !$search && $canEditOptions) {
         $customFieldAttributes += [
           'data-api-entity' => $field->getEntity(),

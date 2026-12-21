@@ -257,24 +257,16 @@ class CRM_Core_Permission {
   }
 
   /**
+   * Can the user bypass custom group ACLs?
+   *
+   * Only 'access all custom data' grants this. Administrative permissions
+   * deliberately do not (see CRM-5472).
+   *
    * @param int $userId
    * @return bool
    */
   public static function customGroupAdmin($userId = NULL) {
-    // check if user has all powerful permission
-    // or administer civicrm permission (CRM-1905)
-    if (self::check('access all custom data', $userId)) {
-      return TRUE;
-    }
-
-    if (
-      self::check('administer Multiple Organizations', $userId) &&
-      self::isMultisiteEnabled()
-    ) {
-      return TRUE;
-    }
-
-    return self::check('administer CiviCRM data', $userId);
+    return self::check('access all custom data', $userId);
   }
 
   /**
@@ -293,7 +285,7 @@ class CRM_Core_Permission {
     // Hook expects a flat array of [id => name]
     $customGroups = array_combine(array_keys($customGroups), array_column($customGroups, 'name'));
 
-    // Administrators and users with 'access all custom data' can see all custom groups.
+    // Users with 'access all custom data' can see all custom groups.
     if (self::customGroupAdmin($userId)) {
       return array_keys($customGroups);
     }
@@ -821,7 +813,7 @@ class CRM_Core_Permission {
       ],
       'access all custom data' => [
         'label' => $prefix . ts('access all custom data'),
-        'description' => ts('View all custom fields regardless of ACL rules'),
+        'description' => ts('View and edit all custom field groups regardless of custom group ACLs. Access to the records they belong to (e.g. contacts) is still controlled by permissions and ACLs.'),
       ],
       'view all activities' => [
         'label' => $prefix . ts('view all activities'),
@@ -1391,6 +1383,7 @@ class CRM_Core_Permission {
     $permissions['custom_field'] = [
       'default' => [
         'administer CiviCRM data',
+        'access all custom data',
       ],
       'get' => [
         ['access CiviCRM', 'access all custom data'],
@@ -1857,8 +1850,10 @@ class CRM_Core_Permission {
       ],
     ];
 
+    // CustomValue get/create don't apply custom group ACLs, so they need the permission that bypasses them.
     $permissions['custom_value'] = [
       'gettree' => ['access CiviCRM'],
+      'default' => ['administer CiviCRM', 'access all custom data'],
     ];
 
     $permissions['location_type'] = [
