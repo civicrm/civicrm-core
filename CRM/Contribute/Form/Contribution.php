@@ -1247,11 +1247,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
 
     $this->set('params', $this->_params);
 
-    // Result has all the stuff we need
-    // lets archive it to a financial transaction
-    if ($financialType->is_deductible) {
-      $this->set('is_deductible', TRUE);
-    }
     $contributionParams = [
       'id' => $this->getContributionID(),
       'contact_id' => $this->getContactID(),
@@ -1414,7 +1409,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
         $params, $financialType->id, $receiptDate,
         $recurringContributionID), $contributionParams
       );
-      $contributionParams['non_deductible_amount'] = $this->getNonDeductibleAmount($params, $financialType, FALSE);
+      $contributionParams['non_deductible_amount'] = $this->getNonDeductibleAmount($params, FALSE);
       $contributionParams['skipCleanMoney'] = TRUE;
       // @todo this is the wrong place for this - it should be done as close to form submission
       // as possible
@@ -1590,17 +1585,16 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * it.
    *
    * @param array $params
-   * @param CRM_Financial_BAO_FinancialType $financialType
    * @param bool $online
    *
    * @return array
    */
-  private function getNonDeductibleAmount($params, $financialType, $online) {
+  private function getNonDeductibleAmount($params, $online) {
     if (isset($params['non_deductible_amount']) && (!empty($params['non_deductible_amount']))) {
       return $params['non_deductible_amount'];
     }
     else {
-      if ($financialType->is_deductible) {
+      if ($this->isDeductible()) {
         if ($online && isset($params['selectProduct'])) {
           $selectProduct = $params['selectProduct'] ?? NULL;
         }
@@ -2139,7 +2133,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * @see https://issues.civicrm.org/jira/browse/CRM-11956
    * if non_deductible_amount exists i.e. Additional Details field set was opened [and staff typed something] -
    * if non_deductible_amount does NOT exist - then calculate it depending on:
-   * $financialType->is_deductible and whether there is a product (premium).
+   * whether the financial type is deductible and whether there is a product (premium).
    *
    * @param $params
    * @param $formValues
@@ -2160,11 +2154,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
       }
     }
 
-    $financialType = new CRM_Financial_DAO_FinancialType();
-    $financialType->id = $params['financial_type_id'];
-    $financialType->find(TRUE);
-
-    if ($financialType->is_deductible) {
+    if ($this->isDeductible()) {
 
       if (isset($formValues['product_name'][0])) {
         $selectProduct = $formValues['product_name'][0];
@@ -2695,6 +2685,15 @@ WHERE  contribution_id = {$id}
       }
     }
     return $source;
+  }
+
+  /**
+   * @return bool
+   */
+  private function isDeductible(): bool {
+    return FinancialType::get(FALSE)
+      ->addWhere('id', '=', $this->getFinancialTypeID())
+      ->execute()->single()['is_deductible'];
   }
 
 }
