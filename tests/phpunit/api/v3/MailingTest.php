@@ -940,6 +940,62 @@ SELECT event_queue_id, time_stamp FROM {$temporaryTableName}";
   //---------- civicrm_mailing_event_reply methods -----------
 
   /**
+   * @see testMailerReplyReportsForwardingFailure()
+   */
+  public static function forwardingFailures(): array {
+    return [
+      'PEAR error' => ['pear'],
+      'Thrown exception' => ['throw'],
+      'Returned exception' => ['return'],
+    ];
+  }
+
+  /**
+   * @dataProvider forwardingFailures
+   */
+  public function testMailerReplyReportsForwardingFailure(string $failure): void {
+    $mailing = $this->createTestEntity('Mailing', [
+      'name' => 'Reply forwarding',
+      'subject' => 'Test',
+      'forward_replies' => TRUE,
+      'replyto_email' => 'forward@example.org',
+    ]);
+    $email = $this->createTestEntity('Email', [
+      'contact_id' => $this->_contactID,
+      'email' => 'sender@example.org',
+    ]);
+    $queue = $this->createTestEntity('MailingEventQueue', [
+      'mailing_id' => $mailing['id'],
+      'contact_id' => $this->_contactID,
+      'email_id' => $email['id'],
+      'hash' => 'abc',
+    ]);
+    $mailer = $this->createMock(Mail::class);
+    $mailer->expects($this->once())->method('send')->willReturnCallback(function () use ($failure) {
+      return match ($failure) {
+        'pear' => PEAR::raiseError('Connection refused', NULL, PEAR_ERROR_RETURN),
+        'throw' => throw new CRM_Core_Exception('Connection refused'),
+        'return' => new CRM_Core_Exception('Connection refused'),
+      };
+    });
+    CRM_Utils_Hook::singleton()->setHook('civicrm_alterMailer', function (&$transport) use ($mailer) {
+      $transport = $mailer;
+    });
+
+    $result = $this->callAPIFailure('Mailing', 'event_reply', [
+      'event_queue_id' => $queue['id'],
+      'hash' => $queue['hash'],
+      'replyTo' => 'sender@example.org',
+      'fullEmail' => "From: sender@example.org\r\nTo: reply@example.org\r\nSubject: Test\r\n\r\nReply",
+    ]);
+    $this->assertSame('mailing_reply_forward_failed', $result['error_code']);
+    $this->assertSame('Failed to forward the mailing reply.', $result['error_message']);
+    $this->assertSame(1, \Civi\Api4\MailingEventReply::get(FALSE)
+      ->addWhere('event_queue_id', '=', $queue['id'])
+      ->selectRowCount()->execute()->countMatched());
+  }
+
+  /**
    * Test civicrm_mailing_event_reply with wrong params.
    *
    * Note that tests like this are slightly better than no test but an
