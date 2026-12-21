@@ -9,8 +9,7 @@
     },
     templateUrl: '~/crmSearchAdmin/displays/common/searchAdminPagerConfig.html',
     controller: function($scope) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
       function getDefaultSettings() {
         return {
@@ -19,7 +18,7 @@
         };
       }
 
-      this.$onInit = function() {
+      this.$onInit = () => {
         // Legacy support
         if (this.display.settings.pager === true) {
           this.display.settings.pager = getDefaultSettings();
@@ -32,7 +31,7 @@
         }
       };
 
-      this.togglePager = function() {
+      this.togglePager = () => {
         this.display.settings.pager = this.display.settings.pager ? false : getDefaultSettings();
         if (this.display.settings.pager && !this.display.settings.limit) {
           this.toggleLimit();
@@ -41,19 +40,19 @@
         }
       };
 
-      this.toggleLimit = function() {
-        if (ctrl.display.settings.limit) {
-          ctrl.display.settings.limit = 0;
+      this.toggleLimit = () => {
+        if (this.display.settings.limit) {
+          this.display.settings.limit = 0;
         } else {
-          ctrl.display.settings.limit = CRM.crmSearchAdmin.defaultPagerSize;
+          this.display.settings.limit = CRM.crmSearchAdmin.defaultPagerSize;
         }
       };
 
       // When user deletes limit, set it to 0 and disable pager
-      this.onChangeLimit = function() {
-        if (!ctrl.display.settings.limit) {
-          ctrl.display.settings.limit = 0;
-          ctrl.display.settings.pager = false;
+      this.onChangeLimit = () => {
+        if (!this.display.settings.limit) {
+          this.display.settings.limit = 0;
+          this.display.settings.pager = false;
         }
       };
 

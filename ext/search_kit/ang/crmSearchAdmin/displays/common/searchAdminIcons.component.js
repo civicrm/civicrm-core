@@ -10,16 +10,15 @@
     },
     templateUrl: '~/crmSearchAdmin/displays/common/searchAdminIcons.html',
     controller: function($scope, $element, $timeout, searchMeta) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
       this.getField = (fieldName) => {
-        return searchMeta.getField(fieldName, ctrl.crmSearchAdmin.savedSearch);
+        return searchMeta.getField(fieldName, this.crmSearchAdmin.savedSearch);
       };
 
-      this.fields = function() {
-        let allFields = ctrl.crmSearchAdmin.getAllFields(ctrl.crmSearchAdmin.savedSearch, ':name', ['Field', 'Custom', 'Extra', 'Pseudo']);
-        let selectFields = ctrl.crmSearchAdmin.getSelectFields(ctrl.crmSearchAdmin.savedSearch);
+      this.fields = () => {
+        let allFields = this.crmSearchAdmin.getAllFields(this.crmSearchAdmin.savedSearch, ':name', ['Field', 'Custom', 'Extra', 'Pseudo']);
+        let selectFields = this.crmSearchAdmin.getSelectFields(this.crmSearchAdmin.savedSearch);
         // Use machine names not labels for option matching
         selectFields.forEach((field) => field.id = field.id.replace(':label', ':name'));
         return {
@@ -27,14 +26,14 @@
         };
       };
 
-      this.$onInit = function() {
-        $element.on('hidden.bs.dropdown', function() {
-          $timeout(function() {
-            ctrl.menuOpen = false;
+      this.$onInit = () => {
+        $element.on('hidden.bs.dropdown', () => {
+          $timeout(() => {
+            this.menuOpen = false;
           });
         });
-        const allFields = ctrl.crmSearchAdmin.getAllFields(ctrl.crmSearchAdmin.savedSearch, ':icon');
-        let entityLabel = searchMeta.getEntity(ctrl.crmSearchAdmin.savedSearch.api_entity).title;
+        const allFields = this.crmSearchAdmin.getAllFields(this.crmSearchAdmin.savedSearch, ':icon');
+        let entityLabel = searchMeta.getEntity(this.crmSearchAdmin.savedSearch.api_entity).title;
         // Gather all fields with an icon
         function getIconFields(iconFields, group, i) {
           if (group.children) {
@@ -48,12 +47,12 @@
             });
           }
         }
-        ctrl.iconFields = [];
-        allFields.forEach((group, i) => getIconFields(ctrl.iconFields, group, i));
-        ctrl.iconFieldMap = Object.fromEntries(ctrl.iconFields.map((field) => [field.id, field]));
+        this.iconFields = [];
+        allFields.forEach((group, i) => getIconFields(this.iconFields, group, i));
+        this.iconFieldMap = Object.fromEntries(this.iconFields.map((field) => [field.id, field]));
       };
 
-      this.onSelectField = function(clause) {
+      this.onSelectField = (clause) => {
         if (clause[0]) {
           clause[1] = '=';
           clause.length = 2;
@@ -62,23 +61,23 @@
         }
       };
 
-      this.addIcon = function(field) {
-        ctrl.item.icons = ctrl.item.icons || [];
+      this.addIcon = (field) => {
+        this.item.icons = this.item.icons || [];
         if (field) {
-          ctrl.item.icons.push({field: field, side: 'left'});
+          this.item.icons.push({field: field, side: 'left'});
         }
         else {
-          searchMeta.pickIcon().then(function(icon) {
+          searchMeta.pickIcon().then((icon) => {
             if (icon) {
-              ctrl.item.icons.push({icon: icon, side: 'left', if: []});
+              this.item.icons.push({icon: icon, side: 'left', if: []});
             }
           });
         }
       };
 
-      this.pickIcon = function(index) {
-        const item = ctrl.item.icons[index];
-        searchMeta.pickIcon().then(function(icon) {
+      this.pickIcon = (index) => {
+        const item = this.item.icons[index];
+        searchMeta.pickIcon().then((icon) => {
           if (icon) {
             item.icon = icon;
             delete item.field;
@@ -87,8 +86,8 @@
         });
       };
 
-      this.setIconField = function(field, index) {
-        const item = ctrl.item.icons[index];
+      this.setIconField = (field, index) => {
+        const item = this.item.icons[index];
         delete item.icon;
         delete item.if;
         item.field = field;
