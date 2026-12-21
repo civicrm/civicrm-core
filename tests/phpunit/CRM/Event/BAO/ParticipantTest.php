@@ -184,6 +184,50 @@ class CRM_Event_BAO_ParticipantTest extends CiviUnitTestCase {
   }
 
   /**
+   * validateEventRegistration() accepts the APIv4 role_id array format.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testValidateEventRegistrationWithRoleIdArray(): void {
+    $eventId = $this->getEventID();
+    $contactId = $this->ids['Contact']['individual_0'];
+    $defaultRoleId = (int) \Civi\Api4\Event::get(FALSE)
+      ->addSelect('default_role_id')
+      ->addWhere('id', '=', $eventId)
+      ->execute()
+      ->single()['default_role_id'];
+    $otherRoleId = $defaultRoleId === 1 ? 2 : 1;
+
+    $this->participantCreate([
+      'event_id' => $eventId,
+      'contact_id' => $contactId,
+      'role_id' => $otherRoleId,
+      'status_id:name' => 'Registered',
+    ]);
+
+    $errors = CRM_Event_BAO_Participant::validateEventRegistration([
+      'event_id' => $eventId,
+      'contact_id' => $contactId,
+      'role_id' => [$otherRoleId],
+    ]);
+    $this->assertNotEmpty($errors);
+    $this->assertStringContainsString('already registered', reset($errors));
+
+    $errors = CRM_Event_BAO_Participant::validateEventRegistration([
+      'event_id' => $eventId,
+      'contact_id' => $contactId,
+      'role_id' => [$defaultRoleId, $otherRoleId],
+    ]);
+    $this->assertNotEmpty($errors, 'Any matching role in the role_id array should count as a duplicate.');
+
+    $this->assertSame([], CRM_Event_BAO_Participant::validateEventRegistration([
+      'event_id' => $eventId,
+      'contact_id' => $contactId,
+      'role_id' => [$defaultRoleId],
+    ]), 'A different role should not be flagged as a duplicate.');
+  }
+
+  /**
    * CheckDuplicate() method ( Checking for Duplicate Participant returns array of participant id)
    */
   public function testCheckDuplicate(): void {
