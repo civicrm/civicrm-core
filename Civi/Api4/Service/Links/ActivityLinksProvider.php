@@ -63,12 +63,10 @@ class ActivityLinksProvider {
           $activityType = \CRM_Core_PseudoConstant::getName('CRM_Activity_DAO_Activity', 'activity_type_id', $activityTypeId);
         }
         if ($activityType) {
-          $viewOnlyTypes = \CRM_Activity_BAO_Activity::getViewOnlyActivityTypeIDs();
-          // Remove edit & delete links for "view only" types
-          if (isset($viewOnlyTypes[$activityType], $editLinkIndex)) {
+          if (isset($editLinkIndex) && !\CRM_Activity_BAO_Activity::isActionAllowedForType($activityType, 'edit')) {
             unset($links[$editLinkIndex]);
           }
-          if (isset($viewOnlyTypes[$activityType], $deleteLinkIndex)) {
+          if (isset($deleteLinkIndex) && !\CRM_Activity_BAO_Activity::isActionAllowedForType($activityType, 'delete')) {
             unset($links[$deleteLinkIndex]);
           }
         }

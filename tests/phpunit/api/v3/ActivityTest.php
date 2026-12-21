@@ -930,6 +930,65 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
   }
 
   /**
+   * Check that activity types which cannot be deleted are protected when checking permissions.
+   */
+  public function testDeletePermissionByActivityType(): void {
+    $activityIDs = [];
+    foreach (['Email', 'Bulk Email', 'Mass SMS', 'Inbound Email'] as $type) {
+      $activityIDs[$type] = $this->createTestEntity('Activity', [
+        'activity_type_id:name' => $type,
+        'source_contact_id' => $this->_contactID,
+      ], $type)['id'];
+    }
+    $this->setPermissions(['access CiviCRM', 'delete activities']);
+    $this->callAPISuccess('Activity', 'delete', ['id' => $activityIDs['Email'], 'check_permissions' => TRUE]);
+    foreach (['Bulk Email', 'Mass SMS', 'Inbound Email'] as $type) {
+      $this->callAPIFailure('Activity', 'delete', ['id' => $activityIDs[$type], 'check_permissions' => TRUE], 'Permission denied to delete this activity');
+    }
+    $this->setPermissions(['access CiviCRM', 'delete activities', 'edit inbound email basic information']);
+    $this->callAPISuccess('Activity', 'delete', ['id' => $activityIDs['Inbound Email'], 'check_permissions' => TRUE]);
+    // The restriction only applies when checking permissions
+    $this->callAPISuccess('Activity', 'delete', ['id' => $activityIDs['Bulk Email']]);
+    $this->assertSame([$activityIDs['Mass SMS']], \Civi\Api4\Activity::get(FALSE)
+      ->addWhere('id', 'IN', $activityIDs)
+      ->execute()->column('id'));
+  }
+
+  /**
+   * Check that updating an inbound email requires permission, with an extra one for its content.
+   */
+  public function testInboundEmailUpdatePermission(): void {
+    $activityID = $this->createTestEntity('Activity', [
+      'activity_type_id:name' => 'Inbound Email',
+      'source_contact_id' => $this->_contactID,
+      'subject' => 'Original',
+      'details' => 'Original',
+    ])['id'];
+    $update = ['id' => $activityID, 'check_permissions' => TRUE];
+    $error = 'Permission denied to update this activity';
+    $permissions = ['access CiviCRM', 'view all activities', 'view all contacts', 'edit all contacts'];
+
+    $this->setPermissions($permissions);
+    $this->callAPIFailure('Activity', 'create', $update + ['subject' => 'Changed'], $error);
+    $this->callAPIFailure('Activity', 'setvalue', $update + ['field' => 'subject', 'value' => 'Changed'], $error);
+
+    $this->setPermissions([...$permissions, 'edit inbound email basic information']);
+    $this->callAPIFailure('Activity', 'create', $update + ['details' => 'Changed'], $error);
+    $this->callAPIFailure('Activity', 'create', $update + ['activity_details' => 'Changed'], $error);
+    $this->callAPIFailure('Activity', 'setvalue', $update + ['field' => 'details', 'value' => 'Changed'], $error);
+    $this->callAPISuccess('Activity', 'create', $update + ['subject' => 'Changed', 'details' => 'Original']);
+    $getValues = fn() => \Civi\Api4\Activity::get(FALSE)
+      ->addSelect('subject', 'details')
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single();
+    $this->assertSame(['subject' => 'Changed', 'details' => 'Original'], array_diff_key($getValues(), ['id' => 1]));
+
+    $this->setPermissions([...$permissions, 'edit inbound email basic information and content']);
+    $this->callAPISuccess('Activity', 'create', $update + ['details' => 'Changed']);
+    $this->assertSame('Changed', $getValues()['details']);
+  }
+
+  /**
    * Check if required fields are not passed.
    */
   public function testActivityUpdateWithoutRequired(): void {

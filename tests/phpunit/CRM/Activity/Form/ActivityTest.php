@@ -1,5 +1,6 @@
 <?php
 
+use Civi\Api4\Activity;
 use Civi\Api4\OptionValue;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
@@ -389,6 +390,250 @@ ENDBODY;
       'id' => $inbound_email['id'],
       'label' => $inbound_email['label'],
     ]);
+  }
+
+  /**
+   * Activities representing a message to many recipients cannot be edited or deleted.
+   *
+   * @return array
+   */
+  public static function mailingActivityTypes(): array {
+    return [
+      'Bulk Email' => ['Bulk Email'],
+      'Mass SMS' => ['Mass SMS'],
+    ];
+  }
+
+  /**
+   * Bulk Email recipients are not loaded into the form, so saving it would remove them.
+   *
+   * @dataProvider mailingActivityTypes
+   */
+  public function testMailingActivityCannotBeEdited(string $activityType): void {
+    $activityID = $this->createMailingActivity($activityType);
+    // Submit the same recipients the form would load.
+    $params = ['id' => $activityID];
+    $loadedValues = [];
+    CRM_Activity_BAO_Activity::retrieve($params, $loadedValues);
+    $bounced = FALSE;
+    try {
+      $this->getTestForm('CRM_Activity_Form_Activity', [
+        'subject' => 'Edited',
+        'target_contact_id' => implode(',', $loadedValues['target_contact'] ?? []),
+        'source_contact_id' => $this->source,
+        'activity_date_time' => '2026-01-01 10:00:00',
+        'status_id' => 2,
+        'priority_id' => 2,
+        'allowRepeatConfigToSubmit' => 0,
+      ], ['id' => $activityID, 'action' => 'update', 'cid' => $this->target])->processForm();
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $bounced = TRUE;
+    }
+    $this->assertMailingActivityUnchanged($activityID);
+    $this->assertTrue($bounced);
+  }
+
+  /**
+   * @dataProvider mailingActivityTypes
+   */
+  public function testMailingActivityCannotBeDeleted(string $activityType): void {
+    $activityID = $this->createMailingActivity($activityType);
+    $bounced = FALSE;
+    try {
+      $this->getTestForm('CRM_Activity_Form_Activity', [], [
+        'id' => $activityID,
+        'action' => 'delete',
+        'cid' => $this->target,
+      ])->processForm();
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $bounced = TRUE;
+    }
+    $this->assertMailingActivityUnchanged($activityID);
+    $this->assertTrue($bounced);
+  }
+
+  /**
+   * Emails cannot be edited, but can be deleted.
+   */
+  public function testEmailActivityCanBeDeleted(): void {
+    $activityID = $this->createMailingActivity('Email');
+    $this->getTestForm('CRM_Activity_Form_Activity', [], [
+      'id' => $activityID,
+      'action' => 'delete',
+      'cid' => $this->target,
+    ])->processForm();
+    $this->assertCount(0, Activity::get(FALSE)->addWhere('id', '=', $activityID)->execute());
+  }
+
+  /**
+   * Deleting an inbound email requires the same permission as editing one.
+   */
+  public function testInboundEmailDeleteRequiresEditPermission(): void {
+    $activityID = $this->createMailingActivity('Inbound Email');
+    $activityTypeID = Activity::get(FALSE)
+      ->addSelect('activity_type_id')
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single()['activity_type_id'];
+    $permissions = ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities', 'delete activities'];
+    $delete = fn() => $this->getTestForm('CRM_Activity_Form_Activity', [], [
+      'id' => $activityID,
+      'action' => 'delete',
+      'cid' => $this->target,
+    ])->processForm();
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
+    $this->assertFalse(CRM_Case_BAO_Case::isActionAllowedForActivityType($activityTypeID, 'delete'));
+    $bounced = FALSE;
+    try {
+      $delete();
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $bounced = TRUE;
+    }
+    $this->assertMailingActivityUnchanged($activityID);
+    $this->assertTrue($bounced);
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'edit inbound email basic information';
+    $this->assertTrue(CRM_Case_BAO_Case::isActionAllowedForActivityType($activityTypeID, 'delete'));
+    $delete();
+    $this->assertCount(0, Activity::get(FALSE)->addWhere('id', '=', $activityID)->execute());
+  }
+
+  /**
+   * The "Delete activities" search task leaves the activities which the user may not delete.
+   */
+  public function testDeleteTaskSkipsRestrictedActivities(): void {
+    $meetingID = $this->createMailingActivity('Meeting');
+    $bulkEmailID = $this->createMailingActivity('Bulk Email');
+    $inboundEmailID = $this->createMailingActivity('Inbound Email');
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities', 'delete activities'];
+
+    $form = $this->getTestForm('CRM_Activity_Form_Task_Delete', []);
+    // The task reads the selected rows from the search form it follows.
+    $controllerName = Invasive::get([$form, 'form'])->controller->_name;
+    $_SESSION['_' . $controllerName . '_container']['values']['Search'] = [
+      'radio_ts' => 'ts_sel',
+      'task' => CRM_Core_Task::TASK_DELETE,
+      CRM_Core_Form::CB_PREFIX . $meetingID => 1,
+      CRM_Core_Form::CB_PREFIX . $bulkEmailID => 1,
+      CRM_Core_Form::CB_PREFIX . $inboundEmailID => 1,
+    ];
+    $form->processForm();
+
+    $remaining = Activity::get(FALSE)
+      ->addWhere('id', 'IN', [$meetingID, $bulkEmailID, $inboundEmailID])
+      ->execute()->column('id');
+    $this->assertEqualsCanonicalizing([$bulkEmailID, $inboundEmailID], $remaining);
+  }
+
+  /**
+   * @return array
+   *   [activity type, extra permissions, has Edit button, has Delete button]
+   */
+  public static function viewButtonsByActivityType(): array {
+    return [
+      'Meeting' => ['Meeting', [], TRUE, TRUE],
+      'Email' => ['Email', [], FALSE, TRUE],
+      'Bulk Email' => ['Bulk Email', [], FALSE, FALSE],
+      'Mass SMS' => ['Mass SMS', [], FALSE, FALSE],
+      'Inbound Email' => ['Inbound Email', [], FALSE, FALSE],
+      'Inbound Email with permission' => ['Inbound Email', ['edit inbound email basic information'], TRUE, TRUE],
+    ];
+  }
+
+  /**
+   * The view screen only offers the buttons which will work, including when it
+   * is opened in the contact's activity tab, which has already granted "edit".
+   *
+   * @dataProvider viewButtonsByActivityType
+   */
+  public function testViewButtonsByActivityType(string $activityType, array $extraPermissions, bool $hasEdit, bool $hasDelete): void {
+    $activityID = $this->createMailingActivity($activityType);
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = array_merge(
+      ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities', 'delete activities'],
+      $extraPermissions
+    );
+    $smarty = CRM_Core_Smarty::singleton();
+    $smarty->pushScope(['permission' => 'edit']);
+    try {
+      $form = $this->getTestForm('CRM_Activity_Form_Activity', [], [
+        'id' => $activityID,
+        'action' => 'view',
+        'cid' => $this->target,
+      ])->processForm(FormWrapper::BUILT);
+      $html = $smarty->fetchWith('CRM/Activity/Form/Activity.tpl', $form->getTemplateVariables() + ['form' => Invasive::get([$form, 'form'])->toSmarty()]);
+    }
+    finally {
+      $smarty->popScope();
+    }
+    $this->assertSame($hasEdit, str_contains($html, 'class="edit button"'));
+    $this->assertSame($hasDelete, str_contains($html, 'class="delete button"'));
+  }
+
+  /**
+   * A refusal which the right permission would lift says so.
+   */
+  public function testRefusalMessage(): void {
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities', 'delete activities'];
+    $getMessage = function (string $activityType): string {
+      try {
+        $this->getTestForm('CRM_Activity_Form_Activity', [], [
+          'id' => $this->createMailingActivity($activityType),
+          'action' => 'delete',
+          'cid' => $this->target,
+        ])->processForm();
+      }
+      catch (CRM_Core_Exception_PrematureExitException $e) {
+        return $e->getMessage();
+      }
+      return '';
+    };
+    $this->assertStringContainsString('You do not have permission to access this page.', $getMessage('Inbound Email'));
+    $this->assertStringContainsString('Activities of this type cannot be changed.', $getMessage('Bulk Email'));
+  }
+
+  /**
+   * Restoring a case activity from the trash needs the same access as deleting
+   * it, except that a type which can never be deleted can still be restored.
+   */
+  public function testCaseActivityRestorePermission(): void {
+    CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+    $meetingID = $this->createMailingActivity('Meeting');
+    $bulkEmailID = $this->createMailingActivity('Bulk Email');
+    $inboundEmailID = $this->createMailingActivity('Inbound Email');
+    $permissions = ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities', 'access all cases and activities'];
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
+    $this->assertFalse(CRM_Case_BAO_Case::isActivityRestoreAllowed($bulkEmailID));
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'delete activities';
+    $this->assertTrue(CRM_Case_BAO_Case::isActivityRestoreAllowed($meetingID));
+    $this->assertTrue(CRM_Case_BAO_Case::isActivityRestoreAllowed($bulkEmailID));
+    $this->assertFalse(CRM_Case_BAO_Case::isActivityRestoreAllowed($inboundEmailID));
+
+    CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'edit inbound email basic information';
+    $this->assertTrue(CRM_Case_BAO_Case::isActivityRestoreAllowed($inboundEmailID));
+  }
+
+  private function createMailingActivity(string $activityType): int {
+    return $this->createTestEntity('Activity', [
+      'activity_type_id:name' => $activityType,
+      'subject' => 'Original',
+      'source_contact_id' => $this->source,
+      'target_contact_id' => [$this->target, $this->assignee1],
+      'status_id:name' => 'Completed',
+    ], $activityType)['id'];
+  }
+
+  private function assertMailingActivityUnchanged(int $activityID): void {
+    $activity = Activity::get(FALSE)
+      ->addSelect('subject', 'target_contact_id')
+      ->addWhere('id', '=', $activityID)
+      ->execute()->single();
+    $this->assertEqualsCanonicalizing([$this->target, $this->assignee1], $activity['target_contact_id']);
+    $this->assertSame('Original', $activity['subject']);
   }
 
 }

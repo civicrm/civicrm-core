@@ -164,6 +164,49 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
     $this->assertStringNotContainsString("id={$acts[2]}", $links['add']['path']);
   }
 
+  public static function restrictedActivityTypes(): array {
+    return [
+      'Meeting' => ['Meeting', ['view', 'update', 'delete']],
+      'Email' => ['Email', ['view', 'delete']],
+      'Bulk Email' => ['Bulk Email', ['view']],
+      'Mass SMS' => ['Mass SMS', ['view']],
+    ];
+  }
+
+  /**
+   * @dataProvider restrictedActivityTypes
+   */
+  public function testActivityLinksByType(string $activityType, array $expected): void {
+    $activityId = $this->createTestRecord('Activity', ['activity_type_id:name' => $activityType])['id'];
+    $caseId = $this->createTestRecord('Case')['id'];
+    $caseActivityId = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => $activityType,
+      'case_id' => $caseId,
+    ])['id'];
+    foreach ([$activityId, $caseActivityId] as $id) {
+      $links = Activity::getLinks(FALSE)
+        ->addValue('id', $id)
+        ->addWhere('ui_action', 'IN', ['view', 'update', 'delete'])
+        ->execute()->column('ui_action');
+      $this->assertEqualsCanonicalizing($expected, $links);
+    }
+  }
+
+  public function testInboundEmailLinksDependOnPermission(): void {
+    $activityId = $this->createTestRecord('Activity', ['activity_type_id:name' => 'Inbound Email'])['id'];
+    $getActions = fn() => Activity::getLinks(FALSE)
+      ->addValue('id', $activityId)
+      ->addWhere('ui_action', 'IN', ['view', 'update', 'delete'])
+      ->execute()->column('ui_action');
+
+    $permissionClass = \CRM_Core_Config::singleton()->userPermissionClass;
+    $permissionClass->permissions = ['access CiviCRM'];
+    $this->assertSame(['view'], $getActions());
+
+    $permissionClass->permissions[] = 'edit inbound email basic information';
+    $this->assertEqualsCanonicalizing(['view', 'update', 'delete'], $getActions());
+  }
+
   public function testActivityAddLinks(): void {
     $contact1 = $this->createTestRecord('Individual')['id'];
     $contact2 = $this->createTestRecord('Individual')['id'];
