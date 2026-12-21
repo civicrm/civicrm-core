@@ -116,6 +116,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/preferences/date', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/setting/preferences/date/edit', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/domain', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/options/subtype', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/options/subtype/edit', ['administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -167,6 +169,9 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['PreferencesDate', 'update', ['administer CiviCRM data'], TRUE],
       ['Domain', 'get', ['access CiviCRM'], FALSE],
       ['Domain', 'update', ['administer CiviCRM data'], TRUE],
+      ['ContactType', 'get', ['access CiviCRM'], TRUE],
+      ['ContactType', 'create', ['access CiviCRM'], FALSE],
+      ['ContactType', 'create', ['administer CiviCRM data'], TRUE],
     ];
   }
 
