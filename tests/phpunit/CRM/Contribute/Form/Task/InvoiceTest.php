@@ -31,6 +31,8 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
   public function tearDown(): void {
     $_GET = $_REQUEST = [];
     $this->quickCleanUpFinancialEntities();
+    // Invoice activities have the invoice attached; activity ids are reused.
+    $this->quickCleanup(['civicrm_entity_file', 'civicrm_file']);
     $this->revertTemplateToReservedTemplate('contribution_invoice_receipt');
     CRM_Utils_Hook::singleton()->reset();
     parent::tearDown();
@@ -100,6 +102,37 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
 
     $this->assertStringContainsString('AMOUNT DUE:</font></b></td>
         <td style="text-align:right;"><b><font size="1">$92.00</font></b></td>', $invoiceHTML[$contribution3['id']]);
+  }
+
+  /**
+   * A cancelled contribution's credit note is not carried over to the next
+   * invoice in the same batch (templates using the older {$creditnote_id}).
+   */
+  public function testCreditNoteNotCarriedToNextInvoice(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $cancelledID = $this->setupContribution([
+      'contact_id' => $contactID,
+      'contribution_status_id' => 'Cancelled',
+      'creditnote_id' => 'CN-TEST-1',
+    ]);
+    $completedID = $this->setupContribution(['contact_id' => $contactID]);
+    $this->swapMessageTemplateForInput('contribution_invoice_receipt', 'Credit note: [{$creditnote_id}]');
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$cancelledID, $completedID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+    ], [$contactID]);
+
+    $creditNotes = [];
+    foreach ($mut->getAllMessages() as $message) {
+      preg_match('/Credit note: \[([^\]]*)\]/', $message, $matches);
+      $creditNotes[] = $matches[1] ?? NULL;
+    }
+    $mut->stop();
+    $this->assertSame(['CN-TEST-1', ''], $creditNotes);
   }
 
   /**

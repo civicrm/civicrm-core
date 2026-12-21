@@ -294,6 +294,7 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
       $contribution = new CRM_Contribute_BAO_Contribution();
       $contribution->id = $contributionID;
       $contribution->find(TRUE);
+      $creditNoteId = NULL;
 
       // Fetch the billing address. getValues should prioritize the billing
       // address, otherwise will return the primary address.
