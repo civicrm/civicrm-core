@@ -6,6 +6,18 @@ if (!CRM_Core_Component::isEnabled('CiviContribute')) {
   return [];
 }
 
+// The campaign field only exists when CiviCampaign is enabled
+$campaignSelect = $campaignColumns = [];
+if (CRM_Core_Component::isEnabled('CiviCampaign')) {
+  $campaignSelect[] = 'campaign_id:label';
+  $campaignColumns[] = [
+    'type' => 'field',
+    'key' => 'campaign_id:label',
+    'label' => 'Campaign',
+    'sortable' => TRUE,
+  ];
+}
+
 return [
   [
     'name' => 'SavedSearch_Contribution_Search',
@@ -34,7 +46,7 @@ return [
             'contribution_status_id:label',
             'contribution_status_id:name',
             'is_pay_later',
-            'campaign_id:label',
+            ...$campaignSelect,
             'ISNULL(thankyou_date) AS ISNULL_thankyou_date',
             'ISNULL(receipt_date) AS ISNULL_receipt_date',
             'ISNULL(contribution_recur_id) AS ISNULL_contribution_recur_id',
@@ -153,12 +165,7 @@ return [
               'label' => 'Status',
               'sortable' => TRUE,
             ],
-            [
-              'type' => 'field',
-              'key' => 'campaign_id:label',
-              'label' => 'Campaign',
-              'sortable' => TRUE,
-            ],
+            ...$campaignColumns,
             [
               'type' => 'subsearch',
               'label' => 'Payments',
