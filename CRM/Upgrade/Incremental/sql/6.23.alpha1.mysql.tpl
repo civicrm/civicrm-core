@@ -231,3 +231,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'administer CiviCRM data'
 WHERE `url` IN ('civicrm/admin/setting/preferences/display?reset=1', 'civicrm/admin/setting/search?reset=1', 'civicrm/admin/setting/preferences/address?reset=1')
   AND `permission` = 'administer CiviCRM';
+
+-- Date Preferences: menu item uses the same permission as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/setting/preferences/date?reset=1'
+  AND `permission` = 'administer CiviCRM';

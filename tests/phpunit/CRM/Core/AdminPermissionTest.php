@@ -115,6 +115,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['civicrm/admin/setting/preferences/display', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/setting/search', ['administer CiviCRM data'], 'and'],
       ['civicrm/admin/setting/preferences/address', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/date', ['administer CiviCRM data'], 'and'],
+      ['civicrm/admin/setting/preferences/date/edit', ['administer CiviCRM data'], 'and'],
     ];
   }
 
@@ -162,6 +164,8 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['SmsProvider', 'get', ['access CiviCRM', 'administer CiviCRM data'], FALSE],
       ['SmsProvider', 'get', ['administer CiviCRM system'], TRUE],
       ['SmsProvider', 'create', ['administer CiviCRM system'], TRUE],
+      ['PreferencesDate', 'get', ['access CiviCRM'], FALSE],
+      ['PreferencesDate', 'update', ['administer CiviCRM data'], TRUE],
     ];
   }
 
