@@ -81,6 +81,9 @@ class CRM_Contribute_Task extends CRM_Core_Task {
             'CRM_Contribute_Form_Task_Batch',
           ],
           'result' => TRUE,
+          'url' => 'civicrm/contribute/task?reset=1&task_item=update',
+          'key' => 'update',
+          'icon' => 'fa-pencil',
           'weight' => 30,
         ],
         self::TASK_EMAIL => [
@@ -90,12 +93,18 @@ class CRM_Contribute_Task extends CRM_Core_Task {
           ]),
           'class' => 'CRM_Contribute_Form_Task_Email',
           'result' => TRUE,
+          'url' => 'civicrm/contribute/task?reset=1&task_item=email',
+          'key' => 'email',
+          'icon' => 'fa-paper-plane-o',
           'weight' => 40,
         ],
         self::UPDATE_STATUS => [
           'title' => ts('Record payments for contributions'),
           'class' => 'CRM_Contribute_Form_Task_Status',
           'result' => TRUE,
+          'url' => 'civicrm/contribute/task?reset=1&task_item=payment',
+          'key' => 'payment',
+          'icon' => 'fa-money',
           'weight' => 50,
         ],
         self::PDF_RECEIPT => [
@@ -126,6 +135,9 @@ class CRM_Contribute_Task extends CRM_Core_Task {
           'title' => ts('Invoices - print or email'),
           'class' => 'CRM_Contribute_Form_Task_Invoice',
           'result' => FALSE,
+          'url' => 'civicrm/contribute/task?reset=1&task_item=invoice',
+          'key' => 'invoice',
+          'icon' => 'fa-file-pdf-o',
           'weight' => 80,
         ],
       ];
