@@ -173,6 +173,17 @@ class CRM_Core_AdminPermissionTest extends CiviUnitTestCase {
       ['ContactType', 'get', ['access CiviCRM'], TRUE],
       ['ContactType', 'create', ['access CiviCRM'], FALSE],
       ['ContactType', 'create', ['administer CiviCRM data'], TRUE],
+      ['SiteEmailAddress', 'get', ['access CiviCRM'], FALSE],
+      ['SiteEmailAddress', 'get', ['administer CiviCRM system'], TRUE],
+      ['SiteEmailAddress', 'create', ['administer CiviCRM system'], TRUE],
+      ['Extension', 'get', ['access CiviCRM'], FALSE],
+      ['Extension', 'get', ['administer CiviCRM system'], TRUE],
+      ['SiteToken', 'get', ['access CiviCRM'], FALSE],
+      ['SiteToken', 'get', ['edit system workflow message templates'], TRUE],
+      ['SiteToken', 'create', ['edit system workflow message templates'], TRUE],
+      ['WordReplacement', 'get', ['access CiviCRM'], FALSE],
+      ['WordReplacement', 'get', ['administer CiviCRM data'], TRUE],
+      ['WordReplacement', 'create', ['administer CiviCRM data'], TRUE],
     ];
   }
 
