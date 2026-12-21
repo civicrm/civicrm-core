@@ -1435,6 +1435,52 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test a buildForm hook can call the contribution getters on the ThankYou page.
+   *
+   * The ThankYou form uses CRM_Contribute_Form_ContributeFormTrait, whose
+   * stubs throw unless the form overrides them.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/7044
+   */
+  public function testThankYouPageContributeFormTraitMethodsInBuildFormHook(): void {
+    $valuesSeenByHook = [];
+    $this->hookClass->setHook('civicrm_buildForm', function (string $formName, $form) use (&$valuesSeenByHook): void {
+      if ($form instanceof CRM_Event_Form_Registration_ThankYou) {
+        $valuesSeenByHook[] = [
+          'contribution_page_id' => $form->getContributionPageID(),
+          'contribution_page_title' => $form->getContributionPageValue('title'),
+          'contribution_recur_id' => $form->getContributionRecurID(),
+          'contribution_recur_amount' => $form->getContributionRecurValue('amount'),
+          'pledge_block_id' => $form->getPledgeBlockID(),
+          'pledge_block_max_reminders' => $form->getPledgeBlockValue('max_reminders'),
+        ];
+      }
+    });
+    $paymentProcessorID = $this->processorCreate();
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+
+    $this->getFormWrapper([
+      'first_name' => 'k',
+      'last_name' => 'p',
+      'email-Primary' => 'demo@example.com',
+      'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+    ] + $this->getCreditCardParameters($paymentProcessorID), $event['id'])
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou')
+      ->processForm();
+
+    $this->assertSame([
+      [
+        'contribution_page_id' => NULL,
+        'contribution_page_title' => NULL,
+        'contribution_recur_id' => NULL,
+        'contribution_recur_amount' => NULL,
+        'pledge_block_id' => NULL,
+        'pledge_block_max_reminders' => NULL,
+      ],
+    ], $valuesSeenByHook);
+  }
+
+  /**
    * Test the tax rate shown on the ThankYou page has no trailing zeros.
    *
    * The rate is stored as DECIMAL(10,8) so is read from the database as
