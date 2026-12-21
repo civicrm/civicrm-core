@@ -188,3 +188,9 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviContribute,administer CiviCRM data'
 WHERE `url` IN ('civicrm/admin/contribute?reset=1', 'civicrm/admin/contribute?reset=1&action=add', 'civicrm/admin/contribute/add?reset=1&action=add')
   AND `permission` = 'access CiviContribute,administer CiviCRM';
+
+-- Schedule Reminders: menu item uses the same permission as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer CiviCRM data'
+WHERE `url` = 'civicrm/admin/scheduleReminders?reset=1'
+  AND `permission` = 'administer CiviCRM';
