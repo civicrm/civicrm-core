@@ -157,6 +157,42 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
+   * A quantity (Text) price field should give its membership type without the type select.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testGetSelectedMembershipsForQuantityPriceField(): void {
+    $priceSetID = $this->createTestEntity('PriceSet', [
+      'name' => 'quantity_price_set',
+      'title' => 'Quantity price set',
+      'extends:name' => 'CiviMember',
+      'financial_type_id:name' => 'Member Dues',
+    ], 'quantity')['id'];
+    $priceFieldID = $this->createTestEntity('PriceField', [
+      'price_set_id' => $priceSetID,
+      'name' => 'unit_price',
+      'label' => 'Unit price',
+      'html_type' => 'Text',
+      'is_enter_qty' => TRUE,
+    ], 'quantity')['id'];
+    $this->createTestEntity('PriceFieldValue', [
+      'price_field_id' => $priceFieldID,
+      'name' => 'unit_price',
+      'label' => 'Unit price',
+      'amount' => 100,
+      'financial_type_id:name' => 'Member Dues',
+      'membership_type_id' => $this->ids['MembershipType']['AnnualFixed'],
+    ], 'quantity');
+    $priceSet = CRM_Price_BAO_PriceSet::getSetDetail($priceSetID)[$priceSetID];
+
+    $selected = CRM_Member_Form_Membership::getSelectedMemberships($priceSet, ['price_set_id' => $priceSetID, 'price_' . $priceFieldID => '3']);
+    $this->assertSame([$this->ids['MembershipType']['AnnualFixed']], array_keys($selected));
+
+    $selected = CRM_Member_Form_Membership::getSelectedMemberships($priceSet, ['price_set_id' => $priceSetID, 'price_' . $priceFieldID => '0']);
+    $this->assertSame([], $selected);
+  }
+
+  /**
    * Test that form rule fails if start date is before join date.
    *
    * Test CRM_Member_Form_Membership::formRule() with a parameter
