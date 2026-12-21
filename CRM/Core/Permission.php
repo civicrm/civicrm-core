@@ -1763,32 +1763,22 @@ class CRM_Core_Permission {
     ];
 
     $permissions['uf_group'] = [
-      'create' => [
-        'access CiviCRM',
-        [
-          'administer CiviCRM',
-          'manage event profiles',
-        ],
-      ],
       'get' => [
         'access CiviCRM',
       ],
-      'update' => [
+      'delete' => [
+        'administer CiviCRM data',
+      ],
+      'default' => [
         'access CiviCRM',
         [
-          'administer CiviCRM',
+          'administer CiviCRM data',
           'manage event profiles',
         ],
       ],
     ];
     $permissions['uf_field'] = $permissions['uf_join'] = $permissions['uf_group'];
-    $permissions['uf_field']['delete'] = [
-      'access CiviCRM',
-      [
-        'administer CiviCRM',
-        'manage event profiles',
-      ],
-    ];
+    $permissions['uf_field']['delete'] = $permissions['uf_group']['default'];
     // Option groups and values are data configuration. Some option groups need more:
     // @see CRM_Core_BAO_OptionValue::getWritePermissions()
     $permissions['option_value'] = [
