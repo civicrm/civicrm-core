@@ -29,6 +29,14 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
    */
   public function upgrade_6_23_alpha1($rev): void {
     $this->addTask(ts('Upgrade DB to %1: SQL', [1 => $rev]), 'runSql', $rev);
+    $this->addTask('Add column "civicrm_managed.was_active_before_disable"', 'alterSchemaField', 'Managed', 'was_active_before_disable', [
+      'title' => ts('Was Active Before Disable'),
+      'sql_type' => 'boolean',
+      'input_type' => NULL,
+      'required' => FALSE,
+      'description' => ts('Whether the entity was active before it was disabled because its managing module was disabled. NULL if not applicable or unknown.'),
+      'default' => NULL,
+    ]);
     $this->addTask('Add Legal Name to the individual name fields in Display Preferences', 'addLegalNameEditOption');
     $this->addTask('Make OptionValue.is_default required', 'alterSchemaField', 'OptionValue', 'is_default', [
       'title' => ts('Option is Default?'),

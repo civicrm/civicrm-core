@@ -18,8 +18,11 @@
 
 namespace api\v4\Entity;
 
+use Civi\Api4\ACL;
+use Civi\Api4\Contact;
 use Civi\Api4\Domain;
 use Civi\Api4\Group;
+use Civi\Api4\Job;
 use Civi\Api4\Managed;
 use Civi\Api4\Navigation;
 use Civi\Api4\OptionGroup;
@@ -861,6 +864,435 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
     $this->assertSame('My Managed Group', $created['title']);
     $this->assertEquals($original['name'], $created['name']);
     $this->assertGreaterThan($original['id'], $created['id']);
+  }
+
+  /**
+   * An exported APIv4 managed entity omits default values such as is_active.
+   * It should still be reactivated when its module is re-enabled.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testManagedGroupReactivation(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Managed Smart Group')
+      ->execute()->single();
+
+    $export = Group::export(FALSE)
+      ->setId($original['id'])
+      ->execute()->single();
+    $this->assertArrayNotHasKey('is_active', $export['params']['values']);
+
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $declaration = ['module' => $module] + $export;
+    $modulesToReconcile = [$module];
+
+    // Create the managed group while the module is enabled.
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile($modulesToReconcile);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    // Disabling the module disables the managed group.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, FALSE)]))->reconcile($modulesToReconcile);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+
+    // Re-enabling the module reactivates the managed group.
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile($modulesToReconcile);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+  }
+
+  /**
+   * An entity manually disabled by an administrator should not be reactivated
+   * by an ordinary declaration update or by re-enabling its module.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testAdminDisabledGroupNotReactivated(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)
+      ->setId($original['id'])
+      ->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $declaration = ['module' => $module, 'update' => 'always'] + $export;
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    // Administrator disables the group.
+    Group::update(FALSE)
+      ->addWhere('id', '=', $group['id'])
+      ->addValue('is_active', FALSE)
+      ->execute();
+
+    // Change the declaration to force a normal reconciliation update.
+    $declaration['params']['values']['title'] = 'Changed Managed Group';
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile([$module]);
+
+    $updated = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'title', 'is_active']);
+    $this->assertSame('Changed Managed Group', $updated['title']);
+    $this->assertFalse($updated['is_active']);
+
+    // A module disable/re-enable cycle must not reactivate it either.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, FALSE)]))->reconcile([$module]);
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, TRUE)]))->reconcile([$module]);
+    $updated = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($updated['is_active']);
+  }
+
+  /**
+   * An explicitly inactive declaration should stay inactive when its module is re-enabled.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testExplicitInactiveDeclarationStaysInactive(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Inactive Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)
+      ->setId($original['id'])
+      ->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+    $declaration = ['module' => $module] + $export;
+    $declaration['params']['values']['is_active'] = FALSE;
+
+    $this->_managedEntities = [$declaration];
+    $modules = [new CRM_Core_Module($module, TRUE)];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+
+    // Module disable then re-enable should not override the declaration.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, FALSE)]))->reconcile([$module]);
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+  }
+
+  /**
+   * Manually disabled managed ACLs should not be reactivated by ordinary
+   * updates or by re-enabling their module.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testAdminDisabledAclNotReactivated(): void {
+    $module = 'unit.test.fake.ext';
+    $name = 'test_managed_acl_' . uniqid();
+    $contact = Contact::create(FALSE)
+      ->addValue('contact_type', 'Individual')
+      ->addValue('first_name', 'Managed')
+      ->execute()->single();
+    $group = Group::create(FALSE)
+      ->addValue('title', 'Managed ACL Group')
+      ->execute()->single();
+    $declaration = [
+      'module' => $module,
+      'name' => $name,
+      'entity' => 'ACL',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'name' => $name,
+          'entity_table' => 'civicrm_contact',
+          'entity_id' => $contact['id'],
+          'operation' => 'View',
+          'object_table' => 'civicrm_group',
+          'object_id' => $group['id'],
+        ],
+      ],
+    ];
+    $modules = [new CRM_Core_Module($module, TRUE)];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+    $acl = ACL::get(FALSE)->addWhere('name', '=', $name)->selectRowCount()->execute();
+    $this->assertCount(1, $acl);
+    $acl = ACL::get(FALSE)->addWhere('name', '=', $name)->setSelect(['id', 'is_active'])->execute()->single();
+    $this->assertTrue($acl['is_active']);
+
+    ACL::update(FALSE)
+      ->addWhere('id', '=', $acl['id'])
+      ->addValue('is_active', FALSE)
+      ->execute();
+
+    // Change declaration to force an ordinary update.
+    $declaration['params']['values']['name'] = $name . '_changed';
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+
+    $updated = ACL::get(FALSE)->addWhere('id', '=', $acl['id'])->setSelect(['name', 'is_active'])->execute()->single();
+    $this->assertSame($name . '_changed', $updated['name']);
+    $this->assertFalse($updated['is_active']);
+
+    // A module disable/re-enable cycle must not reactivate it either.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, FALSE)]))->reconcile([$module]);
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+    $updated = ACL::get(FALSE)->addWhere('id', '=', $acl['id'])->setSelect(['name', 'is_active'])->execute()->single();
+    $this->assertFalse($updated['is_active']);
+  }
+
+  /**
+   * Manually disabled managed jobs should not be reactivated by ordinary
+   * updates or by re-enabling their module.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testAdminDisabledJobNotReactivated(): void {
+    $module = 'unit.test.fake.ext';
+    $name = 'test_managed_job_' . uniqid();
+    $declaration = [
+      'module' => $module,
+      'name' => $name,
+      'entity' => 'Job',
+      'params' => [
+        'version' => 4,
+        'values' => [
+          'name' => $name,
+          'domain_id' => 1,
+          'api_entity' => 'Contact',
+          'api_action' => 'get',
+          'run_frequency' => 'Daily',
+        ],
+      ],
+    ];
+    $modules = [new CRM_Core_Module($module, TRUE)];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+    $job = Job::get(FALSE)->addWhere('name', '=', $name)->setSelect(['id', 'is_active'])->execute()->single();
+    $this->assertTrue($job['is_active']);
+
+    Job::update(FALSE)
+      ->addWhere('id', '=', $job['id'])
+      ->addValue('is_active', FALSE)
+      ->execute();
+
+    // Change declaration to force an ordinary update.
+    $declaration['params']['values']['api_entity'] = 'Activity';
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+
+    $updated = Job::get(FALSE)->addWhere('id', '=', $job['id'])->setSelect(['api_entity', 'is_active'])->execute()->single();
+    $this->assertSame('Activity', $updated['api_entity']);
+    $this->assertFalse($updated['is_active']);
+
+    // A module disable/re-enable cycle must not reactivate it either.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($module, FALSE)]))->reconcile([$module]);
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$module]);
+    $updated = Job::get(FALSE)->addWhere('id', '=', $job['id'])->setSelect(['api_entity', 'is_active'])->execute()->single();
+    $this->assertFalse($updated['is_active']);
+  }
+
+  /**
+   * Repeated reconciliation while a module is disabled must keep the initial
+   * active-state snapshot instead of observing the already-disabled entity.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRepeatedReconciliationWhileDisabledPreservesSnapshot(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)->setId($original['id'])->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $declaration = ['module' => $module] + $export;
+    $modulesEnabled = [new CRM_Core_Module($module, TRUE)];
+    $modulesDisabled = [new CRM_Core_Module($module, FALSE)];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities($modulesDisabled))->reconcile([$module]);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertTrue($managed['was_active_before_disable']);
+
+    // Reconciling again while still disabled must not record the entity as inactive.
+    (new CRM_Core_ManagedEntities($modulesDisabled))->reconcile([$module]);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertTrue($managed['was_active_before_disable']);
+
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertNull($managed['was_active_before_disable']);
+  }
+
+  /**
+   * A legacy disabled managed record without an active-state snapshot should
+   * not be reactivated, since its previous state is unknown.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testLegacyDisabledManagedRecordNotReactivated(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Legacy Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)->setId($original['id'])->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $declaration = ['module' => $module] + $export;
+    $modulesEnabled = [new CRM_Core_Module($module, TRUE)];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    // Simulate a record disabled before the snapshot column existed.
+    Group::update(FALSE)->addWhere('id', '=', $group['id'])->addValue('is_active', FALSE)->execute();
+    Managed::update(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->addValue('checksum', 'disabled')
+      ->addValue('was_active_before_disable', NULL)
+      ->execute();
+
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+  }
+
+  /**
+   * The disable snapshot must be cleared even when the update policy skips
+   * updating the entity, so it cannot cause a later unexpected reactivation.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testUnmodifiedPolicyClearsDisableSnapshot(): void {
+    $module = 'unit.test.fake.ext';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)->setId($original['id'])->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $declaration = ['module' => $module, 'update' => 'unmodified'] + $export;
+    $modulesEnabled = [new CRM_Core_Module($module, TRUE)];
+    $modulesDisabled = [new CRM_Core_Module($module, FALSE)];
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities($modulesDisabled))->reconcile([$module]);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertTrue($managed['was_active_before_disable']);
+
+    // Simulate a local modification while the module is disabled.
+    Group::update(FALSE)->addWhere('id', '=', $group['id'])->addValue('title', 'Locally Changed')->execute();
+
+    // Re-enabling skips the update due to the local modification...
+    $this->_managedEntities = [$declaration];
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertNull($managed['was_active_before_disable']);
+
+    // ...and clearing the modification must not reactivate the entity using a stale snapshot.
+    Managed::update(FALSE)
+      ->addWhere('module', '=', $module)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->addValue('entity_modified_date', NULL)
+      ->execute();
+    (new CRM_Core_ManagedEntities($modulesEnabled))->reconcile([$module]);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+  }
+
+  /**
+   * A disabled managed entity that moves to another module via replaces should
+   * be reactivated when the replacement module is enabled.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testModuleReactivationAfterDeclarationMoved(): void {
+    $oldModule = 'unit.test.fake.extOld';
+    $newModule = 'unit.test.fake.extNew';
+    $original = Group::create(FALSE)
+      ->addValue('title', 'My Moved Managed Group')
+      ->execute()->single();
+    $export = Group::export(FALSE)->setId($original['id'])->execute()->single();
+    Group::delete(FALSE)->addWhere('id', '=', $original['id'])->execute();
+
+    $oldDeclaration = ['module' => $oldModule] + $export;
+    $this->_managedEntities = [$oldDeclaration];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($oldModule, TRUE)]))->reconcile([$oldModule]);
+    $group = $this->getTestRecord('Group', ['name' => $original['name']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+
+    // Disabling the old module disables the group and records the snapshot.
+    $this->_managedEntities = [];
+    (new CRM_Core_ManagedEntities([new CRM_Core_Module($oldModule, FALSE)]))->reconcile([$oldModule]);
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertFalse($group['is_active']);
+
+    // Another enabled module takes over the declaration with replaces.
+    $newDeclaration = ['module' => $newModule, 'replaces' => ['module' => $oldModule]] + $export;
+    $this->_managedEntities = [$newDeclaration];
+    $modules = [new CRM_Core_Module($oldModule, FALSE), new CRM_Core_Module($newModule, TRUE)];
+    (new CRM_Core_ManagedEntities($modules))->reconcile([$oldModule, $newModule]);
+
+    $group = $this->getTestRecord('Group', ['id' => $group['id']], ['id', 'is_active']);
+    $this->assertTrue($group['is_active']);
+    $managed = Managed::get(FALSE)
+      ->addWhere('module', '=', $newModule)
+      ->addWhere('entity_type', '=', 'Group')
+      ->addWhere('entity_id', '=', $group['id'])
+      ->setSelect(['was_active_before_disable'])
+      ->execute()->single();
+    $this->assertNull($managed['was_active_before_disable']);
   }
 
   /**

@@ -11,6 +11,12 @@ use Civi\Api4\Utils\CoreUtil;
 class CRM_Core_ManagedEntities {
 
   /**
+   * Checksum stored on a managed record when its entity is disabled because
+   * the managing module was disabled.
+   */
+  private const CHECKSUM_DISABLED = 'disabled';
+
+  /**
    * Get clean up options.
    *
    * @return array
@@ -301,6 +307,7 @@ class CRM_Core_ManagedEntities {
     $dao->entity_id = $id;
     $dao->cleanup = $item['cleanup'] ?? 'always';
     $dao->checksum = $item['declaration_checksum'];
+    $dao->copyValues(['was_active_before_disable' => '']);
     $dao->save();
   }
 
@@ -388,6 +395,11 @@ class CRM_Core_ManagedEntities {
       $params = ['checkPermissions' => FALSE] + $item['params'];
       $idField = CoreUtil::getIdFieldName($item['entity_type']);
       $params['values'][$idField] = $item['entity_id'];
+      // Reactivate entities that were deactivated by their module being disabled,
+      // but preserve entities that were already inactive beforehand.
+      if ($this->isActivationSupported($item['entity_type']) && !array_key_exists('is_active', $params['values']) && !empty($item['was_active_before_disable'])) {
+        $params['values']['is_active'] = TRUE;
+      }
       // Exclude "weight" as that auto-adjusts
       if (CoreUtil::isType($item['entity_type'], 'SortableEntity')) {
         $weightCol = CoreUtil::getInfoItem($item['entity_type'], 'order_by');
@@ -414,6 +426,15 @@ class CRM_Core_ManagedEntities {
       // Reset the `entity_modified_date` timestamp if reverting record.
       $dao->entity_modified_date = $doUpdate ? 'null' : NULL;
       $dao->checksum = $item['declaration_checksum'];
+      $dao->copyValues(['was_active_before_disable' => '']);
+      $dao->update();
+    }
+    elseif (($item['was_active_before_disable'] ?? NULL) !== NULL) {
+      // The module is enabled again, so clear the disable snapshot even when
+      // the update policy skipped writing the entity.
+      $dao = new CRM_Core_DAO_Managed();
+      $dao->id = $item['id'];
+      $dao->copyValues(['was_active_before_disable' => '']);
       $dao->update();
     }
   }
@@ -428,7 +449,14 @@ class CRM_Core_ManagedEntities {
    */
   protected function disableEntity(array $item): void {
     $entity_type = $item['entity_type'];
+    $wasActiveBeforeDisable = NULL;
     if ($this->isActivationSupported($entity_type)) {
+      // Record whether the entity was active only on the first disable in a
+      // module-disable cycle. Repeated reconciliation must not re-evaluate the
+      // entity after it has already been disabled.
+      if (($item['checksum'] ?? NULL) !== self::CHECKSUM_DISABLED && ($item['was_active_before_disable'] ?? NULL) === NULL) {
+        $wasActiveBeforeDisable = $this->isEntityActive($item);
+      }
       // FIXME cascading for payproc types?
       $params = [
         'version' => 3,
@@ -446,9 +474,38 @@ class CRM_Core_ManagedEntities {
     // Reset the `entity_modified_date` timestamp to indicate that the entity has not been modified by the user.
     if ($this->isActivationSupported($entity_type)) {
       $dao->entity_modified_date = 'null';
+      if ($wasActiveBeforeDisable !== NULL) {
+        $dao->was_active_before_disable = $wasActiveBeforeDisable;
+      }
     }
-    $dao->checksum = 'disabled';
+    $dao->checksum = self::CHECKSUM_DISABLED;
     $dao->update();
+  }
+
+  /**
+   * Determine whether an entity is currently active.
+   *
+   * @param array $item
+   *   Managed entity plan item.
+   * @return bool|null
+   *   TRUE/FALSE, or NULL if the current state could not be determined.
+   */
+  private function isEntityActive(array $item): ?bool {
+    try {
+      $result = civicrm_api3($item['entity_type'], 'get', [
+        'id' => $item['entity_id'],
+        'return' => 'is_active',
+        'check_permissions' => FALSE,
+      ]);
+    }
+    catch (Throwable $e) {
+      return NULL;
+    }
+    $values = $result['values'][$item['entity_id']] ?? reset($result['values']);
+    if (!is_array($values) || !array_key_exists('is_active', $values)) {
+      return NULL;
+    }
+    return (bool) $values['is_active'];
   }
 
   /**
@@ -756,6 +813,7 @@ class CRM_Core_ManagedEntities {
             $plan[$newKey]['id'] = $plan[$oldKey]['id'];
             $plan[$newKey]['entity_id'] = $plan[$oldKey]['entity_id'];
             $plan[$newKey]['checksum'] = NULL;
+            $plan[$newKey]['was_active_before_disable'] = $plan[$oldKey]['was_active_before_disable'] ?? NULL;
             // Keep the record's modified state so that 'update' => 'unmodified' still protects local changes
             $plan[$newKey]['entity_modified_date'] = $plan[$oldKey]['entity_modified_date'] ?? NULL;
           }
