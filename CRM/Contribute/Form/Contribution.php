@@ -763,15 +763,11 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     }
 
     // If contribution is a template receive date is not required and if we are in a live credit card mode
-    $receiveDateRequired = !$this->_values['is_template'] && !$this->_mode;
+    $receiveDateRequired = !$this->getContributionValue('is_template') && !$this->_mode;
     // add various dates
     $this->addField('receive_date', ['entity' => 'contribution'], $receiveDateRequired, FALSE);
     $this->addField('receipt_date', ['entity' => 'contribution'], FALSE, FALSE);
     $this->addField('cancel_date', ['entity' => 'contribution', 'label' => ts('Cancelled / Refunded Date')], FALSE, FALSE);
-
-    if ($this->_online) {
-      $this->assign('hideCalender', TRUE);
-    }
 
     $this->add('textarea', 'cancel_reason', ts('Cancellation / Refund Reason'), $attributes['cancel_reason']);
 
