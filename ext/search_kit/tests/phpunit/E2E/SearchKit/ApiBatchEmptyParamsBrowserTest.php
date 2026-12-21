@@ -9,7 +9,6 @@ use Civi\Api4\Activity;
  * An apiBatch task declared with empty params, run from a search display.
  *
  * @group e2e
- * @group ornery
  */
 class ApiBatchEmptyParamsBrowserTest extends Civi\Test\MinkBase {
 

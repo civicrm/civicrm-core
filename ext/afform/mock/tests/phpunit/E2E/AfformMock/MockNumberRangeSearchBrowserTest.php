@@ -34,7 +34,6 @@ class MockNumberRangeSearchBrowserTest extends Civi\Test\MinkBase {
   /**
    * A number search range takes its bounds from the url.
    *
-   * @group ornery
    * @dataProvider getRanges
    */
   public function testRangeFromUrl(string $range, string $low, string $high): void {
@@ -50,8 +49,6 @@ class MockNumberRangeSearchBrowserTest extends Civi\Test\MinkBase {
 
   /**
    * Number and slider inputs keep a bound of 0.
-   *
-   * @group ornery
    */
   public function testZeroBoundIsKept(): void {
     $this->createSearch();

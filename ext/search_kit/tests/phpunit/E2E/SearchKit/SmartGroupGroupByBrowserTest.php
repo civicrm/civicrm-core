@@ -9,7 +9,6 @@ use Civi\Api4\SavedSearch;
  * Grouping a search that has a smart group, in the SearchKit editor.
  *
  * @group e2e
- * @group ornery
  */
 class SmartGroupGroupByBrowserTest extends Civi\Test\MinkBase {
 
@@ -28,10 +27,9 @@ class SmartGroupGroupByBrowserTest extends Civi\Test\MinkBase {
     $savedSearchId = $this->createSmartGroupSearch();
     $this->groupByInEditor($savedSearchId, 'Contact Type');
 
-    $this->assertTrue($this->mink->getSession()->wait(5000, '!!document.querySelector(".ui-notify-message") || [...document.querySelectorAll("button")].some(b => b.textContent.trim() === "Saved")'), 'Save finished or refused');
+    $this->assertTrue($this->mink->getSession()->wait(5000, '[...document.querySelectorAll(".ui-notify-message")].some(el => el.textContent.includes("must hold contact IDs"))'), 'Save refused');
     $stored = SavedSearch::get(FALSE)->addWhere('id', '=', $savedSearchId)->execute()->single();
     $this->assertSame('id', $stored['api_params']['select'][0]);
-    $this->assertSession()->elementTextContains('css', '.ui-notify-message', 'must hold contact IDs');
   }
 
   public function testGroupingByTheContactIdSaves(): void {
@@ -79,7 +77,7 @@ class SmartGroupGroupByBrowserTest extends Civi\Test\MinkBase {
     $session->executeScript("$option.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}))");
     $this->assertTrue($session->wait(5000, '!!document.querySelector(".crm-search-groupbys")?.textContent.includes(' . json_encode($fieldLabel) . ')'), "Grouped by $fieldLabel");
 
-    $page->find('xpath', '//button[normalize-space(.)="Save"]')->click();
+    $page->find('xpath', '//div[contains(@class, "crm-search-admin-outer")]//button[normalize-space(.)="Save"]')->click();
   }
 
   public function tearDown(): void {
