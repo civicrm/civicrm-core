@@ -67,6 +67,7 @@
      <title>CiviCase Settings</title>
      <page_callback>CRM_Admin_Form_Setting_Case</page_callback>
      <adminGroup>CiviCase</adminGroup>
+     <access_arguments>administer CiviCase</access_arguments>
   </item>
   <item>
      <path>civicrm/admin/options/case_type</path>

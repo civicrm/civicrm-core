@@ -71,6 +71,7 @@
      <desc>Configure global CiviCampaign behaviors.</desc>
      <adminGroup>CiviCampaign</adminGroup>
      <component>CiviCampaign</component>
+     <access_arguments>administer CiviCampaign</access_arguments>
   </item>
   <item>
     <path>civicrm/survey/search</path>
