@@ -47,6 +47,12 @@ A migration deletes the legacy page, so anything the SearchKit screen doesn't do
 - Check where each link goes. A legacy page sometimes sent a link to a different URL depending on the record (e.g. custom-search smart groups linking to `civicrm/contact/search/custom`).
 - Find every route served by the legacy Page class, not just the list URL. Some `/edit`, `/add` or `copy` routes, and `?action=…` values handled in `run()`, use the Page class too (e.g. `civicrm/admin/labelFormats/edit`, PCP `action=renew`). If a display link or a core redirect still uses one, keep a slimmed Page class or point the route at the Form class. Note that while `civicrm_admin_ui` is enabled, the Afform already takes over the list URL, so `?action=` links to it are probably broken there today.
 
+**Bulk actions**
+- No bulk action is lost unless the PR says so and the reviewer agrees. List every task the legacy page or search offered (its `addTaskMenu()` call or `CRM_*_Task::permissionedTaskTitles()`) and compare it with what the new display offers (`SearchDisplay::getSearchTasks`).
+- SearchKit only offers a legacy `CRM_*_Task` task if it has a standalone `url` (see the task providers, e.g. `ContributionTasksProvider`, and the contact tasks in `GetSearchTasks`). Only Contact, Contribution and Membership tasks are wrapped this way. Tasks without a `url`, such as "Record payments for contributions" or "Group - create smart group", and every task of other entities (e.g. participants, activities), simply don't appear. Give the task a `url` (standalone mode, plus a provider for other entities) or add a SearchKit task (API batch or dialog) before migrating.
+- When rows become a different entity (e.g. soft credits instead of contributions), the old entity's tasks no longer apply. Check whether users relied on them.
+- Tasks that SearchKit adds itself (update, delete, enable, disable) must not let users do more than the legacy actions did. Limit `actions` to the tasks the screen supports if they would.
+
 **Page-level features**
 - Buttons and links outside the table (e.g. "Update Smart Group Counts", "Done") either have an equivalent (toolbar, bulk action) or are deliberately dropped.
 - Status messages and warnings set in the legacy `run()` or `browse()` (e.g. "smart group counts not calculated") are moved to core as described in step 3, or deliberately dropped.
@@ -142,4 +148,5 @@ Every deleted or moved `.php`, `.js`, `.tpl`, or `.md` file (excluding `tests/` 
 
 1. **Lint & syntax:** Run `civilint` (plus explicitly pass any untracked `.php` files), validate `deleted-files-list.json`, and validate modified `.xml` files.
 2. **Live routing & managed entities:** Run `cv flush` and `cv api4 Managed.reconcile`, verify `civicrm_managed` shows `module = 'civicrm'` and `cleanup = 'unused'`, verify `CRM_Core_Menu::get()` resolves the Afform `server_route` and preserves permissions on child routes while removing deleted AJAX routes, and verify `SearchDisplay::run` works as a permissioned user.
-3. **Tests:** Run relevant headless PHPUnit suites (`ManagedEntitiesTest`, `SourceTest`, `MenuTest`, entity/BAO/Form tests) and E2E tests via `civi-test-run`.
+3. **Bulk actions:** As a permissioned user, compare `SearchDisplay::getSearchTasks` for the new display with the legacy page's task menu. Every legacy task is there, or its removal is agreed in the PR.
+4. **Tests:** Run relevant headless PHPUnit suites (`ManagedEntitiesTest`, `SourceTest`, `MenuTest`, entity/BAO/Form tests) and E2E tests via `civi-test-run`.
