@@ -168,29 +168,13 @@ class CRM_Contribute_Form_AdditionalInfo {
    * @param \CRM_Batch_Form_Entry|\CRM_Contribute_Form_Contribution $form
    *   instance of Contribution form.
    * @param array $params
-   *   (reference ) an assoc array of name/value pairs.
+   *   array of name/value pairs.
    *
-   * @return array
+   * @return bool
+   *   Whether the receipt was sent.
    * @throws \CRM_Core_Exception
    */
-  public static function emailReceipt($form, &$params) {
-    // retrieve individual prefix value for honoree
-    if (isset($params['soft_credit'])) {
-      $softCreditTypes = $softCredits = [];
-      foreach ($params['soft_credit'] as $key => $softCredit) {
-        $softCredits[$key] = [
-          'Name' => $softCredit['contact_name'],
-          'Amount' => CRM_Utils_Money::format($softCredit['amount'], $softCredit['currency']),
-        ];
-        $softCreditTypes[$key] = $softCredit['soft_credit_type_label'];
-      }
-      $form->assign('softCreditTypes', $softCreditTypes);
-      $form->assign('softCredits', $softCredits);
-    }
-
-    $valuesForForm = CRM_Contribute_Form_AbstractEditPayment::formatCreditCardDetails($params);
-    $form->assignVariables($valuesForForm, ['credit_card_exp_date', 'credit_card_type', 'credit_card_number']);
-
+  public static function emailReceipt($form, $params) {
     [$contributorDisplayName, $contributorEmail] = CRM_Contact_BAO_Contact_Location::getEmailDetails($params['contact_id']);
 
     [$sendReceipt] = CRM_Core_BAO_MessageTemplate::sendTemplate(

@@ -852,6 +852,32 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test the back office receipt lists the contribution's soft credits.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitEmailReceiptIncludesSoftCredits(): void {
+    $softCreditTypes = array_column(\Civi::entity('ContributionSoft')->getOptions('soft_credit_type_id'), 'id', 'name');
+    $this->submitContributionForm([
+      'total_amount' => 50,
+      'financial_type_id' => $this->getFinancialTypeID('Donation'),
+      'contact_id' => $this->ids['Contact'][0],
+      'payment_instrument_id' => $this->getPaymentInstrumentID('Check'),
+      'contribution_status_id' => 1,
+      'is_email_receipt' => TRUE,
+      'from_email_address' => 'test@test.com',
+      'soft_credit_contact_id' => [1 => $this->individualCreate(['first_name' => 'Soft', 'last_name' => 'Creditor'], 'soft_credit')],
+      'soft_credit_amount' => [1 => 20],
+      'soft_credit_type' => [1 => $softCreditTypes['workplace']],
+    ]);
+    $this->assertMailSentContainingStrings([
+      'Workplace Giving',
+      'Soft Creditor',
+      '$20.00',
+    ]);
+  }
+
+  /**
    * Test submitting the back office contribution form with pcp data.
    *
    * @throws \CRM_Core_Exception

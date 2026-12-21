@@ -2119,7 +2119,8 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
         'from_email_address' => $this->getSubmittedValue('from_email_address'),
       ];
 
-      $receiptValues += CRM_Contribute_BAO_ContributionSoft::getSoftContribution($contribution->id);
+      $valuesForForm = CRM_Contribute_Form_AbstractEditPayment::formatCreditCardDetails($receiptValues);
+      $this->assignVariables($valuesForForm, ['credit_card_exp_date', 'credit_card_type', 'credit_card_number']);
 
       if (CRM_Contribute_Form_AdditionalInfo::emailReceipt($this, $receiptValues)) {
         $this->statusMessage[] = ts('A receipt has been emailed to the contributor.');

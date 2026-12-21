@@ -706,9 +706,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
         if ($contribution->id && !empty($value['send_receipt'])) {
           $value['from_email_address'] = $this->getFromEmailAddress();
           $value['contribution_id'] = $contribution->id;
-          if (!empty($value['soft_credit'])) {
-            $value = array_merge($value, CRM_Contribute_BAO_ContributionSoft::getSoftContribution($contribution->id));
-          }
           CRM_Contribute_Form_AdditionalInfo::emailReceipt($this, $value);
         }
       }

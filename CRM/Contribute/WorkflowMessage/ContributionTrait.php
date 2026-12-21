@@ -335,6 +335,14 @@ trait CRM_Contribute_WorkflowMessage_ContributionTrait {
     return [];
   }
 
+  /**
+   * Get the contribution's soft credits, other than personal campaign page ones.
+   *
+   * Personal campaign page soft credits are shown in the template's own
+   * pcp section.
+   *
+   * @return array
+   */
   public function getSoftCredits(): array {
     if (!isset($this->softCredits)) {
       $this->softCredits = [];
@@ -342,10 +350,30 @@ trait CRM_Contribute_WorkflowMessage_ContributionTrait {
         $this->softCredits = (array) ContributionSoft::get(FALSE)
           ->addSelect('*', 'soft_credit_type_id:label', 'contact_id.display_name')
           ->addWhere('contribution_id', '=', $this->getContributionID())
+          ->addWhere('pcp_id', 'IS NULL')
           ->execute() ?? [];
       }
     }
     return $this->softCredits;
+  }
+
+  /**
+   * Get the name and amount of each soft credit, for the receipt templates.
+   *
+   * Keyed like getSoftCredits(), so the template can pair each entry with
+   * its soft credit type.
+   *
+   * @return array
+   */
+  protected function getSoftCreditNamesAndAmounts(): array {
+    $details = [];
+    foreach ($this->getSoftCredits() as $key => $softCredit) {
+      $details[$key] = [
+        ts('Name') => $softCredit['contact_id.display_name'],
+        ts('Amount') => Civi::format()->money($softCredit['amount'], $softCredit['currency']),
+      ];
+    }
+    return $details;
   }
 
   /**
