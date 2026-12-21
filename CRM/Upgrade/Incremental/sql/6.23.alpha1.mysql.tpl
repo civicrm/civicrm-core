@@ -267,3 +267,17 @@ UPDATE `civicrm_navigation`
 SET `permission` = 'access CiviMember,administer CiviCRM data'
 WHERE `url` = 'civicrm/admin/setting/preferences/member?reset=1'
   AND `permission` = 'access CiviMember,administer CiviCRM';
+
+-- Message Templates: every menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'edit message templates,edit user-driven message templates,edit system workflow message templates',
+    `permission_operator` = 'OR'
+WHERE `url` = 'civicrm/admin/messageTemplates?reset=1'
+  AND `permission` = 'administer CiviCRM';
+
+-- Manage Templates (reports): menu item uses the same permissions as the screen (where not customised).
+UPDATE `civicrm_navigation`
+SET `permission` = 'administer Reports,administer CiviCRM data',
+    `permission_operator` = 'AND'
+WHERE `url` = 'civicrm/admin/report/options/report_template?reset=1'
+  AND `permission` = 'administer Reports';
