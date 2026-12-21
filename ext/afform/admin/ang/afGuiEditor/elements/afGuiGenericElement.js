@@ -12,19 +12,18 @@
       deleteThis: '&'
     },
     controller: function($scope, afGui) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
       let elementType = {};
 
-      this.$onInit = function() {
-        elementType = Object.values(afGui.meta.elements).find((element) => element.directive === ctrl.node['#tag']);
+      this.$onInit = () => {
+        elementType = Object.values(afGui.meta.elements).find((element) => element.directive === this.node['#tag']);
       };
 
-      this.getTemplate = function() {
+      this.getTemplate = () => {
         return elementType.admin_tpl || '~/afGuiEditor/elements/afGuiGenericElement.html';
       };
 
-      this.getTitle = function() {
+      this.getTitle = () => {
         return elementType.title;
       };
     }

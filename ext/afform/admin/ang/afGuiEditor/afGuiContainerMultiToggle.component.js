@@ -12,29 +12,28 @@
       container: '^^afGuiContainer'
     },
     controller: function($scope, afGui) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
       this.menuItems = [];
       this.uniqueFields = {};
 
-      this.$onInit = function() {
+      this.$onInit = () => {
         this.menuItems.push({
           key: 'repeat',
           label: ts('Multiple')
         });
         Object.values(afGui.getEntity(this.entity).unique_fields ?? {}).forEach((fieldName) => {
-          const field = ctrl.uniqueFields[fieldName] = afGui.getField(ctrl.entity, fieldName);
-          ctrl.menuItems.push({});
+          const field = this.uniqueFields[fieldName] = afGui.getField(this.entity, fieldName);
+          this.menuItems.push({});
           if (field.options) {
             field.options.forEach((option) => {
-              ctrl.menuItems.push({
+              this.menuItems.push({
                 field: fieldName,
                 key: option.id,
                 label: option.label
               });
             });
           } else {
-            ctrl.menuItems.push({
+            this.menuItems.push({
               field: fieldName,
               key: true,
               label: field.label
@@ -43,61 +42,61 @@
         });
       };
 
-      this.isMulti = function() {
-        return 'af-repeat' in ctrl.container.node;
+      this.isMulti = () => {
+        return 'af-repeat' in this.container.node;
       };
 
-      this.isSelected = function(item) {
+      this.isSelected = (item) => {
         if (!item.field && item.key === 'repeat') {
-          return ctrl.isMulti();
+          return this.isMulti();
         }
-        if (ctrl.container.node.data) {
-          const field = ctrl.uniqueFields[item.field];
+        if (this.container.node.data) {
+          const field = this.uniqueFields[item.field];
           if (field.options) {
-            return ctrl.container.node.data[item.field] === item.key;
+            return this.container.node.data[item.field] === item.key;
           }
-          return ctrl.container.node.data[item.field];
+          return this.container.node.data[item.field];
         }
         return false;
       };
 
-      this.selectOption = function(item) {
+      this.selectOption = (item) => {
         if (!item.field && item.key === 'repeat') {
-          return ctrl.container.toggleRepeat();
+          return this.container.toggleRepeat();
         }
-        if (ctrl.isMulti()) {
-          ctrl.container.toggleRepeat();
+        if (this.isMulti()) {
+          this.container.toggleRepeat();
         }
-        const field = ctrl.uniqueFields[item.field];
-        ctrl.container.node.data = ctrl.container.node.data || {};
+        const field = this.uniqueFields[item.field];
+        this.container.node.data = this.container.node.data || {};
         if (field.options) {
-          if (ctrl.container.node.data[item.field] === item.key) {
-            delete ctrl.container.node.data[item.field];
+          if (this.container.node.data[item.field] === item.key) {
+            delete this.container.node.data[item.field];
           } else {
-            ctrl.container.node.data = {};
-            ctrl.container.node.data[item.field] = item.key;
-            ctrl.container.removeField(item.field);
+            this.container.node.data = {};
+            this.container.node.data[item.field] = item.key;
+            this.container.removeField(item.field);
           }
-        } else if (ctrl.container.node.data[item.field]) {
-          delete ctrl.container.node.data[item.field];
+        } else if (this.container.node.data[item.field]) {
+          delete this.container.node.data[item.field];
         } else {
-          ctrl.container.node.data = {};
-          ctrl.container.node.data[item.field] = true;
-          ctrl.container.removeField(item.field);
+          this.container.node.data = {};
+          this.container.node.data[item.field] = true;
+          this.container.removeField(item.field);
         }
-        if (Object.keys(ctrl.container.node.data).length === 0) {
-          delete ctrl.container.node.data;
+        if (Object.keys(this.container.node.data).length === 0) {
+          delete this.container.node.data;
         }
       };
 
       this.getButtonText = () => {
-        if (ctrl.isMulti()) {
+        if (this.isMulti()) {
           return ts('Multiple');
         }
         let output = ts('Single');
-        Object.entries(ctrl.container.node.data || {}).forEach(([fieldName, val]) => {
-          if (val && (fieldName in ctrl.uniqueFields)) {
-            const field = ctrl.uniqueFields[fieldName];
+        Object.entries(this.container.node.data || {}).forEach(([fieldName, val]) => {
+          if (val && (fieldName in this.uniqueFields)) {
+            const field = this.uniqueFields[fieldName];
             if (field.options) {
               const foundOption = field.options.find((option) => option.id === val);
               output = foundOption ? foundOption.label : output;

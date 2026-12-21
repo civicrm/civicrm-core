@@ -8,13 +8,12 @@
       node: '='
     },
     controller: function($scope, afGui) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
 
-      this.$onInit = function() {
-        ctrl.display = afGui.getSearchDisplay(ctrl.node['search-name'], ctrl.node['display-name']);
-        if (checkEditAccess(ctrl.display)) {
-          ctrl.editUrl = CRM.url('civicrm/admin/search#/edit/' + ctrl.display.saved_search_id);
+      this.$onInit = () => {
+        this.display = afGui.getSearchDisplay(this.node['search-name'], this.node['display-name']);
+        if (checkEditAccess(this.display)) {
+          this.editUrl = CRM.url('civicrm/admin/search#/edit/' + this.display.saved_search_id);
         }
       };
 

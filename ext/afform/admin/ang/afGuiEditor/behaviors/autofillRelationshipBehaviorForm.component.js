@@ -11,22 +11,21 @@
       relTypes: '<'
     },
     controller: function($scope, afGui) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
 
       this.getPlaceholder = () => {
-        const selectedType = ctrl.relTypes.find(relType => relType.name === ctrl.selectedType)?.contact_type || 'Contact';
+        const selectedType = this.relTypes.find(relType => relType.name === this.selectedType)?.contact_type || 'Contact';
         return ts('Select %1', {1: afGui.getEntity(selectedType).label});
       };
 
       // Initialize or rebuild form field
-      this.$onChanges = function(changes) {
+      this.$onChanges = (changes) => {
         if (changes.selectedType) {
-          let selectedType = ctrl.relTypes.find((relType) => relType.name === ctrl.selectedType);
+          let selectedType = this.relTypes.find((relType) => relType.name === this.selectedType);
           let contactType = selectedType.contact_type || 'Contact';
-          if (!ctrl.relatedContactField || ctrl.relatedContactField.fk_entity !== contactType) {
+          if (!this.relatedContactField || this.relatedContactField.fk_entity !== contactType) {
             // Replacing the variable with a new object will trigger the afGuiFieldValue to refresh
-            ctrl.relatedContactField = {
+            this.relatedContactField = {
               input_type: 'EntityRef',
               data_type: 'Integer',
               fk_entity: contactType,
