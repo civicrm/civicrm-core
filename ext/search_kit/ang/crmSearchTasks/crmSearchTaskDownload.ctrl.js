@@ -10,6 +10,25 @@
     this.format = 'csv';
     this.progress = null;
 
+    // Columns without a key (buttons, menus, links) cannot be exported
+    this.columns = (this.displayCtrl.columns || [])
+      .map((col, index) => ({index, label: this.displayCtrl.getColumnToggleLabel(col), enabled: col.enabled !== false, exportable: !!col.key}))
+      .filter((col) => col.exportable);
+    // Start with the columns chosen in the display's column picker, if it has one
+    if (!this.columns.some((col) => col.enabled)) {
+      this.columns.forEach((col) => col.enabled = true);
+    }
+
+    this.getSelectedColumns = () => this.columns.filter((col) => col.enabled);
+
+    this.getColumnsLabel = () => {
+      const count = this.getSelectedColumns().length;
+      if (count === this.columns.length) {
+        return ts('All columns');
+      }
+      return ts('1 column', {plural: '%count columns', count});
+    };
+
     this.download = function() {
       ctrl.progress = 0;
       // Hide dialog-titlebar buttons so the user doesn't close the dialog
@@ -27,6 +46,7 @@
         apiParams.rowKeys = ctrl.ids;
       }
       apiParams.format = ctrl.format;
+      apiParams.toggleColumns = ctrl.getSelectedColumns().map((col) => col.index);
       // Use AJAX to fetch file with arrayBuffer
       const httpConfig = {
         responseType: 'arraybuffer',

@@ -13,6 +13,17 @@
         <option value="pdf">{{:: ts('PDF Document (.pdf)') }}</option>
       </select>
     </div>
+    <details class="crm-search-task-download-columns" ng-if=":: $ctrl.columns.length">
+      <summary>{{ $ctrl.getColumnsLabel() }}</summary>
+      <div class="crm-accordion-body">
+        <div class="checkbox" ng-repeat="col in $ctrl.columns">
+          <label>
+            <input type="checkbox" ng-model="col.enabled" ng-disabled="$ctrl.progress !== null">
+            {{:: col.label }}
+          </label>
+        </div>
+      </div>
+    </details>
     <hr />
     <div ng-if="$ctrl.progress !== null" class="crm-search-task-progress">
       <h5>{{:: ts('Downloading...') }}</h5>
@@ -22,6 +33,6 @@
     </div>
 
     <crm-dialog-button text="ts('Cancel')" icons="{primary: 'fa-times'}" on-click="$ctrl.cancel()" disabled="$ctrl.run" ></crm-dialog-button>
-    <crm-dialog-button text="ts('Download')" icons="{primary: $ctrl.run ? 'fa-spin fa-spinner' : 'fa-download'}" on-click="$ctrl.download()" disabled="$ctrl.run" ></crm-dialog-button>
+    <crm-dialog-button text="ts('Download')" icons="{primary: $ctrl.run ? 'fa-spin fa-spinner' : 'fa-download'}" on-click="$ctrl.download()" disabled="$ctrl.run || ($ctrl.columns.length && !$ctrl.getSelectedColumns().length)" ></crm-dialog-button>
   </form>
 </div>
