@@ -161,7 +161,7 @@ div.civicrm-community-messages a.civicrm-community-message-dismiss::before,
 .crm-container .table > thead > tr > th:has(.crm-search-table-column-sort-icon) {
   padding-left: 2ch;
 }
-.crm-container a:is(.sorting,.sorting_asc.sorting_desc)::after,
+.crm-container a:is(.sorting,.sorting_asc,.sorting_desc)::after,
 .crm-container th.crm-sortable-col i.crm-search-table-column-sort-icon::before,
 .crm-container table.dataTable thead th:is(.sorting,.sorting_asc,.sorting_desc)::before,
 .jstree-default .jstree-icon {
@@ -174,7 +174,7 @@ div.civicrm-community-messages a.civicrm-community-message-dismiss::before,
   cursor: var(--crm-link-hover-cursor);
   margin-right: var(--crm-l-medium);
 }
-.crm-container a:is(.sorting,.sorting_asc.sorting_desc)::after {
+.crm-container a:is(.sorting,.sorting_asc,.sorting_desc)::after {
   margin-right: 0;
 }
 .crm-container a.sorting_asc::after,
