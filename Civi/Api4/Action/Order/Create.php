@@ -106,6 +106,8 @@ class Create extends AbstractAction {
   public function _run(Result $result): void {
     $order = new \CRM_Financial_BAO_Order();
     $order->setDefaultFinancialTypeID($this->getContributionValues()['financial_type_id'] ?? NULL);
+    // Set before the line items so the contact is known when calculating sales tax.
+    $order->setContributionValues($this->getContributionValues());
 
     foreach ($this->lineItems as $index => $lineItem) {
       // A line item may carry its own 'order_completion_metadata' - that is

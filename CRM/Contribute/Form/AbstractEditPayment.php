@@ -290,6 +290,15 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
   }
 
   /**
+   * Get the paying contact passed to tax listeners, if known.
+   *
+   * @return int|null
+   */
+  protected function getSalesTaxContactID(): ?int {
+    return $this->getContactID();
+  }
+
+  /**
    * Get the contact ID in use.
    *
    * Ideally override this as appropriate to the form.

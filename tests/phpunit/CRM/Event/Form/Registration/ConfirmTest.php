@@ -20,6 +20,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
 
   use CRMTraits_Event_ScenarioTrait;
   use CRMTraits_Financial_PriceSetTrait;
+  use CRMTraits_Financial_SalesTaxListenerTrait;
   use CRMTraits_Profile_ProfileTrait;
   use FormTrait;
 
@@ -113,6 +114,34 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
 
   public function assertSentMailNotHasString(string $string): void {
     $this->assertStringNotContainsString($string, $this->sentMail[0]);
+  }
+
+  /**
+   * Taxes altered by a listener are recorded and charged.
+   */
+  public function testPaidSubmitWithSalesTaxListener(): void {
+    $this->addSalesTaxListener(['Event Fee']);
+    $contactID = $this->createLoggedInUser();
+    $paymentProcessorID = $this->processorCreate();
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+    $form = $this->getFormWrapper([
+      'first_name' => 'k',
+      'last_name' => 'p',
+      'email-Primary' => 'demo@example.com',
+      'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+    ] + $this->getCreditCardParameters($paymentProcessorID), $event['id'])->processForm();
+
+    // Amounts displayed on the Confirm page, 300 + 14.975%.
+    // The order is not rounded until it is saved, the page formats it to cents.
+    $this->assertEquals(344.93, round($form->getTemplateVariable('amounts')[0]['amount'], 2));
+    $this->assertEquals(344.93, round($form->getTemplateVariable('totalAmount'), 2));
+    $this->assertEquals(44.93, round($form->getTemplateVariable('totalTaxAmount'), 2));
+
+    $contributionID = (int) $this->callAPISuccessGetValue('Contribution', ['return' => 'id']);
+    $this->assertSalesTaxRecorded($contributionID, 44.93);
+    $this->assertPaymentProcessorAmountIncludesTax($contributionID);
+    $this->assertTaxEventsHaveContact($contactID);
+    $this->assertTaxEventsHaveEvent($event['id']);
   }
 
   /**
