@@ -92,6 +92,13 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
   private $_linksPreprocessed = FALSE;
 
   /**
+   * Whether the user may edit each record, as already checked while formatting the current result.
+   *
+   * @var bool[]
+   */
+  private $_editAccess = [];
+
+  /**
    * Directive filters of the display instance this request belongs to.
    *
    * @var array|null
@@ -187,6 +194,8 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
    */
   protected function formatResult(iterable $result): array {
     $rows = [];
+    // Records may have been changed since they were last formatted (e.g. by InlineEdit)
+    $this->_editAccess = [];
     $editIdFields = $this->getInlineEditIdFields();
     foreach ($result as $index => $record) {
       $data = $columns = [];
@@ -1354,7 +1363,9 @@ abstract class AbstractRunAction extends \Civi\Api4\Generic\AbstractAction {
         $access = TRUE;
       }
       else {
-        $access = civicrm_api4($editable['entity'], 'checkAccess', [
+        // Every editable column of a row asks about the same record
+        $accessKey = $editable['entity'] . ':' . $editable['action'] . ':' . json_encode($entityValues);
+        $access = $this->_editAccess[$accessKey] ??= civicrm_api4($editable['entity'], 'checkAccess', [
           'action' => $editable['action'],
           'values' => $entityValues,
         ], 0)['access'];
