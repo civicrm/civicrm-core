@@ -12,8 +12,7 @@
     },
     templateUrl: '~/crmSearchAdmin/displays/searchAdminDisplayEntity.html',
     controller: function($scope, crmApi4, crmUiHelp, searchMeta) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
       $scope.hs = crmUiHelp({file: 'CRM/Search/Help/DisplayTypeEntity'});
       this.createSqlName = searchMeta.createSqlName;
 
@@ -23,32 +22,32 @@
         {id: 'view', text: ts('MySQL View')}
         // {id: 'cte', text: ts('MySQL Table Expression')}
       ];
-      ctrl.isDataMode = (m) => (m == (ctrl.display.settings.data_mode || 'table'));
+      this.isDataMode = (m) => (m == (this.display.settings.data_mode || 'table'));
 
       this.$onInit = () => {
-        ctrl.jobFrequency = CRM.crmSearchAdmin.jobFrequency;
-        if (!ctrl.display.settings) {
-          ctrl.display.settings = {
-            sort: ctrl.parent.getDefaultSort()
+        this.jobFrequency = CRM.crmSearchAdmin.jobFrequency;
+        if (!this.display.settings) {
+          this.display.settings = {
+            sort: this.parent.getDefaultSort()
           };
         }
         // Entity displays always bypass ACLs
-        ctrl.display.acl_bypass = true;
-        if (ctrl.display.id && !ctrl.display._job) {
+        this.display.acl_bypass = true;
+        if (this.display.id && !this.display._job) {
           crmApi4({
-            ref: ['SK_' + ctrl.display.name, 'getRefreshDate', {}, 0],
-            job: ['Job', 'get', {where: [['api_entity', '=', 'SK_' + ctrl.display.name,], ['api_action', '=', 'refresh']]}, 0],
-          }).then(function(result) {
-            ctrl.display._refresh_date = result.ref.refresh_date ? CRM.utils.formatDate(result.ref.refresh_date, null, true) : ts('never');
+            ref: ['SK_' + this.display.name, 'getRefreshDate', {}, 0],
+            job: ['Job', 'get', {where: [['api_entity', '=', 'SK_' + this.display.name,], ['api_action', '=', 'refresh']]}, 0],
+          }).then((result) => {
+            this.display._refresh_date = result.ref.refresh_date ? CRM.utils.formatDate(result.ref.refresh_date, null, true) : ts('never');
             if (result.job && result.job.id) {
-              ctrl.display._job = result.job;
+              this.display._job = result.job;
             } else {
-              ctrl.display._job = defaultJobParams();
+              this.display._job = defaultJobParams();
             }
           });
         }
-        if (!ctrl.display.id && !ctrl.display._job) {
-          ctrl.display._job = defaultJobParams();
+        if (!this.display.id && !this.display._job) {
+          this.display._job = defaultJobParams();
         }
         this.parent.initColumns({label: true, index: true});
         this.display.settings.columns = this.display.settings.columns.filter((col) => this.isColumnAllowed(col.key));
@@ -78,11 +77,11 @@
         return !!entity?.primary_key?.includes(field.name);
       };
 
-      this.onChangeEntityPermission = function() {
-        if (ctrl.display.settings.entity_permission.length > 1) {
-          ctrl.display.settings.entity_permission_operator = ctrl.display.settings.entity_permission_operator || 'AND';
+      this.onChangeEntityPermission = () => {
+        if (this.display.settings.entity_permission.length > 1) {
+          this.display.settings.entity_permission_operator = this.display.settings.entity_permission_operator || 'AND';
         } else {
-          delete ctrl.display.settings.entity_permission_operator;
+          delete this.display.settings.entity_permission_operator;
         }
       };
 
@@ -94,12 +93,12 @@
         };
       }
 
-      $scope.$watch('$ctrl.display.name', function(newVal, oldVal) {
+      $scope.$watch('$ctrl.display.name', (newVal, oldVal) => {
         if (!newVal) {
-          newVal = ctrl.display.label;
+          newVal = this.display.label;
         }
         if (newVal !== oldVal) {
-          ctrl.display.name = CRM.utils.pascalCase(newVal);
+          this.display.name = CRM.utils.pascalCase(newVal);
         }
       });
 

@@ -10,11 +10,10 @@
     },
     templateUrl: '~/crmSearchAdmin/displays/searchDisplayAutocomplete.html',
     controller: function($scope, searchMeta) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
-      this.$onInit = function() {
-        this.placeholder = ts('Select %1', {1: searchMeta.getEntity(ctrl.apiEntity).title});
+      this.$onInit = () => {
+        this.placeholder = ts('Select %1', {1: searchMeta.getEntity(this.apiEntity).title});
       };
 
     }
