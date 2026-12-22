@@ -37,6 +37,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
   public $_params = [];
   private $_groupID;
   private $_email;
+  private ?mysqli $otherConnection = NULL;
 
   protected $defaultSettings;
 
@@ -90,7 +91,44 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     CRM_Utils_Hook::singleton()->reset();
     $this->cleanupMailingTest();
     CRM_Mailing_BAO_MailingJob::$mailsProcessed = 0;
+    $this->otherConnection = NULL;
     parent::tearDown();
+  }
+
+  /**
+   * A worker should skip a child job that another process is sending, without waiting for its lock.
+   */
+  public function testLockedChildJobIsSkippedWithoutWaiting(): void {
+    $this->createContactsInGroup(4, $this->_groupID);
+    Civi::settings()->add(['mailerJobSize' => 2, 'mailerBatchLimit' => 2]);
+    $mailing = $this->callAPISuccess('Mailing', 'create', ['scheduled_date' => date('YmdHis', strtotime('-1 minute'))] + $this->_params);
+    CRM_Mailing_BAO_MailingJob::runJobs_pre(2);
+    $childJobIDs = MailingJob::get(FALSE)
+      ->addWhere('mailing_id', '=', $mailing['id'])
+      ->addWhere('job_type', '=', 'child')
+      ->addOrderBy('id')
+      ->execute()->column('id');
+    $this->assertCount(2, $childJobIDs);
+
+    $lock = Civi::lockManager()->create("data.mailing.job.{$childJobIDs[0]}");
+    $this->holdLockInOtherConnection(\Civi\Test\Invasive::get([$lock, '_id']));
+
+    $start = microtime(TRUE);
+    CRM_Mailing_BAO_MailingJob::runJobs();
+    $this->assertLessThan(1, microtime(TRUE) - $start);
+
+    $statuses = MailingJob::get(FALSE)
+      ->addWhere('id', 'IN', $childJobIDs)
+      ->addOrderBy('id')
+      ->execute()->column('status');
+    $this->assertSame(['Scheduled', 'Complete'], $statuses);
+  }
+
+  private function holdLockInOtherConnection(string $lockId): void {
+    $dsn = DB::parseDSN(CRM_Utils_SQL::autoSwitchDSN(CRM_Core_Config::singleton()->dsn));
+    $this->otherConnection = new mysqli($dsn['hostspec'], $dsn['username'], $dsn['password'], $dsn['database'], (int) ($dsn['port'] ?: 3306), $dsn['socket'] ?: NULL);
+    $result = $this->otherConnection->query("SELECT GET_LOCK('$lockId', 0)");
+    $this->assertSame('1', $result->fetch_row()[0]);
   }
 
   public function testBasic(): void {
@@ -554,6 +592,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
         'lockHold' => 10,
         'mailerBatchLimit' => 5,
         'mailerJobsMax' => 2,
+        'mailerJobSize' => 5,
       ],
       // Tallies.
       [
@@ -574,6 +613,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
         'workers' => 3,
         'mailerBatchLimit' => 6,
         'mailerJobsMax' => 3,
+        'mailerJobSize' => 6,
       ],
       // Tallies.
       [
@@ -592,6 +632,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
         'workers' => 4,
         'mailerBatchLimit' => 6,
         'mailerJobsMax' => 0,
+        'mailerJobSize' => 6,
       ],
       // Tallies.
       [
@@ -634,6 +675,7 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
         'workers' => 2,
         'iterations' => 3,
         'mailerBatchLimit' => 3,
+        'mailerJobSize' => 3,
       ],
       // Tallies.
       [
@@ -701,11 +743,15 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
     Civi::settings()->add(CRM_Utils_Array::subset($settings, [
       'mailerBatchLimit',
       'mailerJobsMax',
+      'mailerJobSize',
       'mailThrottleTime',
     ]));
 
+    // split_job() staggers child jobs by 1 second from the parent's scheduled_date.
+    // Schedule in the past so every child job is due when the workers start.
+    $mailingParams = ['scheduled_date' => date('YmdHis', strtotime('-1 minute'))] + $this->_params;
     for ($i = 0; $i < $settings['mailings']; $i++) {
-      $this->callAPISuccess('mailing', 'create', $this->_params);
+      $this->callAPISuccess('mailing', 'create', $mailingParams);
     }
 
     $this->_mut->assertRecipients([]);
