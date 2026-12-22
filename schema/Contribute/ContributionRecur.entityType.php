@@ -12,6 +12,9 @@ return [
     'log' => TRUE,
     'add' => '1.6',
   ],
+  'getPaths' => fn() => [
+    'view' => 'civicrm/contact/view/contributionrecur?reset=1&id=[id]&cid=[contact_id]',
+  ],
   'getIndices' => fn() => [
     'UI_contrib_trxn_id' => [
       'fields' => [
