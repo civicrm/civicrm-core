@@ -192,6 +192,151 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
     }
   }
 
+  /**
+   * Activities which log another record are viewed via that record, and are not edited or deleted directly.
+   */
+  public function testSourceRecordActivityLinks(): void {
+    $contactId = $this->createTestRecord('Individual')['id'];
+    $contributionId = $this->createTestRecord('Contribution', ['contact_id' => $contactId])['id'];
+    $participantId = $this->createTestRecord('Participant', ['contact_id' => $contactId])['id'];
+    $membershipId = $this->createTestRecord('Membership', ['contact_id' => $contactId])['id'];
+
+    $expectedViewPaths = [
+      'Contribution' => [$contributionId, "civicrm/contact/view/contribution?reset=1&action=view&id=$contributionId"],
+      'Event Registration' => [$participantId, "civicrm/contact/view/participant?id=$participantId&cid=$contactId&action=view&reset=1"],
+      'Change Registration' => [$participantId, "civicrm/contact/view/participant?id=$participantId&cid=$contactId&action=view&reset=1"],
+      'Payment' => [$contributionId, "civicrm/contact/view/contribution?reset=1&action=view&id=$contributionId"],
+      'Refund' => [$contributionId, "civicrm/contact/view/contribution?reset=1&action=view&id=$contributionId"],
+      'Membership Signup' => [$membershipId, "civicrm/contact/view/membership?reset=1&action=view&id=$membershipId&cid=$contactId"],
+      'Membership Renewal' => [$membershipId, "civicrm/contact/view/membership?reset=1&action=view&id=$membershipId&cid=$contactId"],
+      'Change Membership Status' => [$membershipId, "civicrm/contact/view/membership?reset=1&action=view&id=$membershipId&cid=$contactId"],
+      'Change Membership Type' => [$membershipId, "civicrm/contact/view/membership?reset=1&action=view&id=$membershipId&cid=$contactId"],
+    ];
+    foreach ($expectedViewPaths as $activityType => [$sourceRecordId, $expectedPath]) {
+      $activityId = $this->createTestRecord('Activity', [
+        'activity_type_id:name' => $activityType,
+        'source_record_id' => $sourceRecordId,
+      ])['id'];
+      $links = Activity::getLinks(FALSE)
+        ->addValue('id', $activityId)
+        ->addWhere('ui_action', '!=', 'add')
+        ->execute()->column('path', 'ui_action');
+      $this->assertSame(['view' => $expectedPath], $links, $activityType);
+      // SearchKit asks for one action at a time
+      foreach (['update', 'delete'] as $uiAction) {
+        $actions = Activity::getLinks(FALSE)
+          ->addValue('id', $activityId)
+          ->addWhere('ui_action', '=', $uiAction)
+          ->execute()->column('ui_action');
+        $this->assertSame([], $actions, "$activityType $uiAction");
+      }
+    }
+  }
+
+  /**
+   * When the other record has gone, the activity is handled as an activity.
+   */
+  public function testOrphanedSourceRecordActivityLinks(): void {
+    $contributionId = $this->createTestRecord('Contribution')['id'];
+    $orphans = [
+      'Contribution' => $contributionId + 1000,
+      'Event Registration' => NULL,
+      'Membership Signup' => $contributionId + 1000,
+      'Payment' => $contributionId + 1000,
+    ];
+    foreach ($orphans as $activityType => $sourceRecordId) {
+      $activityId = $this->createTestRecord('Activity', [
+        'activity_type_id:name' => $activityType,
+        'source_record_id' => $sourceRecordId,
+      ])['id'];
+      $links = Activity::getLinks(FALSE)
+        ->addValue('id', $activityId)
+        ->addWhere('ui_action', '!=', 'add')
+        ->execute()->column('path', 'ui_action');
+      $this->assertSame([
+        'view' => "civicrm/activity?reset=1&action=view&id=$activityId",
+        'delete' => "civicrm/activity?reset=1&action=delete&id=$activityId",
+      ], $links, $activityType);
+      $actions = Activity::getLinks(FALSE)
+        ->addValue('id', $activityId)
+        ->addWhere('ui_action', '=', 'delete')
+        ->execute()->column('ui_action');
+      $this->assertSame(['delete'], $actions, $activityType);
+    }
+  }
+
+  public function testActivityViewPathByType(): void {
+    $expected = [
+      'Email' => 'civicrm/activity/view?reset=1&action=view&id=%d',
+      'Bulk Email' => 'civicrm/activity/view?reset=1&action=view&id=%d',
+      'Inbound Email' => 'civicrm/activity?reset=1&action=view&id=%d',
+      'Mass SMS' => 'civicrm/activity?reset=1&action=view&id=%d',
+      'Meeting' => 'civicrm/activity?reset=1&action=view&id=%d',
+    ];
+    foreach ($expected as $activityType => $expectedPath) {
+      $activityId = $this->createTestRecord('Activity', ['activity_type_id:name' => $activityType])['id'];
+      $viewLink = Activity::getLinks(FALSE)
+        ->addValue('id', $activityId)
+        ->addWhere('ui_action', '=', 'view')
+        ->execute()->single();
+      $this->assertSame(sprintf($expectedPath, $activityId), $viewLink['path'], $activityType);
+    }
+  }
+
+  public function testPledgeActivitiesAreViewOnly(): void {
+    foreach (['Pledge Reminder', 'Pledge Acknowledgment'] as $activityType) {
+      $activityId = $this->createTestRecord('Activity', ['activity_type_id:name' => $activityType])['id'];
+      $actions = Activity::getLinks(FALSE)
+        ->addValue('id', $activityId)
+        ->addWhere('ui_action', '!=', 'add')
+        ->execute()->column('ui_action');
+      $this->assertSame(['view'], $actions, $activityType);
+    }
+  }
+
+  /**
+   * A letter is edited with the letter form, which re-creates it for one contact.
+   */
+  public function testPdfLetterEditLink(): void {
+    $contacts = $this->saveTestRecords('Individual', ['records' => 2])->column('id');
+    $oneRecipient = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => 'Print PDF Letter',
+      'target_contact_id' => [$contacts[0]],
+    ])['id'];
+    $twoRecipients = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => 'Print PDF Letter',
+      'target_contact_id' => $contacts,
+    ])['id'];
+    $getEditPath = fn($activityId) => Activity::getLinks(FALSE)
+      ->addValue('id', $activityId)
+      ->addWhere('ui_action', '=', 'update')
+      ->execute()->single()['path'];
+
+    $this->assertSame("civicrm/activity/pdf/add?reset=1&action=update&id=$oneRecipient&cid=$contacts[0]", $getEditPath($oneRecipient));
+    $this->assertSame("civicrm/activity/add?reset=1&action=update&id=$twoRecipients", $getEditPath($twoRecipients));
+  }
+
+  /**
+   * Expanding the "add" link into one per activity type must not disturb the other links.
+   */
+  public function testRestrictedLinksRemovedWhenAddLinksExpanded(): void {
+    $contactId = $this->createTestRecord('Individual')['id'];
+    $activityId = $this->createTestRecord('Activity', [
+      'activity_type_id:name' => 'Bulk Email',
+      'target_contact_id' => [$contactId],
+    ])['id'];
+    $links = Activity::getLinks(FALSE)
+      ->addValue('id', $activityId)
+      ->addValue('target_contact_id', $contactId)
+      ->setExpandMultiple(TRUE)
+      ->execute();
+    $this->assertGreaterThan(1, count($links->column('ui_action', 'path')));
+    $actions = array_unique($links->column('ui_action'));
+    $this->assertContains('view', $actions);
+    $this->assertNotContains('update', $actions);
+    $this->assertNotContains('delete', $actions);
+  }
+
   public function testInboundEmailLinksDependOnPermission(): void {
     $activityId = $this->createTestRecord('Activity', ['activity_type_id:name' => 'Inbound Email'])['id'];
     $getActions = fn() => Activity::getLinks(FALSE)
