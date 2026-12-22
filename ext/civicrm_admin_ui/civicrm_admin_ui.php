@@ -43,6 +43,7 @@ function _civicrm_admin_ui_get_active_legacy_screens(): array {
   $screens = [
     'civicrm/event/manage' => 'afsearchAdministerEvents',
     'civicrm/contribute/search' => 'afsearchContributionSearch',
+    'civicrm/member/search' => 'afsearchMembershipSearch',
   ];
   $active = (array) \Civi\Api4\Afform::get(FALSE)
     ->addSelect('name')
