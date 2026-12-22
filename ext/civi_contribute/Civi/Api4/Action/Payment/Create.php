@@ -162,13 +162,17 @@ class Create extends \Civi\Api4\Generic\AbstractCreateAction {
    */
   public function _run(\Civi\Api4\Generic\Result $result) {
     $this->values['is_send_contribution_notification'] = $this->notificationForCompleteOrder;
-    $this->formatWriteValues($this->values);
-    $fields = $this->entityFields();
-    foreach ($fields as $name => $field) {
-      if (!isset($params[$name]) && !empty($field['default_value'])) {
-        $params[$name] = $field['default_value'];
+    foreach ($this->entityFields() as $name => $field) {
+      if (!isset($this->values[$name]) && !empty($field['default_value'])) {
+        $default = $field['default_value'];
+        if (($field['data_type'] ?? NULL) === 'Datetime') {
+          // The BAO needs an actual date, not a relative one such as 'now'.
+          $default = \CRM_Utils_Time::date('YmdHis', \CRM_Utils_Time::strtotime($default));
+        }
+        $this->values[$name] = $default;
       }
     }
+    $this->formatWriteValues($this->values);
     $this->validateValues();
     // This action bypasses the normal writeObjects()/write() pipeline (it calls the
     // Payment BAO directly, below), so the custom-field flattening that pipeline

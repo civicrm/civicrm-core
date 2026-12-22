@@ -20,6 +20,7 @@
 namespace api\v4\Entity;
 
 use Civi\Api4\Contribution;
+use Civi\Api4\FinancialTrxn;
 use Civi\Api4\Payment;
 
 /**
@@ -30,6 +31,34 @@ class PaymentTest extends \CiviUnitTestCase {
   public function tearDown(): void {
     $this->quickCleanUpFinancialEntities();
     parent::tearDown();
+  }
+
+  /**
+   * A payment created without a trxn_date is dated now, including when it has a fee.
+   */
+  public function testCreatePaymentDefaultsTrxnDate(): void {
+    $this->useFrozenTime();
+    \CRM_Utils_Time::setTime('2026-03-04 05:06:07');
+    $contributionID = $this->contributionCreate([
+      'contact_id' => $this->individualCreate(),
+      'total_amount' => 100,
+      'contribution_status_id:name' => 'Pending',
+      'fee_amount' => 0,
+      'version' => 4,
+    ]);
+
+    $payment = Payment::create(FALSE)
+      ->addValue('contribution_id', $contributionID)
+      ->addValue('total_amount', 100)
+      ->addValue('fee_amount', 2.50)
+      ->execute()->single();
+
+    $this->assertSame('2026-03-04 05:06:07', FinancialTrxn::get(FALSE)
+      ->addWhere('id', '=', $payment['id'])
+      ->execute()->single()['trxn_date']);
+    $this->assertSame(2.5, Contribution::get(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->execute()->single()['fee_amount']);
   }
 
   /**
