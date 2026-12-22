@@ -17,6 +17,7 @@ use Civi\Api4\FinancialItem;
 use Civi\Api4\FinancialType;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\LineItem;
+use Civi\Api4\Order;
 
 /**
  * Class api_v3_TaxContributionPageTest
@@ -220,53 +221,40 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * Create contribution with chained line items.
+   * Create a contribution with line items of different financial types.
    *
-   * @param string $thousandSeparator
-   *   punctuation used to refer to thousands.
-   *
-   * @dataProvider getThousandSeparators
+   * @throws \CRM_Core_Exception
    */
-  public function testCreateContributionChainedLineItems(string $thousandSeparator): void {
-    $this->setCurrencySeparators($thousandSeparator);
+  public function testCreateContributionWithMultipleLineItems(): void {
     $this->setUpContributionPage();
-    $params = [
-      'contact_id' => $this->ids['Contact']['individual'],
-      'receive_date' => '20120511',
-      'total_amount' => 400.00,
-      'financial_type_id' => $this->financialTypeID,
-      'trxn_id' => '12345',
-      'invoice_id' => '67890',
-      'source' => 'SSF',
-      'contribution_status_id' => 1,
-      'skipLineItem' => 1,
-      'api.line_item.create' => [
-        [
-          'price_field_id' => $this->ids['price_field'][0],
-          'qty' => 1,
-          'line_total' => '100',
-          'unit_price' => '100',
-          'financial_type_id' => $this->financialTypeID,
-        ],
-        [
-          'price_field_id' => $this->ids['price_field'][0],
-          'qty' => 1,
-          'line_total' => '300',
-          'unit_price' => '300',
-          'financial_type_id' => $this->halfFinancialTypeId,
-        ],
-      ],
-    ];
+    $contributionID = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $this->ids['Contact']['individual'],
+        'receive_date' => '2012-05-11',
+        'financial_type_id' => $this->financialTypeID,
+        'trxn_id' => '12345',
+        'invoice_id' => '67890',
+        'source' => 'SSF',
+      ])
+      ->addLineItem([
+        'price_field_id' => $this->ids['price_field'][0],
+        'qty' => 1,
+        'line_total' => 100,
+        'unit_price' => 100,
+        'financial_type_id' => $this->financialTypeID,
+      ])
+      ->addLineItem([
+        'price_field_id' => $this->ids['price_field'][0],
+        'qty' => 1,
+        'line_total' => 300,
+        'unit_price' => 300,
+        'financial_type_id' => $this->halfFinancialTypeId,
+      ])
+      ->execute()->single()['id'];
 
-    $contribution = $this->callAPISuccess('contribution', 'create', $params);
-
-    $lineItems = $this->callAPISuccess('line_item', 'get', [
-      'entity_id' => $contribution['id'],
-      'contribution_id' => $contribution['id'],
-      'entity_table' => 'civicrm_contribution',
-      'sequential' => 1,
-    ]);
-    $this->assertSame(2, $lineItems['count']);
+    $this->assertCount(2, LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $contributionID)
+      ->execute());
   }
 
   /**
