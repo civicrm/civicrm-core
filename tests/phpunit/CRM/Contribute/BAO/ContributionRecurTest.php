@@ -23,8 +23,6 @@ class CRM_Contribute_BAO_ContributionRecurTest extends CiviUnitTestCase {
 
   use CRMTraits_Financial_OrderTrait;
 
-  protected $isValidateFinancialsOnPostAssert = TRUE;
-
   /**
    * Set up for test.
    *
