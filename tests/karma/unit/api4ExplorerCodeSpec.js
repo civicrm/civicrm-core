@@ -48,6 +48,40 @@ describe('api4ExplorerCode', function() {
       expect(generate({params: {limit: 10}}).short).toBe('cv api4 Contact.get +l 10');
     });
 
+    it('formats array values as JSON for multi-value fields', function() {
+      const code = generate({
+        action: 'update',
+        params: {
+          where: [['id', '=', 1]],
+          values: {
+            'CustomGroup.Field': [1, 2, 3],
+            first_name: 'Alice'
+          }
+        }
+      });
+
+      expect(code.short).toBe(
+        "cv api4 Contact.update +w 'id = 1' +v 'CustomGroup.Field=[1,2,3]' +v 'first_name=Alice'"
+      );
+    });
+
+    it('preserves JSON boolean words and strings in array/object values', function() {
+      const code = generate({
+        action: 'update',
+        params: {
+          values: {
+            'CustomGroup.Flags': [true, false],
+            'CustomGroup.Names': ['true', 'false'],
+            'CustomGroup.Meta': {enabled: true, name: 'false'}
+          }
+        }
+      });
+
+      expect(code.short).toBe(
+        "cv api4 Contact.update +v 'CustomGroup.Flags=[true,false]' +v 'CustomGroup.Names=[\"true\",\"false\"]' +v 'CustomGroup.Meta={\"enabled\":true,\"name\":\"false\"}'"
+      );
+    });
+
     it('shell-quotes values containing spaces and single quotes', function() {
       const code = generate({
         params: {

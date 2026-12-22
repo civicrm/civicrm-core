@@ -170,7 +170,9 @@ apiCalls.${results} = [${jsCall}];
                   break;
                 case (key === 'values'):
                   Object.entries(param).forEach(([field, val]) => {
-                    code.short += ' +v ' + cliFormat(field + '=' + val);
+                    const isStructured = typeof val === 'object' && val !== null;
+                    const formattedVal = isStructured ? JSON.stringify(val) : val;
+                    code.short += ' +v ' + cliFormat(field + '=' + formattedVal, isStructured);
                   });
                   break;
                 case (key === 'limit' || key === 'offset'):
@@ -353,8 +355,10 @@ apiCalls.${results} = [${jsCall}];
     }
 
     // Format string to be cli-input-safe
-    function cliFormat(str) {
-      str = str.replace(/\b(true|false)\b/g, match => match === "true" ? '1' : '0');
+    function cliFormat(str, preserveBooleanWords) {
+      if (!preserveBooleanWords) {
+        str = str.replace(/\b(true|false)\b/g, match => match === "true" ? '1' : '0');
+      }
       const safeCliPattern = /^[a-zA-Z0-9_\-\.\/]+$/;
       if (safeCliPattern.test(str)) {
         return str;
