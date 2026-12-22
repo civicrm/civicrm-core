@@ -210,6 +210,10 @@ class CRM_Financial_BAO_Order {
    */
   public function getContactID(): ?int {
     $contactID = $this->contributionValues['contact_id'] ?? $this->contactID;
+    if (!is_numeric($contactID) && ($this->getExistingContributionID() || $this->getTemplateContributionID())) {
+      // Ex: invoices and receipts, which load the order from the contribution.
+      $contactID = CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $this->getExistingContributionID() ?: $this->getTemplateContributionID(), 'contact_id');
+    }
     return is_numeric($contactID) ? (int) $contactID : NULL;
   }
 

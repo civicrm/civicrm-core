@@ -261,6 +261,7 @@ WHERE li.contribution_id = %1";
       ];
       $taxRates = CRM_Core_PseudoConstant::getTaxRates();
       $taxDetails = CRM_Core_DAO::unSerializeField($dao->tax_details, self::SERIALIZE_JSON);
+      $lineItems[$dao->id]['tax_details'] = $taxDetails ?: [];
       if ($taxDetails) {
         $lineItems[$dao->id]['tax_rate'] = CRM_Financial_BAO_Order::getTaxFromDetails($taxDetails, (int) $dao->financial_type_id)['tax_rate'];
       }
