@@ -11,31 +11,30 @@
     },
     templateUrl: '~/crmSearchAdmin/crmSearchAdminLinkSelect.html',
     controller: function ($scope, $element, $timeout) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
-      this.$onInit = function() {
-        $element.on('hidden.bs.dropdown', function() {
-          $scope.$apply(function() {
-            ctrl.menuOpen = false;
+      this.$onInit = () => {
+        $element.on('hidden.bs.dropdown', () => {
+          $scope.$apply(() => {
+            this.menuOpen = false;
           });
         });
       };
 
-      this.setValue = function(val) {
+      this.setValue = (val) => {
         if (val.path) {
-          $timeout(function () {
+          $timeout(() => {
             $('input[type=text]', $element).focus();
           });
         }
-        ctrl.onChange({newLink: val});
+        this.onChange({newLink: val});
       };
 
-      this.getLink = function() {
-        return ctrl.links.find((link) => {
-          if (ctrl.link.task && link.task === ctrl.link.task && link.entity === ctrl.link.entity) {
+      this.getLink = () => {
+        return this.links.find((link) => {
+          if (this.link.task && link.task === this.link.task && link.entity === this.link.entity) {
             return true;
-          } else if (ctrl.link.action && link.action === ctrl.link.action && link.entity === ctrl.link.entity && link.join == ctrl.link.join) {
+          } else if (this.link.action && link.action === this.link.action && link.entity === this.link.entity && link.join == this.link.join) {
             return true;
           }
           return false;

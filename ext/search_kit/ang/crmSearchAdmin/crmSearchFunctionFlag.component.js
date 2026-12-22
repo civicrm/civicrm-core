@@ -10,13 +10,12 @@
     },
     templateUrl: '~/crmSearchAdmin/crmSearchFunctionFlag.html',
     controller: function($scope) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
-      this.getWidget = function() {
-        if (!ctrl.param || !ctrl.param[ctrl.flag]) {
+      this.getWidget = () => {
+        if (!this.param || !this.param[this.flag]) {
           return null;
-        } else if (Object.keys(ctrl.param[ctrl.flag]).length === 2 && '' in ctrl.param[ctrl.flag]) {
+        } else if (Object.keys(this.param[this.flag]).length === 2 && '' in this.param[this.flag]) {
           return 'checkbox';
         } else {
           return 'select';

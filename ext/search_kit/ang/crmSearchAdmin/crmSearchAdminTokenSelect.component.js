@@ -14,27 +14,26 @@
     },
     templateUrl: '~/crmSearchAdmin/crmSearchAdminTokenSelect.html',
     controller: function ($scope, $element, searchMeta) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
-      this.$onInit = function() {
+      this.$onInit = () => {
         // Because this widget is so small, some placeholder text is helpful once it's open
-        $element.on('select2-open', function() {
+        $element.on('select2-open', () => {
           $('#select2-drop > .select2-search > input').attr('placeholder', ts('Insert Token'));
         });
       };
 
-      this.insertToken = function(key) {
-        ctrl.model[ctrl.field] = (ctrl.model[ctrl.field] || '') + '[' + key + ']';
+      this.insertToken = (key) => {
+        this.model[this.field] = (this.model[this.field] || '') + '[' + key + ']';
       };
 
-      this.getTokens = function() {
+      this.getTokens = () => {
         let allFields = [];
-        if (!ctrl.onlySelect) {
-          allFields = ctrl.admin.getAllFields(ctrl.admin.savedSearch, ctrl.suffix || '', ['Field', 'Custom', 'Extra', 'Pseudo']);
+        if (!this.onlySelect) {
+          allFields = this.admin.getAllFields(this.admin.savedSearch, this.suffix || '', ['Field', 'Custom', 'Extra', 'Pseudo']);
         }
         return {
-          results: ctrl.admin.getSelectFields(ctrl.admin.savedSearch).concat(allFields)
+          results: this.admin.getSelectFields(this.admin.savedSearch).concat(allFields)
         };
       };
 
