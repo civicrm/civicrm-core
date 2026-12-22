@@ -14,6 +14,7 @@ use Civi\Api4\Address;
 use Civi\Api4\Domain;
 use Civi\Api4\Email;
 use Civi\Api4\EntityFile;
+use Civi\Api4\Order;
 
 /**
  *  Test APIv3 civicrm_contribute_* functions
@@ -418,6 +419,45 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
     $recipients = $mails[0]['headers'] . $mails[0]['recipient_email'];
     $this->assertStringNotContainsString('page.cc@example.org', $recipients);
     $this->assertStringNotContainsString('page.bcc@example.org', $recipients);
+  }
+
+  /**
+   * An emailed invoice for an event registration is titled after the event.
+   */
+  public function testEmailedEventInvoiceSubject(): void {
+    $this->createLoggedInUser();
+    $event = $this->eventCreatePaid(['title' => 'Annual Gala']);
+    $contactID = $this->individualCreate();
+    $contributionID = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $contactID,
+        'financial_type_id:name' => 'Event Fee',
+      ])
+      ->addLineItem([
+        'entity_table' => 'civicrm_participant',
+        'entity_id.event_id' => $event['id'],
+        'entity_id.contact_id' => $contactID,
+        'price_field_value_id' => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+      ])
+      ->execute()->single()['id'];
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+    ], [$contactID]);
+
+    $mails = $mut->getAllMessages('array');
+    $mut->stop();
+    $this->assertCount(1, $mails);
+    $this->assertMatchesRegularExpression('/^Subject: Event Registration Invoice: Annual Gala\s+- /m', $mails[0]['headers']);
+    $activity = Activity::get(FALSE)
+      ->addSelect('subject')
+      ->addWhere('activity_type_id:name', '=', 'Emailed Invoice')
+      ->addWhere('source_record_id', '=', $contributionID)
+      ->execute()->single();
+    $this->assertStringContainsString('Event Registration Invoice: Annual Gala', $activity['subject']);
   }
 
 }
