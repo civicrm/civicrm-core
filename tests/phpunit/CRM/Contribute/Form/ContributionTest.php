@@ -25,6 +25,7 @@ use Civi\Test\FormWrapper;
  */
 class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   use CRMTraits_PCP_PCPTestTrait;
+  use CRMTraits_Financial_PriceSetTrait;
   use FormTrait;
 
   protected int $financialTypeID;
@@ -1954,14 +1955,17 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * price fields.
    */
   public function testBuildFormWithPriceSetAssignsPriceFields(): void {
-    $this->createPriceSet('contribution', NULL, [], 'test_price_set');
+    $this->createPriceSet('test_price_set', [
+      'extends:name' => ['CiviContribute'],
+      'financial_type_id:name' => 'Donation',
+    ]);
     $priceSetID = $this->ids['PriceSet']['test_price_set'];
     $this->getTestForm('CRM_Contribute_Form_Contribution', [], ['priceSetId' => $priceSetID])
       ->processForm(FormWrapper::BUILT);
     $priceSet = $this->getTemplateVariable('priceSet');
     $this->assertEquals($priceSetID, $priceSet['id']);
-    $this->assertArrayHasKey($this->ids['PriceField'][0], $priceSet['fields']);
-    $this->assertCount(2, $priceSet['fields'][$this->ids['PriceField'][0]]['options']);
+    $this->assertArrayHasKey($this->ids['PriceField']['test_price_set'], $priceSet['fields']);
+    $this->assertCount(2, $priceSet['fields'][$this->ids['PriceField']['test_price_set']]['options']);
   }
 
   /**

@@ -736,8 +736,9 @@ WHERE eft.entity_id = %1 AND ft.to_financial_account_id <> %2";
       'financial_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Price_BAO_PriceSet', 'financial_type_id', 'Event Fee'),
       'contribution_status_id' => 'Pending',
     ];
-    $priceFields = $this->createPriceSet('event', $event['id']);
-    foreach ($priceFields['values'] as $key => $priceField) {
+    $priceFieldValues = $this->createPriceSet();
+    $this->addPriceSetToEntity('civicrm_event', $event['id'], $this->ids['PriceSet']['price_set_test']);
+    foreach ($priceFieldValues as $key => $priceField) {
       $lineItems[$key] = [
         'price_field_id' => $priceField['price_field_id'],
         'price_field_value_id' => $priceField['id'],
@@ -773,9 +774,8 @@ WHERE eft.entity_id = %1 AND ft.to_financial_account_id <> %2";
       'contribution_status_id' => 'Pending',
     ];
     $membershipType = $this->membershipTypeCreate();
-    $priceFields = $this->createPriceSet('contribution_page', NULL, [], 'membership');
     $lineItems = [];
-    foreach ($priceFields['values'] as $key => $priceField) {
+    foreach ($this->createPriceSet('membership') as $key => $priceField) {
       $lineItems[$key] = [
         'price_field_id' => $priceField['price_field_id'],
         'price_field_value_id' => $priceField['id'],

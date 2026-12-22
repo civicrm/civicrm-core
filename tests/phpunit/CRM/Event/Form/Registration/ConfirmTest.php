@@ -978,27 +978,19 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'financial_type_id' => 'Event Fee',
     ];
     $event = $this->eventCreatePaid($params);
-    $priceFieldOptions = [
-      'option_label' => 'Price Field',
-      'option_value' => 100,
-      'is_required' => FALSE,
-      'html_type' => 'Text',
-    ];
-    $this->createPriceSet('event', $event['id'], $priceFieldOptions);
-
-    $priceField = $this->callAPISuccess('PriceField', 'get',
-      [
-        'label' => 'Price Field',
-      ]
-    );
+    $this->createPriceSet('price_set_test', [], ['html_type' => 'Text', 'is_required' => FALSE], [
+      1 => ['label' => 'Price Field', 'name' => 'price_field', 'amount' => 100],
+    ]);
+    $priceSetID = $this->ids['PriceSet']['price_set_test'];
+    $this->addPriceSetToEntity('civicrm_event', $event['id'], $priceSetID);
     // Create online event registration.
     $this->submitForm(
       $event['id'], [
         'first_name' => 'Bruce',
         'last_name' => 'Wayne',
         'email-Primary' => 'bruce@gotham.com',
-        'price_' . $priceField['id'] => 0,
-        'priceSetId' => $priceField['values'][$priceField['id']]['price_set_id'],
+        'price_' . $this->ids['PriceField']['price_set_test'] => 0,
+        'priceSetId' => $priceSetID,
         'payment_processor_id' => $paymentProcessorID,
         'button' => '_qf_Register_upload',
       ]

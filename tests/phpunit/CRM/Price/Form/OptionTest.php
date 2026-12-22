@@ -1,12 +1,11 @@
 <?php
 
 class CRM_Price_Form_OptionTest extends CiviUnitTestCase {
+  use CRMTraits_Financial_PriceSetTrait;
 
   protected $priceFieldValues;
 
   protected $visibilityOptionsKeys;
-
-  protected $visibilityOptions;
 
   protected $publicValue;
 
@@ -15,9 +14,6 @@ class CRM_Price_Form_OptionTest extends CiviUnitTestCase {
   public function setUp(): void {
     parent::setUp();
 
-    $this->visibilityOptions = CRM_Core_PseudoConstant::get('CRM_Price_BAO_PriceFieldValue', 'visibility_id', [
-      'labelColumn' => 'name',
-    ]);
     $this->visibilityOptionsKeys = CRM_Core_PseudoConstant::get('CRM_Price_BAO_PriceFieldValue', 'visibility_id', [
       'labelColumn' => 'name',
       'flip' => TRUE,
@@ -30,16 +26,7 @@ class CRM_Price_Form_OptionTest extends CiviUnitTestCase {
   }
 
   public function testChangingUniquePublicOptionOnPublicFieldIsNotAllowed(): void {
-    $this->setUpPriceSet([
-      'html_type' => 'Select',
-      'visibility_id' => $this->visibilityOptionsKeys['public'],
-      'option_label' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_value' => ['1' => 100, '2' => 200],
-      'option_name' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_weight' => ['1' => 1, '2' => 2],
-      'option_amount' => ['1' => 100, '2' => 200],
-      'option_visibility_id' => [1 => $this->visibilityOptionsKeys['public'], 2 => $this->visibilityOptionsKeys['admin']],
-    ]);
+    $this->setUpPriceSet('public', [1 => 'public', 2 => 'admin']);
 
     $params = [
       'fieldId' => $this->publicValue['price_field_id'],
@@ -57,16 +44,7 @@ class CRM_Price_Form_OptionTest extends CiviUnitTestCase {
   }
 
   public function testAddingPublicOptionToAdminFieldIsNotAllowed(): void {
-    $this->setUpPriceSet([
-      'html_type' => 'Select',
-      'visibility_id' => $this->visibilityOptionsKeys['admin'],
-      'option_label' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_value' => ['1' => 100, '2' => 200],
-      'option_name' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_weight' => ['1' => 1, '2' => 2],
-      'option_amount' => ['1' => 100, '2' => 200],
-      'option_visibility_id' => [1 => $this->visibilityOptionsKeys['admin'], 2 => $this->visibilityOptionsKeys['admin']],
-    ]);
+    $this->setUpPriceSet('admin', [1 => 'admin', 2 => 'admin']);
 
     $params = [
       'fieldId' => $this->adminValue['price_field_id'],
@@ -83,17 +61,34 @@ class CRM_Price_Form_OptionTest extends CiviUnitTestCase {
     $this->assertTrue(array_key_exists('visibility_id', $validationResult));
   }
 
-  private function setUpPriceSet($params) {
-    $priceSetCreateResult = $this->createPriceSet('contribution_page', NULL, $params);
-
-    $this->priceFieldValues = $priceSetCreateResult['values'];
-
-    foreach ($this->priceFieldValues as $currentField) {
-      if ($this->visibilityOptions[$currentField['visibility_id']] == 'public') {
-        $this->publicValue = $currentField;
+  /**
+   * Set up a Select price field with an option for each visibility given.
+   *
+   * @param string $fieldVisibility
+   *   'public' or 'admin'.
+   * @param array $optionVisibilities
+   *   'public' or 'admin' for each option, keyed by option key.
+   */
+  private function setUpPriceSet(string $fieldVisibility, array $optionVisibilities): void {
+    $options = [];
+    foreach ($optionVisibilities as $key => $visibility) {
+      $options[$key] = [
+        'label' => 'Price Field ' . $key,
+        'name' => 'Price Field ' . $key,
+        'amount' => 100 * $key,
+        'visibility_id:name' => $visibility,
+      ];
+    }
+    $this->priceFieldValues = $this->createPriceSet('price_set_test', [], [
+      'html_type' => 'Select',
+      'visibility_id:name' => $fieldVisibility,
+    ], $options);
+    foreach ($this->priceFieldValues as $key => $priceFieldValue) {
+      if ($optionVisibilities[$key] === 'public') {
+        $this->publicValue = $priceFieldValue;
       }
       else {
-        $this->adminValue = $currentField;
+        $this->adminValue = $priceFieldValue;
       }
     }
   }
