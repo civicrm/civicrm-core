@@ -152,7 +152,7 @@ class CRM_Report_Form_Contribute_Summary extends CRM_Report_Form {
           'contribution_status_id' => [
             'title' => ts('Contribution Status'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
             'default' => [1],
             'type' => CRM_Utils_Type::T_INT,
           ],
@@ -166,13 +166,13 @@ class CRM_Report_Form_Contribute_Summary extends CRM_Report_Form {
           'financial_type_id' => [
             'title' => ts('Financial Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('financial_type_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'financial_type_id'),
             'type' => CRM_Utils_Type::T_INT,
           ],
           'contribution_page_id' => [
             'title' => ts('Contribution Page'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_PseudoConstant::contributionPage(),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_page_id'),
             'type' => CRM_Utils_Type::T_INT,
           ],
           'contribution_recur_id' => [
@@ -221,14 +221,14 @@ class CRM_Report_Form_Contribute_Summary extends CRM_Report_Form {
           'contribution_status_id' => [
             'title' => ts('Contribution Status'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
             'default' => [1],
             'type' => CRM_Utils_Type::T_INT,
           ],
           'contribution_page_id' => [
             'title' => ts('Contribution Page'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_PseudoConstant::contributionPage(),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_page_id'),
             'type' => CRM_Utils_Type::T_INT,
           ],
           'contribution_recur_id' => [
@@ -250,7 +250,7 @@ class CRM_Report_Form_Contribute_Summary extends CRM_Report_Form {
           'card_type_id' => [
             'title' => ts('Credit Card Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Financial_DAO_FinancialTrxn::buildOptions('card_type_id'),
+            'options' => $this->getOptionLabels('FinancialTrxn', 'card_type_id'),
             'default' => NULL,
             'type' => CRM_Utils_Type::T_STRING,
           ],
@@ -868,8 +868,8 @@ class CRM_Report_Form_Contribute_Summary extends CRM_Report_Form {
    */
   public function alterDisplay(&$rows) {
     $entryFound = FALSE;
-    $contributionStatus = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'label');
-    $contributionPages = CRM_Contribute_PseudoConstant::contributionPage();
+    $contributionStatus = $this->getOptionLabels('Contribution', 'contribution_status_id', TRUE);
+    $contributionPages = $this->getOptionLabels('Contribution', 'contribution_page_id', TRUE);
     //CRM-16338 if both soft-credit and contribution are enabled then process the contribution's
     //total amount's average, count and sum separately and add it to the respective result list
     $softCredit = (!empty($this->_params['fields']['soft_amount']) && !empty($this->_params['fields']['total_amount']));

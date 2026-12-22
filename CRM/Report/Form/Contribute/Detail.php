@@ -205,25 +205,25 @@ class CRM_Report_Form_Contribute_Detail extends CRM_Report_Form {
             'financial_type_id' => [
               'title' => ts('Financial Type'),
               'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-              'options' => CRM_Contribute_BAO_Contribution::buildOptions('financial_type_id', 'search'),
+              'options' => $this->getOptionLabels('Contribution', 'financial_type_id'),
               'type' => CRM_Utils_Type::T_INT,
             ],
             'contribution_page_id' => [
               'title' => ts('Contribution Page'),
               'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-              'options' => CRM_Contribute_PseudoConstant::contributionPage(),
+              'options' => $this->getOptionLabels('Contribution', 'contribution_page_id'),
               'type' => CRM_Utils_Type::T_INT,
             ],
             'payment_instrument_id' => [
               'title' => ts('Payment Type'),
               'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-              'options' => CRM_Contribute_PseudoConstant::paymentInstrument(),
+              'options' => $this->getOptionLabels('Contribution', 'payment_instrument_id'),
               'type' => CRM_Utils_Type::T_INT,
             ],
             'contribution_status_id' => [
               'title' => ts('Contribution Status'),
               'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-              'options' => CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'search'),
+              'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
               'default' => [1],
               'type' => CRM_Utils_Type::T_INT,
             ],
@@ -288,7 +288,7 @@ class CRM_Report_Form_Contribute_Detail extends CRM_Report_Form {
             'card_type_id' => [
               'title' => ts('Credit Card Type'),
               'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-              'options' => CRM_Financial_DAO_FinancialTrxn::buildOptions('card_type_id'),
+              'options' => $this->getOptionLabels('FinancialTrxn', 'card_type_id'),
               'default' => NULL,
               'type' => CRM_Utils_Type::T_STRING,
             ],
@@ -640,11 +640,13 @@ UNION ALL
   public function alterDisplay(&$rows) {
     $entryFound = FALSE;
     $display_flag = $prev_cid = $cid = 0;
-    $contributionTypes = CRM_Contribute_PseudoConstant::financialType();
-    $contributionStatus = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'label');
-    $paymentInstruments = CRM_Contribute_PseudoConstant::paymentInstrument();
-    // We pass in TRUE as 2nd param so that even disabled contribution page titles are returned and replaced in the report
-    $contributionPages = CRM_Contribute_PseudoConstant::contributionPage(NULL, TRUE);
+    // Include disabled options, so rows for disabled financial types, pages
+    // etc. still show their labels.
+    $contributionTypes = $this->getOptionLabels('Contribution', 'financial_type_id', TRUE);
+    $contributionStatus = $this->getOptionLabels('Contribution', 'contribution_status_id', TRUE);
+    $paymentInstruments = $this->getOptionLabels('Contribution', 'payment_instrument_id', TRUE);
+    $contributionPages = $this->getOptionLabels('Contribution', 'contribution_page_id', TRUE);
+    $softCreditTypes = $this->getOptionLabels('ContributionSoft', 'soft_credit_type_id', TRUE);
     $batches = CRM_Batch_BAO_Batch::getBatches();
     foreach ($rows as $rowNum => $row) {
       if (!empty($this->_noRepeats) && $this->_outputMode != 'csv') {
@@ -783,8 +785,7 @@ WHERE  civicrm_contribution_contribution_id={$row['civicrm_contribution_contribu
       }
 
       if (array_key_exists('civicrm_contribution_soft_credit_for', $row) &&
-        'Soft Credit' ==
-        CRM_Utils_Array::value('civicrm_contribution_contribution_or_soft', $rows[$rowNum]) &&
+        'Soft Credit' === ($rows[$rowNum]['civicrm_contribution_contribution_or_soft'] ?? NULL) &&
         array_key_exists('civicrm_contribution_contribution_id', $row)
       ) {
         $query = "
@@ -810,11 +811,8 @@ WHERE  civicrm_contribution_contribution_id={$row['civicrm_contribution_contribu
 
       //convert soft_credit_type_id into label
       if (array_key_exists('civicrm_contribution_soft_soft_credit_type_id', $rows[$rowNum])) {
-        $rows[$rowNum]['civicrm_contribution_soft_soft_credit_type_id'] = CRM_Core_PseudoConstant::getLabel(
-          'CRM_Contribute_BAO_ContributionSoft',
-          'soft_credit_type_id',
-          $row['civicrm_contribution_soft_soft_credit_type_id']
-        );
+        $softCreditTypeID = $row['civicrm_contribution_soft_soft_credit_type_id'] ?? NULL;
+        $rows[$rowNum]['civicrm_contribution_soft_soft_credit_type_id'] = $softCreditTypeID ? ($softCreditTypes[$softCreditTypeID] ?? NULL) : NULL;
       }
 
       // Contribution amount links to viewing contribution
@@ -858,17 +856,16 @@ WHERE  civicrm_contribution_contribution_id={$row['civicrm_contribution_contribu
     }
 
     if (!empty($this->_sections)) {
-      // build the query with no LIMIT clause
-      $sql = "{$this->_select} {$this->_from} {$this->_where} {$this->_groupBy} {$this->_having} {$this->_orderBy}";
-
       // pull section aliases out of $this->_sections
       $sectionAliases = array_keys($this->_sections);
 
-      $ifnulls = [];
-      foreach (array_merge($sectionAliases, $this->_selectAliases) as $alias) {
-        $ifnulls[] = "ifnull($alias, '') as $alias";
+      // Only the section columns are read from the results, and they are all
+      // grouped, so the query is valid with ONLY_FULL_GROUP_BY.
+      $selectClauses = [];
+      foreach ($sectionAliases as $alias) {
+        $selectClauses[] = "IFNULL($alias, '') AS $alias";
       }
-      $select = CRM_Contact_BAO_Query::appendAnyValueToSelect($ifnulls, $sectionAliases);
+      $select = 'SELECT ' . implode(', ', $selectClauses);
 
       /* Group (un-limited) report by all aliases and get counts. This might
        * be done more efficiently when the contents of $sql are known, ie. by
@@ -885,8 +882,8 @@ WHERE  civicrm_contribution_contribution_id={$row['civicrm_contribution_contribu
       }
 
       $query = $select .
-        "$addtotals, count(*) as ct from {$this->temporaryTables['civireport_contribution_detail_temp3']['name']} group by " .
-        implode(", ", $sectionAliases);
+        "$addtotals, COUNT(*) AS ct FROM {$this->temporaryTables['civireport_contribution_detail_temp3']['name']} GROUP BY " .
+        implode(', ', $sectionAliases);
       // initialize array of total counts
       $sumcontribs = $totals = [];
       $dao = CRM_Core_DAO::executeQuery($query);

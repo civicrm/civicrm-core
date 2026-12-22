@@ -146,12 +146,12 @@ class CRM_Report_Form_Contribute_TopDonor extends CRM_Report_Form {
             'title' => ts('Financial Type'),
             'type' => CRM_Utils_Type::T_INT,
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('financial_type_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'financial_type_id'),
           ],
           'contribution_status_id' => [
             'title' => ts('Contribution Status'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
             'default' => [1],
           ],
         ],
@@ -169,7 +169,7 @@ class CRM_Report_Form_Contribute_TopDonor extends CRM_Report_Form {
           'card_type_id' => [
             'title' => ts('Credit Card Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Financial_DAO_FinancialTrxn::buildOptions('card_type_id'),
+            'options' => $this->getOptionLabels('FinancialTrxn', 'card_type_id'),
             'default' => NULL,
             'type' => CRM_Utils_Type::T_STRING,
           ],
