@@ -7,17 +7,16 @@
     },
     templateUrl: '~/crmSearchAdmin/displays/common/searchAdminPlaceholderConfig.html',
     controller: function($scope) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.search_kit');
 
-      this.$onInit = function() {
+      this.$onInit = () => {
         // Legacy support
         if (!('placeholder' in this.display.settings)) {
           this.display.settings.placeholder = 5;
         }
       };
 
-      this.togglePlaceholder = function() {
+      this.togglePlaceholder = () => {
         this.display.settings.placeholder = this.display.settings.placeholder ? 0 : 5;
       };
 
