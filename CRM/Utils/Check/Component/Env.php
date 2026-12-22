@@ -505,6 +505,7 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
     $extensionSystem = CRM_Extension_System::singleton();
     $mapper = $extensionSystem->getMapper();
     $manager = $extensionSystem->getManager();
+    $downloader = $extensionSystem->getDownloader();
 
     if ($extensionSystem->getDefaultContainer()) {
       $basedir = $extensionSystem->getDefaultContainer()->baseDir;
@@ -534,7 +535,7 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
       );
       return $messages;
     }
-    elseif (!is_writable($basedir)) {
+    elseif ($downloader->isEnabled() && !is_writable($basedir)) {
       $messages[] = new CRM_Utils_Check_Message(
         __FUNCTION__ . 'Writable',
         ts('Your extensions directory (%1) is read-only. If you would like to perform downloads or upgrades, then change the file permissions.',
@@ -633,7 +634,6 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
             ]);
           }
           elseif (!empty($remotes[$key]) && version_compare($row['version'], $remotes[$key]->version, '<')) {
-            $downloader = CRM_Extension_System::singleton()->getDownloader();
             $updates[] = $row['label'] . ': ' . $mapper->getUpgradeLink($remotes[$key], $row, $downloader->isEnabled() && $downloader->extensionDirectoryWritable());
           }
           else {
