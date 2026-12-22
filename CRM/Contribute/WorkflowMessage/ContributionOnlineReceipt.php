@@ -63,17 +63,11 @@ class CRM_Contribute_WorkflowMessage_ContributionOnlineReceipt extends GenericWo
    */
   public $softCreditsForOffline;
 
-  public function getSoftCreditForOffline(): array {
-    $offlineSoftCredits = [];
-    if (!$this->getProfilesByModule('soft_credit')) {
-      foreach ($this->getSoftCredits() as $softCredit) {
-        $offlineSoftCredits[] = [
-          ts('Name') => $softCredit['contact_id.display_name'],
-          ts('Amount') => CRM_Utils_Money::format($softCredit['amount'], $softCredit['currency']),
-        ];
-      }
+  public function getSoftCreditsForOffline(): array {
+    if (isset($this->softCreditsForOffline)) {
+      return $this->softCreditsForOffline;
     }
-    return $offlineSoftCredits;
+    return $this->getProfilesByModule('soft_credit') ? [] : $this->getSoftCreditNamesAndAmounts();
   }
 
 }
