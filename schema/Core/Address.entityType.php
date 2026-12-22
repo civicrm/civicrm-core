@@ -357,6 +357,7 @@ return [
         'name_column' => 'iso_code',
         'abbr_column' => 'iso_code',
         'condition_provider' => ['CRM_Core_BAO_Address', 'alterCountry'],
+        'depends_on' => [],
         'suffixes' => [
           'label',
           'abbr',

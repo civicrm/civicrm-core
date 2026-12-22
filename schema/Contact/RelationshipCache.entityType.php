@@ -135,6 +135,7 @@ return [
       ],
       'pseudoconstant' => [
         'callback' => ['CRM_Core_PseudoConstant', 'relationshipTypeOptions'],
+        'depends_on' => [],
       ],
     ],
     'far_contact_id' => [
@@ -166,6 +167,7 @@ return [
       ],
       'pseudoconstant' => [
         'callback' => ['CRM_Core_PseudoConstant', 'relationshipTypeOptions'],
+        'depends_on' => [],
       ],
     ],
     'is_active' => [

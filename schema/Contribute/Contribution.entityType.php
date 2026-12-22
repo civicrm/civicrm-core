@@ -186,6 +186,7 @@ return [
       'pseudoconstant' => [
         'option_group_name' => 'payment_instrument',
         'condition_provider' => ['CRM_Contribute_BAO_Contribution', 'alterPaymentInstrument'],
+        'depends_on' => ['filter'],
       ],
     ],
     'receive_date' => [
@@ -482,6 +483,7 @@ return [
       'pseudoconstant' => [
         'option_group_name' => 'contribution_status',
         'condition_provider' => ['CRM_Contribute_BAO_Contribution', 'alterStatus'],
+        'depends_on' => [],
       ],
     ],
     'address_id' => [
