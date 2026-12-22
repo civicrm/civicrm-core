@@ -78,26 +78,4 @@ return [
       'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
     ],
   ],
-  'created_date' => [
-    'title' => ts('Order Completion Metadata Created Date'),
-    'sql_type' => 'timestamp',
-    'input_type' => 'Select Date',
-    'description' => ts('When was this data created'),
-    'add' => '4.6',
-    'default' => 'CURRENT_TIMESTAMP',
-    'input_attrs' => [
-      'format_type' => 'mailing',
-    ],
-  ],
-  'modified_date' => [
-    'title' => ts('Order Completion Metadata Modified Date'),
-    'sql_type' => 'datetime',
-    'input_type' => 'Select Date',
-    'required' => TRUE,
-    'default' => 'CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
-    'readonly' => TRUE,
-    'description' => ts('When was this item modified'),
-    'add' => '3.3',
-  ],
-
 ];
