@@ -93,6 +93,9 @@ class CRM_Financial_BAO_Payment {
    * @throws \CRM_Core_Exception
    */
   private static function completePayment(array $params, $disableActionsOnCompleteOrder): CRM_Financial_DAO_FinancialTrxn {
+    if (empty($params['trxn_date'])) {
+      $params['trxn_date'] = CRM_Utils_Time::date('YmdHis');
+    }
     $contribution = Contribution::get(FALSE)
       ->addWhere('id', '=', $params['contribution_id'])
       ->addSelect('*', 'contribution_status_id:name', 'balance_amount', 'paid_amount')
