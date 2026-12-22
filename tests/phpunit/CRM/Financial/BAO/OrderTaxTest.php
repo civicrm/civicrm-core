@@ -134,6 +134,7 @@ class CRM_Financial_BAO_OrderTaxTest extends CiviUnitTestCase {
     $this->assertEquals($expectedDetails, $lineItem['tax_details']);
 
     // Price set and membership type metadata is generic, so it keeps the configured rate.
+    $this->contactIDs = [];
     $priceFieldValueID = $this->createPriceFieldValue(200);
     $this->assertSame(10.0, $this->getPriceOption($priceFieldValueID)['tax_rate']);
     $membershipTypeID = $this->membershipTypeCreate(['financial_type_id' => $financialTypeID, 'minimum_fee' => 200]);

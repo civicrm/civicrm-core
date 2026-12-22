@@ -132,9 +132,10 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     ] + $this->getCreditCardParameters($paymentProcessorID), $event['id'])->processForm();
 
     // Amounts displayed on the Confirm page, 300 + 14.975%.
-    $this->assertEquals(344.93, $form->getTemplateVariable('amounts')[0]['amount']);
-    $this->assertEquals(344.93, $form->getTemplateVariable('totalAmount'));
-    $this->assertEquals(44.93, $form->getTemplateVariable('totalTaxAmount'));
+    // The order is not rounded until it is saved, the page formats it to cents.
+    $this->assertEquals(344.93, round($form->getTemplateVariable('amounts')[0]['amount'], 2));
+    $this->assertEquals(344.93, round($form->getTemplateVariable('totalAmount'), 2));
+    $this->assertEquals(44.93, round($form->getTemplateVariable('totalTaxAmount'), 2));
 
     $contributionID = (int) $this->callAPISuccessGetValue('Contribution', ['return' => 'id']);
     $this->assertSalesTaxRecorded($contributionID, 44.93);
