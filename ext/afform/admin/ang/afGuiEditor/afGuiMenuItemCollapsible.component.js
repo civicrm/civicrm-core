@@ -9,18 +9,17 @@
       node: '='
     },
     controller: function($scope, afGui) {
-      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin'),
-        ctrl = this;
+      const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
 
-      this.isCollapsed = function() {
-        return !('open' in ctrl.node);
+      this.isCollapsed = () => {
+        return !('open' in this.node);
       };
 
-      this.toggleCollapsed = function() {
-        if (ctrl.isCollapsed()) {
-          ctrl.node.open = '';
+      this.toggleCollapsed = () => {
+        if (this.isCollapsed()) {
+          this.node.open = '';
         } else {
-          delete ctrl.node.open;
+          delete this.node.open;
         }
       };
 
