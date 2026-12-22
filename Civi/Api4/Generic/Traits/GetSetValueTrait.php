@@ -67,6 +67,11 @@ trait GetSetValueTrait {
     }
     // If exact match not found, try pseudoconstants
     [$fieldName, $suffix] = array_pad(explode(':', $fieldExpr), 2, NULL);
+    // There is only something to resolve if the field was given in another form (e.g. `:label` when `:name` is wanted)
+    $otherForms = array_filter(array_keys($this->values), fn($key) => str_starts_with($key, "$fieldName:"));
+    if (!$otherForms && !array_key_exists($fieldName, $this->values)) {
+      return NULL;
+    }
     $field = civicrm_api4($this->getEntityName(), 'getFields', [
       'checkPermissions' => FALSE,
       'where' => [['name', '=', $fieldName]],
