@@ -83,10 +83,12 @@ class CRM_Utils_Mail_FilteredPearMailer extends Mail {
       $result = $this->_delegate->send($recipients, $headers, $body);
     }
     catch (CRM_Core_Exception $e) {
-      // CiviCRM's ambient PEAR error scope (CRM_Core_Config::singleton())
-      // converts the delegate's raiseError() into a thrown exception; unwrap
-      // it so result-filters still see a PEAR_Error.
-      $result = $e->getErrorData()['exception'] ?? $e;
+      // Unwrap PEAR errors for the result filters. Other exceptions must
+      // propagate to the caller.
+      $result = $e->getErrorData()['exception'] ?? NULL;
+      if (!($result instanceof PEAR_Error)) {
+        throw $e;
+      }
     }
     foreach ($this->_resultFilters as $filter) {
       $altered = call_user_func($filter, $this, $result, $recipients, $headers, $body);

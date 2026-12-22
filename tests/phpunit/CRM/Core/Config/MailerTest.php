@@ -78,4 +78,21 @@ class CRM_Core_Config_MailerTest extends CiviUnitTestCase {
     $this->assertSame(3, $this->calls['send']);
   }
 
+  public function testSendTestWithMockMailer(): void {
+    $mailer = CRM_Utils_Mail::_createMailer('mock', []);
+    $params = [
+      'from' => 'Sender <sender@example.org>',
+      'to' => 'Recipient <recipient@example.org>',
+      'toEmail' => 'recipient@example.org',
+      'subject' => 'Test for SMTP settings',
+      'text' => 'Test',
+    ];
+
+    $this->assertTrue(CRM_Utils_Mail::sendTest($mailer, $params));
+    $this->assertCount(1, $mailer->getDelegate()->sentMessages);
+    $status = CRM_Core_Session::singleton()->getStatus(TRUE);
+    $logOnly = defined('CIVICRM_MAIL_LOG') && !defined('CIVICRM_MAIL_LOG_AND_SEND');
+    $this->assertSame([$logOnly ? 'warning' : 'success'], array_column($status, 'type'));
+  }
+
 }
