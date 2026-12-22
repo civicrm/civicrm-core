@@ -258,6 +258,10 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
           elseif (!$field['is_enter_qty']) {
             $priceFieldIDS[] = $params['price_' . $fieldId];
           }
+          else {
+            // A quantity field posts a quantity, not a price field value id.
+            $priceFieldIDS = array_merge($priceFieldIDS, array_keys($field['options']));
+          }
         }
       }
     }
