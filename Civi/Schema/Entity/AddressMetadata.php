@@ -18,6 +18,18 @@ class AddressMetadata extends SqlEntityMetadata {
   public function getOptions(string $fieldName, array $values = [], bool $includeDisabled = FALSE, bool $checkPermissions = FALSE, ?int $userId = NULL, bool $isView = FALSE): ?array {
     $options = parent::getOptions($fieldName, $values, $includeDisabled, $checkPermissions, $userId, $isView);
     if ($fieldName == 'country_id') {
+      // Sorting and translating 250 countries is costly and this is called for every row of a list,
+      // so reuse the last result for as long as everything it was made from is identical.
+      $madeFrom = [
+        $options,
+        \CRM_Core_I18n::getLocale(),
+        \Civi::settings()->get('defaultContactCountry'),
+        \Civi::settings()->get('pinnedContactCountries'),
+      ];
+      $lastResult = &\Civi::$statics[__CLASS__]['country_id'];
+      if (($lastResult['madeFrom'] ?? NULL) === $madeFrom) {
+        return $lastResult['options'];
+      }
       // The general idea is call the function that does all the stuff, but it
       // wants a different format, so we convert, then merge back in the
       // original format data.
@@ -49,6 +61,7 @@ class AddressMetadata extends SqlEntityMetadata {
         $newOptions[] = array_merge($originalReindexed[$id], ['label' => $possiblyTranslatedLabel]);
       }
       $options = $newOptions;
+      $lastResult = ['madeFrom' => $madeFrom, 'options' => $options];
     }
     return $options;
   }
