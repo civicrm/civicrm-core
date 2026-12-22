@@ -1,0 +1,21 @@
+<div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="FinancialTrxn_EntityFinancialTrxn_financial_trxn_id_01_EntityFinancialTrxn_Contribution_entity_id_01_Contribution_Contact_contact_id_01.sort_name,FinancialTrxn_EntityFinancialTrxn_financial_trxn_id_01_EntityFinancialTrxn_Contribution_entity_id_01_Contribution_Contact_contact_id_01.email_primary.email" defn="{label: 'Contributor', input_type: 'Text', input_attrs: {placeholder: 'Name or Email'}}" />
+    <af-field name="trxn_date" defn="{label: 'Payment Date', input_type: 'Select', search_range: true}" />
+    <af-field name="payment_instrument_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="total_amount" defn="{label: 'Amount', required: false, input_type: 'Number', search_range: true}" />
+  </div>
+  <div class="af-container af-layout-inline">
+    <af-field name="status_id" defn="{label: 'Payment Status', input_attrs: {multiple: true}}" />
+    <af-field name="FinancialTrxn_EntityFinancialTrxn_financial_trxn_id_01_EntityFinancialTrxn_Contribution_entity_id_01.financial_type_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="FinancialTrxn_EntityFinancialTrxn_financial_trxn_id_01_EntityFinancialTrxn_Contribution_entity_id_01.contribution_status_id" defn="{label: 'Contribution Status', input_attrs: {multiple: true}}" />
+  </div>
+  <details class="af-container af-layout-inline" af-title="More Filters">
+    <af-field name="trxn_id" defn="{label: 'Transaction ID'}" />
+    <af-field name="check_number" />
+    <af-field name="card_type_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="payment_processor_id" defn="{input_attrs: {multiple: true}}" />
+    <af-field name="FinancialTrxn_EntityFinancialTrxn_financial_trxn_id_01_EntityFinancialTrxn_Contribution_entity_id_01.is_test" defn="{input_type: 'Radio', afform_default: '0', label: 'Test Contribution?'}" />
+  </details>
+  <crm-search-display-table search-name="Find_Payments" display-name="Find_Payments_Table"></crm-search-display-table>
+</div>
