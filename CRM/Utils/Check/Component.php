@@ -137,7 +137,7 @@ abstract class CRM_Utils_Check_Component {
     }
     $fileExists = FALSE;
     try {
-      $guzzleClient = new GuzzleHttp\Client();
+      $guzzleClient = \CRM_Utils_Http::getGuzzleClient();
       $guzzleResponse = $guzzleClient->request('GET', $url, [
         'timeout' => $timeoutOverride,
       ]);

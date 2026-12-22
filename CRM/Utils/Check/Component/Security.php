@@ -382,9 +382,7 @@ class CRM_Utils_Check_Component_Security extends CRM_Utils_Check_Component {
     // is contained in that listing (which would be undesirable).
     $content = '';
     try {
-      $response = (new \GuzzleHttp\Client())->request('GET', $url, [
-        'timeout' => \Civi::settings()->get('http_timeout'),
-      ]);
+      $response = \CRM_Utils_Http::getGuzzleClient()->request('GET', $url);
       $content = $response->getBody()->getContents();
     }
     catch (\GuzzleHttp\Exception\GuzzleException $e) {
@@ -425,9 +423,7 @@ class CRM_Utils_Check_Component_Security extends CRM_Utils_Check_Component {
     if ($this->fileExists("$url/$file")) {
       $content = '';
       try {
-        $response = (new \GuzzleHttp\Client())->request('GET', "$url/$file", [
-          'timeout' => \Civi::settings()->get('http_timeout'),
-        ]);
+        $response = \CRM_Utils_Http::getGuzzleClient()->request('GET', "$url/$file");
         $content = $response->getBody()->getContents();
       }
       catch (\GuzzleHttp\Exception\GuzzleException $e) {
