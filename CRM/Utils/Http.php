@@ -19,7 +19,7 @@ use GuzzleHttp\Client;
 class CRM_Utils_Http {
 
   public static function getGuzzleClient(): Client {
-    return new Client(['timeout' => \Civi::settings()->get('http_timeout')]);
+    return new Client(['timeout' => (float) \Civi::settings()->get('http_timeout')]);
   }
 
   /**

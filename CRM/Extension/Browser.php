@@ -239,7 +239,7 @@ class CRM_Extension_Browser {
     $timeout = max(10, \Civi::settings()->get('http_timeout'));
     try {
       $response = $client->request('GET', $url, [
-        'timeout' => $timeout,
+        'timeout' => (float) $timeout,
       ]);
     }
     catch (GuzzleException $e) {
