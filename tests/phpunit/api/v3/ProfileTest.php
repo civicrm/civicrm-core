@@ -706,7 +706,10 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       "state_province-$homeLocationTypeID" => '1000',
     ];
 
-    $result = $this->callAPIV3Success('profile', 'apply', $params);
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($params, &$result) {
+      $result = $this->callAPIV3Success('profile', 'apply', $params);
+    });
+    $this->assertNotEmpty($deprecations);
 
     // Expected field values
     $expected['contact'] = [
