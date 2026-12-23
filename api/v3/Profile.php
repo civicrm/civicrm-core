@@ -419,6 +419,7 @@ function _civicrm_api3_profile_submit_spec(&$params, $apirequest) {
  * @todo add test cases
  */
 function civicrm_api3_profile_apply($params) {
+  CRM_Core_Error::deprecatedFunctionWarning();
   $profileFields = CRM_Core_BAO_UFGroup::getFields($params['profile_id'],
     FALSE,
     NULL,
