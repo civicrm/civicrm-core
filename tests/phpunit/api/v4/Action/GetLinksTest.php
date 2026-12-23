@@ -403,6 +403,22 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
     $this->assertNotContains('renew', $getActions($memberships[1]));
   }
 
+  /**
+   * An option is resolved from its name but not from its label, which need not be unique.
+   */
+  public function testGetValueResolvesNameButNotLabel(): void {
+    $meeting = Activity::getFields(FALSE)->setLoadOptions(['id', 'name', 'label'])->addWhere('name', '=', 'activity_type_id')->execute()->single()['options'];
+    $meeting = array_column($meeting, NULL, 'name')['Meeting'];
+
+    $fromName = Activity::getLinks(FALSE)->setValues(['activity_type_id:name' => 'Meeting']);
+    $this->assertSame($meeting['id'], $fromName->getValue('activity_type_id'));
+    $this->assertSame($meeting['label'], $fromName->getValue('activity_type_id:label'));
+
+    $fromLabel = Activity::getLinks(FALSE)->setValues(['activity_type_id:label' => $meeting['label']]);
+    $this->assertNull($fromLabel->getValue('activity_type_id'));
+    $this->assertNull($fromLabel->getValue('activity_type_id:name'));
+  }
+
   public function testOptionGroupValuesLinks(): void {
     $getPath = fn(array $values) => OptionGroup::getLinks(FALSE)
       ->setValues($values)
