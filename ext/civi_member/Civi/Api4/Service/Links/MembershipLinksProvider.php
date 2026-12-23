@@ -14,7 +14,6 @@ namespace Civi\Api4\Service\Links;
 
 use Civi\Core\Attribute\CiviEventListener;
 use Civi\API\Event\RespondEvent;
-use Civi\Api4\Membership;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Payment\System;
 
@@ -58,20 +57,18 @@ class MembershipLinksProvider {
           self::unsetLinks($links, ['cancelrecur', 'changebilling']);
         }
         else {
-          $membership = Membership::get(FALSE)
-            ->addWhere('id', '=', $membershipId)
-            ->addSelect('contribution_recur_id.payment_processor_id')
-            ->addSelect('contribution_recur_id.contribution_status_id:name')
-            ->addSelect('status_id:name')
-            ->execute()->first();
-          $paymentProcessorID = $membership['contribution_recur_id.payment_processor_id'] ?? NULL;
+          $recurId = self::lookupField('Membership', $membershipId, 'contribution_recur_id');
+          $paymentProcessorID = self::lookupField('ContributionRecur', $recurId, 'payment_processor_id');
           if ($paymentProcessorID) {
             $paymentObject = System::singleton()->getById($paymentProcessorID);
             if (!$paymentObject->supports('updateSubscriptionBillingInfo')) {
               self::unsetLinks($links, ['changebilling']);
             }
-            if ($membership['contribution_recur_id.contribution_status_id:name'] !== 'Cancelled' && !$paymentObject->supports('cancelRecurring')) {
-              self::unsetLinks($links, ['cancelrecur']);
+            if (!$paymentObject->supports('cancelRecurring')) {
+              $recurStatusId = self::lookupField('ContributionRecur', $recurId, 'contribution_status_id');
+              if (self::getOptionName('ContributionRecur', 'contribution_status_id', $recurStatusId) !== 'Cancelled') {
+                self::unsetLinks($links, ['cancelrecur']);
+              }
             }
           }
         }
