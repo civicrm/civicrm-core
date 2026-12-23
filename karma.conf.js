@@ -27,14 +27,14 @@ const buildCrmVisual =
   'return $f;';
 const crmVisualTmp = cv(['php:eval', '-U', _CV.ADMIN_USER, buildCrmVisual]);
 
-const buildCrmSel =
-  '$data = Civi::service("asset_builder")->render("sel.js")["content"];' +
+const buildTypescriptExpressionLanguage =
+  '$data = Civi::service("asset_builder")->render("typescript-expression-language.js")["content"];' +
   'global $civicrm_root;' +
-  '$f = CRM_Utils_File::addTrailingSlash($civicrm_root)."tmp/crm.expression.js";' +
+  '$f = CRM_Utils_File::addTrailingSlash($civicrm_root)."tmp/typescript-expression-language.js";' +
   'mkdir(dirname($f), 0777, TRUE);' +
   'file_put_contents($f, $data);' +
   'return $f;';
-const crmSelTmp = cv(['php:eval', '-U', _CV.ADMIN_USER, buildCrmSel]);
+const typescriptExpressionLanguageTmp = cv(['php:eval', '-U', _CV.ADMIN_USER, buildTypescriptExpressionLanguage]);
 
 module.exports = function(config) {
   config.set({
@@ -57,7 +57,8 @@ module.exports = function(config) {
       'bower_components/angular/angular.js',
       crmAngularTmp,
       crmVisualTmp,
-      crmSelTmp,
+      typescriptExpressionLanguageTmp,
+      'js/crm.sel.js',
       'js/crm.expression.js',
       'bower_components/angular-file-upload/dist/angular-file-upload.js',
       'bower_components/angular-jquery-dialog-service/dialog-service.js',

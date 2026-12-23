@@ -36,9 +36,9 @@
 
     render() {
       const tokenValues = this.getAfformTokenValues();
-      const expression = CRM.expression.parseExpression(this.getAttribute('expression'));
-      const raw = CRM.expression.evaluate(expression, tokenValues);
-      this.innerText = CRM.expression.format(raw);
+      const expression = CRM.expression.parse(this.getAttribute('expression'));
+      const raw = expression.evaluate(tokenValues);
+      this.innerText = CRM.expression.formatResult(raw);
     }
 
     registerListener() {

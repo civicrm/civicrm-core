@@ -1,319 +1,214 @@
 (function (CRM) {
 
-  // identify a simple tokens like [Individual1.0.first_name]
-  const TOKEN_IDENTIFY = /^\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]$/;
-  // identify a Symfony Expression Language expressions like [: v['Individual1.0.age'] < 18 :]
-  const SEL_IDENTIFY = /^\[:.*?:\]$/;
-  // extract all tokens/SEL expressions
-  const EXPRESSIONS_EXTRACT = /\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]|\[:.*?:\]/g;
-
-  // limited but hopefully sufficient html decoding
-  // matches _.unescape
-  const htmlDecode = (message) => message
-    .replaceAll('&amp;', '&')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&#96;', '`');
-
-  CRM.expression = CRM.expression || {};
-
-  CRM.expression.castUnanswered = (value) => (value === '' || value === undefined) ? null : value;
-
-  CRM.expression.evaluate = (expression, tokenValues) => {
-    const evaluator = new CiviExpressionEvaluator(expression, tokenValues);
-    return evaluator.run();
-  };
+  /* jshint ignore:start */
 
   /**
-   * Identify expressions in a string and return set of them, or null if none present
+   * @class CiviExpression
    *
-   * @param {string} message
-   * @returns ?Set
-   */
-  CRM.expression.identifyExpressions = (message) => {
-    if (typeof message !== 'string') {
-      return null;
-    }
-    const expressions = new Set(message.match(EXPRESSIONS_EXTRACT));
-    return expressions.size ? expressions : null;
-  };
-
-  CRM.expression.replaceExpressions = (message, tokenValues) => {
-    const expressions = CRM.expression.identifyExpressions(message);
-    if (!expressions) {
-      return message;
-    }
-    const expressionValues = {};
-
-    expressions.forEach((expression) => {
-      const parsedExpression = CRM.expression.parseExpression(expression);
-      const rawResult = CRM.expression.evaluate(parsedExpression, tokenValues);
-      expressionValues[expression] = CRM.expression.format(rawResult);
-    });
-
-    return message.replaceAll(EXPRESSIONS_EXTRACT, (match) => expressionValues[match]);
-  };
-
-  /**
-   * Parse expressions used for conditionals/tokens
+   * This is a JS implementation of the PHP class. See the PHP
+   * for function comments
+   * @see \Civi\Expression\Expression
    *
-   * Expressions should be strings or JSON-encoded arrays
-   *
-   * They may be:
-   * - boolean arrays @see CRM.expression.evaluateBooleanArray
-   * - simple field value tokens like [Individual1.0.first_name]
-   * - Symfony Expression Language for bespoke logic
-   *
-   * Historically they may have been stored as angularjs-ish
-   * expressions wrapped in () - these should be translated
-   *
-   * @param string expression
-   * @returns {Array|string}
-   */
-  CRM.expression.parseExpression = (rawExpression) => {
-    rawExpression = htmlDecode(rawExpression);
+   * note: our jshint settings cant handle static/private properties
+   * on ESM classes - normally I would avoid them but this is very
+   * deliberately a parallel implementation of the PHP class */
+  CRM.expression = class CiviExpression {
 
-    if (SEL_IDENTIFY.test(rawExpression)) {
-      return rawExpression;
-    }
-    if (TOKEN_IDENTIFY.test(rawExpression)) {
-      return rawExpression;
-    }
-    if (rawExpression.startsWith('(') && rawExpression.endsWith(')')) {
-      const angularJsishArray = JSON.parse(rawExpression.slice(1, -1));
-      return replaceAngularTerms(angularJsishArray);
-    }
-    return JSON.parse(rawExpression);
-  };
+    static TOKEN_IDENTIFY = /^\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]$/;
+    static SEL_IDENTIFY = /^\[:.*?:\]$/;
+    static EXPRESSIONS_EXTRACT = /\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]|\[:.*?:\]/g;
 
-  /**
-   * Backwards compatibility for angularjs-ish expressions
-   *
-   * @see FormDataModel::replaceAngularTerms
-   */
-  const replaceAngularTerms = (expression) => {
-    if (Array.isArray(expression)) {
-      return expression.map((item) => replaceAngularTerms(item));
+    // limited but hopefully sufficient html decoding
+    // matches _.unescape
+    static #htmlDecode(message) {
+      return message
+       .replaceAll('&amp;', '&')
+       .replaceAll('&lt;', '<')
+       .replaceAll('&gt;', '>')
+       .replaceAll('&quot;', '"')
+       .replaceAll('&#39;', "'")
+       .replaceAll('&#96;', '`');
     }
-    if (typeof expression === 'string') {
-      if (expression.includes('[fields]') || expression.includes('[joins]')) {
-        expression = expression
-          .replaceAll('[', '.')
-          .replaceAll(']', '')
-          .replace('.joins.', '.')
-          .replace('.fields.', '.');
-        expression = `[${expression}]`;
+
+    #expression;
+    #compiled;
+
+    constructor(parsedExpression) {
+      this.#expression = parsedExpression;
+      this.#compiled = false;
+    }
+
+    evaluate(tokenValues) {
+      Object.keys(tokenValues).forEach((key) => tokenValues[key] = CiviExpression.castFormValues(tokenValues[key]))
+      const compiled = this.compile();
+      return CRM.sel.evaluate(compiled, {v: tokenValues});
+    }
+
+    compile() {
+      if (!this.#compiled) {
+        this.#compiled = this.compileClause(this.#expression);
       }
-      // extract double-encoded JSON sub-arrays/strings/booleans - but avoid overextracting
-      // e.g. '123' =x=> 123
-      try {
-        const parsed = JSON.parse(expression);
-        if (Array.isArray(parsed) || typeof parsed === 'string' || typeof parsed === 'boolean') {
-          expression = parsed;
+      return this.#compiled;
+    }
+
+    compileClause(clause) {
+      if (Array.isArray(clause)) {
+        return this.compileBooleanArray(clause);
+      }
+      if (typeof clause === 'string') {
+        if (CiviExpression.TOKEN_IDENTIFY.test(clause)) {
+          const token = clause.slice(1, -1);
+          return `v['${token}'] ?? null`;
         }
-        else {
-          // numeric string or similar, leave as is
+        if (CiviExpression.SEL_IDENTIFY.test(clause)) {
+          return clause.slice(2, -2);
         }
-      }
-      catch (e) {
-        // not JSON, no worries
-      }
-    }
-    return expression;
-  };
-
-  class CiviExpressionEvaluator {
-
-    constructor(expression, tokenValues) {
-      this.expression = expression;
-      this.tokenValues = tokenValues;
-    }
-
-    run() {
-      return this.evaluate(this.expression);
-    }
-
-    evaluate(expression) {
-      if (Array.isArray(expression)) {
-        return this.evaluateBooleanArray(expression);
-      }
-      if (TOKEN_IDENTIFY.test(expression)) {
-        return this.getTokenValue(expression);
-      }
-      if (SEL_IDENTIFY.test(expression)) {
-        if (!CRM.sel || !CRM.sel.evaluate) {
-          console.warn('Unable to evaluate SEL expression as CRM.sel not loaded');
-          return null;
-        }
-        const unbracketed = expression.slice(2, -2);
-        return CRM.sel.evaluate(unbracketed, {v: this.tokenValues});
       }
       throw new Error('Unsupported expression, expected boolean array, token or SEL');
     }
 
-    // Handle the logic for conditional arrays
-    evaluateBooleanArray(conditions) {
-      if (conditions.every(Array.isArray)) {
-        // implicit AND => run as explicit AND
-        return this.evaluateBooleanArray(['AND', conditions]);
+    compileBooleanArray(conditions) {
+      if (typeof conditions[0] === 'string') {
+        if (conditions[0] === 'AND') {
+          return conditions[1].map((subclause) => `(${this.compileClause(subclause)})`).join(' && ');
+        }
+        if (conditions[0] === 'OR') {
+          return conditions[1].map((subclause) => `(${this.compileClause(subclause)})`).join(' || ');
+        }
+        if (conditions[0] === 'NOT') {
+          return `!( ${this.compileBooleanArray(['OR', conditions[1]])} )`;
+        }
+        if (CiviExpression.TOKEN_IDENTIFY.test(conditions[0])) {
+          const expected = JSON.stringify(CiviExpression.castFormValues(conditions[2]));
+          return `compareValues(${this.compileClause(conditions[0])}, '${conditions[1]}', ${expected})`;
+        }
+        if (CiviExpression.SEL_IDENTIFY.test(conditions[0])) {
+          return this.compileClause(conditions[0]);
+        }
       }
-      if (conditions[0] === 'AND') {
-        return conditions[1].every((subcondition) => this.evaluate(subcondition));
-      }
-      if (conditions[0] === 'OR') {
-        return conditions[1].some((subcondition) => this.evaluate(subcondition));
-      }
-      if (conditions[0] === 'NOT') {
-        return conditions[1].every((subcondition) => !this.evaluate(subcondition));
-      }
-      if (TOKEN_IDENTIFY.test(conditions[0])) {
-        return this.evaluateFieldComparison(conditions[0], conditions[1], conditions[2]);
-      }
-      if (SEL_IDENTIFY.test(conditions[0])) {
-        return this.evaluate(conditions[0]);
-      }
-      throw new Error('Unexpected boolean array element');
+      return this.compileBooleanArray(['AND', conditions]);
     }
 
-    getTokenValue(token) {
-      return this.tokenValues[token.slice(1, -1)] ?? null;
+    and(additional) {
+      return new CiviExpression(['AND', [this.#expression, additional.#expression]]);
     }
 
-    evaluateFieldComparison(value1, operator, value2) {
-      if (operator === '==') {
-        operator = '=';
+    getBooleanArray() {
+      if (Array.isArray(this.#expression)) {
+        return this.#expression;
       }
-      const submitted = this.getTokenValue(value1);
-      const expected = CRM.expression.castUnanswered(value2);
+      return [this.#expression];
+    }
 
-      // stricter comparison for null and false
-      if ([submitted, expected].some((v) => v === false || v === null)) {
-        switch (operator) {
-          case '=':
-            return submitted === expected;
+    static parse(expression) {
+      if (expression instanceof CiviExpression) {
+        return expression;
+      }
+      if (Array.isArray(expression)) {
+        return new CiviExpression(expression);
+      }
+      if (typeof expression === 'string') {
+        expression = CiviExpression.#htmlDecode(expression);
 
-          case '!=':
-          case '<>':
-            return submitted !== expected;
+        if (CiviExpression.SEL_IDENTIFY.test(expression)) {
+          return new CiviExpression(expression);
         }
+        if (CiviExpression.TOKEN_IDENTIFY.test(expression)) {
+          return new CiviExpression(expression);
+        }
+        if (expression.startsWith('(') && expression.endsWith(')')) {
+          expression = expression.slice(1, -1);
+          const parsed = JSON.parse(expression);
+          const deangularised = CiviExpression.#replaceAngularTerms(parsed);
+          return new CiviExpression(deangularised);
+        }
+        return new CiviExpression(JSON.parse(expression));
       }
 
-      return CRM.expression.compareValues(submitted, operator, expected);
+      throw new Error('Unexpected type passed to CiviExpression;:parse');
     }
-  }
 
-  CRM.expression.compareValues = (value, op, expected) => {
-    switch (op) {
-      case '=':
-        // Case-insensitive string comparisons
-        if (typeof value === 'string') {
-          value = value.toLowerCase();
+    static #replaceAngularTerms(expression) {
+      if (Array.isArray(expression)) {
+        return expression.map((item) => CiviExpression.#replaceAngularTerms(item));
+      }
+      if (typeof expression === 'string') {
+        if (expression.includes('[fields]') || expression.includes('[joins]')) {
+          expression = expression
+            .replaceAll('[', '.')
+            .replaceAll(']', '')
+            .replace('.joins.', '.')
+            .replace('.fields.', '.');
+          expression = `[${expression}]`;
         }
-        if (typeof expected === 'string') {
-          expected = expected.toLowerCase();
+        try {
+          const parsed = JSON.parse(expression);
+          if (Array.isArray(parsed) || typeof parsed === 'string' || typeof parsed === 'boolean') {
+            expression = parsed;
+          }
         }
-        if (expected === 0 || expected === '0') {
-          return (value === 0 || value === '0');
+        catch (e) {
         }
-        if (expected === '') {
-          return (value === '');
-        }
-        // JS would compare arrays by reference
-        // to match php we need to compare by value
-        if (Array.isArray(value)) {
-          return JSON.stringify(value) === JSON.stringify(expected);
-        }
-        return value == expected;
-
-      case '!=':
-      case '<>':
-        return !CRM.expression.compareValues(value, '=', expected);
-
-      case '>':
-        return value > expected;
-
-      case '<':
-        return value < expected;
-
-      case '>=':
-        return value >= expected;
-
-      case '<=':
-        return value <= expected;
-
-      case 'IS EMPTY':
-        return !value;
-
-      case 'IS NOT EMPTY':
-        return !CRM.expression.compareValues(value, 'IS EMPTY', expected);
-
-      case 'IS NULL':
-        return value === null;
-
-      case 'IS NOT NULL':
-        return !CRM.expression.compareValues(value, 'IS NULL', expected);
-
-      case 'CONTAINS':
-        if (Array.isArray(value)) {
-          return value.includes(expected);
-        }
-        else if (typeof value === 'string' && typeof expected === 'string') {
-          return value.toLowerCase().includes(expected.toLowerCase());
-        }
-        return value == expected;
-
-      case 'NOT CONTAINS':
-        return !CRM.expression.compareValues(value, 'CONTAINS', expected);
-
-      case 'IN':
-        if (Array.isArray(expected)) {
-          return expected.includes(value);
-        }
-        return value == expected;
-
-      case 'NOT IN':
-        return !CRM.expression.compareValues(value, 'IN', expected);
-
-      case 'BETWEEN':
-        if (Array.isArray(expected) && expected.length === 2) {
-          return (value >= expected[0] && value <= expected[1]);
-        }
-        return false;
-
-      case 'NOT BETWEEN':
-        return !CRM.expression.compareValues(value, 'BETWEEN', expected);
-
-      case 'LIKE':
-        if (typeof value === 'string' && typeof expected === 'string') {
-          return likeCompare(value, expected);
-        }
-        return value == expected;
-
-      case 'NOT LIKE':
-        return !CRM.expression.compareValues(value, 'LIKE', expected);
+      }
+      return expression;
     }
+
+    static identifyExpressions(message) {
+      if (typeof message !== 'string') {
+        return null;
+      }
+      const expressions = new Set(message.match(CiviExpression.EXPRESSIONS_EXTRACT));
+      return expressions.size ? expressions : null;
+    }
+
+    static replaceExpressions(message, tokenValues) {
+      const expressions = CiviExpression.identifyExpressions(message);
+
+      if (!expressions) {
+        return message;
+      }
+
+      const expressionValues = {};
+
+      expressions.forEach((expression) => {
+        const parsedExpression = CiviExpression.parse(expression);
+        const rawResult = parsedExpression.evaluate(tokenValues);
+        expressionValues[expression] = CiviExpression.formatResult(rawResult);
+      });
+
+      return message.replaceAll(CiviExpression.EXPRESSIONS_EXTRACT, (match) => expressionValues[match]);
+    }
+
+    static castFormValues(value) {
+      if (value === true || value === false) {
+        return value;
+      }
+      if (!isNaN(value)) {
+        return +value;
+      }
+      if (value === '' || value === undefined) {
+        return null;
+      }
+      return value;
+    }
+
+    static formatResult(rawValue) {
+      if (rawValue === true) {
+        return 'True';
+      }
+      if (rawValue === false) {
+        return 'False';
+      }
+      if (rawValue === null || rawValue === undefined) {
+        return '';
+      }
+      if (Array.isArray(rawValue)){
+        return rawValue.map((v) => String(v)).join(', ');
+      }
+      return String(rawValue);
+    }
+
   };
-
-  const likeCompare = (str, pattern) => {
-    // Escape regex special characters in the pattern, except for % and _
-    const regexPattern = pattern
-      .replace(/([.+?^=!:${}()|\[\]\/\\])/g, "\\$1")
-      .replace(/%/g, '.*') // Convert % to .*
-      .replace(/_/g, '.'); // Convert _ to .
-    const regex = new RegExp(`^${regexPattern}$`, 'i');
-    return regex.test(str);
-  };
-
-  CRM.expression.format = (rawValue) => {
-    if (rawValue === null || rawValue === undefined) {
-      return '';
-    }
-    if (Array.isArray(rawValue)){
-      return rawValue.map((v) => String(v)).join(', ');
-    }
-    return String(rawValue);
-  };
+  /* jshint ignore:end */
 
 })(CRM);

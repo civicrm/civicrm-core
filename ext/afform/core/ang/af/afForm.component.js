@@ -568,12 +568,10 @@
           });
         }
 
-        Object.keys(values).forEach((key) => values[key] = CRM.expression.castUnanswered(values[key]));
-
         return values;
       };
 
-      this.evaluateExpression = (parsedExpression) => CRM.expression.evaluate(parsedExpression, this.getTokenValues());
+      this.evaluateExpression = (parsedExpression) => parsedExpression.evaluate(this.getTokenValues());
 
       this.replaceExpressions = (message) => CRM.expression.replaceExpressions(message, this.getTokenValues());
 

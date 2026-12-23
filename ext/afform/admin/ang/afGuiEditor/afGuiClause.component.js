@@ -73,7 +73,7 @@
 
       this.getClauseType = (clause) => {
         if (this.conjunctions[clause[0]]) {
-          return 'conjuction';
+          return 'conjunction';
         }
         if (clause[0]?.startsWith('[:')) {
           return 'sel';

@@ -6,13 +6,13 @@ use Civi\Afform\Event\AfformEntitySortEvent;
 use Civi\Afform\Event\AfformPrefillEvent;
 use Civi\Afform\Event\AfformSubmitEvent;
 use Civi\Afform\Event\AfformSubmittedEvent;
-use Civi\Afform\Expression;
 use Civi\Afform\FormDataModel;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\AfformSubmission;
 use Civi\Api4\File;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\Utils\CoreUtil;
+use Civi\Expression\Expression;
 use CRM_Afform_ExtensionUtil as E;
 
 /**
@@ -1300,7 +1300,7 @@ abstract class AbstractProcessor extends \Civi\Api4\Generic\AbstractAction {
       }
     }
 
-    return array_map(fn ($v) => Expression::castUnanswered($v), $values);
+    return $values;
   }
 
   public function evaluateExpression(Expression $expression): mixed {

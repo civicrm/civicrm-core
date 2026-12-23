@@ -37,12 +37,20 @@
 
     replaceExpressionsWithElements(markup) {
       const expressions = CRM.expression.identifyExpressions(markup);
-      expressions?.forEach((expression) => {
+
+      if (!expressions) {
+        return markup;
+      }
+
+      const expressionMarkup = {};
+
+      expressions.forEach((expression) => {
         const el = document.createElement('af-expression');
         el.setAttribute('expression', expression);
-        markup = markup.replaceAll(expression, el.outerHTML);
+        expressionMarkup[expression] = el.outerHTML;
       });
-      return markup;
+
+      return markup.replaceAll(CRM.expression.EXPRESSIONS_EXTRACT, (match) => expressionMarkup[match]);
     }
   }
 

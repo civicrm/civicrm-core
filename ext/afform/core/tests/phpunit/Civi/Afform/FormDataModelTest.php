@@ -1,6 +1,7 @@
 <?php
 namespace Civi\Afform;
 
+use Civi\Expression\Expression;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\Invasive;
 use Civi\Test\TransactionalInterface;
@@ -211,9 +212,9 @@ class FormDataModelTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     $individual = $fdm->getEntity('Individual1');
 
     $expected = [['[Individual1.0.display_name]', '=', 'abc']];
-    $this->assertSame($individual['fields']['first_name']['af-if']->toArray(), $expected);
-    $this->assertSame($individual['fields']['last_name']['af-if']->toArray(), $expected);
-    $this->assertSame($individual['fields']['middle_name']['af-if']->toArray(), $expected);
+    $this->assertSame(Invasive::get([$individual['fields']['first_name']['af-if'], 'expression']), $expected);
+    $this->assertSame(Invasive::get([$individual['fields']['last_name']['af-if'], 'expression']), $expected);
+    $this->assertSame(Invasive::get([$individual['fields']['middle_name']['af-if'], 'expression']), $expected);
   }
 
 }

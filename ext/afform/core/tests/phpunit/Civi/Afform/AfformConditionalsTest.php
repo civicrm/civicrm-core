@@ -2,6 +2,7 @@
 namespace Civi\Afform;
 
 use Civi\Api4\Action\Afform\AbstractProcessor;
+use Civi\Expression\Expression;
 use Civi\Test\HeadlessInterface;
 
 /**

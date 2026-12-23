@@ -48,16 +48,11 @@
     };
 
     this.parseConditions = (ruleName) => {
-
       if (!this.node[ruleName]) {
         return [];
       }
 
-      if (Array.isArray(this.node[ruleName])) {
-        return this.node[ruleName];
-      }
-
-      return CRM.expression.parseExpression(this.node[ruleName]);
+      return CRM.expression.parse(this.node[ruleName]).getBooleanArray();
     };
 
     this.$onInit = () => {

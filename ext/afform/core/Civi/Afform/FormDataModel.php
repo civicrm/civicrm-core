@@ -5,6 +5,7 @@ namespace Civi\Afform;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Afform;
 use Civi\Api4\Utils\CoreUtil;
+use Civi\Expression\Expression;
 use CRM_Afform_ExtensionUtil as E;
 
 /**
@@ -155,7 +156,7 @@ class FormDataModel {
    * @param string $entity
    * @param string $join
    * @param string $searchDisplay
-   * @param ?\Civi\Afform\Expression $parentIf conditions for parent visibility, if any
+   * @param ?\Civi\Expression\Expression $parentIf conditions for parent visibility, if any
    */
   protected function parseFields($nodes, $entity = NULL, $join = NULL, $searchDisplay = NULL, ?Expression $parentIf = NULL) {
     foreach ($nodes as $node) {

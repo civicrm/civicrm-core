@@ -26,7 +26,7 @@ class Bundle extends CRM_Core_Resources_Bundle implements \Civi\Core\Service\Aut
   use \Civi\Core\Service\AutoServiceTrait;
 
   const NAME = 'sel';
-  const JS_FILE = 'sel.js';
+  const JS_FILE = 'typescript-expression-language.js';
 
   protected bool $initialized = FALSE;
 
@@ -38,6 +38,7 @@ class Bundle extends CRM_Core_Resources_Bundle implements \Civi\Core\Service\Aut
   public function getAll(): iterable {
     if (!$this->initialized) {
       $this->addScriptUrl(\Civi::service('asset_builder')->getUrl(static::JS_FILE), ['weight' => 0]);
+      $this->addScriptFile('civicrm', 'js/crm.sel.js');
       $this->addScriptFile('civicrm', 'js/crm.expression.js');
       CRM_Utils_Hook::alterBundle($this);
       $this->fillDefaults();
@@ -64,19 +65,12 @@ class Bundle extends CRM_Core_Resources_Bundle implements \Civi\Core\Service\Aut
 
     // wrap to ensure UMD loads into window global and ignores exports/amd loader
     $event->content = <<<JS
-      (function(CRM, exports, define){
-
-        // @see typescript-expression-language/dist/index.umd.js
+      (function(exports, define){
+        // @see [civicrm.bower]/typescript-expression-language/dist/index.umd.js
         {$base}
-        // @see typescript-expression-language/dist/providers.umd.js
+        // @see [civicrm.bower]/typescript-expression-language/dist/providers.umd.js
         {$providers}
-
-        const { ExpressionLanguage } = this.typescriptExpressionLanguage;
-        const { StringProvider, ArrayProvider } = this.typescriptExpressionLanguageProviders;
-
-        CRM.sel = new ExpressionLanguage(null, [new StringProvider(), new ArrayProvider()]);
-      })(CRM);
-
+      })();
     JS;
 
     $event->mimeType = 'application/javascript';

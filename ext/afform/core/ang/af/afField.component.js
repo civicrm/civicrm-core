@@ -109,8 +109,8 @@
         // preparse if conditionals in options
         if (Array.isArray(fieldOptions)) {
           fieldOptions.forEach((option) => {
-            if (option.if && typeof option.if === 'string') {
-              option.if = CRM.expression.parseExpression(option.if);
+            if (option.if) {
+              option.if = CRM.expression.parse(option.if);
             }
           });
         }
@@ -150,7 +150,7 @@
         // Watch conditional required attribute
         const afRequiredAttr = $element.attr('af-required');
         if (afRequiredAttr) {
-          const expression = CRM.expression.parseExpression(afRequiredAttr);
+          const expression = CRM.expression.parse(afRequiredAttr);
           $scope.$watch(
             () => this.afForm.evaluateExpression(expression),
             (value) => ctrl.defn.required = value
@@ -160,7 +160,7 @@
         // Watch conditional disabled attribute
         const afDisabledAttr = $element.attr('af-disabled');
         if (afDisabledAttr) {
-          const expression = CRM.expression.parseExpression(afDisabledAttr);
+          const expression = CRM.expression.parse(afDisabledAttr);
           $scope.$watch(
             () => this.afForm.evaluateExpression(expression),
             (value) => ctrl.defn.disabled = value
