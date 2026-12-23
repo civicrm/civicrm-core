@@ -53,8 +53,8 @@ class CaseLinksProvider {
         $caseId = $values['case_id'] ?? $values['Activity_CaseActivity_Case_01.id'];
       }
       // If case id not present in query, look it up.
-      elseif ($activityId) {
-        $caseId = \CRM_Core_DAO::getFieldValue('CRM_Case_DAO_CaseActivity', $activityId, 'case_id', 'activity_id');
+      else {
+        $caseId = self::lookupField('CaseActivity', $activityId, 'case_id', 'activity_id');
       }
       $links = (array) $e->getResponse();
       if (!isset($caseId)) {
@@ -76,11 +76,7 @@ class CaseLinksProvider {
         $links[$deleteLinkIndex]['path'] = "civicrm/case/activity?reset=1&caseid=$caseId&id=$idToken&action=delete";
       }
       // Suppress links for special case activity types
-      $activityTypeId = $request->getValue('activity_type_id');
-      // Lookup activity type from id
-      if (!$activityTypeId && $request->getValue('id')) {
-        $activityTypeId = \CRM_Core_DAO::getFieldValue('CRM_Activity_DAO_Activity', $request->getValue('id'), 'activity_type_id');
-      }
+      $activityTypeId = $request->getValue('activity_type_id') ?: self::lookupField('Activity', $activityId, 'activity_type_id');
       if ($activityTypeId) {
         foreach (['view' => $viewLinkIndex, 'edit' => $editLinkIndex, 'delete' => $deleteLinkIndex] as $caseAction => $linkIndex) {
           if (isset($linkIndex, $links[$linkIndex]['path']) && !\CRM_Case_BAO_Case::isActionAllowedForActivityType($activityTypeId, $caseAction)) {
