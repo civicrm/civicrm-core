@@ -24,6 +24,7 @@ use Civi\Api4\Activity;
 use Civi\Api4\Contact;
 use Civi\Api4\ContactType;
 use Civi\Api4\Individual;
+use Civi\Api4\Membership;
 use Civi\Api4\OptionGroup;
 use Civi\Api4\RelationshipCache;
 use Civi\Core\Event\GenericHookEvent;
@@ -384,6 +385,22 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
       ->execute();
     $this->assertCount(1, $linksMultiple);
     $this->assertSame('add', $linksMultiple[0]['ui_action']);
+  }
+
+  /**
+   * Links which depend on the status of a membership are right when the request does not supply that status.
+   */
+  public function testMembershipLinksLookUpStatus(): void {
+    $contactId = $this->createTestRecord('Contact')['id'];
+    $memberships = $this->saveTestRecords('Membership', [
+      'records' => [['status_id:name' => 'Current'], ['status_id:name' => 'Deceased']],
+      'defaults' => ['contact_id' => $contactId],
+    ])->column('id');
+
+    $getActions = fn(int $id) => Membership::getLinks(FALSE)->setValues(['id' => $id, 'contact_id' => $contactId])->execute()->column('ui_action');
+
+    $this->assertContains('renew', $getActions($memberships[0]));
+    $this->assertNotContains('renew', $getActions($memberships[1]));
   }
 
   public function testOptionGroupValuesLinks(): void {

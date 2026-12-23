@@ -77,13 +77,16 @@ class MembershipLinksProvider {
         }
       }
 
+      // Lookup whatever the request did not supply
+      $membershipStatus = $request->getValue('status_id:name')
+        ?: self::getOptionName('Membership', 'status_id', self::lookupField('Membership', $membershipId, 'status_id'));
+      $membershipTypeId = $request->getValue('membership_type_id') ?: self::lookupField('Membership', $membershipId, 'membership_type_id');
+
       // Unset renew and followup for deceased memberships.
-      $membershipStatus = $request->getValue('status_id:name');
-      if ($membershipStatus && $membershipStatus === 'Deceased') {
+      if ($membershipStatus === 'Deceased') {
         self::unsetLinks($links, ['renew', 'followup']);
       }
 
-      $membershipTypeId = $request->getValue('membership_type_id');
       if ($membershipTypeId && \CRM_Financial_BAO_FinancialType::isACLFinancialTypeStatus()) {
         $finType = \Civi\Api4\MembershipType::get(TRUE)
           ->addSelect('financial_type_id:name')
