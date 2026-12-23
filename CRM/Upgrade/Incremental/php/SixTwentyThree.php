@@ -127,6 +127,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     // The SMS Providers screen moved to the new civi_sms extension; enable it so existing sites keep it.
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
+    $this->addTask('Make "search_mysql_fts" a global setting', 'consolidateFullTextSearchSetting');
   }
 
   public static function deleteNavigationSettingValues(): bool {
@@ -164,6 +165,31 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
         $settings->set('member_use_civicrm_membership_payment_table', TRUE);
       }
     }
+    return TRUE;
+  }
+
+  /**
+   * Replace the per-domain values of "search_mysql_fts" with one global value, and sync the indices with it.
+   *
+   * If any domain has turned it off then it is turned off everywhere, because the indices were dropped at that point.
+   *
+   * @internal
+   * @return bool
+   */
+  public static function consolidateFullTextSearchSetting(): bool {
+    $values = CRM_Core_DAO::executeQuery("SELECT id, value FROM civicrm_setting WHERE name = 'search_mysql_fts' AND value IS NOT NULL")
+      ->fetchMap('id', 'value');
+    CRM_Core_DAO::executeQuery("DELETE FROM civicrm_setting WHERE name = 'search_mysql_fts'");
+
+    if ($values) {
+      $isActive = !in_array(FALSE, array_map(fn($value) => (bool) CRM_Utils_String::unserialize($value), $values), TRUE);
+      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_setting (name, value, domain_id, is_domain) VALUES ('search_mysql_fts', %1, NULL, 0)", [
+        1 => [serialize($isActive), 'String'],
+      ]);
+    }
+
+    \Civi\Core\Container::getBootService('settings_manager')->flush();
+    \Civi\Schema\FullTextSearch::createOrDrop();
     return TRUE;
   }
 
