@@ -11,6 +11,8 @@
     controller: function ($scope, $timeout, afGui) {
       const ts = $scope.ts = CRM.ts('org.civicrm.afform_admin');
       const ctrl = this;
+      // Fields filtered by an expression which is edited as text
+      let expressionFields = [];
       $scope.controls = {};
       $scope.fieldList = [];
       $scope.calcFieldList = [];
@@ -127,7 +129,7 @@
 
       // Checks if a field is on the form or set as a filter
       this.fieldInUse = function(fieldName) {
-        if (ctrl.filters.some(filter => filter.name === fieldName)) {
+        if (ctrl.filters.some(filter => filter.name === fieldName) || expressionFields.includes(fieldName)) {
           return true;
         }
         return !!getElement(ctrl.display.fieldset['#children'], {'#tag': 'af-field', name: fieldName});
@@ -203,6 +205,18 @@
         }
       };
 
+      this.isList = Array.isArray;
+
+      // Lists need a field with a multi-select; other objects have no widget
+      function hasWidget(filter) {
+        if (filter.value === null || typeof filter.value !== 'object') {
+          return true;
+        }
+        const field = afGui.getField(ctrl.getFieldEntity(filter.name), filter.name);
+        return Array.isArray(filter.value) && !!field && field.input_type !== 'Date' && field.data_type !== 'Boolean' &&
+          !!(field.fk_entity || field.options);
+      }
+
       // Update crm-search-display element filters
       function writeFilters() {
         const filterString = afGui.stringifyDisplayFilters(ctrl.filters);
@@ -215,8 +229,18 @@
 
       this.$onInit = function() {
         this.meta = afGui.meta;
-        this.filters = afGui.parseDisplayFilters(ctrl.display.element.filters);
-        $scope.$watch('$ctrl.filters', writeFilters, true);
+        const filters = afGui.parseDisplayFilters(ctrl.display.element.filters);
+        // An expression the editor cannot represent is edited as text
+        this.hasFilterExpression = !filters || !filters.every(hasWidget);
+        this.filters = this.hasFilterExpression ? [] : filters;
+        if (this.hasFilterExpression) {
+          $scope.$watch('$ctrl.display.element.filters', (expression) => {
+            const result = afGui.readDisplayFilters(expression);
+            expressionFields = result ? result.filters.map((filter) => filter.name) : [];
+          });
+        } else {
+          $scope.$watch('$ctrl.filters', writeFilters, true);
+        }
         // When a new block is saved, update the list
         $scope.$watchCollection('$ctrl.meta.blocks', function() {
           $scope.controls.fieldSearch = '';

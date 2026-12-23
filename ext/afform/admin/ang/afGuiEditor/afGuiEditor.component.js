@@ -550,6 +550,19 @@
         return placementEntities;
       };
 
+      // Name of the search field which restricts results to the entity of a placement, if there is one
+      function getPlacementFilterField(searchDisplay, key) {
+        const targetEntity = placementEntities[key].entity;
+        const searchEntity = searchDisplay.settings['saved_search_id.api_entity'];
+        // Filter on main entity id
+        if (targetEntity === searchEntity) {
+          return 'id';
+        }
+        // Filter on a reference e.g. Address.contact_id
+        const referenceField = Object.values(afGui.getEntity(searchEntity).fields).find((field) => field.fk_entity === targetEntity);
+        return referenceField && referenceField.name;
+      }
+
       this.onChangePlacement = function() {
         if (!editor.searchDisplays) {
           return;
@@ -562,8 +575,21 @@
         }
         Object.values(editor.searchDisplays).forEach((searchDisplay) => {
           const filterValues = [];
+          const currentFilters = afGui.parseDisplayFilters(searchDisplay.element.filters);
+          // Leave expressions the editor cannot represent untouched, but warn unless they are known to match the placement
+          if (!currentFilters) {
+            const expression = searchDisplay.element.filters;
+            const knownFilters = (afGui.readDisplayFilters(expression) || {filters: []}).filters;
+            const isMismatch = Object.keys(allPlacementEntities).some((key) => (key in placementEntities) ?
+              getPlacementFilterField(searchDisplay, key) && !knownFilters.some((filter) => filter.mode === 'options' && filter.value === key) :
+              new RegExp(`\\boptions\\W+${key}\\b`).test(expression));
+            if (isMismatch) {
+              CRM.alert(CRM.utils.escapeHtml(ts('The filters of "%1" are too complex to update automatically. Please check that they match the new placement.', {1: searchDisplay.settings.label})), ts('Check filters'), 'warning');
+            }
+            return;
+          }
           // Remove any non-applicable filters
-          const filters = afGui.parseDisplayFilters(searchDisplay.element.filters).filter((filter) => {
+          const filters = currentFilters.filter((filter) => {
             if (filter.mode === 'options') {
               if (filter.value in allPlacementEntities && !(filter.value in placementEntities)) {
                 return false;
@@ -575,27 +601,9 @@
           // Set default filters for newly-added placements
           Object.keys(placementEntities).forEach((key) => {
             if (!(key in filterValues)) {
-              const targetEntity = placementEntities[key].entity;
-              const searchEntity = searchDisplay.settings['saved_search_id.api_entity'];
-              // Filter on main entity id
-              if (targetEntity === searchEntity) {
-                filters.push({
-                  mode: 'options',
-                  name: 'id',
-                  value: key,
-                });
-              }
-              // Filter on a reference e.g. Address.contact_id
-              else {
-                const entityDef = afGui.getEntity(searchEntity);
-                const referenceField = Object.values(entityDef.fields).find((field) => field.fk_entity === targetEntity);
-                if (referenceField) {
-                  filters.push({
-                    mode: 'options',
-                    name: referenceField.name,
-                    value: key,
-                  });
-                }
+              const name = getPlacementFilterField(searchDisplay, key);
+              if (name) {
+                filters.push({mode: 'options', name: name, value: key});
               }
             }
           });
