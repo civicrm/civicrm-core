@@ -26,6 +26,7 @@ use Civi\Api4\ContactType;
 use Civi\Api4\Individual;
 use Civi\Api4\Membership;
 use Civi\Api4\OptionGroup;
+use Civi\Api4\OptionValue;
 use Civi\Api4\RelationshipCache;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\HookInterface;
@@ -417,6 +418,24 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
     $fromLabel = Activity::getLinks(FALSE)->setValues(['activity_type_id:label' => $meeting['label']]);
     $this->assertNull($fromLabel->getValue('activity_type_id'));
     $this->assertNull($fromLabel->getValue('activity_type_id:name'));
+  }
+
+  /**
+   * The edit link of an event badge layout is right when the request does not supply the option group.
+   */
+  public function testOptionValueLinksLookUpGroup(): void {
+    $badge = OptionValue::get(FALSE)
+      ->addSelect('id', 'value')
+      ->addWhere('option_group_id:name', '=', 'event_badge')
+      ->execute()->first();
+
+    $editPath = OptionValue::getLinks(FALSE)
+      ->setValues(['id' => $badge['id']])
+      ->setExpandMultiple(TRUE)
+      ->addWhere('ui_action', '=', 'update')
+      ->execute()->single()['path'];
+
+    $this->assertSame("civicrm/admin/badgelayout/add?action=update&id={$badge['value']}&reset=1", $editPath);
   }
 
   public function testOptionGroupValuesLinks(): void {
