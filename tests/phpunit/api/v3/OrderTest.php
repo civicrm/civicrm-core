@@ -23,6 +23,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
   protected $_apiversion = 3;
 
   use CRMTraits_Financial_OrderTrait;
+  use CRMTraits_Financial_PriceSetTrait;
   use CRMTraits_Financial_TaxTrait;
 
   protected $_financialTypeId;
@@ -133,8 +134,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     ];
 
     if ($isPriceSet) {
-      $priceFields = $this->createPriceSet();
-      foreach ($priceFields['values'] as $key => $priceField) {
+      foreach ($this->createPriceSet() as $key => $priceField) {
         $lineItems[1][$key] = [
           'price_field_id' => $priceField['price_field_id'],
           'price_field_value_id' => $priceField['id'],
@@ -195,8 +195,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'financial_type_id' => 'Event Fee',
       'contribution_status_id' => 'Pending',
     ];
-    $priceFields = $this->createPriceSet();
-    foreach ($priceFields['values'] as $key => $priceField) {
+    foreach ($this->createPriceSet() as $key => $priceField) {
       $lineItems[$key] = [
         'price_field_id' => $priceField['price_field_id'],
         'price_field_value_id' => $priceField['id'],
@@ -326,7 +325,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
     }
 
     // Use the 2nd and last price field value defined in the fixture, which has value 200
-    $priceFieldValue = end($this->createPriceSet()['values']);
+    $priceFieldValue = $this->createPriceSet()[2];
     $orderCreateParams = [
       'contact_id'             => $this->ids['Contact']['individual_0'],
       'financial_type_id'      => 'Member Dues',
@@ -486,8 +485,7 @@ class api_v3_OrderTest extends CiviUnitTestCase {
       'financial_type_id' => $this->_financialTypeId,
       'contribution_status_id' => 'Pending',
     ];
-    $priceFields = $this->createPriceSet();
-    foreach ($priceFields['values'] as $key => $priceField) {
+    foreach ($this->createPriceSet() as $key => $priceField) {
       $lineItems[$key] = [
         'price_field_id' => $priceField['price_field_id'],
         'price_field_value_id' => $priceField['id'],

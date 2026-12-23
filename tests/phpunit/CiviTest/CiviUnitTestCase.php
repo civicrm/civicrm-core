@@ -45,7 +45,6 @@ use Civi\Api4\LineItem;
 use Civi\Api4\MembershipType;
 use Civi\Api4\Order;
 use Civi\Api4\Phone;
-use Civi\Api4\PriceFieldValue;
 use Civi\Api4\PriceSet;
 use Civi\Api4\RelationshipType;
 use Civi\Api4\UFGroup;
@@ -2702,52 +2701,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
       $params['module_data'] = [$module => []];
     }
     $this->callAPISuccess('UFJoin', 'create', $params);
-  }
-
-  /**
-   * Create price set that includes one price field with two option values.
-   *
-   * @param string $component
-   * @param int|null $componentID
-   * @param array $priceFieldOptions
-   * @param string $identifier
-   *
-   * @return array - the result of API3 PriceFieldValue.get for the new PriceField
-   */
-  protected function createPriceSet(string $component = 'contribution_page', ?int $componentID = NULL, array $priceFieldOptions = [], $identifier = 'price_set_test'): array {
-    $paramsSet['title'] = 'Price Set' . $identifier;
-    $paramsSet['name'] = $identifier;
-    $paramsSet['is_active'] = TRUE;
-    $paramsSet['financial_type_id:name'] = 'Event Fee';
-    $paramsSet['extends:name'] = ['CiviEvent'];
-    $priceSet = $this->createTestEntity('PriceSet', $paramsSet, $identifier);
-    if ($componentID) {
-      CRM_Price_BAO_PriceSet::addTo('civicrm_' . $component, $componentID, $priceSet['id']);
-    }
-    $paramsField = array_merge([
-      'label' => 'Price Field',
-      'name' => 'Price_Field',
-      'html_type' => 'CheckBox',
-      'option_label' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_value' => ['1' => 100, '2' => 200],
-      'option_name' => ['1' => 'Price Field 1', '2' => 'Price Field 2'],
-      'option_weight' => ['1' => 1, '2' => 2],
-      'option_amount' => ['1' => 100, '2' => 200],
-      'is_display_amounts' => 1,
-      'weight' => 1,
-      'options_per_line' => 1,
-      'is_active' => ['1' => 1, '2' => 1],
-      'price_set_id' => $priceSet['id'],
-      'is_enter_qty' => 1,
-      'financial_type_id' => CRM_Core_PseudoConstant::getKey('CRM_Price_BAO_PriceSet', 'financial_type_id', 'Event Fee'),
-    ], $priceFieldOptions);
-
-    $priceField = $this->callAPISuccess('PriceField', 'create', $paramsField);
-    $this->ids['PriceField'][0] = $priceField['id'];
-    $this->ids['PriceFieldValue'] = array_keys((array) PriceFieldValue::get()
-      ->addWhere('price_field_id', '=', $this->ids['PriceField'][0])
-      ->execute()->indexBy('id'));
-    return $this->callAPISuccess('PriceFieldValue', 'get', ['price_field_id' => $this->ids['PriceField'][0]]);
   }
 
   /**

@@ -87,11 +87,7 @@ trait CRMTraits_Financial_PriceSetTrait {
       'financial_type_id' => 'Donation',
       'contribution_status_id' => 'Pending',
     ], $params);
-    $this->createPriceSet('contribution', NULL, [], $identifier);
-    $priceFieldValues = PriceFieldValue::get(FALSE)
-      ->addWhere('id', 'IN', $this->ids['PriceFieldValue'])
-      ->execute();
-    foreach ($priceFieldValues as $key => $priceField) {
+    foreach ($this->createPriceSet($identifier) as $key => $priceField) {
       $financialTypeID = (!empty($lineItemFinancialTypes) ? array_shift($lineItemFinancialTypes) : $priceField['financial_type_id']);
       $params['line_items'][]['line_item'][$key] = [
         'price_field_id' => $priceField['price_field_id'],
@@ -231,6 +227,104 @@ trait CRMTraits_Financial_PriceSetTrait {
       'price_field_id' => $priceField['id'],
     ]);
     $this->ids['PriceFieldValue']['contribution'] = $priceFieldValue;
+  }
+
+  /**
+   * Create a price set with one price field and its options.
+   *
+   * By default the price set extends CiviEvent with financial type Event Fee,
+   * and the field is a CheckBox with two options, of 100 and 200.
+   *
+   * Each option takes the price set's financial type unless set (as
+   * financial_type_id or financial_type_id:name).
+   *
+   * The ids are stored in $this->ids: the price set and field under
+   * $identifier, and each option under "{$identifier}_{$optionKey}".
+   *
+   * @param string $identifier
+   * @param array $priceSetValues
+   *   Values for the price set, overriding the defaults.
+   * @param array $priceFieldValues
+   *   Values for the price field, overriding the defaults.
+   * @param array|null $options
+   *   PriceFieldValue values for each option, keyed by option key. Each
+   *   option gets its key as weight unless set.
+   *
+   * @return array
+   *   The created options, keyed by option key.
+   */
+  protected function createPriceSet(string $identifier = 'price_set_test', array $priceSetValues = [], array $priceFieldValues = [], ?array $options = NULL): array {
+    $priceSetID = $this->createTestEntity('PriceSet', $this->withDefaultFinancialType(array_merge([
+      'title' => 'Price Set ' . $identifier,
+      'name' => $identifier,
+      'is_active' => TRUE,
+      'extends:name' => ['CiviEvent'],
+    ], $priceSetValues), $this->getFinancialTypeID('Event Fee')), $identifier)['id'];
+    $priceSetFinancialTypeID = PriceSet::get(FALSE)
+      ->addWhere('id', '=', $priceSetID)
+      ->addSelect('financial_type_id')
+      ->execute()->single()['financial_type_id'];
+
+    $priceFieldID = $this->createTestEntity('PriceField', array_merge([
+      'label' => 'Price Field',
+      'name' => 'Price_Field',
+      'html_type' => 'CheckBox',
+      'is_display_amounts' => TRUE,
+      'weight' => 1,
+      'options_per_line' => 1,
+      'is_enter_qty' => TRUE,
+    ], $priceFieldValues, ['price_set_id' => $priceSetID]), $identifier)['id'];
+
+    $options ??= [
+      1 => ['label' => 'Price Field 1', 'name' => 'Price Field 1', 'amount' => 100],
+      2 => ['label' => 'Price Field 2', 'name' => 'Price Field 2', 'amount' => 200],
+    ];
+    $optionIDs = [];
+    foreach ($options as $optionKey => $option) {
+      $optionIDs[$optionKey] = $this->createTestEntity('PriceFieldValue', $this->withDefaultFinancialType(array_merge([
+        'weight' => $optionKey,
+      ], $option, ['price_field_id' => $priceFieldID]), $priceSetFinancialTypeID), $identifier . '_' . $optionKey)['id'];
+    }
+    $created = PriceFieldValue::get(FALSE)
+      ->addWhere('id', 'IN', $optionIDs)
+      ->execute()->indexBy('id');
+    return array_map(fn($id) => $created[$id], $optionIDs);
+  }
+
+  /**
+   * Add a financial type to api values that don't set one by id or name.
+   *
+   * @param array $values
+   * @param int $financialTypeID
+   *
+   * @return array
+   */
+  private function withDefaultFinancialType(array $values, int $financialTypeID): array {
+    if (!array_key_exists('financial_type_id:name', $values)) {
+      $values += ['financial_type_id' => $financialTypeID];
+    }
+    return $values;
+  }
+
+  /**
+   * Make a price set the one used by an entity, such as an event.
+   *
+   * Any price set already used by the entity is replaced.
+   *
+   * @param string $entityTable
+   *   e.g. 'civicrm_event'.
+   * @param int $entityID
+   * @param int $priceSetID
+   */
+  protected function addPriceSetToEntity(string $entityTable, int $entityID, int $priceSetID): void {
+    PriceSetEntity::save(FALSE)
+      ->setMatch(['entity_table', 'entity_id'])
+      ->addRecord([
+        'entity_table' => $entityTable,
+        'entity_id' => $entityID,
+        'price_set_id' => $priceSetID,
+      ])
+      ->execute();
   }
 
   /**
