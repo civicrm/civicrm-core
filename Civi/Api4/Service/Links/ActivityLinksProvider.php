@@ -177,20 +177,12 @@ class ActivityLinksProvider {
    *   NULL if the record no longer exists or its component is disabled.
    */
   private static function getSourceRecordViewPath(string $entityName, $sourceRecordId): ?string {
-    if (!$sourceRecordId || !CoreUtil::entityExists($entityName)) {
-      return NULL;
-    }
-    $sourceRecord = civicrm_api4($entityName, 'get', [
-      'checkPermissions' => FALSE,
-      'select' => ['id', 'contact_id'],
-      'where' => [['id', '=', $sourceRecordId]],
-    ])->first();
-    if (!$sourceRecord) {
+    if (!self::sourceRecordExists($entityName, $sourceRecordId)) {
       return NULL;
     }
     $viewLink = civicrm_api4($entityName, 'getLinks', [
       'checkPermissions' => FALSE,
-      'values' => $sourceRecord,
+      'values' => ['id' => (int) $sourceRecordId, 'contact_id' => (int) self::lookupField($entityName, $sourceRecordId, 'contact_id')],
       'where' => [['ui_action', '=', 'view']],
     ])->first();
     return $viewLink['path'] ?? NULL;
@@ -200,13 +192,7 @@ class ActivityLinksProvider {
    * Is the record which an activity logs still there?
    */
   private static function sourceRecordExists(string $entityName, $sourceRecordId): bool {
-    if (!$sourceRecordId || !CoreUtil::entityExists($entityName)) {
-      return FALSE;
-    }
-    $tableName = CoreUtil::getTableName($entityName);
-    return (bool) \CRM_Core_DAO::singleValueQuery("SELECT 1 FROM `$tableName` WHERE id = %1", [
-      1 => [$sourceRecordId, 'Integer'],
-    ]);
+    return CoreUtil::entityExists($entityName) && self::lookupField($entityName, $sourceRecordId, 'id');
   }
 
   private static function getActivityTypeAddLinks($contactId, $checkPermissions): array {
