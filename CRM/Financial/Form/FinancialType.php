@@ -53,6 +53,7 @@ class CRM_Financial_Form_FinancialType extends CRM_Core_Form {
         'required' => TRUE,
       ],
       'description' => ['name' => 'description'],
+      'weight' => ['name' => 'weight'],
       'is_deductible' => [
         'name' => 'is_deductible',
         'description' => ts('Are contributions of this type tax-deductible?'),
@@ -178,6 +179,7 @@ class CRM_Financial_Form_FinancialType extends CRM_Core_Form {
 
     if ($this->_action & CRM_Core_Action::ADD) {
       $defaults['is_active'] = 1;
+      $defaults['weight'] = CRM_Utils_Weight::getDefaultWeight('CRM_Financial_DAO_FinancialType');
     }
     return $defaults;
   }
