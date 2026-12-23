@@ -69,16 +69,11 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   protected $currentRowIsRenewOption;
 
   /**
-   * Fields array of fields in the batch profile.
-   *
-   * (based on the uf_field table data)
-   * (this can't be protected as it is passed into the CRM_Contact_Form_Task_Batch::parseStreetAddress function
-   * (although a future refactoring might hopefully change that so it uses the api & the function is not
-   * required
+   * Fields in the batch profile, based on the uf_field table data.
    *
    * @var array
    */
-  public $_fields = [];
+  private $_fields = [];
 
   /**
    * @var int
@@ -907,9 +902,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    */
   private function updateContactInfo(array &$value) {
     $value['preserveDBName'] = $this->_preserveDefault;
-
-    //parse street address, CRM-7768
-    CRM_Contact_Form_Task_Batch::parseStreetAddress($value, $this);
 
     CRM_Contact_BAO_Contact::createProfileContact($value, $this->_fields,
       $value['contact_id']

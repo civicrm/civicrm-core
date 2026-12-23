@@ -24,11 +24,14 @@
  *   <http://www.gnu.org/licenses/>.
  */
 
+use Civi\Api4\Address;
 use Civi\Api4\Batch;
 use Civi\Api4\Campaign;
 use Civi\Api4\Contribution;
 use Civi\Api4\LineItem;
 use Civi\Api4\MembershipLog;
+use Civi\Api4\OptionValue;
+use Civi\Api4\UFField;
 
 /**
  * @package   CiviCRM
@@ -154,6 +157,10 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
    * This method is called after a test is executed.
    */
   public function tearDown(): void {
+    if (!empty($this->ids['UFField'])) {
+      UFField::delete(FALSE)->addWhere('id', 'IN', $this->ids['UFField'])->execute();
+    }
+    $this->revertSetting('address_options');
     $this->quickCleanUpFinancialEntities();
     $this->quickCleanup(['civicrm_campaign', 'civicrm_batch', 'civicrm_entity_batch']);
     $this->relationshipTypeDelete($this->relationshipTypeID);
@@ -496,6 +503,42 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
       'actualBatchTotal' => $this->formatMoneyInput(4500.45),
 
     ];
+  }
+
+  /**
+   * A street address entered in the batch is parsed into its parts when
+   * street address parsing is enabled.
+   */
+  public function testProcessContributionParsesStreetAddress(): void {
+    $this->offsetDefaultPriceSet();
+    $parsingOptionValue = OptionValue::get(FALSE)
+      ->addWhere('option_group_id:name', '=', 'address_options')
+      ->addWhere('name', '=', 'street_address_parsing')
+      ->execute()->single()['value'];
+    Civi::settings()->set('address_options', array_merge(Civi::settings()->get('address_options'), [$parsingOptionValue]));
+    $homeLocationTypeID = $this->getLocationTypeID('Home');
+    $this->createTestEntity('UFField', [
+      'uf_group_id:name' => 'contribution_batch_entry',
+      'field_name' => 'street_address',
+      'field_type' => 'Contact',
+      'location_type_id' => $homeLocationTypeID,
+      'label' => 'Street Address',
+      'is_active' => TRUE,
+    ]);
+    $this->createTestEntity('Batch', ['name' => 'contributions', 'type_id:name' => 'Contribution', 'status_id:name' => 'Open', 'item_count' => 3, 'total' => 4500.45, 'data' => '{"values":[]}']);
+    $submittedValues = $this->getContributionData();
+    $submittedValues['field'][1]['street_address-' . $homeLocationTypeID] = '15 Main St';
+
+    $this->getTestForm('CRM_Batch_Form_Entry', $submittedValues, ['id' => $this->ids['Batch']['default']])->processForm();
+
+    $address = Address::get(FALSE)
+      ->addWhere('contact_id', '=', $this->contactID)
+      ->addWhere('location_type_id', '=', $homeLocationTypeID)
+      ->addSelect('street_address', 'street_number', 'street_name')
+      ->execute()->single();
+    $this->assertSame('15 Main St', $address['street_address']);
+    $this->assertSame(15, $address['street_number']);
+    $this->assertSame('Main St', $address['street_name']);
   }
 
   /**
