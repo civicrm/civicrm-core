@@ -17,8 +17,17 @@
           if (owner.joinOffsets === null || owner.joinOffsets === undefined) {
             owner.joinOffsets = {};
           }
-          self.offset = owner.joinOffsets[$attr.afJoin] || 0;
-          owner.joinOffsets[$attr.afJoin] = self.offset + 1;
+          if (!owner.joinOffsets[$attr.afJoin]) {
+            owner.joinOffsets[$attr.afJoin] = new Set();
+          }
+          // Take the lowest free offset, so a block re-rendered by af-if reclaims its slot.
+          const usedOffsets = owner.joinOffsets[$attr.afJoin];
+          self.offset = 0;
+          while (usedOffsets.has(self.offset)) {
+            self.offset++;
+          }
+          usedOffsets.add(self.offset);
+          $el.on('$destroy', () => usedOffsets.delete(self.offset));
         },
         controller: function($scope) {
           const self = this;
