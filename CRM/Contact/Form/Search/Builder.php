@@ -90,6 +90,18 @@ class CRM_Contact_Form_Search_Builder extends CRM_Contact_Form_Search {
   }
 
   /**
+   * New smart groups should not be created from this deprecated form; existing ones can still be updated.
+   *
+   * @return array
+   * @internal
+   */
+  public function buildTaskList() {
+    parent::buildTaskList();
+    unset($this->_taskList[CRM_Contact_Task::SAVE_SEARCH]);
+    return $this->_taskList;
+  }
+
+  /**
    * Build quick form.
    */
   public function buildQuickForm() {

@@ -118,8 +118,10 @@ class CRM_Contact_Form_Search_Custom extends CRM_Contact_Form_Search {
     }
     $reflectionClass = new ReflectionClass($this->_customClass);
     if ($reflectionClass->getMethod('buildTaskList')->class == get_class($this->_customClass)) {
-      return $this->_customClass->buildTaskList($this);
+      $this->_taskList = $this->_customClass->buildTaskList($this);
     }
+    // New smart groups should not be created from legacy custom searches; existing ones can still be updated.
+    unset($this->_taskList[CRM_Contact_Task::SAVE_SEARCH]);
     return $this->_taskList;
   }
 
