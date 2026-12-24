@@ -48,8 +48,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   public $_action;
 
-  public $_mode;
-
   public $_params;
 
   /**
@@ -704,9 +702,23 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
         //send receipt mail.
         if ($contribution->id && !empty($value['send_receipt'])) {
-          $value['from_email_address'] = $this->getFromEmailAddress();
-          $value['contribution_id'] = $contribution->id;
-          CRM_Contribute_Form_AdditionalInfo::emailReceipt($this, $value);
+          [$contributorDisplayName, $contributorEmail] = CRM_Contact_BAO_Contact_Location::getEmailDetails($value['contact_id']);
+
+          CRM_Core_BAO_MessageTemplate::sendTemplate(
+            [
+              'workflow' => 'contribution_offline_receipt',
+              'from' => $this->getFromEmailAddress(),
+              'toName' => $contributorDisplayName,
+              'toEmail' => $contributorEmail,
+              'isTest' => FALSE,
+              'PDFFilename' => ts('receipt') . '.pdf',
+              'modelProps' => [
+                'contributionID' => $contribution->id,
+                'contactID' => $value['contact_id'],
+              ],
+              'isEmailPdf' => Civi::settings()->get('invoice_is_email_pdf'),
+            ]
+          );
         }
       }
     }
