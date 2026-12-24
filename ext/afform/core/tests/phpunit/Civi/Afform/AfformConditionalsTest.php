@@ -2,6 +2,7 @@
 namespace Civi\Afform;
 
 use Civi\Api4\Action\Afform\AbstractProcessor;
+use Civi\Expression\Expression;
 use Civi\Test\HeadlessInterface;
 
 /**
@@ -35,7 +36,7 @@ class AfformConditionalsTest extends \PHPUnit\Framework\TestCase implements Head
        */
       public function processConditional(string $expression, array $entityValues) {
         $this->_entityValues = $entityValues;
-        return $this->checkAfformConditional(FormDataModel::parseExpression(\html_entity_decode($expression)));
+        return $this->evaluateExpression(Expression::parse(\html_entity_decode($expression)));
       }
 
     };

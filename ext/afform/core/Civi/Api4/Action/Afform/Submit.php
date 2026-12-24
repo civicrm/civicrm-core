@@ -127,11 +127,11 @@ class Submit extends AbstractProcessor {
       // redirect / message is already set, ignore defaults
     }
     elseif ($this->_afform['confirmation_type'] === 'show_confirmation_message') {
-      $message = $this->replaceTokens($this->_afform['confirmation_message']);
+      $message = $this->replaceExpressions($this->_afform['confirmation_message']);
       $this->setResponseItem('message', $message);
     }
     elseif ($this->_afform['redirect']) {
-      $redirect = $this->replaceTokens($this->_afform['redirect'], 'url');
+      $redirect = $this->replaceExpressions($this->_afform['redirect'], 'url');
       $this->setResponseItem('redirect', $redirect);
     }
 
@@ -205,7 +205,7 @@ class Submit extends AbstractProcessor {
   private static function getFieldInputError(AfformValidateEvent $event, string $fieldName, array $fieldDefn, array $attributes, $value) {
     // Check if element is disabled
     $disabledWhen = $attributes['af-disabled'] ?? NULL;
-    $isDisabled = $disabledWhen && $event->getApiRequest()->checkAfformConditional($disabledWhen);
+    $isDisabled = $disabledWhen && $event->getApiRequest()->evaluateExpression($disabledWhen);
     if ($isDisabled) {
       return NULL;
     }
@@ -235,14 +235,14 @@ class Submit extends AbstractProcessor {
 
     $isAlwaysRequired = !empty($fieldDefn['required']);
     $requiredWhen = $attributes['af-required'] ?? NULL;
-    $isRequired = $isAlwaysRequired || ($requiredWhen && $event->getApiRequest()->checkAfformConditional($requiredWhen));
+    $isRequired = $isAlwaysRequired || ($requiredWhen && $event->getApiRequest()->evaluateExpression($requiredWhen));
     if (!$isRequired) {
       return NULL;
     }
 
     // Check if element is visible
     $visibleWhen = $attributes['af-if'] ?? NULL;
-    $isVisible = !$visibleWhen || $event->getApiRequest()->checkAfformConditional($visibleWhen);
+    $isVisible = !$visibleWhen || $event->getApiRequest()->evaluateExpression($visibleWhen);
     if ($isVisible) {
       $label = $fieldDefn['label'] ?? $fieldDefn['title'] ?? $fieldName;
       return E::ts('%1 is a required field.', [1 => $label]);
@@ -591,7 +591,7 @@ class Submit extends AbstractProcessor {
       foreach ($afEntity['fields'] as $fieldName => $attributes) {
         if (isset($record['fields'][$fieldName])) {
           $disabledWhen = $attributes['af-disabled'] ?? NULL;
-          $isDisabled = $disabledWhen && $event->getApiRequest()->checkAfformConditional($disabledWhen);
+          $isDisabled = $disabledWhen && $event->getApiRequest()->evaluateExpression($disabledWhen);
           if ($isDisabled) {
             unset($record['fields'][$fieldName]);
           }
@@ -605,7 +605,7 @@ class Submit extends AbstractProcessor {
             foreach ($join['fields'] ?? [] as $fieldName => $attributes) {
               if (isset($joinValues[$fieldName])) {
                 $disabledWhen = $attributes['af-disabled'] ?? NULL;
-                $isDisabled = $disabledWhen && $event->getApiRequest()->checkAfformConditional($disabledWhen);
+                $isDisabled = $disabledWhen && $event->getApiRequest()->evaluateExpression($disabledWhen);
                 if ($isDisabled) {
                   unset($joinValues[$fieldName]);
                 }

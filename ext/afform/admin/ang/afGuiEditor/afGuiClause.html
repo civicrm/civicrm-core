@@ -14,13 +14,22 @@
           <i class="crm-i fa-arrows" role="img" aria-hidden="true"></i>
         </span>
       </div>
-      <div ng-if="!$ctrl.conjunctions[clause[0]]" class="api4-input-group">
+      <div ng-if="$ctrl.getClauseType(clause) === 'field_comparison'" class="api4-input-group">
         <input class="form-control collapsible-optgroups" ng-model="clause[0]" crm-ui-select="{data: $ctrl.fields, allowClear: true, placeholder: 'Field'}" ng-change="$ctrl.changeClauseField(clause, index)" />
         <af-gui-condition clause="clause" field="$ctrl.getField(clause[0])" offset="1" format="$ctrl.format" class="form-group"></af-gui-condition>
       </div>
-      <fieldset class="clearfix" ng-if="$ctrl.conjunctions[clause[0]]">
+      <fieldset ng-if="$ctrl.getClauseType(clause) === 'conjunction'">
         <af-gui-clause clauses="clause[1]" fields="$ctrl.fields" field-defns="$ctrl.fieldDefns" op="{{ clause[0] }}" delete-group="$ctrl.deleteRow(index)"></af-gui-clause>
       </fieldset>
+      <div class="form-group" ng-if="$ctrl.getClauseType(clause) === 'sel'">
+        <label>
+          {{ ts('Custom expression') }}
+          <input class="form-control huge" ng-model="$ctrl.getSetSelClause(clause)" ng-model-options="{getterSetter: true}" />
+        </label>
+        <button class="btn btn-danger-outline" ng-click="$ctrl.deleteRow(index)">
+          <i class="crm-i fa-times" role="img" aria-label="{{:: ts('Delete') }}"></i>
+        </button>
+      </div>
     </div>
   </div>
 </div>

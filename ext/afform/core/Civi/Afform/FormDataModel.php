@@ -5,6 +5,7 @@ namespace Civi\Afform;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Afform;
 use Civi\Api4\Utils\CoreUtil;
+use Civi\Expression\Expression;
 use CRM_Afform_ExtensionUtil as E;
 
 /**
@@ -155,28 +156,33 @@ class FormDataModel {
    * @param string $entity
    * @param string $join
    * @param string $searchDisplay
-   * @param array $afIfConditions
+   * @param ?\Civi\Expression\Expression $parentIf conditions for parent visibility, if any
    */
-  protected function parseFields($nodes, $entity = NULL, $join = NULL, $searchDisplay = NULL, $afIfConditions = []) {
+  protected function parseFields($nodes, $entity = NULL, $join = NULL, $searchDisplay = NULL, ?Expression $parentIf = NULL) {
     foreach ($nodes as $node) {
       if (!is_array($node) || !isset($node['#tag'])) {
         continue;
       }
-      // parse expression attributes if needed
-      if (!empty($node['af-if']) && is_string($node['af-if'])) {
-        $node['af-if'] = self::parseExpression($node['af-if']);
+
+      // parse expression attributes
+      if ($node['#tag'] === 'af-field' && !empty($node['af-required'])) {
+        $node['af-required'] = Expression::parse($node['af-required']);
       }
-      if ($node['#tag'] === 'af-field' && !empty($node['af-required']) && is_string($node['af-required'])) {
-        $node['af-required'] = self::parseExpression($node['af-required']);
-      }
-      if ($node['#tag'] === 'af-field' && !empty($node['af-disabled']) && is_string($node['af-disabled'])) {
-        $node['af-disabled'] = self::parseExpression($node['af-disabled']);
+      if ($node['#tag'] === 'af-field' && !empty($node['af-disabled'])) {
+        $node['af-disabled'] = Expression::parse($node['af-disabled']);
       }
 
-      // combine with parent af-if passed through
-      $nodeAfIfConditions = array_merge(...array_filter([$afIfConditions, $node['af-if'] ?? NULL]));
-      if ($node['#tag'] === 'af-field' && $nodeAfIfConditions) {
-        $node['af-if'] = $nodeAfIfConditions;
+      // af-if is more complex as can be present on containers as well as
+      // directly on fields. conditions from parents need to be merged in
+      $childIf = !empty($node['af-if']) ? Expression::parse($node['af-if']) : NULL;
+      if ($childIf && $parentIf) {
+        $node['af-if'] = $childIf->and($parentIf);
+      }
+      elseif ($childIf) {
+        $node['af-if'] = $childIf;
+      }
+      elseif ($parentIf) {
+        $node['af-if'] = $parentIf;
       }
 
       if (isset($node['af-fieldset'])) {
@@ -187,7 +193,7 @@ class FormDataModel {
           $this->entities[$entity]['min'] = $node['min'] ?? 0;
           $this->entities[$entity]['max'] = $node['max'] ?? NULL;
         }
-        $this->parseFields($node['#children'] ?? [], $node['af-fieldset'], $join, $searchDisplay, $nodeAfIfConditions);
+        $this->parseFields($node['#children'] ?? [], $node['af-fieldset'], $join, $searchDisplay, $node['af-if'] ?? NULL);
       }
       elseif ($searchDisplay && $node['#tag'] === 'af-field') {
         $this->searchDisplays[$searchDisplay]['fields'][$node['name']] = AHQ::getProps($node);
@@ -217,10 +223,10 @@ class FormDataModel {
         // Without af-repeat, the client submits one record per af-join element
         $joinProps['#count'] = ($existingJoin['#count'] ?? 0) + 1;
         $this->entities[$entity]['joins'][$node['af-join']] = $joinProps + $existingJoin;
-        $this->parseFields($node['#children'] ?? [], $entity, $node['af-join'], NULL, $nodeAfIfConditions);
+        $this->parseFields($node['#children'] ?? [], $entity, $node['af-join'], NULL, $node['af-if'] ?? NULL);
       }
       elseif (!empty($node['#children'])) {
-        $this->parseFields($node['#children'], $entity, $join, $searchDisplay, $nodeAfIfConditions);
+        $this->parseFields($node['#children'], $entity, $join, $searchDisplay, $node['af-if'] ?? NULL);
       }
       // Recurse into embedded blocks, unless doing so would revisit a form that is
       // already being parsed further up the stack, which would never terminate.
@@ -230,7 +236,7 @@ class FormDataModel {
         }
         if (!empty($this->blocks[$node['#tag']]['layout'])) {
           $this->embedStack[] = $node['#tag'];
-          $this->parseFields($this->blocks[$node['#tag']]['layout'], $entity, $join, $searchDisplay, $nodeAfIfConditions);
+          $this->parseFields($this->blocks[$node['#tag']]['layout'], $entity, $join, $searchDisplay, $node['af-if'] ?? NULL);
           array_pop($this->embedStack);
         }
       }
@@ -418,74 +424,6 @@ class FormDataModel {
    */
   public function getSearchDisplay(string $displayName): ?array {
     return $this->searchDisplays[$displayName] ?? NULL;
-  }
-
-  /**
-   * Get the canonical representation of an expression
-   *
-   * Handles backwards compatibility with angularjs-ish expressions
-   *
-   * @return array|string
-   */
-  public static function parseExpression(string $expression) {
-    $expression = \trim($expression, '()');
-    $expression = \html_entity_decode($expression);
-    try {
-      $parsed = \json_decode($expression);
-      if (is_array($parsed)) {
-        $expression = $parsed;
-      }
-    }
-    catch (\Throwable $e) {
-      // wasnt a JSON array, no worries
-    }
-    $expression = self::replaceAngularTerms($expression);
-    return $expression;
-  }
-
-  /**
-   * Data references previously stored in quoteless javascript array notation
-   * are converted to our token format:
-   * - Individual1[0][fields][first_name] => [Individual1.0.first_name]
-   * - Individual1[1][joins][Email][0][location_type_id] => [Individual1.0.Email.0.location_type_id:name]
-   *
-   * Strings that have been double JSON-encoded are extracted:
-   * - '"John"' => 'John'
-   *
-   * Likewise, Arrays that have been double JSON-encoded:
-   * - '["a","b"]' => ["a", "b"]
-   *
-   * Likewise, JS booleans:
-   * - 'false' => false
-   *
-   * But *don't* overextract other JSON scalars:
-   * - '123' =x=> 123
-   *
-   * @todo at some point in the distance future this could be removed
-   */
-  private static function replaceAngularTerms(mixed $expression) {
-    if (is_array($expression)) {
-      return array_map(fn ($item) => self::replaceAngularTerms($item), $expression);
-    }
-    if (is_string($expression)) {
-      if (\str_contains($expression, '[joins]') || \str_contains($expression, '[fields]')) {
-        $expression = \str_replace(']', '', $expression);
-        $expression = \str_replace('[', '.', $expression);
-        $expression = \str_replace('.fields.', '.', $expression);
-        $expression = \str_replace('.joins.', '.', $expression);
-        $expression = "[{$expression}]";
-      }
-      try {
-        $parsed = \json_decode($expression);
-        if (is_array($parsed) || \is_string($parsed) || \is_bool($parsed)) {
-          $expression = $parsed;
-        }
-      }
-      catch (\Throwable $e) {
-        // not JSON, no worries
-      }
-    }
-    return $expression;
   }
 
 }

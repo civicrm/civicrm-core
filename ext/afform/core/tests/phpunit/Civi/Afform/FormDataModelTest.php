@@ -1,7 +1,9 @@
 <?php
 namespace Civi\Afform;
 
+use Civi\Expression\Expression;
 use Civi\Test\HeadlessInterface;
+use Civi\Test\Invasive;
 use Civi\Test\TransactionalInterface;
 
 /**
@@ -129,14 +131,14 @@ class FormDataModelTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     ];
 
     $canonicalExpression = \htmlentities(\json_encode($original));
-    $parsed = FormDataModel::parseExpression($canonicalExpression);
+    $parsed = Invasive::get([Expression::parse($canonicalExpression), 'expression']);
 
     $this->assertSame($original, $parsed, 'Canonical expression parsing returns original');
 
     // try deriving this with php ;)
     $angularJsExpression = '([[&quot;Individual1[0][fields][first_name]&quot;,&quot;=&quot;,&quot;\&quot;John\&quot;&quot;],[&quot;Individual1[0][fields][last_name]&quot;,&quot;=&quot;,&quot;\&quot;Coltrane\&quot;&quot;],[&quot;Individual1[0][fields][external_identifier]&quot;,&quot;=&quot;,&quot;\&quot;123\&quot;&quot;]])';
 
-    $parsed = FormDataModel::parseExpression($angularJsExpression);
+    $parsed = Invasive::get([Expression::parse($angularJsExpression), 'expression']);
     $this->assertSame($original, $parsed, 'AngularJS expression parsing returns original');
   }
 
@@ -210,9 +212,9 @@ class FormDataModelTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     $individual = $fdm->getEntity('Individual1');
 
     $expected = [['[Individual1.0.display_name]', '=', 'abc']];
-    $this->assertSame($individual['fields']['first_name']['af-if'], $expected);
-    $this->assertSame($individual['fields']['last_name']['af-if'], $expected);
-    $this->assertSame($individual['fields']['middle_name']['af-if'], $expected);
+    $this->assertSame(Invasive::get([$individual['fields']['first_name']['af-if'], 'expression']), $expected);
+    $this->assertSame(Invasive::get([$individual['fields']['last_name']['af-if'], 'expression']), $expected);
+    $this->assertSame(Invasive::get([$individual['fields']['middle_name']['af-if'], 'expression']), $expected);
   }
 
 }

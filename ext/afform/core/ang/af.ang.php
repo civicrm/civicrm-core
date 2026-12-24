@@ -10,6 +10,7 @@ return [
   'partials' => ['ang/af'],
   'requires' => ['crmUtil', 'crmUi', 'api4'],
   'settingsFactory' => ['\Civi\Afform\DuplicateContactCheck', 'getSettings'],
+  'bundles' => ['sel'],
   'basePages' => [],
   'exports' => [
     'af-entity' => 'E',
