@@ -24,7 +24,9 @@ use Civi\Api4\Activity;
 use Civi\Api4\Contact;
 use Civi\Api4\ContactType;
 use Civi\Api4\Individual;
+use Civi\Api4\Membership;
 use Civi\Api4\OptionGroup;
+use Civi\Api4\OptionValue;
 use Civi\Api4\RelationshipCache;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\HookInterface;
@@ -384,6 +386,56 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
       ->execute();
     $this->assertCount(1, $linksMultiple);
     $this->assertSame('add', $linksMultiple[0]['ui_action']);
+  }
+
+  /**
+   * Links which depend on the status of a membership are right when the request does not supply that status.
+   */
+  public function testMembershipLinksLookUpStatus(): void {
+    $contactId = $this->createTestRecord('Contact')['id'];
+    $memberships = $this->saveTestRecords('Membership', [
+      'records' => [['status_id:name' => 'Current'], ['status_id:name' => 'Deceased']],
+      'defaults' => ['contact_id' => $contactId],
+    ])->column('id');
+
+    $getActions = fn(int $id) => Membership::getLinks(FALSE)->setValues(['id' => $id, 'contact_id' => $contactId])->execute()->column('ui_action');
+
+    $this->assertContains('renew', $getActions($memberships[0]));
+    $this->assertNotContains('renew', $getActions($memberships[1]));
+  }
+
+  /**
+   * An option is resolved from its name but not from its label, which need not be unique.
+   */
+  public function testGetValueResolvesNameButNotLabel(): void {
+    $meeting = Activity::getFields(FALSE)->setLoadOptions(['id', 'name', 'label'])->addWhere('name', '=', 'activity_type_id')->execute()->single()['options'];
+    $meeting = array_column($meeting, NULL, 'name')['Meeting'];
+
+    $fromName = Activity::getLinks(FALSE)->setValues(['activity_type_id:name' => 'Meeting']);
+    $this->assertSame($meeting['id'], $fromName->getValue('activity_type_id'));
+    $this->assertSame($meeting['label'], $fromName->getValue('activity_type_id:label'));
+
+    $fromLabel = Activity::getLinks(FALSE)->setValues(['activity_type_id:label' => $meeting['label']]);
+    $this->assertNull($fromLabel->getValue('activity_type_id'));
+    $this->assertNull($fromLabel->getValue('activity_type_id:name'));
+  }
+
+  /**
+   * The edit link of an event badge layout is right when the request does not supply the option group.
+   */
+  public function testOptionValueLinksLookUpGroup(): void {
+    $badge = OptionValue::get(FALSE)
+      ->addSelect('id', 'value')
+      ->addWhere('option_group_id:name', '=', 'event_badge')
+      ->execute()->first();
+
+    $editPath = OptionValue::getLinks(FALSE)
+      ->setValues(['id' => $badge['id']])
+      ->setExpandMultiple(TRUE)
+      ->addWhere('ui_action', '=', 'update')
+      ->execute()->single()['path'];
+
+    $this->assertSame("civicrm/admin/badgelayout/add?action=update&id={$badge['value']}&reset=1", $editPath);
   }
 
   public function testOptionGroupValuesLinks(): void {

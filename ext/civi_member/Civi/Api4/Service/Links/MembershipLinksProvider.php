@@ -14,7 +14,6 @@ namespace Civi\Api4\Service\Links;
 
 use Civi\Core\Attribute\CiviEventListener;
 use Civi\API\Event\RespondEvent;
-use Civi\Api4\Membership;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Payment\System;
 
@@ -58,32 +57,33 @@ class MembershipLinksProvider {
           self::unsetLinks($links, ['cancelrecur', 'changebilling']);
         }
         else {
-          $membership = Membership::get(FALSE)
-            ->addWhere('id', '=', $membershipId)
-            ->addSelect('contribution_recur_id.payment_processor_id')
-            ->addSelect('contribution_recur_id.contribution_status_id:name')
-            ->addSelect('status_id:name')
-            ->execute()->first();
-          $paymentProcessorID = $membership['contribution_recur_id.payment_processor_id'] ?? NULL;
+          $recurId = self::lookupField('Membership', $membershipId, 'contribution_recur_id');
+          $paymentProcessorID = self::lookupField('ContributionRecur', $recurId, 'payment_processor_id');
           if ($paymentProcessorID) {
             $paymentObject = System::singleton()->getById($paymentProcessorID);
             if (!$paymentObject->supports('updateSubscriptionBillingInfo')) {
               self::unsetLinks($links, ['changebilling']);
             }
-            if ($membership['contribution_recur_id.contribution_status_id:name'] !== 'Cancelled' && !$paymentObject->supports('cancelRecurring')) {
-              self::unsetLinks($links, ['cancelrecur']);
+            if (!$paymentObject->supports('cancelRecurring')) {
+              $recurStatusId = self::lookupField('ContributionRecur', $recurId, 'contribution_status_id');
+              if (self::getOptionName('ContributionRecur', 'contribution_status_id', $recurStatusId) !== 'Cancelled') {
+                self::unsetLinks($links, ['cancelrecur']);
+              }
             }
           }
         }
       }
 
+      // Lookup whatever the request did not supply
+      $membershipStatus = $request->getValue('status_id:name')
+        ?: self::getOptionName('Membership', 'status_id', self::lookupField('Membership', $membershipId, 'status_id'));
+      $membershipTypeId = $request->getValue('membership_type_id') ?: self::lookupField('Membership', $membershipId, 'membership_type_id');
+
       // Unset renew and followup for deceased memberships.
-      $membershipStatus = $request->getValue('status_id:name');
-      if ($membershipStatus && $membershipStatus === 'Deceased') {
+      if ($membershipStatus === 'Deceased') {
         self::unsetLinks($links, ['renew', 'followup']);
       }
 
-      $membershipTypeId = $request->getValue('membership_type_id');
       if ($membershipTypeId && \CRM_Financial_BAO_FinancialType::isACLFinancialTypeStatus()) {
         $finType = \Civi\Api4\MembershipType::get(TRUE)
           ->addSelect('financial_type_id:name')
