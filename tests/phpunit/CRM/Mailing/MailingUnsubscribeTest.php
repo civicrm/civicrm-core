@@ -204,6 +204,47 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
   }
 
   /**
+   * The resubscribe link in the unsubscribe confirmation email should work.
+   */
+  public function testResubscribeLinkInUnsubscribeEmail() : void {
+    $mailUtil = new CiviMailUtils($this);
+    $this->setUpGroups('group1');
+    $this->addIndivToGroups('group1');
+    $queue = $this->sendMailing('group1');
+    $groups = CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_mailing(NULL, $queue['id'], $queue['hash']);
+    $this->checkGroupContactStatus(['group1' => 'Removed']);
+    CRM_Mailing_Event_BAO_MailingEventUnsubscribe::send_unsub_response($queue['id'], $groups, FALSE);
+
+    $_GET = $_REQUEST = $this->getMailingLinkParams('resubscribe', $mailUtil->getMostRecentEmail()) + ['confirm' => 1];
+    $page = new CRM_Mailing_Page_Resubscribe();
+    ob_start();
+    try {
+      $page->run();
+    }
+    finally {
+      ob_end_clean();
+      $_GET = $_REQUEST = [];
+    }
+    $this->checkGroupContactStatus(['group1' => 'Added']);
+  }
+
+  /**
+   * The unsubscribe link in the resubscribe confirmation email should work.
+   */
+  public function testUnsubscribeLinkInResubscribeEmail() : void {
+    $mailUtil = new CiviMailUtils($this);
+    $this->setUpGroups('group1');
+    $this->addIndivToGroups('group1');
+    $queue = $this->sendMailing('group1');
+    CRM_Mailing_Event_BAO_MailingEventResubscribe::send_resub_response($queue['id'], [$this->groupIds['group1'] => 'group1'], NULL);
+
+    $params = $this->getMailingLinkParams('unsubscribe', $mailUtil->getMostRecentEmail());
+
+    $this->getTestForm('CRM_Mailing_Form_Unsubscribe', [], $params)->processForm();
+    $this->checkGroupContactStatus(['group1' => 'Removed']);
+  }
+
+  /**
    *
    * Helper functions
    *
@@ -282,6 +323,15 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
       ->execute()
       ->single();
     return $queue_info;
+  }
+
+  /**
+   * Get the url parameters of the civicrm/mailing/$action link in an email.
+   */
+  private function getMailingLinkParams(string $action, string $email) : array {
+    $this->assertSame(1, preg_match(";civicrm/mailing/{$action}[&?]([^\"'\\s<>]+);", html_entity_decode($email), $matches), "No $action link in: $email");
+    parse_str($matches[1], $params);
+    return $params;
   }
 
   private function checkNotInSmartGroup($key) : void {
