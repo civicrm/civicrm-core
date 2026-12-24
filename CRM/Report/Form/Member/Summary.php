@@ -430,12 +430,7 @@ GROUP BY    {$this->_aliases['civicrm_contribution']}.currency
       $result = [];
       $result['nll'] = ts('Primary members only');
       $result['nnll'] = ts('Non-primary members only');
-      $options = parent::getOperationPair($type, $fieldName);
-      foreach ($options as $key => $label) {
-        if (!array_key_exists($key, $result)) {
-          $result[$key] = $label;
-        }
-      }
+      $result[''] = ts('Any');
     }
     else {
       $result = parent::getOperationPair($type, $fieldName);
