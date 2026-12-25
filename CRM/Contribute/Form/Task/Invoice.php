@@ -289,7 +289,6 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
       }
 
       $component = $detail['component'];
-      $eventID = $detail['event'] ?? NULL;
 
       $contribution = new CRM_Contribute_BAO_Contribution();
       $contribution->id = $contributionID;
@@ -328,37 +327,12 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
       $dueDatePeriodSetting = Civi::settings()->get('invoice_due_date_period');
       $dueDate = date('F j, Y', strtotime($contributionReceiveDate . "+" . $dueDateSetting . "" . $dueDatePeriodSetting));
 
-      // to email the invoice
-      $mailDetails = [];
-      $values = [];
       $contributionPage = $contribution->contribution_page_id ? ContributionPage::get(FALSE)
         ->addWhere('id', '=', $contribution->contribution_page_id)
-        ->execute()->single() : FALSE;
-      $title = $contributionPage ? $contributionPage['frontend_title'] : '';
-
-      if ($component === 'event') {
-        $daoName = 'CRM_Event_DAO_Event';
-        $pageId = $eventID;
-        $mailElements = [
-          'title',
-          'confirm_from_name',
-          'confirm_from_email',
-        ];
-        CRM_Core_DAO::commonRetrieveAll($daoName, 'id', $pageId, $mailDetails, $mailElements);
-        $values['title'] = $mailDetails[$eventID]['title'] ?? NULL;
-        $values['confirm_from_name'] = $mailDetails[$eventID]['confirm_from_name'] ?? NULL;
-        $values['confirm_from_email'] = $mailDetails[$eventID]['confirm_from_email'] ?? NULL;
-
-        $title = $mailDetails[$eventID]['title'] ?? NULL;
-      }
-      if ($contributionPage) {
-        // These might not be used now.
-        $values['title'] = $title;
-        $values['receipt_from_name'] = $contributionPage['receipt_from_name'] ?: NULL;
-        $values['receipt_from_email'] = $contributionPage['receipt_from_email'] ?: NULL;
-        $values['cc_receipt'] = $contributionPage['cc_receipt'] ?: NULL;
-        $values['bcc_receipt'] = $contributionPage['bcc_receipt'] ?: NULL;
-      }
+        ->execute()->single() : NULL;
+      $title = $detail['event_title'] ?? $contributionPage['frontend_title'] ?? '';
+      $cc = ($contributionPage['cc_receipt'] ?? NULL) ?: NULL;
+      $bcc = ($contributionPage['bcc_receipt'] ?? NULL) ?: NULL;
 
       $config = CRM_Core_Config::singleton();
       if (!isset($params['forPage'])) {
@@ -434,18 +408,18 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
           $contactUrlStrings[] = "<a href='{$contactURL}'>" . $email['contact_id.display_name'] . '</a>';
         }
         $cc_emails = implode(',', $emailStrings);
-        $values['cc_receipt'] = $cc_emails;
+        $cc = $cc_emails;
         $ccContactsDetails = implode(',', $contactUrlStrings);
         // add CC emails as activity details
         $params['activity_details'] = "\ncc : " . $ccContactsDetails;
 
         // unset bcc to avoid unknown email come from online page configuration.
-        unset($values['bcc_receipt']);
+        $bcc = NULL;
       }
 
       // get subject from UI
       if (!empty($params['subject'])) {
-        $sendTemplateParams['subject'] = $values['subject'] = $params['subject'];
+        $sendTemplateParams['subject'] = $params['subject'];
       }
 
       // condition to check for download PDF Invoice or email Invoice
@@ -468,33 +442,19 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
           }
         }
       }
-      elseif ($component === 'contribute') {
+      else {
         $email = CRM_Contact_BAO_Contact::getPrimaryEmail($contribution->contact_id);
 
         $sendTemplateParams['tplParams'] = $tplParams;
         $sendTemplateParams['from'] = $fromEmailAddress;
         $sendTemplateParams['toEmail'] = $email;
-        $sendTemplateParams['cc'] = $contributionPage ? $contributionPage['cc_receipt'] : NULL;
-        $sendTemplateParams['bcc'] = $contributionPage ? $contributionPage['bcc_receipt'] : NULL;
+        $sendTemplateParams['cc'] = $cc;
+        $sendTemplateParams['bcc'] = $bcc;
 
         [$sent, $subject, $message, $html] = CRM_Core_BAO_MessageTemplate::sendTemplate($sendTemplateParams);
         // functions call for adding activity with attachment
         // make sure page layout is same for email and download invoices.
         $fileName = self::putFile($html, $pdfFileName, $pdfFormat);
-        self::addActivities($subject, $contribution->contact_id, $fileName, $params, $contribution->id);
-      }
-      elseif ($component === 'event') {
-        $email = CRM_Contact_BAO_Contact::getPrimaryEmail($contribution->contact_id);
-
-        $sendTemplateParams['tplParams'] = $tplParams;
-        $sendTemplateParams['from'] = $fromEmailAddress;
-        $sendTemplateParams['toEmail'] = $email;
-        $sendTemplateParams['cc'] = $values['cc_receipt'] ?? NULL;
-        $sendTemplateParams['bcc'] = $values['bcc_receipt'] ?? NULL;
-
-        [$sent, $subject, $message, $html] = CRM_Core_BAO_MessageTemplate::sendTemplate($sendTemplateParams);
-        // functions call for adding activity with attachment
-        $fileName = self::putFile($html, $pdfFileName);
         self::addActivities($subject, $contribution->contact_id, $fileName, $params, $contribution->id);
       }
       $invoiceTemplate->clearTemplateVars();
@@ -552,26 +512,21 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
     $rows = [];
     $lines = \Civi\Api4\LineItem::get(FALSE)
       ->addWhere('contribution_id', 'IN', $contributionIDs)
-      ->addSelect('*', 'contribution_id.contact_id')
+      ->addSelect('contribution_id', 'entity_table', 'entity_id', 'contribution_id.contact_id')
       ->execute();
 
     foreach ($lines as $line) {
-      $rows[$line['contribution_id']] = $rows[$line['contribution_id']] ?? [] + [
+      $rows[$line['contribution_id']] ??= [
         'component' => 'contribute',
         'contact' => $line['contribution_id.contact_id'],
-        'membership' => NULL,
-        'participant' => NULL,
-        'event' => NULL,
+        'event_title' => NULL,
       ];
-      if ($line['entity_table'] == 'civicrm_participant') {
-        $rows[$line['contribution_id']]['participant'] = $line['entity_id'];
-        $rows[$line['contribution_id']]['event'] = \Civi\Api4\Participant::get(FALSE)
+      if ($line['entity_table'] === 'civicrm_participant') {
+        $rows[$line['contribution_id']]['component'] = 'event';
+        $rows[$line['contribution_id']]['event_title'] = \Civi\Api4\Participant::get(FALSE)
           ->addWhere('id', '=', $line['entity_id'])
-          ->addSelect('event_id')
-          ->execute()->single()['event_id'];
-      }
-      if ($line['entity_table'] == 'civicrm_membership') {
-        $rows[$line['contribution_id']]['membership'] = $line['entity_id'];
+          ->addSelect('event_id.title')
+          ->execute()->single()['event_id.title'];
       }
     }
     $pdfElements  = ['details' => $rows];
