@@ -146,7 +146,7 @@ class CRM_Report_Form_Contribute_SoftCredit extends CRM_Report_Form {
           'gender_id' => [
             'title' => ts('Gender'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contact_DAO_Contact::buildOptions('gender_id'),
+            'options' => $this->getOptionLabels('Contact', 'gender_id'),
           ],
           'birth_date' => [
             'title' => ts('Birth Date'),
@@ -205,7 +205,7 @@ class CRM_Report_Form_Contribute_SoftCredit extends CRM_Report_Form {
             'title' => ts('Financial Type'),
             'type' => CRM_Utils_Type::T_INT,
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('financial_type_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'financial_type_id'),
           ],
         ],
         'grouping' => 'softcredit-fields',
@@ -233,7 +233,7 @@ class CRM_Report_Form_Contribute_SoftCredit extends CRM_Report_Form {
           'contribution_status_id' => [
             'title' => ts('Contribution Status'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
             'default' => [1],
           ],
         ],
@@ -287,7 +287,7 @@ class CRM_Report_Form_Contribute_SoftCredit extends CRM_Report_Form {
           'card_type_id' => [
             'title' => ts('Credit Card Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Financial_DAO_FinancialTrxn::buildOptions('card_type_id'),
+            'options' => $this->getOptionLabels('FinancialTrxn', 'card_type_id'),
             'default' => NULL,
             'type' => CRM_Utils_Type::T_STRING,
           ],
@@ -528,6 +528,7 @@ GROUP BY   {$this->_aliases['civicrm_contribution']}.currency
    */
   public function alterDisplay(&$rows) {
     $entryFound = FALSE;
+    $softCreditTypes = $this->getOptionLabels('ContributionSoft', 'soft_credit_type_id', TRUE);
     $dispname_flag = $phone_flag = $email_flag = 0;
     $prev_email = $prev_dispname = $prev_phone = NULL;
 
@@ -578,11 +579,8 @@ GROUP BY   {$this->_aliases['civicrm_contribution']}.currency
 
       //convert soft_credit_type_id into label
       if (array_key_exists('civicrm_contribution_soft_soft_credit_type_id', $rows[$rowNum])) {
-        $rows[$rowNum]['civicrm_contribution_soft_soft_credit_type_id'] = CRM_Core_PseudoConstant::getLabel(
-          'CRM_Contribute_BAO_ContributionSoft',
-          'soft_credit_type_id',
-          $row['civicrm_contribution_soft_soft_credit_type_id']
-        );
+        $softCreditTypeID = $row['civicrm_contribution_soft_soft_credit_type_id'] ?? NULL;
+        $rows[$rowNum]['civicrm_contribution_soft_soft_credit_type_id'] = $softCreditTypeID ? ($softCreditTypes[$softCreditTypeID] ?? NULL) : NULL;
       }
 
       if (!empty($row['civicrm_financial_trxn_card_type_id']) && !in_array('Subtotal', $rows[$rowNum])) {

@@ -5424,6 +5424,23 @@ LEFT JOIN civicrm_contact {$field['alias']} ON {$field['alias']}.id = {$this->_a
   }
 
   /**
+   * Get a field's options as id => label.
+   *
+   * @internal
+   *
+   * @param string $entity
+   *   e.g. 'Contribution'.
+   * @param string $fieldName
+   * @param bool $includeDisabled
+   *   Include disabled options, e.g. to label existing rows.
+   *
+   * @return array
+   */
+  protected function getOptionLabels(string $entity, string $fieldName, bool $includeDisabled = FALSE): array {
+    return array_column(Civi::entity($entity)->getOptions($fieldName, [], $includeDisabled) ?? [], 'label', 'id');
+  }
+
+  /**
    * Get all labels for fields that are used in a group concat.
    *
    * @param string $options
