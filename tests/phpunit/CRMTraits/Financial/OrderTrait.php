@@ -298,6 +298,45 @@ trait CRMTraits_Financial_OrderTrait {
   }
 
   /**
+   * Create a single-line order and pay it in full.
+   *
+   * No receipt is sent on completion.
+   *
+   * @param array $contributionValues
+   *   Contribution values, including contact_id.
+   * @param float $amount
+   * @param array $paymentValues
+   *   Additional payment values, e.g. fee_amount or payment_processor_id.
+   * @param string $identifier
+   *   Key for the contribution in $this->ids['Contribution'].
+   *
+   * @return int
+   *   The contribution ID.
+   *
+   * @noinspection PhpUnhandledExceptionInspection
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  protected function createPaidOrder(array $contributionValues, float $amount = 100, array $paymentValues = [], string $identifier = 'default'): int {
+    $contributionID = Order::create(FALSE)
+      ->setContributionValues(array_merge([
+        'financial_type_id:name' => 'Donation',
+        'receive_date' => date('Y-m-d'),
+      ], $contributionValues))
+      ->setLineItems([['line_total' => $amount]])
+      ->execute()->single()['id'];
+    Payment::create(FALSE)
+      ->setNotificationForCompleteOrder(FALSE)
+      ->setValues(array_merge([
+        'contribution_id' => $contributionID,
+        'total_amount' => $amount,
+        'trxn_date' => date('Y-m-d H:i:s'),
+      ], $paymentValues))
+      ->execute();
+    $this->ids['Contribution'][$identifier] = $contributionID;
+    return $contributionID;
+  }
+
+  /**
    * Create an extraneous contribution to throw off any 'number one bugs'.
    *
    * Ie this means our real data starts from 2 & we won't hit 'pretend passes'
