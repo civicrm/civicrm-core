@@ -1773,6 +1773,16 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
 
     $selectAttributes = ['class' => 'crm-select2', 'placeholder' => TRUE];
 
+    // Batch forms and the on-behalf and in-honor profiles hold someone else's details, and have a prefixed name.
+    $autofillToken = ($name === $fieldName && !$search) ? CRM_Core_Form_Autofill::getProfileToken($form, $fieldName) : NULL;
+    if ($autofillToken) {
+      $attributes['autocomplete'] = $selectAttributes['autocomplete'] = $autofillToken;
+      if ($autofillToken === 'email') {
+        // The email keyboard on phones, without type="email", which refuses addresses CRM_Utils_Rule::email() accepts.
+        $attributes['inputmode'] = 'email';
+      }
+    }
+
     if ($fieldName == 'image_URL' && $mode == CRM_Profile_Form::MODE_EDIT) {
       $deleteURL = [
         CRM_Core_Action::DELETE => [
@@ -1801,7 +1811,7 @@ AND    ( entity_id IS NULL OR entity_id <= 0 )
     );
 
     if (str_starts_with($fieldName, 'state_province')) {
-      $form->addChainSelect($name, ['label' => $title, 'required' => $required]);
+      $form->addChainSelect($name, ['label' => $title, 'required' => $required] + array_filter(['autocomplete' => $autofillToken]));
       $config = CRM_Core_Config::singleton();
       if (!in_array($mode, [CRM_Profile_Form::MODE_EDIT, CRM_Profile_Form::MODE_SEARCH]) &&
         $config->defaultContactStateProvince
