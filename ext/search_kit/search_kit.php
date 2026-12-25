@@ -103,8 +103,6 @@ function search_kit_civicrm_entityTypes(array &$entityTypes): void {
 
 /**
  * Returns a SQL-safe table name for a display (for use with displays of type "entity")
- *
- * @return string
  */
 function _getSearchKitDisplayTableName(string $displayName): string {
   return CRM_Utils_String::munge('civicrm_sk_' . CRM_Utils_String::convertStringToSnakeCase($displayName), '_', 64);
@@ -113,7 +111,6 @@ function _getSearchKitDisplayTableName(string $displayName): string {
 /**
  * Uncached function to fetch displays of type "entity" to be used by boot-level code
  *
- * @return array
  * @throws CRM_Core_Exception
  */
 function _getSearchKitEntityDisplays($name = NULL): array {

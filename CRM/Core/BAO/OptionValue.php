@@ -272,8 +272,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
   /**
    * Is the option group used by any custom field?
-   *
-   * @return bool
    */
   private static function isCustomFieldOptionGroup(string $groupName): bool {
     $groupId = CRM_Core_BAO_OptionGroup::getIdByName($groupName);
@@ -330,8 +328,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
    * @param array $record
    *   Values being written, as passed to APIv3 or APIv4.
    * @param int|null $userID
-   *
-   * @return bool
    */
   private static function checkGroupWriteAccess(array $record, ?int $userID): bool {
     $groupNames = [];

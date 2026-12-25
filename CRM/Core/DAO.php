@@ -40,9 +40,6 @@ class CRM_Core_DAO extends DB_DataObject {
    */
   public static $_primaryKey = ['id'];
 
-  /**
-   * @return string
-   */
   protected function getFirstPrimaryKey(): string {
     // Historically it was always 'id'. It is now the case that some entities (import entities)
     // have a single key that is NOT 'id'. However, for entities that have multiple
@@ -273,7 +270,6 @@ class CRM_Core_DAO extends DB_DataObject {
    *
    * https://mariadb.com/kb/en/aborting-statements/
    *
-   * @return int
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public static function getMaxExecutionTime(): int {
@@ -738,7 +734,6 @@ class CRM_Core_DAO extends DB_DataObject {
 
   /**
    * Get name of extension in which this DAO is defined.
-   * @return string|null
    */
   public static function getExtensionName(): ?string {
     return defined(static::class . '::EXT') ? constant(static::class . '::EXT') : NULL;
@@ -874,8 +869,6 @@ class CRM_Core_DAO extends DB_DataObject {
 
   /**
    * Get custom parameters staged to be saved.
-   *
-   * @return array
    */
   public function getCustomParams(): array {
     return $this->_customParams;
@@ -883,8 +876,6 @@ class CRM_Core_DAO extends DB_DataObject {
 
   /**
    * Set custom parameters to be saved by save().
-   *
-   * @return static
    */
   public function setCustomParams(array $customParams): static {
     $this->_customParams = $customParams;
@@ -1282,7 +1273,6 @@ class CRM_Core_DAO extends DB_DataObject {
    *   The entity name
    * @param array &$record
    *   The record array to set default values for
-   * @return void
    */
   private static function setDefaultsFromCallback(string $entityName, array &$record): void {
     $entity = Civi::entity($entityName);
@@ -1356,8 +1346,6 @@ class CRM_Core_DAO extends DB_DataObject {
    * - Includes tables from core, components & enabled extensions.
    * - Excludes log tables, temp tables, and missing/disabled extensions.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public static function getTableNames(): array {
@@ -1430,7 +1418,6 @@ class CRM_Core_DAO extends DB_DataObject {
    *
    * If there are pending DB updates, this function compares the CiviCRM version of the table to the current schema version.
    *
-   * @return bool
    * @throws CRM_Core_Exception
    */
   public static function tableHasBeenAdded(): bool {
@@ -2158,7 +2145,6 @@ LIKE %1
    * @param int $sourceEntityID
    * @param int|null $targetEntityID
    *   An existing entity whose values are emptied where the source has none. File fields keep their file.
-   * @return array
    */
   protected static function buildCustomFieldCopyParams(string $daoClass, int $sourceEntityID, ?int $targetEntityID = NULL): array {
     $entity = CRM_Core_DAO_AllCoreTables::getEntityNameForClass($daoClass);
@@ -3243,7 +3229,6 @@ SELECT contact_id
    *   Contains field/value pairs gleaned from the WHERE clause or ON clause
    *   (depending on how the entity was added to the query).
    *   Can be used for optimization/deduping of clauses.
-   * @return array
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
     $clauses = [];
@@ -3275,7 +3260,6 @@ SELECT contact_id
    * @param string $entityTableField
    * @param string $entityIdField
    * @param mixed|NULL $entityTableValues
-   * @return array
    */
   protected static function getDynamicFkAclClauses(string $entityTableField, string $entityIdField, $entityTableValues = NULL): array {
     // If entity_table is specified in the WHERE clause, use that instead of the entity_table pseudoconstant
@@ -3347,8 +3331,6 @@ SELECT contact_id
 
   /**
    * Format raw selectWhereClauses into SQL strings per field.
-   *
-   * @return array
    */
   public static function formatSelectWhereClauses(array $selectWhereClauses, string $tableAlias, array $fields): array {
     $finalClauses = [];

@@ -136,9 +136,6 @@ class CRM_Contact_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     $this->fail('line should be unreachable');
   }
 
-  /**
-   * @return \CRM_Contact_Form_Task_PDF
-   */
   protected function getPDFForm(array $formValues, array $contactIDs, ?bool $isLiveMode = TRUE): CRM_Contact_Form_Task_PDF {
     // pretty cludgey.
     $_REQUEST['cid'] = $contactIDs[0];
@@ -179,8 +176,6 @@ class CRM_Contact_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
 
   /**
    * Get case ID.
-   *
-   * @return int
    */
   protected function getCaseID(): int {
     if (!isset($this->ids['Case'][0])) {
@@ -207,9 +202,6 @@ class CRM_Contact_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     return $this->ids['Case'][0];
   }
 
-  /**
-   * @return int
-   */
   protected function getContactID(): int {
     if (!isset($this->ids['Contact'][0])) {
       $this->ids['Contact'][0] = $this->individualCreate();

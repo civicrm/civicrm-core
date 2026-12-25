@@ -115,7 +115,6 @@ class ContactAutofillBasedOnCase {
   /**
    * Get the Case Role modes
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -134,7 +133,6 @@ class ContactAutofillBasedOnCase {
    * The case types and relationship types it reads don't change within a request
    * and are fetched once (see getCaseRolesByRelationshipName/getActiveRelationshipTypes).
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function getCaseRoleModeOptions(string $contactType): array {
@@ -198,7 +196,6 @@ class ContactAutofillBasedOnCase {
    * Case types aren't contact-type specific, so this is fetched once per request
    * and shared across contact types.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function getCaseRolesByRelationshipName(): array {
@@ -227,7 +224,6 @@ class ContactAutofillBasedOnCase {
    * Contact-type filtering is applied per contact type in PHP (see
    * getCaseRoleModeOptions), so it isn't filtered in the query.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function getActiveRelationshipTypes(): array {

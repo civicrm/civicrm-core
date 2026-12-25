@@ -614,9 +614,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @return array
-   */
   public static function createLocalizedContributionDataProvider(): array {
     return [
       [10, '.', ',', 'USD', TRUE],
@@ -1039,8 +1036,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the line total of the contribution's single line item.
    *
-   * @return float
-   *
    * @throws \CRM_Core_Exception
    */
   private function getContributionLineTotal(int $contributionID): float {
@@ -1180,8 +1175,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * The refund financial transaction takes refund_trxn_id if passed in, even
    * when it is empty, falling back to trxn_id. The contribution keeps its
    * trxn_id unless a new one is passed in.
-   *
-   * @return array
    */
   public static function getRefundTrxnIDVariants(): array {
     return [
@@ -1264,8 +1257,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the financial account of the negative financial item on the contribution's line item.
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */
@@ -1551,8 +1542,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create a pending contribution as a fixture.
-   *
-   * @return int
    */
   private function createPendingContribution(array $values = [], string $identifier = 'default'): int {
     return $this->createTestEntity('Contribution', array_merge([
@@ -2128,8 +2117,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Completed renews, In Progress was never intended for contributions and
    * Partially paid is not valid for a repeat transaction.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public static function contributionStatusProvider(): array {
@@ -2626,8 +2613,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get dates for testing.
-   *
-   * @return array
    */
   public static function getScheduledDateData(): array {
     $result = [];
@@ -2914,8 +2899,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the activities of a type for a source record.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -3224,8 +3207,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Create a pending contribution & linked pending pledge record.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   public function createPendingPledgeContribution(int $installments = 1): int {
@@ -3249,8 +3230,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Create a pending contribution & linked pending participant record (along
    * with an event).
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */
@@ -3291,7 +3270,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get financial transaction amount.
    *
-   * @return null|string
    * @throws \CRM_Core_Exception
    */
   public function _getFinancialTrxnAmount(int $contId): ?string {
@@ -3306,7 +3284,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return null|string
    * @throws \CRM_Core_Exception
    */
   public function _getFinancialItemAmount(int $contributionID): ?string {
@@ -3477,8 +3454,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create a recurring contribution as a fixture.
-   *
-   * @return int
    */
   private function createContributionRecur(array $values = [], string $identifier = 'default'): int {
     return $this->createTestEntity('ContributionRecur', array_merge([
@@ -3496,8 +3471,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create a completed contribution as a fixture.
-   *
-   * @return int
    */
   private function createCompletedContribution(array $values = [], string $identifier = 'default'): int {
     return $this->createPendingContribution(array_merge(['contribution_status_id:name' => 'Completed'], $values), $identifier);
@@ -3917,8 +3890,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * @param array $params
    *   Params to overwrite with.
-   *
-   * @return array
    */
   protected function createReceiptableContributionPage(array $params = []): array {
     return $this->contributionPageCreate(array_merge([
@@ -4012,8 +3983,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * @param array $values
    * @param bool $latestOnly
    *   Only return the most recent match.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -4226,8 +4195,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get dates for testing.
-   *
-   * @return array
    */
   public static function getRepeatTransactionNextSchedData(): array {
     // Both these tests handle/test the case that next_sched_contribution_date is empty when Contribution.repeattransaction
@@ -4357,8 +4324,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * ['price_' . $this->ids['PriceField']['basic'] => $this->ids['PriceFieldValue']['basic']]
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   private function createQuickConfigContributionPage(array $contributionPageParams = []): int {
@@ -4410,8 +4375,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get a contribution, with the status & payment instrument names.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private function getContribution(int $contributionID): array {
@@ -4424,8 +4387,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get a recurring contribution, with the status name.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private function getContributionRecur(int $contributionRecurID): array {
@@ -4437,8 +4398,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get a membership, with the status name.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -4467,8 +4426,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the single line item for a contribution.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private function getContributionLineItem(int $contributionID): array {
@@ -4479,8 +4436,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the line items for a contribution, without the fields that differ between contributions.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -4497,8 +4452,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the payment instrument configured for a payment processor.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   private function getPaymentProcessorInstrumentID(int $paymentProcessorID): int {
@@ -4510,8 +4463,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the created contribution ID.
-   *
-   * @return int
    */
   protected function getContributionID(string $key = 'first'): int {
     if (count($this->ids['Contribution']) === 1) {
@@ -4522,8 +4473,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the created membership ID.
-   *
-   * @return int
    */
   protected function getMembershipID(): int {
     return $this->ids['Membership']['default'];

@@ -28,7 +28,6 @@ class DbUtilTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testParseDsnRejectsMalformed
-   * @return array
    */
   public static function malformedDsnProvider():array {
     return [
@@ -52,7 +51,6 @@ class DbUtilTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testEncodeServer
-   * @return array
    */
   public static function serverProvider():array {
     return [
@@ -88,7 +86,6 @@ class DbUtilTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testEncodeDsnRoundTrip
-   * @return array
    */
   public static function credentialProvider():array {
     return [
@@ -119,7 +116,6 @@ class DbUtilTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testParseDsn
-   * @return array
    */
   public static function wellFormedDsnProvider():array {
     return [
@@ -200,7 +196,6 @@ class DbUtilTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testParseSSL
-   * @return array
    */
   public static function queryStringProvider():array {
     return [

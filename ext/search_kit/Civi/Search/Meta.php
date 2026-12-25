@@ -31,7 +31,6 @@ class Meta {
    *
    * @param string $apiEntity
    * @param array $apiParams
-   * @return array
    */
   public static function getCalcFields($apiEntity, $apiParams): array {
     $api = \Civi\API\Request::create($apiEntity, 'get', $apiParams + ['checkPermissions' => FALSE]);
@@ -134,7 +133,6 @@ class Meta {
   /**
    * @param array $column
    * @param array{fields: array, expr: SqlExpression, dataType: string} $expr
-   * @return array
    */
   public static function formatFieldSpec(array $column, array $expr): array {
     [$name, $suffix] = self::createSqlName($column['key'], $column['name'] ?? NULL);
@@ -212,8 +210,6 @@ class Meta {
    * Determine whether a field (as resolved via SavedSearchInspectorTrait::getField())
    * refers to another entity, either because it *is* that entity's id field or
    * because it has an explicit FK.
-   *
-   * @return array|null
    */
   private static function getFieldEntityReference(array $field): ?array {
     // An entity id counts as a FK

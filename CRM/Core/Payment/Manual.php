@@ -270,8 +270,6 @@ class CRM_Core_Payment_Manual extends CRM_Core_Payment {
    *
    * @param array $params
    *   Parameters for the field, context specific.
-   *
-   * @return string
    */
   public function getText($context, $params): string {
     switch ($context) {

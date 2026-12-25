@@ -240,8 +240,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * The data is written to a temporary file in the same directory and then
    * renamed over the target. Readers see either the old or the new file,
    * never a partial write.
-   *
-   * @return bool
    */
   private function writeAtomically(string $path, string $data): bool {
     try {
@@ -308,8 +306,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * Generate a unique suffix for a temporary file.
    *
    * Split out so tests can simulate an unavailable CSPRNG.
-   *
-   * @return string
    */
   protected function randomSuffix(): string {
     return bin2hex(random_bytes(6));
@@ -319,8 +315,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * Rename a cache file.
    *
    * Split out so tests can simulate a failed rename.
-   *
-   * @return bool
    */
   protected function renameFile(string $from, string $to): bool {
     return @rename($from, $to);
@@ -539,8 +533,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    *
    * @param bool $force
    *   Re-check the directory even if it was already created by this instance.
-   *
-   * @return bool
    */
   protected function ensureCacheDir(bool $force = FALSE): bool {
     if ($this->dirReady && !$force) {

@@ -171,7 +171,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   /**
    * Get the field mapped to the savable format.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getMappedField(array $fieldMapping, int $mappingID, int $columnNumber): array {
@@ -273,8 +272,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Add the mapper hierarchical select field to the form.
-   *
-   * @return array
    */
   protected function addMapper(): array {
     $defaults = [];
@@ -398,8 +395,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Get the 'best' mapping default from the column headers.
-   *
-   * @return string
    */
   protected function guessMappingBasedOnColumns(string $columnHeader): string {
     $headerPatterns = $this->getHeaderPatterns();
@@ -415,8 +410,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Get default values for the mapping.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -503,9 +496,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
     return NULL;
   }
 
-  /**
-   * @return array
-   */
   protected function validateContactFields(array $rule, array $mapper, array $contactIdentifierFields): array {
     $mapperError = [];
     if (!$this->isUpdateExisting()) {
@@ -517,9 +507,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
     return $mapperError;
   }
 
-  /**
-   * @return array
-   */
   protected function getImportKeys($mapper): array {
     $importKeys = [];
     foreach ($mapper as $field) {
@@ -533,9 +520,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
     return $importKeys;
   }
 
-  /**
-   * @return array
-   */
   protected static function getMappedFields(array $mapper): array {
     $mappedFields = [];
     foreach ($mapper as $field) {

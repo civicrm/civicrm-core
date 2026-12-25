@@ -100,8 +100,6 @@ class CRM_Utils_String {
 
   /**
    * Inverse of above function, converts camelCase to snake_case
-   *
-   * @return string
    */
   public static function convertStringToSnakeCase(string $str): string {
     // Use regular expression to replace uppercase with underscore + lowercase, avoiding duplicates
@@ -111,8 +109,6 @@ class CRM_Utils_String {
 
   /**
    * Converts `CamelCase` or `snake_case` to `dash-format`
-   *
-   * @return string
    */
   public static function convertStringToDash(string $str): string {
     return strtolower(implode('-', preg_split('/[-_ ]|(?=[A-Z])/', $str, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE)));
@@ -1071,7 +1067,6 @@ class CRM_Utils_String {
   /**
    * Parse a string for SearchKit-style [square_bracket] tokens.
    * @internal
-   * @return array
    */
   public static function getSquareTokens(string $raw): array {
     // '?' indicates the token is optional; we might support other qualifiers in the future.

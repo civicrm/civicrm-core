@@ -40,8 +40,6 @@ class ContactDupeCheck extends AbstractBehavior {
 
   /**
    * Field names watched for each rule, keyed by the mode names above.
-   *
-   * @return array
    */
   public static function getRuleFields(): array {
     $ruleFields = [];
@@ -63,8 +61,6 @@ class ContactDupeCheck extends AbstractBehavior {
 
   /**
    * Supervised & unsupervised rules are named by type, as they differ per site.
-   *
-   * @return string
    */
   private static function getRuleName(array $ruleGroup, string $entityName): string {
     return $ruleGroup['used'] === 'General' ? $ruleGroup['name'] : $entityName . '.' . $ruleGroup['used'];

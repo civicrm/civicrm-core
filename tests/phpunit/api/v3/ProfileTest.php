@@ -854,8 +854,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
   /**
    * Helper function to create an Individual with address/email/phone info.
    * Import UF Group and UF Fields
-   *
-   * @return array
    */
   public function createIndividualContact(array $params = []): array {
     $homeLocationTypeID = $this->getLocationTypeID('Home');
@@ -900,9 +898,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     return $profileData;
   }
 
-  /**
-   * @return array
-   */
   public function createContactWithActivity(): array {
     $ufGroupID = $this->callAPISuccess('UFGroup', 'create', [
       'group_type' => 'Individual,Contact,Activity',

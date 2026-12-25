@@ -585,8 +585,6 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
    * Check if profiles are complete when event registration occurs(CRM-9587).
    *
    *  - check that either an email or firstname+lastname is included.
-   *
-   * @return array
    */
   public static function checkProfileComplete(array $fields): array {
     $errors = [];
@@ -880,7 +878,6 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
    * We hide the price and payment fields if the event is full or requires approval,
    * and the current user has not yet been approved CRM-12279
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private function isSuppressPayment(): bool {
@@ -905,7 +902,6 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
    * except for registrations requiring approval where pay later and
    * price selection during initial registration are enabled.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private function isSuppressPriceSelection(): bool {
@@ -929,7 +925,6 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public function isSkipConfirmPage(): bool {

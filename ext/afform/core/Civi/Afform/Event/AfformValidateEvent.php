@@ -38,8 +38,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * Add an error
-   *
-   * @return void
    */
   public function addError(string $errorMsg): void {
     $this->errors[] = $errorMsg;
@@ -47,8 +45,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * Replace all existing errors with the specified array
-   *
-   * @return void
    */
   public function setErrors(array $errors): void {
     $this->errors = $errors;
@@ -56,8 +52,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * Get all errors that have been set by other callers
-   *
-   * @return array
    */
   public function getErrors(): array {
     return $this->errors;

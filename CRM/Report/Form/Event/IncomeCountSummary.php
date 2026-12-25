@@ -238,7 +238,6 @@ class CRM_Report_Form_Event_IncomeCountSummary extends CRM_Report_Form {
   /**
    * @param array $rows
    *
-   * @return array
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public function statistics(&$rows): array {

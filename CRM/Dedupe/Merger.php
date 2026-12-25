@@ -851,7 +851,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *   This means that if the limit is 1000 then only duplicates for the first 1000 contacts
    *   matching criteria will be found and batchMerged (the number of merges could be less than or greater than 100)
    * @param bool $isForceNewSearch
-   * @return array|bool
    *
    * @throws CRM_Core_Exception
    */
@@ -1156,8 +1155,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * 'real' data like address information or an email address. If not they are not merge candidates.
    *
    * This returns data like street_address but not metadata like is_primary, on_hold etc.
-   *
-   * @return array
    */
   public static function getLocationDataFields(array $location): array {
     $keysToIgnore = array_merge(self::ignoredFields(), ['display', 'location_type_id']);
@@ -1825,7 +1822,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * This is basically the contact metadata, augmented with fields to
    * represent email greeting, postal greeting & addressee.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1845,8 +1841,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * Get the details of the contact to be merged.
    *
    * @param int $contactID
-   *
-   * @return array
    *
    * @throws CRM_Core_Exception
    */
@@ -1965,7 +1959,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * @param string $htmlType
    * @param bool $isSerialized
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function processCustomFields(int $mainId, string $key, array $submitted, $value, int $fieldID, bool $isView, string $htmlType, bool $isSerialized): array {
@@ -2051,8 +2044,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *   Helps decide how to behave when there are conflicts.
    *   -  A 'safe' value skips the merge if there are any un-resolved conflicts.
    *   -  Does a force merge otherwise (aggressive mode).
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -2265,8 +2256,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * Get fields that should not be transferred.
    *
    * This is primarily because they are calculated.
-   *
-   * @return array
    */
   protected static function ignoredFields(string $type = 'location'): array {
     $keysToIgnore = [
@@ -2301,7 +2290,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
   /**
    * Get the field value & label for the given field.
    *
-   * @return array
    * @throws \Exception
    */
   private static function getFieldValueAndLabel(string $field, array $contact, bool $checkPermissions): array {
@@ -2348,8 +2336,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Build up the location block for the contact in dedupe-screen display format.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -2401,8 +2387,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *
    * @param array $contacts
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    * @throws \CRM_Core_Exception_ResourceConflictException
    */
@@ -2432,7 +2416,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function addLocationFieldInfo($mainId, $otherId, $blockInfo, $blockName, array $locations, array $rows, array $elements, array $migrationInfo): array {

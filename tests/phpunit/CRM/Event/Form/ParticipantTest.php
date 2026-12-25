@@ -662,8 +662,6 @@ London,',
   /**
    * Get prepared form object.
    *
-   * @return \Civi\Test\FormWrappers\EventFormParticipant
-   *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -696,8 +694,6 @@ London,',
 
   /**
    * Submit the participant form.
-   *
-   * @return \Civi\Test\FormWrappers\EventFormParticipant
    */
   protected function submitForm(array $eventParams = [], array $submittedValues = [], bool $isQuickConfig = FALSE, string $mode = ''): EventFormParticipant {
     $form = $this->getForm($eventParams, $submittedValues, $isQuickConfig, $mode);
@@ -766,8 +762,6 @@ London,',
 
   /**
    * Get params for submit function.
-   *
-   * @return array
    */
   private function getSubmitParamsForCreditCardPayment(int $paymentProcessorID): array {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');
@@ -978,8 +972,6 @@ London,',
 
   /**
    * Get the price field id that has been created for the test.
-   *
-   * @return int
    */
   protected function getPriceFieldID(): int {
     return (int) reset($this->ids['PriceField']);
@@ -987,8 +979,6 @@ London,',
 
   /**
    * Get the array key for the configured price field.
-   *
-   * @return string
    */
   protected function getPriceFieldKey(): string {
     return 'price_' . $this->getPriceFieldID();
@@ -996,8 +986,6 @@ London,',
 
   /**
    * Get the price field value id that has been created for the test.
-   *
-   * @return int
    */
   protected function getPriceFieldValueID(): int {
     return (int) $this->ids['PriceFieldValue']['PaidEvent_standard'];
@@ -1005,8 +993,6 @@ London,',
 
   /**
    * Get the parameters for recording a contribution.
-   *
-   * @return array
    */
   protected function getRecordContributionParams(string $participantStatus): array {
     return [
@@ -1130,8 +1116,6 @@ London,',
 
   /**
    * Get created contact ID.
-   *
-   * @return int
    */
   protected function getContactID(): int {
     if (empty($this->ids['Contact']['event'])) {

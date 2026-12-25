@@ -254,8 +254,6 @@ class CRM_Utils_PDF_Utils {
    * Allow setting some dompdf options.
    *
    * We don't support all the available dompdf options.
-   *
-   * @return \Dompdf\Options
    */
   private static function getDompdfOptions(): Options {
     $options = new Options();
@@ -290,8 +288,6 @@ class CRM_Utils_PDF_Utils {
 
   /**
    * Get location of cache folder.
-   *
-   * @return string
    */
   private static function getCacheDir(array $settings): string {
     // Use subfolder of custom font dir if it is writable

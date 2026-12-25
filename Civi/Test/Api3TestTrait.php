@@ -39,8 +39,6 @@ trait Api3TestTrait {
    *
    * @param bool|int|float $value
    *   The value as APIv4 returns it.
-   *
-   * @return bool|int|float|string
    */
   protected function apiValue(bool|int|float $value): bool|int|float|string {
     if ($this->_apiversion === 4) {
@@ -140,7 +138,6 @@ trait Api3TestTrait {
    * @param array $params
    * @param string $expectedErrorMessage
    *   Error.
-   * @return array
    */
   public function callAPIFailure($entity, $action, $params = [], $expectedErrorMessage = NULL): array {
     if (is_array($params)) {
@@ -214,8 +211,6 @@ trait Api3TestTrait {
    * when testing apiV3 functions). This will allow us to start setting the default api version
    * at the class level to 4, even for classes in the api test suite but explicitly marking those
    * that should remain at v3.
-   *
-   * @return array|int
    */
   public function callApiV3Success(string $entity, string $action, array $params = [], int|array|null $checkAgainst = NULL): array|int {
     $params['version'] = 3;
@@ -295,8 +290,6 @@ trait Api3TestTrait {
    * @param array $params
    * @param string|null $type
    *   Only 'integer' is supported
-   *
-   * @return mixed
    */
   public function callAPISuccessGetValue(string $entity, array $params, ?string $type = NULL): mixed {
     $params += [
@@ -321,7 +314,6 @@ trait Api3TestTrait {
   /**
    * A stub for the API interface. This can be overriden by subclasses to change how the API is called.
    *
-   * @return mixed
    * @throws \CRM_Core_Exception
    */
   public function civicrm_api(string $entity, string $action, array $params = []): mixed {

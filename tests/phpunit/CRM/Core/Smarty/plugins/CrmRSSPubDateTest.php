@@ -16,7 +16,6 @@ class CRM_Core_Smarty_plugins_CrmRSSPubDateTest extends CiviUnitTestCase {
 
   /**
    * DataProvider for testRSSPubDate
-   * @return array
    */
   public static function dateList(): array {
     // explicit indexes to make it easier to see which one failed
@@ -42,7 +41,6 @@ class CRM_Core_Smarty_plugins_CrmRSSPubDateTest extends CiviUnitTestCase {
 
   /**
    * DataProvider for testRSSPubDateBad
-   * @return array
    */
   public static function dateListBad(): array {
     $fixedDate = self::FIXED_DATE_RSS . ' ' . (new DateTime(self::FIXED_DATE))->format('O');

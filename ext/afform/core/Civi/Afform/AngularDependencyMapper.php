@@ -64,9 +64,6 @@ class AngularDependencyMapper {
     return $revMap;
   }
 
-  /**
-   * @return array
-   */
   private function reverseDepsFind(string $html): array {
     $symbols = \Civi\Afform\Symbols::scan($html);
     $elems = array_intersect_key($this->revMap['el'], $symbols->elements);

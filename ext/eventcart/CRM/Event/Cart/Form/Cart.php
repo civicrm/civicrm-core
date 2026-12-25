@@ -251,7 +251,6 @@ SELECT  event.event_full_text,
    *
    * @internal do not call from outside core code.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private static function getParticipantRoleClause(): string {

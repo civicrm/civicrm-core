@@ -382,8 +382,6 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
    *     '3_auto' => ['Hello world']
    *     '4_auto' => ['Hello world', '/Warning: foobar was deprecated in v4.5.6/'],
    *   ];
-   *
-   * @return void
    */
   protected function check(string $template, array $vars, array $versions): void {
     $expectResults = [];
@@ -422,8 +420,6 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
    *     '3_auto' => ['Hello world']
    *     '4_auto' => ['Hello world', '/Warning: foobar was deprecated in v4.5.6/'],
    *   ];
-   *
-   * @return void
    */
   protected function checkRegex(string $template, array $vars, array $versions): void {
     $expectResults = [];
@@ -457,8 +453,6 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
   /**
    * Render a smarty template across several versions. All versions should yield
    * the same output.
-   *
-   * @return void
    */
   protected function checkPortable(string $template, array $vars, string $expect): void {
     $this->check($template, $vars, [
@@ -474,9 +468,6 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
     ]);
   }
 
-  /**
-   * @return array
-   */
   protected function createSmartyRenderers(): array {
     $smartyFuncs = [];
     $versions = [

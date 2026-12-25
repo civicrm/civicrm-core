@@ -77,8 +77,6 @@ class CRM_Core_BAO_SchemaHandler {
 
   /**
    * @param array $params
-   *
-   * @return string
    */
   public static function buildTableSQL($params): string {
     $sql = "CREATE TABLE IF NOT EXISTS {$params['name']} (";
@@ -133,8 +131,6 @@ class CRM_Core_BAO_SchemaHandler {
    * @param array $params
    * @param string $separator
    * @param string $prefix
-   *
-   * @return string
    */
   public static function buildFieldSQL($params, $separator, $prefix = ''): string {
     $sql = '';
@@ -169,8 +165,6 @@ class CRM_Core_BAO_SchemaHandler {
    * @param array $params
    * @param $separator
    * @param string $prefix
-   *
-   * @return string
    */
   public static function buildPrimaryKeySQL($params, $separator, $prefix = ''): string {
     $sql = '';
@@ -223,8 +217,6 @@ class CRM_Core_BAO_SchemaHandler {
   /**
    * @param array $params
    * @param string $separator
-   *
-   * @return string
    */
   public static function buildIndexSQL($params, $separator = ''): string {
     $sql = $separator . str_repeat(' ', 8);
@@ -277,8 +269,6 @@ ALTER TABLE {$tableName}
    * @param string $separator
    * @param string $prefix
    * @param string $tableName
-   *
-   * @return string
    */
   public static function buildForeignKeySQL($params, $separator, $prefix, $tableName): string {
     $sql = '';
@@ -547,8 +537,6 @@ MODIFY      {$columnName} varchar( $length )
 
   /**
    * Check if the table has an index matching the name.
-   *
-   * @return bool
    */
   public static function checkIfIndexExists(string $tableName, string $indexName): bool {
     $result = CRM_Core_DAO::executeQuery(
@@ -565,8 +553,6 @@ MODIFY      {$columnName} varchar( $length )
    * @param string $columnName
    * @param bool $i18nRewrite
    *   Whether to rewrite the query on multilingual setups.
-   *
-   * @return bool
    */
   public static function checkIfFieldExists(string $tableName, string $columnName, bool $i18nRewrite = TRUE): bool {
     $query = "SHOW COLUMNS FROM $tableName LIKE '%1'";
@@ -602,8 +588,6 @@ MODIFY      {$columnName} varchar( $length )
 
   /**
    * Remove a foreign key from a table if it exists.
-   *
-   * @return bool
    */
   public static function safeRemoveFK(string $table_name, string $constraint_name): bool {
     if (self::checkFKExists($table_name, $constraint_name)) {
@@ -938,8 +922,6 @@ MODIFY      {$columnName} varchar( $length )
    *
    * The db collation may not match the collation used by the tables, get what is
    * set on the tables (represented by civicrm_contact).
-   *
-   * @return string
    */
   public static function getInUseCollation(): string {
     if (!isset(\Civi::$statics[__CLASS__][__FUNCTION__])) {
@@ -998,8 +980,6 @@ MODIFY      {$columnName} varchar( $length )
    *
    * This is aggressively cached despite just being a string function
    * as it is expected it might be called many times.
-   *
-   * @return bool
    */
   public static function databaseSupportsUTF8MB4(): bool {
     if (!isset(\Civi::$statics[__CLASS__][__FUNCTION__])) {
@@ -1046,8 +1026,6 @@ MODIFY      {$columnName} varchar( $length )
 
   /**
    * Get metadata for all non-numeric foreign keys across core and active extensions.
-   *
-   * @return array
    */
   public static function getNonNumericForeignKeys(): array {
     $keys = [];

@@ -89,8 +89,6 @@ class ImportMap extends \Civi\Core\Service\AutoService {
 
   /**
    * Register default mappings on behalf of civicrm-core.
-   *
-   * @return void
    */
   #[CiviEventListener(event: '&hook_civicrm_esmImportMap')]
   public function hook_civicrm_esmImportMap(ImportMap $importMap): void {

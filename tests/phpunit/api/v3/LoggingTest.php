@@ -488,7 +488,6 @@ class api_v3_LoggingTest extends CiviUnitTestCase {
   /**
    * Check if the column exists in the table.
    *
-   * @return bool
    * @throws \Civi\Core\Exception\DBQueryException
    */
   protected function checkColumnExistsInTable(string $table, string $column): bool {

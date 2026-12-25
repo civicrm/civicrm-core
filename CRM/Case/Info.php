@@ -271,8 +271,6 @@ class CRM_Case_Info extends CRM_Core_Component_Info {
 
   /**
    * Settings for the crmCaseType Angular module.
-   *
-   * @return array
    */
   public static function getCaseTypeAngularSettings(): array {
     return [

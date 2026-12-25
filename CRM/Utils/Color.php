@@ -140,8 +140,6 @@ class CRM_Utils_Color {
 
   /**
    * Generate a random but legible color (fixed saturation/lightness, random hue).
-   *
-   * @return string
    */
   public static function getRandomColor(): string {
     return self::rgbToHex(self::hslToRgb(mt_rand(0, 359) / 360, 0.55, 0.5));

@@ -11,9 +11,6 @@ class CRM_Core_Smarty_plugins_HtxtTest extends CiviUnitTestCase {
     $this->useTransaction();
   }
 
-  /**
-   * @return array
-   */
   public static function supportedCases(): array {
     $cases = [];
     $cases[] = ['yum yum apple_pie!', '{htxt id="apple_pie"}yum yum apple_pie!{/htxt}', ['id' => 'apple_pie']];

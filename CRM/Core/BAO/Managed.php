@@ -85,7 +85,6 @@ class CRM_Core_BAO_Managed extends CRM_Core_DAO_Managed {
 
   /**
    * Options callback for `base_module`.
-   * @return array
    */
   public static function getBaseModules(): array {
     $modules = [];

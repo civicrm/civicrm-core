@@ -20,8 +20,6 @@ trait CRM_Core_OwnershipAccessTrait {
 
   /**
    * Get the column name(s) representing the owner contact ID.
-   *
-   * @return string|array
    */
   protected static function getOwnerContactIdField(): string|array {
     return 'created_id';

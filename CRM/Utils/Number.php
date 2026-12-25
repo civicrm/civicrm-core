@@ -74,8 +74,6 @@ class CRM_Utils_Number {
 
   /**
    * Get the maximum size permitted for a file upload.
-   *
-   * @return float
    */
   public static function getMaximumFileUploadSize(): float {
     $uploadFileSize = ini_parse_quantity(\Civi::settings()->get('maxFileSize') . 'm');
@@ -97,8 +95,6 @@ class CRM_Utils_Number {
    * @param int[] $attributes
    *   Options passed to NumberFormatter::setAttribute
    *   see https://www.php.net/manual/en/class.numberformatter.php#intl.numberformatter-constants.unumberformatattribute
-   *
-   * @return string
    */
   public static function  formatLocaleNumeric(string $amount, $locale = NULL, array $attributes = []): string {
     if ($amount === "") {

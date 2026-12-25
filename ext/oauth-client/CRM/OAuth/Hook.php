@@ -107,7 +107,6 @@ class CRM_OAuth_Hook {
    * @param string|null $nextUrl
    *   When the user returns from an OAuth provider, we can redirect them to an internal page.
    *   This alterable string identifies the next page.
-   * @return void
    */
   public static function oauthReturn(array $tokenRecord, ?string &$nextUrl): void {
     $event = \Civi\Core\Event\GenericHookEvent::create([
@@ -125,7 +124,6 @@ class CRM_OAuth_Hook {
    * @param string|null $uri
    * @param array $state
    *   The state stored when the flow began (e.g. 'clientId', 'tag', 'landingUrl').
-   * @return void
    */
   public static function oauthReturnError(?string $error, ?string $description, ?string $uri, array $state): void {
     $event = \Civi\Core\Event\GenericHookEvent::create([

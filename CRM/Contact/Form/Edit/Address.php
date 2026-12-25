@@ -381,8 +381,6 @@ class CRM_Contact_Form_Edit_Address {
    * Should required fields be enforced.
    *
    * This would be FALSE if there were no other address fields present.
-   *
-   * @return bool
    */
   private static function enforceRequired(CRM_Core_Form $form): bool {
     if ($form->isSubmitted()) {

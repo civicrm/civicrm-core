@@ -526,9 +526,6 @@ class CRM_Core_Payment_AuthorizeNetIPNTest extends CiviUnitTestCase {
     ], $params);
   }
 
-  /**
-   * @return array
-   */
   public function getRecurSubsequentTransaction(array $params = []): array {
     return array_merge($this->getRecurTransaction(), [
       'x_trans_id' => 'second_one',

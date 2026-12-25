@@ -220,8 +220,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return array
    */
   public function getSubmittedValues(): array {
     $values = [];
@@ -670,8 +668,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
 
   /**
    * Register a field with quick form as supporting a file upload.
-   *
-   * @return void
    */
   public function registerFileField(array $fieldNames): void {
     // hack for field type File
@@ -831,7 +827,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
   /**
    * Override this in a subclass to prevent fields intended to contain
    * "raw html" from getting broken. E.g. system message templates
-   * @return array
    */
   protected function getFieldsToExcludeFromPurification(): array {
     return [];
@@ -1003,9 +998,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     $this->assign('bltID', $this->_bltID);
   }
 
-  /**
-   * @return int|null
-   */
   public function getPaymentProcessorID(): ?int {
     return (int) $this->_paymentProcessorID;
   }
@@ -1240,8 +1232,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * To make life simpler for smarty we ensure they are set to null
    * rather than unset. This is done at the last minute when $this
    * is converted to an array to be assigned to the form.
-   *
-   * @return array
    */
   public function getOptionalQuickFormElements(): array {
     return $this->optionalQuickFormElements;
@@ -2379,7 +2369,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * Ideally the forms would override this so only the cid in the url
    * would be checked in the shared form function.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getRequestedContactID(): ?int {
@@ -2402,8 +2391,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   public function getAuthenticatedContactID() : int {
@@ -2419,7 +2406,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
   /**
    * Get the contact ID authenticated as a valid by checksum.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getAuthenticatedCheckSumContactID(): int {
@@ -2430,7 +2416,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
   /**
    * Verify that a contact ID is authenticated as a valid contact by checksum
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function validateAuthenticatedCheckSumContactID(?int $contactID): int {

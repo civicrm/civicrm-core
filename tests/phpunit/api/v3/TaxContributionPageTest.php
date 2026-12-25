@@ -435,9 +435,6 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
 
   }
 
-  /**
-   * @return null|string
-   */
   public function getFinancialTrxnAmount(int $contributionID): ?string {
     $query = "SELECT
      SUM( ft.total_amount ) AS total
@@ -506,8 +503,6 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    */
   public function _getFinancialAccountId(int $financialTypeId): ?int {
@@ -536,7 +531,6 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return \Civi\Api4\Generic\Result
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

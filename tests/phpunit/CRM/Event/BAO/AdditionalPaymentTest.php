@@ -66,8 +66,6 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
 
   /**
    * Helper function to record participant with paid contribution.
-   *
-   * @return array
    */
   protected function addParticipantWithPayment(float $amountPaid, array $participantValues = [], array $contributionValues = []): array {
     $order = $this->createSingleParticipantOrder(array_merge([
@@ -151,8 +149,6 @@ class CRM_Event_BAO_AdditionalPaymentTest extends CiviUnitTestCase {
 
   /**
    * Create Payment Instrument.
-   *
-   * @return int
    *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection

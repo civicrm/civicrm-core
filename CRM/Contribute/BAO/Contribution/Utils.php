@@ -308,8 +308,6 @@ LIMIT 1
 
   /**
    * Get the options for pending and completed as an array with labels as values.
-   *
-   * @return array
    */
   public static function getPendingAndCompleteStatuses(): array {
     $statusIDS = [
@@ -321,8 +319,6 @@ LIMIT 1
 
   /**
    * Get the options for pending and completed as an array with labels as values.
-   *
-   * @return array
    */
   public static function getPendingCompleteFailedAndCancelledStatuses(): array {
     $statusIDS = [

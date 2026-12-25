@@ -199,7 +199,6 @@ class CRM_Core_DAO_AllCoreTables {
    *
    * @param string $name
    * @param bool $legacyV3
-   * @return string
    */
   public static function convertEntityNameToCamel(string $name, $legacyV3 = FALSE): string {
     // This map only applies to APIv3
@@ -234,8 +233,6 @@ class CRM_Core_DAO_AllCoreTables {
    * Eg. Activity returns activity
    *     UFGroup returns uf_group
    *     OptionValue returns option_value
-   *
-   * @return string
    */
   public static function convertEntityNameToLower(string $name): string {
     if ($name === strtolower($name)) {
@@ -461,9 +458,6 @@ class CRM_Core_DAO_AllCoreTables {
     }
   }
 
-  /**
-   * @return array
-   */
   public static function getClassesByProperty(string $property): array {
     return array_column(self::getEntities(), $property, 'name');
   }

@@ -54,8 +54,6 @@ class CiviConnectProviders extends AutoService {
 
   /**
    * Recursively apply a filter to all string-values in an array-tree.
-   *
-   * @return array
    */
   protected function filterTree(array $array, callable $filter): array {
     foreach ($array as &$item) {

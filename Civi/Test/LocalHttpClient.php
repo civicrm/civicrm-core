@@ -106,7 +106,6 @@ class LocalHttpClient implements ClientInterface {
   /**
    * Simulate an HTTP request. Setup globals ($_GET, $_POST, ...) and then invoke the route.
    *
-   * @return \Psr\Http\Message\ResponseInterface
    * @throws \CRM_Core_Exception
    */
   public function sendRequest(RequestInterface $request): ResponseInterface {
@@ -135,8 +134,6 @@ class LocalHttpClient implements ClientInterface {
    *
    * This may be useful when testing a specific HTTP-aware piece (such as CRM_Utils_Pager)
    * without running an entire route.
-   *
-   * @return mixed
    */
   public function useRequest(RequestInterface $request, callable $callback): mixed {
     $backup = $this->getAllValues();
@@ -171,8 +168,6 @@ class LocalHttpClient implements ClientInterface {
 
   /**
    * Map data from the request to $_GET.
-   *
-   * @return array
    */
   protected function initValues_GET(RequestInterface $request): array {
     $result = [];
@@ -182,8 +177,6 @@ class LocalHttpClient implements ClientInterface {
 
   /**
    * Map data from the request to $_POST.
-   *
-   * @return array
    */
   protected function initValues_POST(RequestInterface $request): array {
     $result = [];
@@ -199,8 +192,6 @@ class LocalHttpClient implements ClientInterface {
 
   /**
    * Map data from the request to $_REQUEST.
-   *
-   * @return array
    */
   protected function initValues_REQUEST(RequestInterface $request): array {
     $sources = ['g' => '_GET', 'p' => '_POST', 'c' => '_COOKIE'];

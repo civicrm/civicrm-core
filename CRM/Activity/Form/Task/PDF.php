@@ -58,8 +58,6 @@ class CRM_Activity_Form_Task_PDF extends CRM_Activity_Form_Task {
 
   /**
    * Create a token processor
-   *
-   * @return \Civi\Token\TokenProcessor
    */
   public function createTokenProcessor(): TokenProcessor {
     return new TokenProcessor(\Civi::dispatcher(), [

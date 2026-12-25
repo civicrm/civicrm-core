@@ -29,17 +29,12 @@ class SK_Entity extends CRM_Core_DAO {
 
   /**
    * Over-ride the parent to prevent a NULL return.
-   *
-   * @return array
    */
   public static function &fields(): array {
     $result = [];
     return $result;
   }
 
-  /**
-   * @return bool
-   */
   public static function tableHasBeenAdded(): bool {
     return TRUE;
   }

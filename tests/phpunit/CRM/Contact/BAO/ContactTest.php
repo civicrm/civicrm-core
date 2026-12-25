@@ -1653,7 +1653,6 @@ class CRM_Contact_BAO_ContactTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testLongUnicodeIndividualName
-   * @return array
    */
   public static function longUnicodeIndividualNames():array {
     return [
@@ -1734,7 +1733,6 @@ class CRM_Contact_BAO_ContactTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testLongUnicodeOrgName
-   * @return array
    */
   public static function longUnicodeOrgNames():array {
     return [

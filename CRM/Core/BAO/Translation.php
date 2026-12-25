@@ -204,8 +204,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    *
    * It can be short-circuited if there we are in the site default language and
    * it is not translated.
-   *
-   * @return bool
    */
   protected static function isTranslate(string $communicationLanguage): bool {
     if ($communicationLanguage !== Civi::settings()->get('lcMessages')) {
@@ -308,8 +306,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    *
    * Norwegian's variants (nb_NO, nn_NO, ...) share a country suffix rather
    * than a language prefix, so they need special handling.
-   *
-   * @return bool
    */
   private static function isNorwegianLocale(?string $locale): bool {
     return str_ends_with($locale ?? '', '_NO');
@@ -319,8 +315,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    * Do these two locales belong to the same language family, i.e. the same
    * language prefix (e.g. 'es_MX' and 'es_ES') — or the same country suffix
    * (e.g. 'nb_NO' and 'nn_NO') for Norwegian?
-   *
-   * @return bool
    */
   private static function isSameFamily(?string $localeA, ?string $localeB): bool {
     if (self::isNorwegianLocale($localeA)) {

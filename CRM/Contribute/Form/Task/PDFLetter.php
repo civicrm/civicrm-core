@@ -120,8 +120,6 @@ class CRM_Contribute_Form_Task_PDFLetter extends CRM_Contribute_Form_Task {
 
   /**
    * Get the name for the main submit button.
-   *
-   * @return string
    */
   protected function getMainSubmitButtonName(): string {
     return ts('Make Thank-you Letters');
@@ -280,8 +278,6 @@ class CRM_Contribute_Form_Task_PDFLetter extends CRM_Contribute_Form_Task {
 
   /**
    * Are emails to be sent out?
-   *
-   * @return bool
    */
   protected function isSendEmails(): bool {
     return $this->isLiveMode() && $this->getSubmittedValue('email_options');
@@ -289,8 +285,6 @@ class CRM_Contribute_Form_Task_PDFLetter extends CRM_Contribute_Form_Task {
 
   /**
    * Get the token processor schema required to list any tokens for this task.
-   *
-   * @return array
    */
   public function getTokenSchema(): array {
     return ['contributionId', 'contactId'];
@@ -468,8 +462,6 @@ class CRM_Contribute_Form_Task_PDFLetter extends CRM_Contribute_Form_Task {
    * @param $categories
    * @param bool $grouped
    * @param int $groupByID
-   *
-   * @return string|null
    */
   private function generateHtml($contact, $contribution, string $groupBy, $contributions, $realSeparator, $tableSeparators, $messageToken, $html_message, $separator, $grouped, $groupByID): ?string {
     static $validated = FALSE;
@@ -596,8 +588,6 @@ class CRM_Contribute_Form_Task_PDFLetter extends CRM_Contribute_Form_Task {
    * @param string $separator
    *   What is the preferred letter separator.
    * @param array $contributions
-   *
-   * @return string
    */
   protected function resolveTokens(string $html_message, int $contactID, $contributionID, $grouped, $separator, $contributions): string {
     $tokenContext = [

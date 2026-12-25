@@ -110,8 +110,6 @@ class CRM_Upgrade_Incremental_php_SixEighteen extends CRM_Upgrade_Incremental_Ba
 
   /**
    * Initialize relationship type weights.
-   *
-   * @return bool
    */
   public static function initializeRelationshipTypeWeights(CRM_Queue_TaskContext $ctx): bool {
     CRM_Core_DAO::executeQuery("

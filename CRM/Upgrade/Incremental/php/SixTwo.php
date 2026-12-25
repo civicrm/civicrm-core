@@ -124,7 +124,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public static function getMappingTypeID(string $importType): int {
@@ -183,9 +182,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
     }
   }
 
-  /**
-   * @return string
-   */
   public static function getConvertedName(string $mappingFieldsName, string $type): string {
     $prefixMap = [
       'target_contact' => 'TargetContact',
@@ -282,7 +278,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */

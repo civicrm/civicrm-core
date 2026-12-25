@@ -1369,8 +1369,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   /**
    * Do the first contributions, in preparation for an edit-submit.
    *
-   * @return array
-   *
    * @throws \Exception
    */
   protected function doInitialSubmit(): array {
@@ -1578,8 +1576,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testAdditionalInfoPostProcessCommon.
-   *
-   * @return array
    */
   public static function additionalInfoProvider(): array {
     return [
@@ -1980,8 +1976,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the contribution form object.
-   *
-   * @return \CRM_Contribute_Form_Contribution
    */
   protected function getContributionForm(array $formValues): CRM_Contribute_Form_Contribution {
     /** @var CRM_Contribute_Form_Contribution $form */
@@ -1999,8 +1993,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    * @param string|null $cardMode
    *   Either 'test' or 'live' or NULL
    * @param int|null $pledgePaymentID
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function submitContributionForm(array $submittedValues, ?int $contributionID = NULL, ?string $cardMode = NULL, ?int $pledgePaymentID = NULL): FormWrapper {
     $form = $this->getTestForm('CRM_Contribute_Form_Contribution', $submittedValues,

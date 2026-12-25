@@ -29,7 +29,6 @@ class Admin {
   /**
    * Returns clientside data needed for the `crmSearchAdmin` Angular module.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function getAdminSettings(): array {
@@ -60,7 +59,6 @@ class Admin {
    * Note: All dynamic data returned by this function MUST be derived from the `metadata` cache (or Civi::$statics).
    * Flushing that one cache must be sufficient to make this function return fresh data.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function getAdminMetadata(): array {
@@ -214,8 +212,6 @@ class Admin {
 
   /**
    * Build default columns - these are used when creating a new search with this entity
-   *
-   * @return array
    */
   private static function getDefaultColumns(array $entity, iterable $getFields): array {
     // Start with id & label
@@ -255,8 +251,6 @@ class Admin {
    * Add in FK fields for implicit joins.
    *
    * For example, add a `campaign_id.title` field to the Contribution entity.
-   *
-   * @return array
    */
   private static function addImplicitFKFields(array $schema):array {
     foreach ($schema as &$entity) {
@@ -319,8 +313,6 @@ class Admin {
 
   /**
    * Find all the ways each entity can be joined.
-   *
-   * @return array
    */
   public static function getJoins(array $allowedEntities):array {
     $joins = [];
@@ -581,8 +573,6 @@ class Admin {
    * @param string $alias
    * @param array ...$entities
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
    */
@@ -619,8 +609,6 @@ class Admin {
    * Get all sql functions that can be used in SearchKit.
    *
    * Includes the generic "Arithmetic" pseudo-function.
-   *
-   * @return array
    */
   private static function getSqlFunctions():array {
     $functions = CoreUtil::getSqlFunctions();

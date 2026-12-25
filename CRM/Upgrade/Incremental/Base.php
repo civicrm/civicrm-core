@@ -266,7 +266,6 @@ class CRM_Upgrade_Incremental_Base {
    *
    * @param CRM_Queue_TaskContext $ctx
    * @param string|array $keys
-   * @return bool
    * @throws CRM_Extension_Exception
    * @throws DBQueryException
    */
@@ -321,7 +320,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param \CRM_Queue_TaskContext $ctx
    * @param string[] $keys
    *   List of extensions to enable.
-   * @return bool
    */
   public static function enableExtension(CRM_Queue_TaskContext $ctx, array $keys): bool {
     // The `enableExtension` has a very high value of `weight`, so this runs after all
@@ -349,7 +347,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param \CRM_Queue_TaskContext $ctx
    * @param string[] $extensionKeys
    *   List of extensions to enable.
-   * @return bool
    */
   public static function uninstallExtension(CRM_Queue_TaskContext $ctx, array $extensionKeys): bool {
     // Assert this task was run with sufficient weight to use high-level services.
@@ -409,7 +406,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param string|null $version CiviCRM version to use if rebuilding multilingual schema
    * @param bool $triggerRebuild should we trigger the rebuild of the multilingual schema
    *
-   * @return bool
    * @throws CRM_Core_Exception
    */
   public static function alterSchemaField($ctx, string $entityName, string $fieldName, array $fieldSpec, ?string $position = NULL, ?string $version = NULL, bool $triggerRebuild = TRUE): bool {
@@ -481,8 +477,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param CRM_Queue_TaskContext $ctx
    * @param array $params
    * @param array $options
-   *
-   * @return bool
    */
   public static function addOptionGroup(CRM_Queue_TaskContext $ctx, $params, $options): bool {
     $defaults = ['is_active' => 1];
@@ -514,8 +508,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param string $old
    * @param string $new
    * @param $version
-   *
-   * @return bool
    */
   public static function updateMessageToken($ctx, string $workflowName, string $old, string $new, $version):bool {
     $messageObj = new CRM_Upgrade_Incremental_MessageTemplates($version);
@@ -535,8 +527,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param string $old
    * @param string $new
    * @param $version
-   *
-   * @return bool
    */
   public static function updateActionScheduleToken($ctx, string $old, string $new, $version):bool {
     $messageObj = new CRM_Upgrade_Incremental_MessageTemplates($version);
@@ -551,8 +541,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param string $old
    * @param string $new
    * @param $version
-   *
-   * @return bool
    */
   public static function updatePrintLabelToken($ctx, string $old, string $new, $version):bool {
     $messageObj = new CRM_Upgrade_Incremental_MessageTemplates($version);
@@ -567,8 +555,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param string $old
    * @param string $new
    * @param $version
-   *
-   * @return bool
    */
   public static function updateGreetingOptions($ctx, string $old, string $new, $version):bool {
     $messageObj = new CRM_Upgrade_Incremental_MessageTemplates($version);
@@ -582,8 +568,6 @@ class CRM_Upgrade_Incremental_Base {
    * @param CRM_Queue_TaskContext $ctx
    * @param string $old_name
    * @param string $new_name
-   *
-   * @return bool
    */
   public static function updateCurrencyName($ctx, string $old_name, string $new_name): bool {
     CRM_Core_DAO::executeQuery('UPDATE civicrm_currency SET name = %1 WHERE name = %2', [
@@ -778,7 +762,6 @@ class CRM_Upgrade_Incremental_Base {
    * The entityType.php file should be copied into CRM/Upgrade/Incremental/schema
    * and prefixed with the version-added.
    *
-   * @return bool
    * @throws DBQueryException
    */
   public static function createEntityTable($ctx, string $fileName): bool {

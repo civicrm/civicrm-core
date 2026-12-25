@@ -119,7 +119,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `entity_value` field.
-   * @return array
    */
   public static function getEntityValueOptions(string $fieldName, array $params): array {
     $values = self::fillValues($params['values'], ['mapping_id']);
@@ -129,7 +128,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `limit_to` field.
-   * @return array|null
    */
   public static function getLimitToOptions(string $fieldName, array $params): ?array {
     $values = self::fillValues($params['values'], ['mapping_id']);
@@ -139,7 +137,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `recipient` field.
-   * @return array|null
    */
   public static function getRecipientOptions(string $fieldName, array $params): ?array {
     $values = self::fillValues($params['values'], ['mapping_id']);
@@ -149,7 +146,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `recipient_listing` field.
-   * @return array|null
    */
   public static function getRecipientListingOptions(string $fieldName, array $params): ?array {
     $values = self::fillValues($params['values'], ['mapping_id', 'recipient']);
@@ -159,7 +155,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `entity_status` field.
-   * @return array
    */
   public static function getEntityStatusOptions(string $fieldName, array $params): array {
     $values = self::fillValues($params['values'], ['mapping_id', 'entity_value']);
@@ -169,7 +164,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `start_action_date` & `end_date` fields.
-   * @return array
    */
   public static function getActionDateOptions(string $fieldName, array $params): array {
     $values = self::fillValues($params['values'], ['mapping_id', 'entity_value']);
@@ -179,7 +173,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant lists for `start_action_unit`, `repetition_frequency_unit` & `end_frequency_unit`.
-   * @return array
    */
   public static function getDateUnits(string $fieldName, array $params): array {
     $controlField = self::fields()[$fieldName]['html']['controlField'];
@@ -190,7 +183,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `filter_contact_language`.
-   * @return array
    */
   public static function getFilterContactLanguageOptions(): array {
     return CRM_Core_I18n::languages(TRUE);
@@ -198,7 +190,6 @@ class CRM_Core_BAO_ActionSchedule extends CRM_Core_DAO_ActionSchedule {
 
   /**
    * Provides pseudoconstant list for `communication_language`.
-   * @return array
    */
   public static function getCommunicationLanguageOptions(): array {
     $languages = CRM_Core_I18n::languages(TRUE);
@@ -473,7 +464,6 @@ FROM civicrm_action_schedule cas
   /**
    * Cached function to efficiently get emails from fixed recipient lists
    *
-   * @return array
    * @throws CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -493,8 +483,6 @@ FROM civicrm_action_schedule cas
 
   /**
    * Cached function to efficiently get numbers from fixed recipient lists
-   *
-   * @return array
    */
   private static function getSmsNumbers(array $cids): array {
     $cacheKey = implode(',', $cids);

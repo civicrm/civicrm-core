@@ -197,7 +197,6 @@ class Tokens extends AutoService implements EventSubscriberInterface {
    * @param array $afformArgs
    *   Additional Args for the Afform. E.g. as case_id.
    *
-   * @return string
    * @throws \Civi\Crypto\Exception\CryptoException
    */
   public static function createUrl($afform, $contactId, array $afformArgs = []): string {
@@ -231,8 +230,6 @@ class Tokens extends AutoService implements EventSubscriberInterface {
    *
    * Dispatches event 'civi.afform.createToken' so entity types can
    * fill in their tokens (usually in Civi/Afform/Behavior/).
-   *
-   * @return array
    */
   private static function getAfformArgsFromTokenContext(TokenRow $row): array {
     $afformArgs = [];

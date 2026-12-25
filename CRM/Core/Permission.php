@@ -527,8 +527,6 @@ class CRM_Core_Permission {
    * @param array|mixed $args
    * @param string $op
    * @param int|null $contactId
-   *
-   * @return bool
    */
   public static function checkMenu($args, string $op = 'and', ?int $contactId = NULL): bool {
     if (!is_array($args)) {
@@ -552,8 +550,6 @@ class CRM_Core_Permission {
    * Check access to an internal route by path or relative URL, caching the route lookup for this request.
    *
    * External URLs (with scheme or host) and empty paths return TRUE because they cannot be checked.
-   *
-   * @return bool
    */
   public static function checkMenuItemByPath(string $path, ?int $contactId = NULL): bool {
     $url = parse_url($path);
@@ -572,7 +568,6 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @return bool
    * @throws Exception
    */
   public static function checkMenuItem(array $item, ?int $contactId = NULL): bool {
@@ -638,7 +633,6 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @return array
    * @throws RuntimeException
    */
   protected static function assembleBasicPermissions(): array {
@@ -1039,8 +1033,6 @@ class CRM_Core_Permission {
    *
    * This always includes the permission itself and the super 'all CiviCRM permissions and ACLs'
    * plus any meta-permissions that imply this one.
-   *
-   * @return array
    */
   private static function getImpliedBy(string $permissionName): array {
     if (in_array($permissionName[0], ['@', '*'], TRUE)) {
@@ -2024,8 +2016,6 @@ class CRM_Core_Permission {
 
   /**
    * Get permissions for components.
-   *
-   * @return array
    */
   protected static function getComponentPermissions(): array {
     $permissions = [];
@@ -2047,8 +2037,6 @@ class CRM_Core_Permission {
 
   /**
    * Get permissions for core functionality and for that of core components.
-   *
-   * @return array
    */
   protected static function getCoreAndComponentPermissions(): array {
     $permissions = self::getCorePermissions();

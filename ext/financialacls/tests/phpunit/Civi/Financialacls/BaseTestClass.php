@@ -34,7 +34,6 @@ class BaseTestClass extends TestCase implements HeadlessInterface, HookInterface
   protected $ids = [];
 
   /**
-   * @return \Civi\Test\CiviEnvBuilder
    * @throws \CRM_Extension_Exception_ParseException
    */
   public function setUpHeadless(): CiviEnvBuilder {

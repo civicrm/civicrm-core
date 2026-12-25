@@ -647,8 +647,6 @@ WHERE li.contribution_id = %1";
 
   /**
    * Get the tax rate for the given line item.
-   *
-   * @return float
    */
   protected static function getTaxAmountForLineItem(array $params): float {
     $taxRates = CRM_Core_PseudoConstant::getTaxRates();
@@ -668,8 +666,6 @@ WHERE li.contribution_id = %1";
 
   /**
    * Whitelist of possible values for the entity_table field
-   *
-   * @return array
    */
   public static function entityTables(): array {
     return [
@@ -695,7 +691,6 @@ WHERE li.contribution_id = %1";
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

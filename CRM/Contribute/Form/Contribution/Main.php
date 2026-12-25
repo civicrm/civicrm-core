@@ -50,7 +50,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   private $existingMemberships;
 
   /**
-   * @return string|null
    * @throws \CRM_Core_Exception
    */
   protected function getAutoRenewError(array $fields): ?string {
@@ -504,9 +503,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     $this->addFormRule(['CRM_Contribute_Form_Contribution_Main', 'formRule'], $this);
   }
 
-  /**
-   * @return string
-   */
   public function getPayLaterLabel(): string {
     if (!$this->getContributionPageValue('is_pay_later')) {
       return '';
@@ -603,8 +599,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *
    * The other amount field is an alternative to the configured radio options,
    * specific to this form.
-   *
-   * @return int|null
    */
   private function getPriceFieldOtherID(): ?int {
     if (!$this->isQuickConfig()) {
@@ -623,8 +617,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *
    * The other amount field is an alternative to the configured radio options,
    * specific to this form.
-   *
-   * @return int|null
    */
   private function getPriceFieldMainID(): ?int {
     if (!$this->isQuickConfig() || !$this->getPriceFieldOtherID()) {
@@ -1353,8 +1345,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   /**
    * Get the balance amount if an existing contribution is being paid.
    *
-   * @return float|null
-   *
    * @throws \CRM_Core_Exception
    */
   private function getContributionBalance(): ?float {
@@ -1393,8 +1383,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *
    * If the form is using 'pay later' then the value for the manual
    * pay later processor is 0.
-   *
-   * @return int|null
    */
   protected function getCurrentPaymentProcessor(): ?int {
     $pps = $this->getProcessors();
@@ -1781,8 +1769,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   /**
    * Get the first existing membership of the given type.
    *
-   * @return array|null
-   *
    * @throws \CRM_Core_Exception
    */
   private function getExistingMembership(int $membershipTypeID): ?array {
@@ -1824,9 +1810,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
     return $membershipTypeIDs;
   }
 
-  /**
-   * @return int
-   */
   private function getAutoRenewOption(): int {
     $autoRenewOption = 0;
     foreach ($this->getPriceFieldMetaData() as $field) {
@@ -1855,7 +1838,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *
    * @param int $membershipTypeID
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private function getConfiguredAutoRenewOptionForMembershipType($membershipTypeID): int {
@@ -1879,8 +1861,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *
    * As our front end js is not clever enough to deal with switching this returns FALSE
    * if any configured processor will not do recurring.
-   *
-   * @return bool
    */
   private function isPageHasPaymentProcessorSupportForRecurring(): bool {
     if (is_array($this->_paymentProcessors)) {
@@ -1899,7 +1879,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    * The fields are keyed by the field name and the keys are the metadata.
    * Fields that extend Membership or Contribution are excluded.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getContactProfileFields(): array {
@@ -1931,8 +1910,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    * Get metadata for all custom fields in the attached profiles.
    *
    * Fields are keyed by the custom field ID.
-   *
-   * @return array
    */
   private function getProfileCustomFields (): array {
     // remove component related fields
@@ -1954,7 +1931,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
    *   Has Quickform already sanitised the input. If not
    *   we will de-localize any money fields.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function resetOrder(array $fields, bool $sanitized = TRUE): void {

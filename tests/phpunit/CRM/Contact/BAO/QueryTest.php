@@ -10,9 +10,6 @@ class CRM_Contact_BAO_QueryTest extends CiviUnitTestCase {
   use CRMTraits_Financial_FinancialACLTrait;
   use CRMTraits_Financial_PriceSetTrait;
 
-  /**
-   * @return array
-   */
   public static function dataProvider(): array {
     return [
       //  Include static group 3
@@ -1411,8 +1408,6 @@ civicrm_relationship.is_active = 1 AND
 
   /**
    * Get search options to reflect how a UI search would look.
-   *
-   * @return array
    */
   public static function getSortOptions(): array {
     return [
@@ -1515,8 +1510,6 @@ civicrm_relationship.is_active = 1 AND
 
   /**
    * Data provider to relative date filter configurations.
-   *
-   * @return array
    */
   public static function relativeDateFilters(): array {
     $dataProvider[] = ['this.year', "WHERE  ( contact_a.created_date BETWEEN 'date0' AND 'date1' )  AND (contact_a.is_deleted = 0)"];
@@ -1649,8 +1642,6 @@ civicrm_relationship.is_active = 1 AND
 
   /**
    * Data provider for testPrivacyOperatorIsCaseInsensitive.
-   *
-   * @return array
    */
   public static function privacyOperatorProvider(): array {
     return [
@@ -1757,8 +1748,6 @@ civicrm_relationship.is_active = 1 AND
 
   /**
    * Data provider for testAllTagSearchCombinedWithActivityAndCase.
-   *
-   * @return array
    */
   public static function allTagSearchFiltersDataProvider(): array {
     return [

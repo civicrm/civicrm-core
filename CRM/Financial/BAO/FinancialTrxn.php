@@ -20,8 +20,6 @@ class CRM_Financial_BAO_FinancialTrxn extends CRM_Financial_DAO_FinancialTrxn {
 
   /**
    * Takes an associative array and creates a financial transaction object.
-   *
-   * @return CRM_Financial_DAO_FinancialTrxn
    */
   public static function create(array $params): CRM_Financial_DAO_FinancialTrxn {
     $trxn = self::writeRecord($params);

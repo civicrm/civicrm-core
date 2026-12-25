@@ -604,7 +604,6 @@ HERESQL;
   }
 
   /**
-   * @return array
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public function clauseComponent(): array {
@@ -748,8 +747,6 @@ HERESQL;
 
   /**
    * @param array $rows
-   *
-   * @return array
    */
   public function statistics(&$rows): array {
     $statistics = [];

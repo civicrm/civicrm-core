@@ -874,9 +874,6 @@ ORDER BY civicrm_address.is_primary DESC, civicrm_address.location_type_id DESC,
     }
   }
 
-  /**
-   * @return array|null
-   */
   private static function fetchAddressRow(int $addressId): ?array {
     return CRM_Core_DAO::executeQuery('SELECT * FROM civicrm_address WHERE id = %1', [1 => [$addressId, 'Integer']])->fetchAll()[0] ?? NULL;
   }
@@ -893,8 +890,6 @@ ORDER BY civicrm_address.is_primary DESC, civicrm_address.location_type_id DESC,
    * @param array $master
    *   The master address row.
    * @param array $params
-   *
-   * @return bool
    */
   private static function changesSharedAddress(int $addressId, ?array $sharedRow, array $master, array $params): bool {
     $alreadyShared = $sharedRow !== NULL;
@@ -977,8 +972,6 @@ ORDER BY civicrm_address.is_primary DESC, civicrm_address.location_type_id DESC,
    *
    * @param int|null $addressId
    * @param int|string|null $masterId
-   *
-   * @return bool
    */
   public static function isSharedFrom($addressId, $masterId): bool {
     if (!$addressId || !$masterId) {
@@ -1609,7 +1602,6 @@ SELECT is_primary,
    *
    * @param string $display_name_format The display name format as configured
    *   under display preferences
-   * @return string
    */
   private static function tryToDoSimilarToWhatItDidBeforeWithoutGettingTooComplicated(string $display_name_format): string {
     $pos_prefix = strpos($display_name_format, '{contact.prefix_id:label}');

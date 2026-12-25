@@ -243,7 +243,6 @@ class CRM_Utils_Recent {
    * Get a list of square-bracket tokens from a path string
    *
    * @param string $str
-   * @return array
    */
   private static function getTokens($str):array {
     $matches = $tokens = [];

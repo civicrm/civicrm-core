@@ -906,8 +906,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
   /**
    * Get mailer examples.
-   *
-   * @return array
    */
   public static function mailerExamples(): array {
     $cases = [];
@@ -2849,8 +2847,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
   /**
    * Modify the date time by the modify rule.
-   *
-   * @return DateTime
    */
   public function createModifiedDateTime(DateTime $origDateTime, string $modifyRule): DateTime {
     $newDateTime = clone($origDateTime);
@@ -2947,7 +2943,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
    * @param array $emailParams
    * @param array $membershipOverrides
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

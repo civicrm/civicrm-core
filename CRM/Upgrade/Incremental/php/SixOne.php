@@ -22,7 +22,6 @@
 class CRM_Upgrade_Incremental_php_SixOne extends CRM_Upgrade_Incremental_Base {
 
   /**
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public static function getMappingTypeID(string $importType): int {
@@ -281,7 +280,6 @@ class CRM_Upgrade_Incremental_php_SixOne extends CRM_Upgrade_Incremental_Base {
    * Update the fields that have been converted to apiv4 within the field mappings
    * - participant_import : email => email_primary.email (there are no other pre-existing contact fields)
    *
-   * @return bool
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public static function updateFieldMappingsForImport(): bool {

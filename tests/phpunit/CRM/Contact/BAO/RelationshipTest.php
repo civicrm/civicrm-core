@@ -345,7 +345,6 @@ class CRM_Contact_BAO_RelationshipTest extends CiviUnitTestCase {
    * This tests that you can disable an invalid relationship.
    * It is quite easy to end up with invalid relationships if you change contact subtypes.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testDisableInvalidRelationship(): void {

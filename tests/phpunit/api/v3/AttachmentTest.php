@@ -60,9 +60,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     \Civi::reset();
   }
 
-  /**
-   * @return array
-   */
   public static function okCreateProvider(): array {
     // array($entityClass, $createParams, $expectedContent)
     $cases = [];
@@ -115,9 +112,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     return $cases;
   }
 
-  /**
-   * @return array
-   */
   public static function badCreateProvider(): array {
     // array($entityClass, $createParams, $expectedError)
     $cases = [];
@@ -169,9 +163,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     return $cases;
   }
 
-  /**
-   * @return array
-   */
   public static function badUpdateProvider(): array {
     // array($entityClass, $createParams, $updateParams, $expectedError)
     $cases = [];
@@ -202,9 +193,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     return $cases;
   }
 
-  /**
-   * @return array
-   */
   public static function okGetProvider(): array {
     // array($getParams, $expectedNames)
     $cases = [];
@@ -255,9 +243,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     return $cases;
   }
 
-  /**
-   * @return array
-   */
   public static function badGetProvider(): array {
     // array($getParams, $expectedNames)
     $cases = [];
@@ -684,9 +669,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     $this->assertMatchesRegularExpression('/Malformed name/', $createResult['error_message']);
   }
 
-  /**
-   * @return string
-   */
   protected static function tmpFile($name): string {
     $tmpDir = sys_get_temp_dir();
     self::assertTrue($tmpDir && is_dir($tmpDir), 'Tmp dir must exist: ' . $tmpDir);

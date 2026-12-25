@@ -71,9 +71,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
     $this->assertEquals($expectedResult, CRM_Utils_Rule::numberInternational($inputData));
   }
 
-  /**
-   * @return array
-   */
   public static function numericDataProvider(): array {
     return [
       [10, TRUE],
@@ -85,9 +82,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
     ];
   }
 
-  /**
-   * @return array
-   */
   public static function numberInternationalDataProvider(): array {
     return [
       'basic_integer' => [10, TRUE],
@@ -302,7 +296,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * Test Credit Cards
-   * @return array
    */
   public static function creditCards(): array {
     $cases = [];
@@ -331,8 +324,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * Test cvvs.
-   *
-   * @return array
    */
   public static function cvvs(): array {
     $cases = [];
@@ -384,8 +375,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * Test emails.
-   *
-   * @return array
    */
   public static function emails(): array {
     $cases = [];

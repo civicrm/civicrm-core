@@ -345,7 +345,6 @@ class CRM_Contact_Page_View_Summary extends CRM_Contact_Page_View {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getTabs(): array {
@@ -496,7 +495,6 @@ class CRM_Contact_Page_View_Summary extends CRM_Contact_Page_View {
    * Unfortunately smarty can't handle {$location_type_id:label} - ie
    * the colon - so we need to map the value over in the php layer.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getLocationValues(int $contact_id, string $entity): array {
@@ -529,7 +527,6 @@ class CRM_Contact_Page_View_Summary extends CRM_Contact_Page_View {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function addBlockCustomData(string $entityType, int $entityID): array {

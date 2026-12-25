@@ -41,8 +41,6 @@ class GenericParser extends ImportParser {
    *  - name
    *  - id (generally the same as name)
    *  - label
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -84,8 +82,6 @@ class GenericParser extends ImportParser {
 
   /**
    * Get a list of entities this import supports.
-   *
-   * @return array
    */
   public function getAvailableImportEntities() : array {
     $fields = $this->getImportableFieldsMetadata();
@@ -132,8 +128,6 @@ class GenericParser extends ImportParser {
 
   /**
    * Get required fields to match a contribution.
-   *
-   * @return array
    */
   public function getRequiredFieldsForMatch(): array {
     return [[$this->getBaseEntity() . '.id']];
@@ -141,8 +135,6 @@ class GenericParser extends ImportParser {
 
   /**
    * Get required fields to create a contribution.
-   *
-   * @return array
    */
   protected function getRequiredFieldsForCreate(): array {
     $fields = [];

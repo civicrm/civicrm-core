@@ -1199,8 +1199,6 @@ class CRM_Utils_Token {
 
   /**
    * Get token deprecation information.
-   *
-   * @return array
    */
   public static function getTokenDeprecations(): array {
     return [

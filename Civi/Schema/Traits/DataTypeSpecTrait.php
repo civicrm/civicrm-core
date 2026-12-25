@@ -109,9 +109,6 @@ trait DataTypeSpecTrait {
     return $this;
   }
 
-  /**
-   * @return string|null
-   */
   public function getFkColumn(): ?string {
     return $this->fkColumn;
   }
@@ -125,9 +122,6 @@ trait DataTypeSpecTrait {
     return $this;
   }
 
-  /**
-   * @return array|null
-   */
   public function getDfkEntities(): ?array {
     return $this->dfkEntities;
   }

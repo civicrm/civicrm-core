@@ -103,9 +103,6 @@ class api_v3_MailingABTest extends CiviUnitTestCase {
     ]);
   }
 
-  /**
-   * @return array
-   */
   public static function groupPctProvider(): array {
     // array(int $totalSize, int $groupPct, int $expectedCountA, $expectedCountB, $expectedCountC)
     $cases = [];

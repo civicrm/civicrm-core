@@ -88,8 +88,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
 
   /**
    * Create an import object.
-   *
-   * @return \Civi\Import\ActivityParser
    */
   protected function createImportObject(array $fields): ActivityParser {
     $mapper = [];
@@ -178,7 +176,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
 
   /**
    * Dataprovider for some import tests.
-   * @return array
    */
   public static function activityImportValidationProvider(): array {
     /**
@@ -328,9 +325,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
     ];
   }
 
-  /**
-   * @return array
-   */
   protected function getMapperFromFieldMappings(array $mappings): array {
     $mapper = [];
     foreach ($mappings as $mapping) {
@@ -399,7 +393,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return int
    * @noinspection PhpDocMissingThrowsInspection
    */
   protected function getUserJobID(array $submittedValues = []): int {
@@ -435,8 +428,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    * Get the import's datasource form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_Activity_Import_Form_DataSource', $submittedValues);
@@ -446,8 +437,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    * Get the import's mapField form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_Activity_Import_Form_MapField', $submittedValues, ['id' => $this->userJobID]);
@@ -457,8 +446,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    * Get the import's preview form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_Activity_Import_Form_Preview', $submittedValues, ['id' => $this->userJobID]);

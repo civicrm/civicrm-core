@@ -47,8 +47,6 @@ class CRM_Upgrade_Incremental_php_FiveSixty extends CRM_Upgrade_Incremental_Base
 
   /**
    * Add FK to civicrm_job_log.job_id
-   *
-   * @return bool
    */
   public static function addJobLogForeignKey(): bool {
     // Update the comment for the job_id column

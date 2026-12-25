@@ -63,7 +63,6 @@ class OpensslCipherSuite implements CipherSuiteInterface {
    * Given a master key, derive a pair of encryption+authentication keys.
    *
    * @param string $masterKey
-   * @return array
    */
   protected function createEncAuthKeys($masterKey): array {
     return [

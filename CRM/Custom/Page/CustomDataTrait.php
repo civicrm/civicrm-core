@@ -27,7 +27,6 @@ trait CRM_Custom_Page_CustomDataTrait {
   /**
    * Get the custom values for the entity ready to be displayed on the form.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    *
    */

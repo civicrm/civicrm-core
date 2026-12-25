@@ -63,8 +63,6 @@ class PageWrapper {
 
   /**
    * Get all variables assigned to the template.
-   *
-   * @return array
    */
   public function getTemplateVariables(): array {
     return $this->templateVariables;
@@ -73,7 +71,6 @@ class PageWrapper {
   /**
    * Get a variable assigned to the template.
    *
-   * @return mixed
    * @throws \CRM_Core_Exception
    */
   public function getTemplateVariable(string $name): mixed {

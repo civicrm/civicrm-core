@@ -26,8 +26,6 @@ class CRM_Member_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Membership';
@@ -112,8 +110,6 @@ class CRM_Member_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get fields which need to be returned to render another token.
-   *
-   * @return array
    */
   public function getDependencies(): array {
     return ['fee' => 'membership_type_id.minimum_fee'];

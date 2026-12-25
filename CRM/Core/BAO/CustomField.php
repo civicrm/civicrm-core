@@ -120,8 +120,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
 
   /**
    * Converts the 'data_type' property to the format used by Api4 and EntityRepository
-   *
-   * @return string
    */
   public static function getDataTypeString(array $customField): string {
     $map = [
@@ -595,7 +593,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
    *   Short name (custom_123) or long name (GroupName.FieldName)
    *
    * @see self::getShortNameFromLongName()
-   * @return array|null
    * @throws CRM_Core_Exception
    */
   public static function getFieldByName(string $name): ?array {
@@ -2691,8 +2688,6 @@ WHERE      f.id IN ($ids)";
 
   /**
    * Determine if an HTML type (optionally for a specific data type) supports option groups.
-   *
-   * @return bool
    */
   public static function hasOptionGroup(string $htmlType, ?string $dataType = NULL): bool {
     $htmlTypes = array_column(Civi::entity('CustomField')->getOptions('html_type'), NULL, 'id');
@@ -2782,7 +2777,6 @@ WHERE      f.id IN ($ids)";
 
   /**
    * Get api4 entity name for this field
-   * @return string
    */
   public function getEntityName(): string {
     $customGroup = self::getField($this->id)['custom_group'];
@@ -2839,7 +2833,6 @@ WHERE      f.id IN ($ids)";
    * @param string $operation
    *   add|modify|delete
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function prepareCreateParams($field, $operation): array {

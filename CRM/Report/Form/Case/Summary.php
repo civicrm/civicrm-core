@@ -213,9 +213,6 @@ class CRM_Report_Form_Case_Summary extends CRM_Report_Form {
     $this->_select = 'SELECT ' . implode(', ', $select) . ' ';
   }
 
-  /**
-   * @return array
-   */
   public static function formRule(array $fields): array {
     $errors = [];
     if (empty($fields['relationship_type_id_value']) &&

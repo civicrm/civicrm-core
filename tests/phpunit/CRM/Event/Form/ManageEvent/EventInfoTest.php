@@ -11,8 +11,6 @@ class CRM_Event_Form_ManageEvent_EventInfoTest extends CiviUnitTestCase {
 
   /**
    * Set up a correct array of form values.
-   *
-   * @return array
    */
   private function getCorrectFormFields(): array {
     return [
@@ -386,8 +384,6 @@ class CRM_Event_Form_ManageEvent_EventInfoTest extends CiviUnitTestCase {
 
   /**
    * Data Provider to test both regular events and event templates.
-   *
-   * @return array
    */
   public static function isTemplateProvider(): array {
     return [['0'], ['1']];

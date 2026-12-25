@@ -57,8 +57,6 @@ class OrderCompleteEvent extends GenericHookEvent {
 
   /**
    * Allow us to strictly limit (and deprecate/introduce) accepted parameters
-   *
-   * @return array
    */
   private function validateParams(array $params): array {
     $paramsWhitelist = [

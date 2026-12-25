@@ -45,24 +45,16 @@ class FormWrapper {
     return $this->exception;
   }
 
-  /**
-   * @return null|array
-   */
   public function getMail(): ?array {
     return $this->mail;
   }
 
-  /**
-   * @return array
-   */
   public function getFirstMail(): array {
     return $this->mail ? (array) reset($this->mail) : [];
   }
 
   /**
    * Get the number of emails sent.
-   *
-   * @return int
    */
   public function getMailCount(): int {
     return count((array) $this->mail);
@@ -72,9 +64,6 @@ class FormWrapper {
     return $this->getFirstMail()['body'] ?? '';
   }
 
-  /**
-   * @return array
-   */
   public function getTemplateVariables(): array {
     return $this->templateVariables;
   }
@@ -86,8 +75,6 @@ class FormWrapper {
    * outputs / actions. But for some embedded search forms...
    *
    * @param string $name
-   *
-   * @return mixed
    */
   public function getValueSetOnForm($name): mixed {
     return $this->form->get($name);
@@ -129,8 +116,6 @@ class FormWrapper {
 
   /**
    * Get the default values calculated by the form's setDefaultValues().
-   *
-   * @return array
    */
   public function getDefaultValues(): array {
     return $this->defaults;
@@ -156,8 +141,6 @@ class FormWrapper {
 
   /**
    * Process a CiviCRM form.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   public function processForm(int $state = self::SUBMITTED): self {
     \CRM_Core_Smarty::singleton()->pushScope([]);

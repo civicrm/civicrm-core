@@ -12,7 +12,6 @@ class CRM_Standaloneusers_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Ensure that we're installing on suitable environment.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function preInstall(): void {

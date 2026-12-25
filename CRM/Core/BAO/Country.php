@@ -78,8 +78,6 @@ class CRM_Core_BAO_Country extends CRM_Core_DAO_Country {
 
   /**
    * Provide cached default contact country.
-   *
-   * @return string|null
    */
   public static function defaultContactCountry(): ?string {
     $defaultContactCountry = Civi::settings()->get('defaultContactCountry');
@@ -148,8 +146,6 @@ class CRM_Core_BAO_Country extends CRM_Core_DAO_Country {
 
   /**
    * Provide cached default country name.
-   *
-   * @return string|null
    */
   public static function defaultContactCountryName(): ?string {
     $defaultContactCountry = Civi::settings()->get('defaultContactCountry');
@@ -164,8 +160,6 @@ class CRM_Core_BAO_Country extends CRM_Core_DAO_Country {
 
   /**
    * Provide cached default currency symbol.
-   *
-   * @return string
    */
   public static function defaultCurrencySymbol(?string $defaultCurrency = NULL): string {
     $cachedSymbol = Civi::$statics[__METHOD__] ?? NULL;

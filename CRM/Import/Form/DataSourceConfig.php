@@ -29,8 +29,6 @@ class CRM_Import_Form_DataSourceConfig extends CRM_Import_Forms {
 
   /**
    * Set dataSource default values.
-   *
-   * @return CRM_Import_Form_DataSourceConfig
    */
   public function setDataSourceDefaults(array $dataSourceDefaults): CRM_Import_Form_DataSourceConfig {
     $this->dataSourceDefaults = $dataSourceDefaults;

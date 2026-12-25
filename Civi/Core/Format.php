@@ -29,8 +29,6 @@ class Format extends \Civi\Core\Service\AutoService {
    *   Currency, defaults to site currency if not provided.
    * @param string|null $locale
    *
-   * @return string
-   *
    * @throws \CRM_Core_Exception
    *
    * @noinspection PhpDocMissingThrowsInspection
@@ -62,7 +60,6 @@ class Format extends \Civi\Core\Service\AutoService {
    *   By default this will set it to round to 8 places and not
    *   add any padding.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function number($amount, ?string $locale = NULL, array $attributes = [
@@ -82,8 +79,6 @@ class Format extends \Civi\Core\Service\AutoService {
    * @param string|float|int $amount
    * @param string $currency
    * @param string|null $locale
-   *
-   * @return string
    *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
@@ -115,8 +110,6 @@ class Format extends \Civi\Core\Service\AutoService {
    * @param string|float|int $amount
    * @param string $currency
    *
-   * @return string
-   *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -133,8 +126,6 @@ class Format extends \Civi\Core\Service\AutoService {
    * @param string|float|int $amount
    * @param string|null $currency
    * @param string|null $locale
-   *
-   * @return string
    *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
@@ -158,8 +149,6 @@ class Format extends \Civi\Core\Service\AutoService {
    * @param string|float|int $amount
    * @param string|null $currency
    * @param string|null $locale
-   *
-   * @return string
    *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
@@ -203,8 +192,6 @@ class Format extends \Civi\Core\Service\AutoService {
    *   See https://www.php.net/manual/en/class.numberformatter.php#intl.numberformatter-constants
    * @param array $attributes
    *   See https://www.php.net/manual/en/class.numberformatter.php#intl.numberformatter-constants.unumberformatattribute
-   *
-   * @return \NumberFormatter
    *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection

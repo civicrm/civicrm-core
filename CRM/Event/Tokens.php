@@ -22,8 +22,6 @@ class CRM_Event_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Event';
@@ -160,8 +158,6 @@ class CRM_Event_Tokens extends CRM_Core_EntityTokens {
    * Get the tokens available for the event.
    *
    * Cache by event as it's l
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    *

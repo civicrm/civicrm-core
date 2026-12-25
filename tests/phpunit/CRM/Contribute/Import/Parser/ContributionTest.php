@@ -43,7 +43,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
   protected $enableBackgroundQueueOriginalValue;
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function updateContributionAction(string $action): void {
@@ -337,7 +336,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -678,8 +676,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    * Get data to test validation on.
    *
    * Enough is email or any combo of first_name, last_name, custom field.
-   *
-   * @return array
    */
   public static function validateData(): array {
     return [
@@ -908,9 +904,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
     });
   }
 
-  /**
-   * @return array
-   */
   private function getRowErrorMapping(): array {
     return [
       ['name' => 'Contact.external_identifier'],
@@ -961,8 +954,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getUserJobID(array $submittedValues = [], array $importMappings = []): int {
@@ -1084,8 +1075,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
    * Get the import's datasource form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_Contribute_Import_Form_DataSource', $submittedValues);
@@ -1095,8 +1084,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
    * Get the import's mapField form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getMapFieldForm(array $submittedValues = ['_qf_default' => 1]): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_Contribute_Import_Form_MapField', $submittedValues, ['id' => $this->userJobID]);
@@ -1106,15 +1093,12 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
    * Get the import's preview form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_CiviImport_Form_Generic_Preview', $submittedValues, ['id' => $this->userJobID]);
   }
 
   /**
-   * @return \CRM_Import_DataSource_CSV
    * @throws \CRM_Core_Exception
    */
   private function importContributionsDotCSV(array $submittedValues = [], string $action = 'create', array $entityConfiguration = []): CRM_Import_DataSource_CSV {

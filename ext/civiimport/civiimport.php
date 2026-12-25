@@ -77,8 +77,6 @@ function civiimport_civicrm_entityTypes(array &$entityTypes): void {
  * but we have had lots of back & forth so the principle is - call this if
  * we know caching could be scary - call the other for 'whatever caching is
  * most performant'.
- *
- * @return array
  */
 function _civiimport_civicrm_get_import_tables(): array {
   if (isset(Civi::$statics['civiimport_tables'])) {

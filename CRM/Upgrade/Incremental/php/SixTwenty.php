@@ -255,8 +255,6 @@ class CRM_Upgrade_Incremental_php_SixTwenty extends CRM_Upgrade_Incremental_Base
 
   /**
    * Update WordReplacement index and backfill language.
-   *
-   * @return bool
    */
   public static function updateWordReplacements(CRM_Queue_TaskContext $ctx): bool {
     if (!CRM_Core_BAO_SchemaHandler::checkIfIndexExists('civicrm_word_replacement', 'temp_domain_id')) {

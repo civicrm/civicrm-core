@@ -1203,8 +1203,6 @@ class CRM_Utils_System {
 
   /**
    * Set the html header to direct robots not to index the page.
-   *
-   * @return void
    */
   public static function setNoRobotsFlag(): void {
     $region = CRM_Core_Region::instance('html-header', TRUE);
@@ -1949,8 +1947,6 @@ class CRM_Utils_System {
 
   /**
    * Output JSON response to the client
-   *
-   * @return void
    */
   public static function sendJSONResponse(array $response, int $httpResponseCode = 200): void {
     CRM_Core_Config::singleton()->userSystem->sendJSONResponse($response, $httpResponseCode);

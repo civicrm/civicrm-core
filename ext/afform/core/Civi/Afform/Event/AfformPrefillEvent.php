@@ -28,9 +28,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
     $this->records =& $records;
   }
 
-  /**
-   * @return array
-   */
   public function getRecords(): array {
     return $this->records;
   }
@@ -45,8 +42,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
 
   /**
    * Returns the field values for a record index.
-   *
-   * @return array
    */
   public function getValues(int $index = 0): array {
     return $this->records[$index]['fields'] ?? [];

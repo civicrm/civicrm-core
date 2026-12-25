@@ -83,8 +83,6 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Get the id for the given type.
-   *
-   * @return int
    */
   public function getMembershipTypeID(string $name): int {
     return CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'membership_type_id', $name);
@@ -1586,9 +1584,6 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->assertNull(array_pop($options['values']));
   }
 
-  /**
-   * @return void
-   */
   public function validateGetResult(array $result): void {
     $this->assertEquals($result['contact_id'], $this->_contactID);
     $this->assertEquals($this->getMembershipTypeID('General'), $result['membership_type_id']);

@@ -800,7 +800,6 @@ SET    version = '$version'
   /**
    * Finalize the core upgrade.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function doCoreFinish(CRM_Queue_TaskContext $ctx): bool {
@@ -848,7 +847,6 @@ SET    version = '$version'
 
   /**
    * After core schema is up-to-date, ensure that
-   * @return bool
    */
   public static function enqueueExtUpgrades(CRM_Queue_TaskContext $ctx): bool {
     CRM_Core_Config::singleton(TRUE, TRUE);
@@ -872,8 +870,6 @@ SET    version = '$version'
    *   the target (final) revision.
    * @param string $postUpgradeMessageFile
    *   path of a modifiable file which lists the post-upgrade messages.
-   *
-   * @return bool
    */
   public static function doFinalMessages(CRM_Queue_TaskContext $ctx, $originalVer, $latestVer, $postUpgradeMessageFile): bool {
     // There are currently no final messages to list. However, this stub may be useful for future messages.
@@ -886,8 +882,6 @@ SET    version = '$version'
    * This is called by all upgrade-runners (inside or outside of `civicrm-core.git`).
    * Removing it would be a breaky-annoying process; it would foreclose future use;
    * and it would produce no tangible benefits.
-   *
-   * @return bool
    */
   public static function doFinish(): bool {
     $session = CRM_Core_Session::singleton();

@@ -44,8 +44,6 @@ trait EventTestTrait {
    *
    * @param string $identifier
    *   Index for storing event ID in ids array.
-   *
-   * @return array
    */
   protected function eventCreatePaid(array $eventParameters = [], array $priceSetParameters = [], string $identifier = 'PaidEvent'): array {
     $eventParameters = array_merge($this->getEventExampleData(), $eventParameters);
@@ -106,8 +104,6 @@ trait EventTestTrait {
    *
    * @param string $identifier
    *   Index for storing event ID in ids array.
-   *
-   * @return array
    */
   protected function eventCreateUnpaid(array $eventParameters = [], string $identifier = 'event'): array {
     $eventParameters = array_merge($this->getEventExampleData(), $eventParameters);
@@ -137,8 +133,6 @@ trait EventTestTrait {
    *
    * If only one has been created it will be selected. Otherwise
    * you should pass in the appropriate identifier.
-   *
-   * @return int
    */
   protected function getEventID(string $identifier = 'event'): int {
     if (isset($this->ids['Event'][$identifier])) {
@@ -166,8 +160,6 @@ trait EventTestTrait {
    *
    * Note this does not actually retrieve the event from the database
    * although it arguably might be more useful.
-   *
-   * @return array
    */
   protected function getEvent(string $identifier): array {
     foreach ($this->testRecords as $record) {
@@ -191,8 +183,6 @@ trait EventTestTrait {
    * @param array $params
    *   Name-value pair for an event.
    * @param string $identifier
-   *
-   * @return array
    */
   public function eventCreate(array $params = [], string $identifier = 'event'): array {
     try {
@@ -213,8 +203,6 @@ trait EventTestTrait {
 
   /**
    * Get example data with which to create the event.
-   *
-   * @return array
    */
   protected function getEventExampleData(string $name = 'PaidEvent'): array {
     try {

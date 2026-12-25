@@ -417,9 +417,6 @@ class CRM_Core_ResourcesTest extends CiviUnitTestCase {
     ], $this->res->getSettings()['strings'] ?? []);
   }
 
-  /**
-   * @return CRM_Extension_Mapper
-   */
   private function createMapper(): CRM_Extension_Mapper {
     $basedir = rtrim($this->createTempDir('ext-'), '/');
     mkdir("$basedir/com.example.ext");
@@ -441,9 +438,6 @@ class CRM_Core_ResourcesTest extends CiviUnitTestCase {
     $this->assertEquals($expected, $resources->addCacheCode($url));
   }
 
-  /**
-   * @return array
-   */
   public static function urlForCacheCodeProvider(): array {
     $cacheBusterString = Civi::resources()
       ->setCacheCode(self::$cacheBusterString)

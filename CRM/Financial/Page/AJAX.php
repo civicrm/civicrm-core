@@ -479,7 +479,6 @@ class CRM_Financial_Page_AJAX {
   /**
    * Get a summary of the batch..
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function makeBatchSummary(int $batchID): array {

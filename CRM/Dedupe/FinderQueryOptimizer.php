@@ -132,7 +132,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * Lookup queries are returned unchanged, as they match contacts against the
    * lookup parameters rather than finding pairs.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getContactIDFilteredQuery(array $query): string {
@@ -155,8 +154,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * Generally this is along the lines of entity_table = civicrm_contact
    * although for the contact table it could be the id restriction.
-   *
-   * @return string
    */
   private function getRuleTableFilter(string $tableName): string {
     if ($tableName === 'civicrm_contact') {
@@ -173,7 +170,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getRuleFieldFilter(array $rule): string {
@@ -224,8 +220,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * records for the RuleGroup::thresholdQuery() to retrieve.
    *
    * @internal do not call from outside tested core code.
-   *
-   * @return array
    */
   public function getFindQueries(): array {
     $this->optimizedQueries = $this->getUsableQueries();
@@ -247,8 +241,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * For example if we always use first_name and last_name together then
    * we combine these 2 queries.
-   *
-   * @return array
    */
   public function getCombinableQueries(): array {
     $possibleCombinations = [];
@@ -337,8 +329,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * never contribute to reaching the threshold - e.g if the rule requires a threshold of 8
    * and has 3 fields with weights 1, 3, and 5 the field with a weight of 1 is unusable as
    * it will never make a difference to the outcome.
-   *
-   * @return bool
    */
   private function isQueryUsable(array $query): bool {
     foreach ($this->getValidCombinations() as $validCombination) {
@@ -377,9 +367,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
     return $singleTableCombinableQueries;
   }
 
-  /**
-   * @return void
-   */
   public function setQueryResult(int $affectedRows, string $queryKey): void {
     $this->optimizedQueries[$queryKey]['found_rows'] = $affectedRows;
   }
@@ -389,8 +376,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * A query is usable when it could contribute to making a match - e.g if the threshold is 8
    * and there are 3 queries with weights of 5, 3, and 1 the first 2 are usable.
-   *
-   * @return array
    */
   public function getUsableQueries(): array {
     $queries = $this->queries;
@@ -402,9 +387,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
     return $queries;
   }
 
-  /**
-   * @return array
-   */
   public function getCombinedQuery(array $queries): array {
     $tables = isset($queries['civicrm_contact']) ? ['civicrm_contact' => ['alias' => 't1', 'query' => []]] : [array_key_first($queries) => ['alias' => 't1', 'query' => []]];
     foreach ($queries as $table => $tableQueries) {
@@ -444,9 +426,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
     return [$combinedKey => $combinedQuery];
   }
 
-  /**
-   * @return array
-   */
   public function getSingleTableCombinedQuery(array $tableQueries, string $tableAlias): array {
     $combinedQuery = ['field' => [], 'criteria' => [], 'weight' => 0];
     foreach ($tableQueries as $queryDetail) {
@@ -487,8 +466,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * is already present in the opposite order or within a array covering 3 fields.
    * fields. We want to combine the greatest number of fields that are combinable
    * (as that will minimise queries) so the 3 field array is better than the 2 field array.
-   *
-   * @return bool
    */
   private function isCombinationAlreadyCovered(array $allCombinations, array $combination): bool {
     foreach ($allCombinations as $otherCombination) {
@@ -511,8 +488,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * @param array $allCombinations
    * @param array $combination
    *   e.g ['civicrm_contact.first_name.7', 'civicrm_contact.last_name.8']
-   *
-   * @return bool
    */
   private function isCombinationAlwaysTogether(array $allCombinations, array $combination): bool {
     foreach ($allCombinations as $validCombination) {
@@ -574,8 +549,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * It the optimizer being used to lookup existing contacts based on input parameters.
    *
    * @internal
-   *
-   * @return bool
    */
   public function isLookupMode(): bool {
     return !empty($this->lookupParameters);
@@ -584,7 +557,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   /**
    * Run the queries to build the duplicates table.
    *
-   * @return string
    * @throws \Civi\Core\Exception\DBQueryException
    * @throws \CRM_Core_Exception
    * @internal this query is part of a refactoring process.
@@ -757,8 +729,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *   e.g civicrm_contact.first_name
    * @param array $b
    *   e.g civicrm_address.street_address
-   *
-   * @return int
    */
   private static function isTableBigger(array $a, array $b): int {
     $tableA = $a['table'];

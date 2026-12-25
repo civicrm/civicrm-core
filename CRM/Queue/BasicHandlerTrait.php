@@ -33,7 +33,6 @@ trait CRM_Queue_BasicHandlerTrait {
    * Get a nice title for the item.
    *
    * @param \CRM_Queue_DAO_QueueItem $item
-   * @return string
    * @api
    */
   protected function getItemTitle($item): string {
@@ -45,7 +44,6 @@ trait CRM_Queue_BasicHandlerTrait {
   /**
    * Get detailed info about the item. This is used for debugging.
    *
-   * @return array
    * @api
    */
   protected function getItemDetails($item): array {
@@ -193,7 +191,6 @@ trait CRM_Queue_BasicHandlerTrait {
   }
 
   /**
-   * @return bool
    * @api
    */
   protected function validateItem($item): bool {

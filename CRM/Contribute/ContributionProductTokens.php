@@ -21,8 +21,6 @@ class CRM_Contribute_ContributionProductTokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'ContributionProduct';
@@ -80,7 +78,6 @@ class CRM_Contribute_ContributionProductTokens extends CRM_Core_EntityTokens {
   /**
    * Get the fields required to prefetch the entity.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getPrefetchFields(TokenValueEvent $e): array {

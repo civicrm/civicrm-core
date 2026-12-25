@@ -573,9 +573,6 @@ class ACLGetTest extends \CiviUnitTestCase {
     $this->assertSame(0, $result['count']);
   }
 
-  /**
-   * @return array
-   */
   public static function entities(): array {
     return [
       ['contribution', 3],
@@ -953,8 +950,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Get the contacts for the activity.
-   *
-   * @return array
    */
   protected function getActivityContacts($activity): array {
     $contactFields = [
@@ -1835,9 +1830,6 @@ class ACLGetTest extends \CiviUnitTestCase {
     $this->cleanupCachedPermissions();
   }
 
-  /**
-   * @return int
-   */
   private function createPermissionedUser(array $permissions): int {
     $this->setPermissions($permissions);
     return $this->createLoggedInUser();

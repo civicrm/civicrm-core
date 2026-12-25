@@ -86,7 +86,6 @@ class CRM_Mailing_Page_ViewTest extends CiviUnitTestCase {
    *
    * One group is a smarty group of all individuals.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function setupMailing(): void {

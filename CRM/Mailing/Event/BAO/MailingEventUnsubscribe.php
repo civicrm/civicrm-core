@@ -594,7 +594,6 @@ SELECT DISTINCT(civicrm_mailing_event_queue.contact_id) as contact_id,
    * If we are unsubscribing from one of an a-b test we want to unsubscribe from the
    * 'a' variant which has the relevant information.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private static function getRelevantMailingID(int $queue_id): int {

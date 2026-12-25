@@ -99,8 +99,6 @@ class Request {
    * APIv4 resolves these names to class names and methods. Reject namespace
    * separators and other path-like characters so request input cannot steer
    * class_exists() or dynamic dispatch toward unintended classes.
-   *
-   * @return bool
    */
   private static function isValidApiName(string $name): bool {
     return (bool) preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $name);

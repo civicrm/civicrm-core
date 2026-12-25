@@ -49,8 +49,6 @@ trait CRM_Contact_Form_Task_SMSTrait {
 
   /**
    * Get SMS provider parameters.
-   *
-   * @return array
    */
   protected function getSmsProviderParams(): array {
     // $smsParams carries all the arguments provided on form (or via hooks), to the provider->send() method
@@ -66,7 +64,6 @@ trait CRM_Contact_Form_Task_SMSTrait {
    *
    * @internal
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -408,8 +405,6 @@ trait CRM_Contact_Form_Task_SMSTrait {
 
   /**
    * List available tokens for this form.
-   *
-   * @return array
    */
   public function listTokens(): array {
     $tokenProcessor = new TokenProcessor(Civi::dispatcher(), ['schema' => ['contactId']]);

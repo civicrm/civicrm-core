@@ -152,7 +152,6 @@ class StringVisitor {
    *   Supports wildcard (*) to iterate over arrays of objects.
    * @param callable $callback
    *   function(string $value, string $context): string
-   * @return void
    */
   protected function defnLookupTranslate(array &$defn, string $selector, callable $callback): void {
     $subsels = explode('.', $selector);
@@ -195,8 +194,6 @@ class StringVisitor {
 
   /**
    * Check whether an ancestor or descendant of $item has already been visited.
-   *
-   * @return bool
    */
   protected function hasVisitedRelative(\DOMElement $item, \SplObjectStorage $visited): bool {
     for ($parent = $item->parentNode; $parent; $parent = $parent->parentNode) {

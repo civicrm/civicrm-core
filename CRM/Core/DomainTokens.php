@@ -85,7 +85,6 @@ class CRM_Core_DomainTokens extends AbstractTokenSubscriber {
    *
    * This function will be made protected soon...
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @internal
    */

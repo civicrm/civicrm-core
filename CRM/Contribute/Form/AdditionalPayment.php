@@ -482,7 +482,6 @@ class CRM_Contribute_Form_AdditionalPayment extends CRM_Contribute_Form_Abstract
    *
    * The refund|owed is not great - perhaps move to positive & negative.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getPaymentType():string {
@@ -508,9 +507,6 @@ class CRM_Contribute_Form_AdditionalPayment extends CRM_Contribute_Form_Abstract
     return $this->getPaymentType() === 'refund';
   }
 
-  /**
-   * @return float
-   */
   protected function getAmountDue(): float {
     if (!isset($this->amountDue)) {
       $this->amountDue = CRM_Contribute_BAO_Contribution::getContributionBalance($this->getContributionID());
@@ -573,16 +569,11 @@ class CRM_Contribute_Form_AdditionalPayment extends CRM_Contribute_Form_Abstract
 
   /**
    * Get the payment processor ID.
-   *
-   * @return int
    */
   public function getPaymentProcessorID(): int {
     return (int) ($this->getSubmittedValue('payment_processor_id') ?: $this->_paymentProcessor['id']);
   }
 
-  /**
-   * @return bool
-   */
   public function isViewMode(): bool {
     $isShowPayments = $this->_view === 'transaction' && ($this->_action & CRM_Core_Action::BROWSE);
     return $isShowPayments;

@@ -355,8 +355,6 @@ class CRM_Member_BAO_MembershipTypeTest extends CiviUnitTestCase {
 
   /**
    * Create a general membership type.
-   *
-   * @return int
    */
   private function createGeneralMembershipType(): int {
     $params = [

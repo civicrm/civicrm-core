@@ -41,8 +41,6 @@ trait PageTrait {
 
   /**
    * Get a variable the page assigned to the template.
-   *
-   * @return mixed
    */
   protected function getPageTemplateVariable(string $name): mixed {
     return $this->page->getTemplateVariable($name);

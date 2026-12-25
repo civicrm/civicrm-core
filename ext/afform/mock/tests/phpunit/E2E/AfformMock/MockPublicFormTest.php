@@ -495,7 +495,6 @@ class MockPublicFormTest extends \Civi\AfformMock\FormTestCase {
    * @param bool $jsonBody
    *   Send params in an `application/json` POST body, with the token in the X-Civi-Auth header.
    *
-   * @return \Psr\Http\Message\ResponseInterface
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   protected function callApi4AuthToken(array $auth, string $entity, string $action, array $params = [], bool $jsonBody = FALSE): \Psr\Http\Message\ResponseInterface {
@@ -517,7 +516,6 @@ class MockPublicFormTest extends \Civi\AfformMock\FormTestCase {
   /**
    * Opening $url may generate a session-cookie. Does that cookie authenticate you as $contactId?
    *
-   * @return void
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   protected function assertUrlSessionContact(string $url, ?int $contactId): void {

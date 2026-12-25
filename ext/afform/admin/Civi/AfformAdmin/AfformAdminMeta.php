@@ -12,9 +12,6 @@ use CRM_AfformAdmin_ExtensionUtil as E;
 
 class AfformAdminMeta {
 
-  /**
-   * @return array
-   */
   public static function getAdminSettings(): array {
     // Check minimum permission needed to reach this
     if (!\CRM_Core_Permission::check('manage own afform')) {
@@ -67,7 +64,6 @@ class AfformAdminMeta {
 
   /**
    * Converts info from API.Entity.get to an array of afform entity metadata
-   * @return array
    */
   private static function entityToAfformMeta(array $info): array {
     $meta = [
@@ -199,8 +195,6 @@ class AfformAdminMeta {
 
   /**
    * Loads metadata for the gui editor.
-   *
-   * @return array
    */
   public static function getMetadata(): array {
     $data = \Civi::cache('metadata')->get('afform_admin.metadata');

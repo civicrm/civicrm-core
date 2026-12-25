@@ -72,8 +72,6 @@ class CRM_Activity_Selector_SearchTest extends CiviUnitTestCase {
 
   /**
    * Get the result of the search.
-   *
-   * @return array
    */
   protected function getSearchRows(array $queryParams = [], ?CRM_Utils_Sort $sort = NULL): array {
     $searchSelector = new CRM_Activity_Selector_Search($queryParams, CRM_Core_Action::VIEW);

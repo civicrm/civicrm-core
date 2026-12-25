@@ -382,8 +382,6 @@ class CRM_Extension_System {
   /**
    * Validate that a url matches trusted hosts
    * @param string $url - url for extension directory or download
-   *
-   * @return bool
    */
   public function checkTrustedUrl(string $url): bool {
     $url_host = parse_url($url, PHP_URL_HOST);

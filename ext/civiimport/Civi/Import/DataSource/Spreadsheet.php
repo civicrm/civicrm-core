@@ -70,8 +70,6 @@ class Spreadsheet extends \CRM_Import_DataSource implements DataSourceInterface 
   /**
    * Is the value in the uploaded file field a valid spreadsheet.
    *
-   * @return bool
-   *
    * @noinspection PhpUnused
    */
   public static function isValidSpreadsheet(array $file): bool {
@@ -86,8 +84,6 @@ class Spreadsheet extends \CRM_Import_DataSource implements DataSourceInterface 
 
   /**
    * Get default values for excel dataSource fields.
-   *
-   * @return array
    */
   public function getDefaultValues(): array {
     return [

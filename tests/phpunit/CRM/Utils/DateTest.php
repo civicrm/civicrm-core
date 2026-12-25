@@ -336,7 +336,6 @@ class CRM_Utils_DateTest extends CiviUnitTestCase {
 
   /**
    * dataProvider for testRelativeToAbsoluteGeneral()
-   * @return array
    */
   public static function relativeDateProvider(): array {
     return [

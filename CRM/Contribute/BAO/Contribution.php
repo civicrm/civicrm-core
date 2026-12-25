@@ -92,8 +92,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    *
    * @param int|string $paymentInstrumentID
    *
-   * @return array
-   *
    * @internal
    */
   public static function getPaymentInstrumentFields($paymentInstrumentID): array {
@@ -307,7 +305,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    * not already supplied. This is intended to be deprecated - we should get the correct line
    * items incoming.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function getFullLineItems(array &$params, ?int $contributionID): array {
@@ -728,8 +725,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   /**
    * Note: Invoice IDs are generated all over the place.
    *   This function was added to consolidate that so we have one place where the IDs are generated
-   *
-   * @return string
    */
   public static function generateInvoiceID(): string {
     try {
@@ -1197,7 +1192,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    * @param int $contributionID
    * @param int $recurringContributionID
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected static function isEmailReceipt(?bool $isEmailReceipt, int $contributionID, $recurringContributionID): bool {
@@ -2038,9 +2032,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
     ];
   }
 
-  /**
-   * @return int|null
-   */
   public static function getDefaultPaymentInstrumentID(): ?int {
     return key(CRM_Core_OptionGroup::values('payment_instrument',
       FALSE, FALSE, FALSE, 'AND is_default = 1')
@@ -2361,8 +2352,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
    * CRM_Contribute_Form_Contribution::getAvailableContributionStatuses()
    * (which filters the status-change dropdown) call this, so the two can't
    * drift apart again.
-   *
-   * @return bool
    */
   public static function isValidStatusTransition(int $oldContributionStatusID, int $newContributionStatusID): bool {
     $contributionStatuses = array_column(\Civi::entity('Contribution')->getOptions('contribution_status_id'), NULL, 'id');
@@ -3272,8 +3261,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Create array of last financial item id's.
-   *
-   * @return array
    */
   public static function getLastFinancialItemIds(int $contributionId): array {
     $sql = "SELECT fi.id, li.price_field_value_id, li.tax_amount, fi.financial_account_id
@@ -3305,8 +3292,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Get invoice_number for contribution.
-   *
-   * @return string|null
    */
   public static function getInvoiceNumber(int $contributionID): ?string {
     $invoicePrefix = Civi::settings()->get('invoice_prefix');
@@ -3316,7 +3301,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
   /**
    * Load the values needed for the event message.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function loadEventMessageTemplateParams(int $eventID, int $participantID): array {
@@ -3334,8 +3318,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Get the activity source and target contacts linked to a contribution
-   *
-   * @return array
    */
   private static function getActivitySourceAndTarget($activityId): array {
     $activityContactQuery = ActivityContact::get(FALSE)->setWhere([

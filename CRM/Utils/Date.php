@@ -233,8 +233,6 @@ class CRM_Utils_Date {
    *
    * These are the formats that this class is able to convert into a standard format
    * provided it knows the input format. These are used when doing an import.
-   *
-   * @return array
    */
   public static function getAvailableInputFormats(bool $isShowTime): array {
     if ($isShowTime) {
@@ -497,8 +495,6 @@ class CRM_Utils_Date {
    * Format the field according to the site's preferred date format.
    *
    * This is likely to look something like December 31st, 2020.
-   *
-   * @return string
    */
   public static function formatDateOnlyLong(string $date):string {
     return CRM_Utils_Date::customFormat($date, Civi::settings()->get('dateformatFull'));
@@ -582,8 +578,6 @@ class CRM_Utils_Date {
    * Validate input date against the input type.
    *
    * @internal Function signature subject to change without notice.
-   *
-   * @return bool
    */
   protected static function validateDateInput(string $inputValue, int $dateType = self::DATE_yyyy_mm_dd): bool {
     // @todo - return these regex from the same function that returns the values in getAvailableInputFormats()
@@ -634,8 +628,6 @@ class CRM_Utils_Date {
    * @see https://www.w3.org/TR/NOTE-datetime
    *
    * @internal
-   *
-   * @return string
    */
   protected static function getTimeRegex(): string {
     return "/([T\s](([01]*\d)|[2][0-3])(:([0-5]\d)){1,2}([+|-]\d{2}:\d{2}|Z)?)$/";
@@ -1467,8 +1459,6 @@ class CRM_Utils_Date {
    *   Date string as entered.
    * @param int $dateType
    *   One of the constants like CRM_Utils_Date::DATE_yyyy_mm_dd.
-   *
-   * @return null|string
    */
   public static function formatDate($date, int $dateType = self::DATE_yyyy_mm_dd): ?string {
     // This empty check is never hit in practice - hence it is ok to treat it the same as bad data.
@@ -1675,8 +1665,6 @@ class CRM_Utils_Date {
    * @param int $monthPlacement eg. 2 for the second section of the string
    *
    * @internal
-   *
-   * @return string
    */
   protected static function getDateElement(string $date, string $separator, int $monthPlacement): string {
     $element = explode($separator, $date)[$monthPlacement - 1];
@@ -1712,8 +1700,6 @@ class CRM_Utils_Date {
    * @param int $yearPlacement
    *
    * @internal
-   *
-   * @return string
    */
   protected static function replaceShortYear($date, string $separator, int $yearPlacement): string {
     $year = self::getDateElement($date, $separator, $yearPlacement);
@@ -1758,7 +1744,6 @@ class CRM_Utils_Date {
    * /^(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec),?\s?\d\d,?\s]?\d\d\d\d$/
    *
    *
-   * @return string
    * @internal
    *
    */
@@ -1772,8 +1757,6 @@ class CRM_Utils_Date {
    *
    * The IF() accounts for the possibility that the date has already passed, & so skips to next year.
    * The INTERVAL() functions correctly handle leap years.
-   *
-   * @return string
    */
   public static function getAnniversarySql(string $dateColumn): string {
     return "IF(

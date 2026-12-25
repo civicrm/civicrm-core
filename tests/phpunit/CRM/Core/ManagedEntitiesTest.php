@@ -150,7 +150,6 @@ class CRM_Core_ManagedEntitiesTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return array|null
    * @throws CRM_Core_Exception
    */
   private function getManagedEntity(string $moduleName, string $managedName):? array {

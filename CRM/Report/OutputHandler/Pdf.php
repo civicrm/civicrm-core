@@ -22,8 +22,6 @@ class CRM_Report_OutputHandler_Pdf extends OutputHandlerBase implements OutputHa
    *
    * The class member $form isn't set yet at this point since we don't
    * even know if we're in play yet, so the form is a parameter.
-   *
-   * @return bool
    */
   public function isOutputHandlerFor(CRM_Report_Form $form):bool {
     return ($form->getOutputMode() === 'pdf');
@@ -32,8 +30,6 @@ class CRM_Report_OutputHandler_Pdf extends OutputHandlerBase implements OutputHa
   /**
    * Return the download filename. This should be the "clean" name, not
    * a munged temporary filename.
-   *
-   * @return string
    */
   public function getFileName():string {
     return 'CiviReport.pdf';
@@ -41,8 +37,6 @@ class CRM_Report_OutputHandler_Pdf extends OutputHandlerBase implements OutputHa
 
   /**
    * Return the html body of the email.
-   *
-   * @return string
    */
   public function getMailBody():string {
     // @todo It would be nice if this was more end-user configurable, but
@@ -56,8 +50,6 @@ class CRM_Report_OutputHandler_Pdf extends OutputHandlerBase implements OutputHa
 
   /**
    * Return the report contents as a string, in this case the pdf file.
-   *
-   * @return string
    */
   public function getOutputString():string {
     return CRM_Utils_PDF_Utils::html2pdf(
@@ -95,8 +87,6 @@ class CRM_Report_OutputHandler_Pdf extends OutputHandlerBase implements OutputHa
 
   /**
    * Mime type of the attachment.
-   *
-   * @return string
    */
   public function getMimeType():string {
     return 'application/pdf';

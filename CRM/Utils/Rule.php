@@ -472,9 +472,6 @@ class CRM_Utils_Rule {
     return (bool) preg_match('/(^-?\d\d*\.\d*$)|(^-?\d\d*$)|(^-?\.\d\d*$)/', $value);
   }
 
-  /**
-   * @return bool
-   */
   public static function numberInternational(float|int|string|null $value): bool {
     $escapedThousand = preg_quote((string) \Civi::settings()->get('monetaryThousandSeparator'));
     $escapedDecimal = preg_quote((string) \Civi::settings()->get('monetaryDecimalPoint'));
@@ -651,8 +648,6 @@ class CRM_Utils_Rule {
 
   /**
    * @param mixed $value
-   *
-   * @return bool
    */
   public static function email($value): bool {
     if ($value === '' || is_null($value)) {

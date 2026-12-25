@@ -1646,7 +1646,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    *
    * @param $context
    * @param array $params
-   * @return array
    */
   public static function getExtendsEntityColumnValueOptions($context, $params): array {
     $props = $params['values'] ?? [];
@@ -1819,7 +1818,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    * Sort of the inverse of this function:
    * @see \Civi\Api4\Utils\CoreUtil::getCustomGroupExtends
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public static function getEntityForGroup(string $groupName): string {
@@ -1835,7 +1833,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    *
    * CustomGroup.extends pretty much maps 1-1 with entity names, except for facades
    * (e.g. Individual, Organization & Household) which map to their parent entity.
-   * @return string
    * @see self::getCustomGroupExtendsOptions
    */
   public static function getEntityFromExtends(string $extends): string {
@@ -2023,7 +2020,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    * @param int $fieldID
    * @param string $table
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @internal do not call this from outside core code - the signature is expected to change multiple times.
    *

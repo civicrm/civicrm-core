@@ -311,7 +311,6 @@ class CRM_Core_Invoke {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function findCallback(array $item): array {

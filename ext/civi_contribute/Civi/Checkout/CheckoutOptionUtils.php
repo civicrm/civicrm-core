@@ -24,8 +24,6 @@ class CheckoutOptionUtils {
   /**
    * Map from api4 fields on the Contribution field to param names
    * commonly used by payment processors
-   *
-   * @return array
    */
   public static function getLegacyKeyMap(): array {
     return [
@@ -148,8 +146,6 @@ class CheckoutOptionUtils {
    *   what's printed on a physical card) but doPayment() and payment
    *   processors expect a 4 digit year, so it is expanded here (assuming the
    *   current century).
-   *
-   * @return array
    */
   public static function mapCardParams(array $paramsToMap): array {
     if (array_key_exists('expiry_month', $paramsToMap)) {
@@ -172,8 +168,6 @@ class CheckoutOptionUtils {
    *   2 digit month, eg. "04".
    * @param string $year
    *   2 digit year, eg. "27".
-   *
-   * @return bool
    */
   public static function validateExpiryDate(string $month, string $year): bool {
     $fullYear = self::expandExpiryYear($year);

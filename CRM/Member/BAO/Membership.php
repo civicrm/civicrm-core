@@ -95,8 +95,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    * @param array $params
    * @param array $stored
    *   The membership's stored type and dates.
-   *
-   * @return bool
    */
   private static function changesStatusBasis(array $params, array $stored): bool {
     if (!empty($params['membership_type_id']) && (int) $params['membership_type_id'] !== (int) $stored['membership_type_id']) {
@@ -135,8 +133,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    * Rename keys given as unique field names, which copyValues() accepted, to field names.
    *
    * @internal
-   *
-   * @return array
    */
   public static function useFieldNames(array $params): array {
     foreach (self::fields() as $uniqueName => $field) {
@@ -457,7 +453,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    * 'default_membership_type_amount' price set - see
    * CRM_Price_BAO_PriceSet::getDefaultPriceSet().
    *
-   * @return array|null
    * @throws \CRM_Core_Exception
    */
   private static function getDefaultLineItem(int $membershipTypeID, int $membershipID): ?array {
@@ -1604,7 +1599,6 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
    * @param int $contactID
    * @param bool $activeOnly
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public static function getContactMembershipCount(int $contactID, $activeOnly = FALSE): int {
@@ -1639,8 +1633,6 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
    *
    * @param int $mid
    *   Membership id.
-   *
-   * @return bool
    */
   public static function isCancelSubscriptionSupported($mid): bool {
     $cacheKeyString = "$mid";
@@ -2115,8 +2107,6 @@ WHERE {$whereClause}";
    * @param int $contactID
    * @param bool $isTest
    * @param bool $onlyLifeTime
-   *
-   * @return array
    */
   public static function getAllContactMembership($contactID, $isTest = FALSE, $onlyLifeTime = FALSE) : array {
     if (!\CRM_Core_Component::isEnabled('CiviMember')) {
@@ -2558,8 +2548,6 @@ WHERE {$whereClause}";
    * @param ?int $membershipTypeID
    * @param ?int $modifiedContactID
    *
-   * @return array
-   *
    * @internal Signature may change
    */
   private static function createMembershipLog($membership, string $logStartDate = '', ?int $membershipTypeID = NULL, ?int $modifiedContactID = NULL): array {
@@ -2609,7 +2597,6 @@ WHERE {$whereClause}";
    * @param array $params
    *   The params passed to ::add(). Used to detect order / renewal writes.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   private static function syncRecurringTemplateMembershipType(int $membershipID, int $newMembershipTypeID, array $params): void {

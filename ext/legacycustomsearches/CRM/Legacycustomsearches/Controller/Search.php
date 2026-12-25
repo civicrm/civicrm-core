@@ -51,9 +51,6 @@ class CRM_Legacycustomsearches_Controller_Search extends CRM_Core_Controller {
     $this->set('entity', $this->entity);
   }
 
-  /**
-   * @return string
-   */
   public function selectorName(): string {
     return $this->get('selectorName');
   }

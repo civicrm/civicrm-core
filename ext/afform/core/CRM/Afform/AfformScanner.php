@@ -109,8 +109,6 @@ class CRM_Afform_AfformScanner extends \Civi\Core\Service\AutoService {
    * debugging performance. It's a cruel world.
    *
    * FIXME: Use a separate setting. Maybe use the asset-builder cache setting?
-   *
-   * @return bool
    */
   private function isUseCachedPaths(): bool {
     return !CRM_Core_Config::singleton()->debug;

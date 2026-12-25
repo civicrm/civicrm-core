@@ -18,8 +18,6 @@ interface DataSourceInterface {
 
   /**
    * Determine if the current user has access to this data source.
-   *
-   * @return bool
    */
   public function checkPermission(): bool;
 
@@ -46,8 +44,6 @@ interface DataSourceInterface {
    * The quick form for the datasource is added by ajax - meaning that QuickForm
    * does not see them as part of the form. However, any fields listed in this array
    * will be taken from the `$_POST` and stored to the UserJob under metadata->submitted_values.
-   *
-   * @return array
    */
   public function getSubmittableFields(): array;
 
@@ -91,20 +87,14 @@ interface DataSourceInterface {
    * This is presented to the user in the MapField screen so
    * that can see what fields they are mapping.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getColumnHeaders(): array;
 
-  /**
-   * @return self
-   */
   public function setLimit(int $limit): self;
 
   /**
    * Set the statuses to be retrieved.
-   *
-   * @return self
    */
   public function setStatuses(array $statuses): self;
 
@@ -115,8 +105,6 @@ interface DataSourceInterface {
    *
    * @param bool $nonAssociative
    *   Return as a non-associative array?
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

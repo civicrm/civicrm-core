@@ -368,8 +368,6 @@ class CRM_Core_Payment_AuthorizeNetTest extends CiviUnitTestCase {
 
   /**
    * Get some basic billing parameters.
-   *
-   * @return array
    */
   protected function getBillingParams(): array {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');

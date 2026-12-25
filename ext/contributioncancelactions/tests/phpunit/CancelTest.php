@@ -170,8 +170,6 @@ class CancelTest extends TestCase implements HeadlessInterface, HookInterface, T
    *
    * @param string $processorType
    *   Name of the payment processor type.
-   *
-   * @return int
    */
   public function createPaymentProcessor(string $processorType = 'PayPal'): int {
     return $this->createTestEntity('PaymentProcessor', [
@@ -288,8 +286,6 @@ class CancelTest extends TestCase implements HeadlessInterface, HookInterface, T
 
   /**
    * Get the event ID.
-   *
-   * @return int
    */
   protected function getEventID(): int {
     return $this->ids['Event'][0];
@@ -298,7 +294,6 @@ class CancelTest extends TestCase implements HeadlessInterface, HookInterface, T
   /**
    * Create an event and an order for a participant in that event.
    *
-   * @return int
    * @throws CRM_Core_Exception
    */
   protected function createEventOrder(): int {

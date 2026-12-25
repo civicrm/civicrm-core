@@ -189,7 +189,6 @@ class CRM_Utils_Mail {
    * system-configurations that depend on particular quirks in the drivers.
    *
    * @internal
-   * @return string
    */
   public static function pickDefaultEol(): string {
     $mailer = \Civi::service('pear_mail');
@@ -612,8 +611,6 @@ class CRM_Utils_Mail {
    * (dev/core#6202). So, in HTML, spaces inside those quotes are not used as
    * break points. A line that would still be over 998 characters is wrapped
    * at any space, as before.
-   *
-   * @return string
    */
   public static function wrapLongLines(string $body, bool $isHtml = FALSE, int $width = 750): string {
     $placeholder = "\x1A";

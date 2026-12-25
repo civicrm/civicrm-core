@@ -55,9 +55,6 @@ class CRM_Core_CodeGen_Main {
    */
   protected $verbose = TRUE;
 
-  /**
-   * @return CRM_Core_CodeGen_Main
-   */
   public function setVerbose(bool $verbose): CRM_Core_CodeGen_Main {
     $this->verbose = $verbose;
     return $this;

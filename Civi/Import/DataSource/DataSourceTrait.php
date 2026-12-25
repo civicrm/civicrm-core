@@ -48,8 +48,6 @@ trait DataSourceTrait {
 
   /**
    * Get the ID of the user job being acted on.
-   *
-   * @return int|null
    */
   public function getUserJobID(): ?int {
     return $this->userJobID;
@@ -64,8 +62,6 @@ trait DataSourceTrait {
 
   /**
    * Determine if the current user has access to this data source.
-   *
-   * @return bool
    */
   public function checkPermission(): bool {
     $info = $this->getInfo();
@@ -138,7 +134,6 @@ trait DataSourceTrait {
    * This is presented to the user in the MapField screen so
    * that can see what fields they are mapping.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getColumnHeaders(): array {
@@ -149,8 +144,6 @@ trait DataSourceTrait {
    * Get User Job.
    *
    * API call to retrieve the userJob row.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -179,8 +172,6 @@ trait DataSourceTrait {
 
   /**
    * Get column names from the headers - munging to lower case etc.
-   *
-   * @return array
    */
   protected function getColumnNamesFromHeaders(array $headers): array {
     $strtolower = function_exists('mb_strtolower') ? 'mb_strtolower' : 'strtolower';
@@ -221,8 +212,6 @@ trait DataSourceTrait {
    *
    * The result is an array like 'column_1', column_2'. SQL columns
    * cannot start with a number.
-   *
-   * @return array
    */
   protected function getColumnNamesForUnnamedColumns(array $row): array {
     $columns = [];

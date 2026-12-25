@@ -667,9 +667,6 @@ class CRM_Core_BAO_CustomGroupTest extends CiviUnitTestCase {
     $this->assertSame('2017-06-13', $extractedGetParams[$fieldName]);
   }
 
-  /**
-   * @return array
-   */
   public static function getGroupNames(): array {
     $data = [
       ['Individual', 'first_name', FALSE],

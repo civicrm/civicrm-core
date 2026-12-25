@@ -121,8 +121,6 @@ class ContributionSoftTest extends BaseTestClass {
    * Creates a contribution for each donor contact, soft crediting the credited.
    * The contributions have different financial types ("Donation" and "Campaign Contribution")
    * to facilitate testing ACLs.
-   *
-   * @return array
    */
   protected function createTwoSoftCredits(): array {
     try {
@@ -161,7 +159,6 @@ class ContributionSoftTest extends BaseTestClass {
   /**
    * Create a contribution with some useful defaults.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private function contributionCreate(array $params): int {

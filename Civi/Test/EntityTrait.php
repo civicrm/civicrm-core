@@ -48,8 +48,6 @@ trait EntityTrait {
 
   /**
    * Create an entity, recording it's details for tearDown.
-   *
-   * @return array
    */
   protected function createTestEntity(string $entity, array $values, string $identifier = 'default'): array {
     $result = NULL;
@@ -68,8 +66,6 @@ trait EntityTrait {
 
   /**
    * Get the stored ID of a created test entity.
-   *
-   * @return int|null
    */
   protected function getTestEntityID(string $entity, string $identifier = 'default'): ?int {
     return $this->ids[$entity][$identifier] ?? NULL;

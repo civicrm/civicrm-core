@@ -114,7 +114,6 @@ class CRM_Utils_SQL {
 
   /**
    * Get current sql_mode of the session
-   * @return array
    */
   public static function getSqlModes(): array {
     return explode(',', CRM_Core_DAO::singleValueQuery('SELECT @@sql_mode')) ?: [];
@@ -190,8 +189,6 @@ class CRM_Utils_SQL {
 
   /**
    * Is the database server MariaDB rather than MySQL?
-   *
-   * @return bool
    */
   public static function isMariaDB(): bool {
     return stripos(self::getDatabaseVersion(), 'mariadb') !== FALSE;
@@ -205,8 +202,6 @@ class CRM_Utils_SQL {
 
   /**
    * Does the DSN indicate the connection should use ssl.
-   *
-   * @return bool
    */
   public static function isSSLDSN(string $dsn):bool {
     // Note that ssl= below is not an official PEAR::DB option. It doesn't know

@@ -1787,9 +1787,6 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @return array
-   */
   protected function getBaseSubmitParams(): array {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');
     return [

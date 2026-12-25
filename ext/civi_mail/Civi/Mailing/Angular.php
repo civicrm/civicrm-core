@@ -19,9 +19,6 @@ use Civi\Afform\FormDataModel;
  */
 class Angular {
 
-  /**
-   * @return array
-   */
   public static function createAngularSettings():array {
     $reportIds = [];
     $reportTypes = ['detail', 'opened', 'bounce', 'clicks'];
@@ -113,8 +110,6 @@ class Angular {
 
   /**
    * Generate HTML partials for Mailing custom field groups.
-   *
-   * @return array
    */
   public static function createAngularPartials(string $moduleName, array $module): array {
     $partials = [];

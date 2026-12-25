@@ -36,7 +36,6 @@ class Links {
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private static function isTellFriendAvailable(int $pcpID): bool {

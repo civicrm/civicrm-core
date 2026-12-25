@@ -136,9 +136,6 @@ class MailingPreviewTest extends \CiviUnitTestCase {
     $this->assertSame('flexmailer', $previewResult['values']['_rendered_by_']);
   }
 
-  /**
-   * @return string
-   */
   private function getDisplayName(int $contactID): string {
     return Contact::get(FALSE)
       ->addSelect('display_name')

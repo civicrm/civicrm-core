@@ -297,9 +297,6 @@ class CRM_Contact_BAO_GroupContactTest extends CiviUnitTestCase {
       'A truncated presence check appended duplicate subscription history.');
   }
 
-  /**
-   * @return int
-   */
   private function getSubscriptionHistoryCount(int $groupID): int {
     return (int) CRM_Core_DAO::singleValueQuery(
       'SELECT COUNT(*) FROM civicrm_subscription_history WHERE group_id = %1',

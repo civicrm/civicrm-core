@@ -101,8 +101,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Get any required template updates.
-   *
-   * @return array
    */
   public function getTemplatesToUpdate(): array {
     $templates = $this->getTemplateUpdates();
@@ -275,8 +273,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * individual revisions wouldn't accurately be checking against the right is_reserved version to see
    * if it had changed.
    * @todo - do we still need those earlier per-version runs? e.g. the token replacement functions should still work as-is?
-   *
-   * @return bool
    */
   public static function updateReservedAndMaybeDefaultTemplates(CRM_Queue_TaskContext $ctx): bool {
     // This has to come first otherwise it would be checking against is_reserved we already updated.
@@ -339,8 +335,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * at the time this runs was the version shipped with core when it was last changed.
    *
    * This cannot be used before 5.26, as workflow_name was only added in 5.26.
-   *
-   * @return array
    */
   public static function getUneditedTemplates(): array {
     $templates = [];

@@ -497,9 +497,6 @@ VALUES (%1, %2, %3, %4, %5, %6, %7)
 
   }
 
-  /**
-   * @return void
-   */
   private static function queue(int $mailingID, int $jobOffset, int $limit, int $jobID): void {
     // We are still getting all the recipients from the parent job
     // so we don't mess with the include/exclude logic.

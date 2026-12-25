@@ -304,8 +304,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
   /**
    * Render a message with double url potential.
    *
-   * @return \Civi\Token\TokenRow
-   *
    * @noinspection HttpUrlsUsage
    */
   protected function renderUrlMessage(int $contactID): TokenRow {
@@ -548,7 +546,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @return void
    * @dataProvider getFilterExamples
    */
   public function testFilters(string $messageFormat, array $exampleMessages, array $exampleTokens): void {
@@ -840,8 +837,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
 
   /**
    * Get a token processor instance.
-   *
-   * @return \Civi\Token\TokenProcessor
    */
   protected function getTokenProcessor(array $context = []): TokenProcessor {
     return new TokenProcessor($this->dispatcher, array_merge([

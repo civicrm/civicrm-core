@@ -287,8 +287,6 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
 
   /**
    * Set up a contribution.
-   *
-   * @return int
    */
   protected function setupContribution(array $params = []): int {
     $contributionParams = array_merge([

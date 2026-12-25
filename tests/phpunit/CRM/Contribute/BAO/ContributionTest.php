@@ -624,8 +624,6 @@ WHERE eft.entity_id = %1 AND ft.to_financial_account_id <> %2";
   /**
    * Add participant with contribution
    *
-   * @return CRM_Contribute_BAO_Contribution
-   *
    * @throws \CRM_Core_Exception
    */
   public function addParticipantWithContribution(): CRM_Contribute_BAO_Contribution {

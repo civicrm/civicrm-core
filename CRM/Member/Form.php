@@ -154,9 +154,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    */
   protected $_receiptContactId;
 
-  /**
-   * @return string
-   */
   public function getFormContext(): string {
     return $this->formContext;
   }
@@ -182,16 +179,11 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Get the status message.
-   *
-   * @return string
    */
   protected function getStatusMessage(): string {
     return implode(' ', $this->statusMessage);
   }
 
-  /**
-   * @return array
-   */
   protected function getContributionValues(): array {
     return [
       'currency' => $this->getCurrency(),
@@ -441,8 +433,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Get the contact id for the contribution.
-   *
-   * @return int
    */
   protected function getContributionContactID(): int {
     return (int) ($this->getSubmittedValue('soft_credit_contact_id') ?: $this->getSubmittedValue('contact_id'));
@@ -450,8 +440,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Get the contact id for the contribution.
-   *
-   * @return int
    */
   protected function getMembershipContactID(): int {
     // It's not clear that $this->_contactID *could* be set outside
@@ -484,8 +472,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    * This is the type submitted on the form if there is one, falling back to the
    * type of the membership being edited/renewed (if any).
    *
-   * @return int|null
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -495,7 +481,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getPaymentParams(): array {
@@ -516,16 +501,11 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Get the description to record against a payment taken via this form.
-   *
-   * @return string
    */
   protected function getPaymentDescription(): string {
     return ts("Contribution submitted by a staff person using member's credit card for signup");
   }
 
-  /**
-   * @return int
-   */
   protected function getNumRenewTerms(): int {
     return $this->getSubmittedValue('num_terms') ? (int) $this->getSubmittedValue('num_terms') : 1;
   }
@@ -535,8 +515,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    *
    * @param string|null $startDate
    *   The membership start date, if it has not been saved yet.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */
@@ -555,8 +533,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    * Get the membership start date to base deferred revenue recognition on,
    * where it differs from the membership's currently-stored start_date -
    * eg. a renewal's newly-calculated start date, not yet saved.
-   *
-   * @return string|null
    */
   protected function getRevenueRecognitionStartDate(): ?string {
     return NULL;
@@ -564,8 +540,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Get the payment processor ID.
-   *
-   * @return int
    */
   public function getPaymentProcessorID(): int {
     return (int) ($this->getSubmittedValue('payment_processor_id') ?: $this->_paymentProcessor['id']);
@@ -574,7 +548,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
   /**
    * Create a recurring contribution record.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function processRecurringContribution(array $contributionRecurParams, int $membershipTypeID): array {
@@ -600,7 +573,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function createSoftCredit(int $contributionID): void {
@@ -659,8 +631,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    * Get the price set ID.
    *
    * @api Supported for external use.
-   *
-   * @return int
    */
   public function getPriceSetID(): int {
     $this->_priceSetId = $this->isAjaxOverLoadMode() ? CRM_Utils_Request::retrieve('priceSetId', 'Integer') : ($this->getSubmittedValue('price_set_id') ?? NULL);
@@ -682,8 +652,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    * form when the form is submitted so QuickForm sees the fields. Over time
    * we have broken this approach for the payment form and custom data form
    * and may do so here one day....
-   *
-   * @return bool
    */
   protected function isAjaxOverLoadMode(): bool {
     return !empty($_GET['priceSetId']);
@@ -692,7 +660,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
   /**
    * Get the order, building it from the submitted values if not yet built.
    *
-   * @return \CRM_Financial_BAO_Order
    * @throws \CRM_Core_Exception
    */
   protected function getOrder(): CRM_Financial_BAO_Order {
@@ -747,7 +714,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    *
    * Otherwise they are required for the form to submit.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getFinancialTypeID(): int {
@@ -756,8 +722,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Is the price set quick config.
-   *
-   * @return bool
    */
   protected function isQuickConfig(): bool {
     return $this->getPriceSetID() && CRM_Price_BAO_PriceSet::isQuickConfig($this->getPriceSetID());
@@ -786,8 +750,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    * This value is the integer representing the option value for
    * the credit card type (visa, mastercard). It is stored as part of the
    * payment record in civicrm_financial_trxn.
-   *
-   * @return int|null
    */
   protected function getCardTypeID(): ?int {
     return CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_FinancialTrxn', 'card_type_id', $this->getSubmittedValue('credit_card_type'));

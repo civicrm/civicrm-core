@@ -218,8 +218,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
    * timestamp, the (repeated) column header row, the data row, a "Total"
    * subtotal row (summing Docs/Checks/Total Item/Amount), and two blank
    * separator rows - matching the real report's shape.
-   *
-   * @return array
    */
   private function getBatchSummaryReportBlock(string $timestamp, array $header, array $dataRow): array {
     return [
@@ -235,8 +233,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
 
   /**
    * Get the import's datasource form.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_CiviImport_Form_Generic_DataSource', $submittedValues);
@@ -265,8 +261,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
 
   /**
    * Get the import's mapField form.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_CiviImport_Form_Generic_MapField', $submittedValues, ['id' => $this->userJobID]);
@@ -274,8 +268,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
 
   /**
    * Get the import's preview form.
-   *
-   * @return \Civi\Test\FormWrapper
    */
   protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
     return $this->getTestForm('CRM_CiviImport_Form_Generic_Preview', $submittedValues, ['id' => $this->userJobID]);

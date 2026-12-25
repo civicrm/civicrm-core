@@ -72,8 +72,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the metadata about the available tokens
-   *
-   * @return array
    */
   protected function getTokenMetadata(): array {
     $cacheKey = $this->getCacheKey();
@@ -147,8 +145,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the text stored in html format.
-   *
-   * @return bool
    */
   public function isHTMLTextField(string $fieldName): bool {
     return ($this->getMetadataForField($fieldName)['input_type'] ?? NULL) === 'RichTextEditor';
@@ -163,8 +159,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return '';
@@ -175,8 +169,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    *
    * The default has a double underscore which should prevent any
    * ambiguity with an existing table name.
-   *
-   * @return string
    */
   protected function getEntityAlias(): string {
     return $this->getApiEntityName() . '__';
@@ -207,8 +199,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a boolean field.
-   *
-   * @return bool
    */
   protected function isBooleanField(string $fieldName): bool {
     return $this->getMetadataForField($fieldName)['data_type'] === 'Boolean';
@@ -216,8 +206,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a date field.
-   *
-   * @return bool
    */
   protected function isDateField(string $fieldName): bool {
     return in_array($this->getMetadataForField($fieldName)['data_type'], ['Timestamp', 'Date'], TRUE);
@@ -225,8 +213,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a pseudo field.
-   *
-   * @return bool
    */
   protected function isPseudoField(string $fieldName): bool {
     return str_contains($fieldName, ':');
@@ -234,8 +220,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a custom field.
-   *
-   * @return bool
    */
   protected function isCustomField(string $fieldName) : bool {
     return (bool) \CRM_Core_BAO_CustomField::getKeyID($fieldName);
@@ -243,8 +227,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a date field.
-   *
-   * @return bool
    */
   protected function isMoneyField(string $fieldName): bool {
     return $this->getMetadataForField($fieldName)['data_type'] === 'Money';
@@ -252,8 +234,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the metadata for the available fields.
-   *
-   * @return array
    */
   protected function getFieldMetadata(): array {
     if (empty($this->fieldMetadata)) {
@@ -452,9 +432,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
     return $fields;
   }
 
-  /**
-   * @return string
-   */
   protected function getEntityName(): string {
     return CRM_Core_DAO_AllCoreTables::convertEntityNameToLower($this->getApiEntityName());
   }
@@ -490,8 +467,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the currency to use for formatting money.
-   *
-   * @return string
    */
   protected function getCurrency($row): string {
     if (!empty($this->getCurrencyFieldName())) {
@@ -503,7 +478,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Get the fields required to prefetch the entity.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getPrefetchFields(TokenValueEvent $e): array {
@@ -550,8 +524,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get fields which need to be returned to render another token.
-   *
-   * @return array
    */
   protected function getDependencies(): array {
     return [];
@@ -559,8 +531,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the apiv4 style custom field name.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */
@@ -584,8 +554,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    *
    * @param \Civi\Token\TokenRow $row
    * @param string $field eg. 'custom_1'
-   *
-   * @return string
    */
   protected function getCustomFieldValue(TokenRow $row, string $field): string {
     $id = (int) str_replace('custom_', '', $field);
@@ -605,8 +573,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    * Get the metadata for the field.
    *
    * @param string $fieldName
-   *
-   * @return array
    */
   protected function getMetadataForField($fieldName): array {
     if (isset($this->getTokenMetadata()[$fieldName])) {
@@ -626,8 +592,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    *
    * The end goal is likely to be to advertised tokens that better map to api
    * v4 and deprecate the existing ones but that is a long-term migration.
-   *
-   * @return array
    */
   protected function getTokenMappingsForRelatedEntities(): array {
     return [];
@@ -635,8 +599,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get array of deprecated tokens and the new token they map to.
-   *
-   * @return array
    */
   protected function getDeprecatedTokens(): array {
     return [];
@@ -747,8 +709,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get a cache key appropriate to the current usage.
-   *
-   * @return string
    */
   protected function getCacheKey(): string {
     $cacheKey = __CLASS__ . 'token_metadata' . $this->getApiEntityName() . CRM_Core_Config::domainID() . '_' . CRM_Core_I18n::getLocale();
@@ -767,7 +727,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
    * @param array $hiddenTokens
    * @param string $titlePrefix
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getRelatedTokensForEntity(string $entity, string $joinField, array $tokenList, $hiddenTokens = [], string $titlePrefix = ''): array {

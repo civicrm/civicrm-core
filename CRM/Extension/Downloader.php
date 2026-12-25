@@ -56,9 +56,6 @@ class CRM_Extension_Downloader {
     $this->tmpDir = $tmpDir;
   }
 
-  /**
-   * @return \GuzzleHttp\Client
-   */
   public function getGuzzleClient(): \GuzzleHttp\Client {
     return $this->guzzleClient ?? CRM_Utils_Http::getGuzzleClient();
   }
@@ -85,8 +82,6 @@ class CRM_Extension_Downloader {
    * Note this is independent of CRM_Extension_Browser::isEnabled(), which governs
    * whether the system checks for available extensions/updates. It is possible to
    * allow checking for updates (ext_repo_url) while disallowing downloads (ext_repo_download).
-   *
-   * @return bool
    */
   public function isEnabled(): bool {
     return (bool) \Civi::settings()->get('ext_repo_download');

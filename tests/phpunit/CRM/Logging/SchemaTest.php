@@ -33,8 +33,6 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testing query re-writing.
-   *
-   * @return array
    */
   public static function queryExamples(): array {
     $examples = [];
@@ -97,8 +95,6 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * If a hook adds a table that does not exist we should skip rather than fail.
-   *
-   * @return void
    */
   public function testAlterSchemaEnableLoggingWithMadeUpTableInHook(): void {
     $this->hookClass->setHook('civicrm_alterLogTables', [$this, 'hookMadeUpTable']);
@@ -109,8 +105,6 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Alter log spec to not log civicrm_timezone
-   *
-   * @return void
    */
   public function hookNoTimezoneLog(array &$logTableSpec): void {
     unset($logTableSpec['civicrm_timezone']);
@@ -118,8 +112,6 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Alter log spec to not log civicrm_timzone
-   *
-   * @return void
    */
   public function hookMadeUpTable(array &$logTableSpec): void {
     $logTableSpec['civicrm_fantasy'] = [];
@@ -529,8 +521,6 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Determine if we are running on MySQL 8 version 8.0.19 or later.
-   *
-   * @return bool
    */
   protected function isMySQL8(): bool {
     return (bool) (version_compare($this->databaseVersion, '8.0.19', '>=') && stripos($this->databaseVersion, 'mariadb') === FALSE);

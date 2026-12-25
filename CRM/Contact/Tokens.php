@@ -25,8 +25,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Contact';
@@ -82,16 +80,11 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
    *
    * To short-circuit token-processing in irrelevant contexts,
    * override this.
-   *
-   * @return bool
    */
   public function checkActive(TokenProcessor $processor): bool {
     return in_array($this->getEntityIDField(), $processor->context['schema'], TRUE);
   }
 
-  /**
-   * @return string
-   */
   protected function getEntityIDField(): string {
     return 'contactId';
   }
@@ -103,8 +96,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
    * ie they are based on having a contact ID which they.
    * may or may not use, but they don't have other
    * entity IDs.)
-   *
-   * @return array
    */
   protected function getLegacyHookTokens(): array {
     $tokens = [];
@@ -372,7 +363,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
   /**
    * Get the metadata for the available fields.
    *
-   * @return array
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -431,7 +421,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
   /**
    * Get the contact for the row.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getContact(int $contactId, array $requiredFields, bool $getAll = FALSE): array {
@@ -748,8 +737,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
    * Here we figure out the entities where swapping in the primary fields makes sense.
    * This is the case when there is no billing address at all, but we don't want to 'supplement'
    * a partial billing address with data from a possibly-completely-different primary address.
-   *
-   * @return array
    */
   private function getEmptyBillingEntities(array $billingFields, array $contact): array {
     $billingEntitiesToReplaceWithPrimary = [];
@@ -769,8 +756,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the tokens defined by the legacy hook.
-   *
-   * @return array
    */
   protected function getHookTokens(): array {
     if (isset(Civi::$statics[__CLASS__]['hook_tokens'])) {

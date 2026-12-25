@@ -1121,8 +1121,6 @@ COLS;
    * Get the name of the database from the dsn string.
    *
    * @param string $dsnString
-   *
-   * @return string
    */
   protected function getDatabaseNameFromDSN($dsnString): string {
     $dsn = CRM_Utils_SQL::autoSwitchDSN($dsnString);
@@ -1137,8 +1135,6 @@ COLS;
    * not the dsn, because there is at least one extension
    * (https://github.com/totten/rpow) that 'meddles' with
    * the DSN string.
-   *
-   * @return string
    */
   protected function getCiviCRMDatabaseName(): string {
     return (new CRM_Contact_DAO_Contact())->_database;

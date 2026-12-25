@@ -69,7 +69,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
   /**
    * Get the total income from the participant record.
    *
-   * @return int
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -494,8 +493,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the line items for the participant.
-   *
-   * @return array
    */
   protected function getParticipantLineItems(): array {
     return (array) LineItem::get(FALSE)
@@ -540,8 +537,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the ID for the $50 price field value option.
-   *
-   * @return int
    */
   protected function getCheapFeeID(): int {
     return $this->ids['PriceFieldValue']['PaidEvent_student_early'];
@@ -549,8 +544,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the ID for the $100 price field value option.
-   *
-   * @return int
    */
   protected function getExpensiveValueID(): int {
     return $this->ids['PriceFieldValue']['PaidEvent_student'];
@@ -558,25 +551,17 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the ID for the $300 price field value option.
-   *
-   * @return int
    */
   protected function getVeryExpensiveID(): int {
     return $this->ids['PriceFieldValue']['PaidEvent_standard'];
   }
 
-  /**
-   * @return array
-   */
   public function getPriceFieldsMetadata(): array {
     $order = new CRM_Financial_BAO_Order();
     $order->setPriceSetID($this->getPriceSetID('PaidEvent'));
     return $order->getPriceFieldsMetadata();
   }
 
-  /**
-   * @return void
-   */
   private function submitForm(?int $participantFee = NULL, array $priceSetParams = []): void {
     $this->getTestForm('CRM_Event_Form_ParticipantFeeSelection', $priceSetParams + [
       $this->getPriceFieldFormLabel('PaidEvent') => $participantFee,
@@ -1132,8 +1117,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the qty, line_total and id of the line item for a price field value.
-   *
-   * @return array
    */
   private function getLineItemForPriceFieldValue(int $priceFieldValueID): array {
     return LineItem::get(FALSE)

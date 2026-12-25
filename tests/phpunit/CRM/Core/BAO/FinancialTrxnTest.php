@@ -253,7 +253,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
   /**
    * Get the most recent payment trxn for a contribution.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getLatestPaymentTrxn(int $contributionID): array {
@@ -278,7 +277,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
    * @param array $criteria
    *   Field => value to identify the payment instrument option value.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private function getPaymentInstrumentFinancialAccountID(array $criteria): int {
@@ -297,7 +295,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
   /**
    * Get the from financial account of the fee trxn of the given amount.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private function getFeeTrxnFromAccountID(int $contributionID, float $feeAmount): int {

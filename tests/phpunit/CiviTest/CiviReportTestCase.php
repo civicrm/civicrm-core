@@ -39,7 +39,6 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @return CRM_Report_Form
    * @throws \CRM_Core_Exception
    */
   public function getReportObject(string $reportClass, array $inputParams): CRM_Report_Form {

@@ -31,8 +31,6 @@ class CRM_Upgrade_Incremental_php_SixTwentyOne extends CRM_Upgrade_Incremental_B
    * In 6.21, the depth limit of the extension search also applies to the
    * custom extensions directory. The default depth should catch most/all
    * extensions on most/all sites -- but some sites may need a deeper search.
-   *
-   * @return string
    */
   protected function createDeepExtMessage(): string {
     $infinityAndBeyond = 1000;
@@ -121,8 +119,6 @@ class CRM_Upgrade_Incremental_php_SixTwentyOne extends CRM_Upgrade_Incremental_B
   /**
    * Keep one StatusPreference per name and domain (the oldest, which is the one
    * the BAO has been updating) and replace the name index with a unique one.
-   *
-   * @return bool
    */
   public static function makeStatusPreferenceNameUnique(): bool {
     CRM_Core_DAO::executeQuery("
@@ -142,8 +138,6 @@ class CRM_Upgrade_Incremental_php_SixTwentyOne extends CRM_Upgrade_Incremental_B
 
   /**
    * Make the index UI_case_activity_id on civicrm_case_activity unique to prevent duplicate entries
-   *
-   * @return bool
    */
   public static function makeCaseActivityIndexUnique(): bool {
     // Delete duplicate rows from civicrm_case_activity;

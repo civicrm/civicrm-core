@@ -230,8 +230,6 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType {
    * @param bool $all
    * @param bool $isSeparator
    * @param string $separator
-   *
-   * @return array
    */
   public static function getSelectElements(
     $all = FALSE,
@@ -722,8 +720,6 @@ WHERE ($subtypeClause)";
 
   /**
    * Get contact type by name
-   *
-   * @return array|null
    */
   public static function getContactType(string $name): ?array {
     return self::getAllContactTypes()[$name] ?? NULL;
@@ -736,7 +732,6 @@ WHERE ($subtypeClause)";
    *
    * @internal
    * @see schema/Contact/Individual.entityType.php
-   * @return array
    */
   public static function getFacadeInfo(string $contactType): array {
     $contactTypeInfo = self::getContactType($contactType);

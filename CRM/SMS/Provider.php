@@ -269,8 +269,6 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
   /**
    * Format phone number with % - this may no longer make sense as we
    * now compare with phone_numeric.
-   *
-   * @return string
    */
   private function formatPhoneNumber(string $phone): string {
     $phoneA = explode("x", $phone);

@@ -23,8 +23,6 @@ class CRM_Member_Form_Task_Label extends CRM_Member_Form_Task {
 
   /**
    * Build all the data structures needed to build the form.
-   *
-   * @return void
    */
   public function preProcess(): void {
     parent::preProcess();
@@ -34,9 +32,6 @@ class CRM_Member_Form_Task_Label extends CRM_Member_Form_Task {
 
   /**
    * Build the form object.
-   *
-   *
-   * @return void
    */
   public function buildQuickForm(): void {
     CRM_Contact_Form_Task_Label::buildLabelForm($this);
@@ -63,9 +58,6 @@ class CRM_Member_Form_Task_Label extends CRM_Member_Form_Task {
 
   /**
    * Process the form after the input has been submitted and validated.
-   *
-   *
-   * @return void
    */
   public function postProcess(): void {
     $formValues = $this->controller->exportValues($this->_name);

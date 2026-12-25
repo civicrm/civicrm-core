@@ -58,7 +58,6 @@ class CryptoRegistry extends AutoService {
   /**
    * Initialize a default instance of the registry.
    *
-   * @return \Civi\Crypto\CryptoRegistry
    * @throws \CRM_Core_Exception
    * @throws \Civi\Crypto\Exception\CryptoException
    * @service crypto.registry

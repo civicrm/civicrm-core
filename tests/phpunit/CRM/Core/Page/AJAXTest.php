@@ -328,8 +328,6 @@ class CRM_Core_Page_AJAXTest extends CiviUnitTestCase {
 
   /**
    * Set up fixtures for getPermissionedLocation tests.
-   *
-   * @return array
    */
   private function setupPermissionedLocationFixtures(): array {
     $this->setPermissions(['make online contributions', 'profile create']);

@@ -35,7 +35,6 @@ class CRM_Utils_System_Joomla extends CRM_Utils_System_Base {
 
   /**
    * @internal
-   * @return bool
    */
   public function isLoaded(): bool {
     return class_exists('\Joomla\CMS\Factory');
@@ -1063,8 +1062,6 @@ class CRM_Utils_System_Joomla extends CRM_Utils_System_Base {
 
   /**
    * Look up a Joomla user group ID by its title.
-   *
-   * @return int|null
    */
   private function getUfRoleGroupId(string $role): ?int {
     $userGroups = \Joomla\CMS\Helper\UserGroupsHelper::getInstance()->loadAll()->getAll();

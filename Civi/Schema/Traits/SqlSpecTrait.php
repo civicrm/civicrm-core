@@ -70,9 +70,6 @@ trait SqlSpecTrait {
     return $this->tableName;
   }
 
-  /**
-   * @return string|NULL
-   */
   public function getColumnName(): ?string {
     return $this->columnName;
   }

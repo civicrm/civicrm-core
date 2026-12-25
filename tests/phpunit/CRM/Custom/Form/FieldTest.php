@@ -96,7 +96,6 @@ class CRM_Custom_Form_FieldTest extends CiviUnitTestCase {
 
   /**
    * DataProvider for testDetermineSerializeType
-   * @return array
    */
   public static function serializeDataProvider():array {
     return [

@@ -33,8 +33,6 @@ WHERE  mailing_id = %1
 
   /**
    * Joins on recipients (alias `r`) that keep only those who may be sent to now.
-   *
-   * @return array
    */
   public static function getDeliverableCriteria(int $mailingID): array {
     $isSMSMode = CRM_Core_DAO::getFieldValue('CRM_Mailing_BAO_Mailing', $mailingID, 'sms_provider_id', 'id');

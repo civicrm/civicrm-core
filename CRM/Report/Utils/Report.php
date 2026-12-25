@@ -51,8 +51,6 @@ class CRM_Report_Utils_Report {
 
   /**
    * @param int $instanceID
-   *
-   * @return int|bool
    */
   public static function getValueIDFromUrl($instanceID = NULL): bool|int {
     $optionVal = self::getValueFromUrl($instanceID);
@@ -326,8 +324,6 @@ WHERE  inst.report_id = %1";
 
   /**
    * Check if user has permission to access a report instance.
-   *
-   * @return bool
    */
   public static function checkInstancePermission(int $instanceId, ?int $contactId = NULL): bool {
     if (!$instanceId || !CRM_Core_DAO::getFieldValue('CRM_Report_BAO_ReportInstance', $instanceId, 'id')) {

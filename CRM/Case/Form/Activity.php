@@ -779,7 +779,6 @@ class CRM_Case_Form_Activity extends CRM_Activity_Form_Activity {
 
   /**
    * Getter used by ChangeCaseStartDate
-   * @return int|null
    * @internal
    */
   public function getOpenCaseActivityId(): ?int {

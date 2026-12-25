@@ -20,8 +20,6 @@ trait LocaleTestTrait {
 
   /**
    * Get the default system locale.
-   *
-   * @return string
    */
   protected function getDefaultSystemLocale(): string {
     return 'en_US';

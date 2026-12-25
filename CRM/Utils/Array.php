@@ -113,8 +113,6 @@ class CRM_Utils_Array {
    *
    * Index keys are preserved.
    * For recursive search, @see self::findAll
-   *
-   * @return array
    */
   public static function filter(array $collection, callable|array|string $predicate): array {
     $results = [];
@@ -128,8 +126,6 @@ class CRM_Utils_Array {
 
   /**
    * Non-recursive search, returns the first array within $collection matching $predicate
-   *
-   * @return array|null
    */
   public static function find(array $collection, callable|array|string $predicate): ?array {
     foreach ($collection as $item) {
@@ -142,8 +138,6 @@ class CRM_Utils_Array {
 
   /**
    * Recursively searches through a given array for all matching arrays.
-   *
-   * @return array
    */
   public static function findAll(array $collection, callable|array|string $predicate): array {
     $results = [];
@@ -183,8 +177,6 @@ class CRM_Utils_Array {
 
   /**
    * Helper function to check if an item matches a predicate.
-   *
-   * @return bool
    */
   private static function matchesPredicate(array $item, callable|array|string $predicate): bool {
     if (is_callable($predicate)) {
@@ -1445,8 +1437,6 @@ class CRM_Utils_Array {
 
   /**
    * Prepend string prefix to every key in an array
-   *
-   * @return array
    */
   public static function prefixKeys(array $collection, string $prefix): array {
     $result = [];
@@ -1472,8 +1462,6 @@ class CRM_Utils_Array {
 
   /**
    * Changes array keys to meet the expectations of select2.js
-   *
-   * @return array
    */
   public static function formatForSelect2(array $options, string $label = 'label', string $id = 'id'): array {
     foreach ($options as &$option) {

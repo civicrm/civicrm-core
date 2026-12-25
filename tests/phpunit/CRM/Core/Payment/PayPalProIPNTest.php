@@ -376,8 +376,6 @@ class CRM_Core_Payment_PayPalProIPNTest extends CiviUnitTestCase {
 
   /**
    * Get IPN-style details for a second incoming transaction.
-   *
-   * @return array
    */
   public function getPaypalProRecurSubsequentTransaction(array $params = []): array {
     return array_merge(

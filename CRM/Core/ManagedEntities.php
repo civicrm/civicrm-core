@@ -95,7 +95,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Force-revert a record back to its original state.
-   * @return bool
    */
   public function revert(string $entityType, $entityId): bool {
     $mgd = new \CRM_Core_DAO_Managed();
@@ -567,8 +566,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Is the module recognised (as an enabled or disabled extension in the system).
-   *
-   * @return bool
    */
   protected function isModuleRecognised(string $module): bool {
     return $this->isModuleDisabled($module) || $this->isModuleEnabled($module);
@@ -576,8 +573,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Is the module enabled.
-   *
-   * @return bool
    */
   protected function isModuleEnabled(string $module): bool {
     return isset($this->moduleIndex[TRUE][$module]);
@@ -585,8 +580,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Is the module disabled.
-   *
-   * @return bool
    */
   protected function isModuleDisabled(string $module): bool {
     return isset($this->moduleIndex[FALSE][$module]);
@@ -597,8 +590,6 @@ class CRM_Core_ManagedEntities {
    *
    * Such a module cannot provide its declarations, so the absence of a
    * declaration must not be treated as a removal.
-   *
-   * @return bool
    */
   protected function isModuleMissing(string $module): bool {
     $status = CRM_Extension_System::singleton()->getManager()->getStatus($module);
@@ -620,7 +611,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Determine if an entity supports APIv3-based activation/de-activation.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private function isActivationSupported(string $entity_type): bool {

@@ -187,9 +187,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
     }
   }
 
-  /**
-   * @return array
-   */
   public static function dataProvider(): array {
     return [
       'Exclude static group 3' => [
@@ -417,8 +414,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
 
   /**
    * Replace placeholder form values with created IDS.
-   *
-   * @return array
    */
   private function replaceFormValuesPlaceholders(array $formValues): array {
     if (!empty($formValues['excludeGroups'])) {
@@ -444,9 +439,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
     return $formValues;
   }
 
-  /**
-   * @return array
-   */
   private function replaceIDSPlaceholders(array $contactIDs): array {
     foreach ($contactIDs as $index => $id) {
       if ($id > 2) {

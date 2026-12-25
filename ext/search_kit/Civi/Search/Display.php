@@ -19,9 +19,6 @@ use CRM_Search_ExtensionUtil as E;
  */
 class Display {
 
-  /**
-   * @return array
-   */
   public static function getDisplayTypes(array $props, bool $onlyViewable = FALSE): array {
     try {
       if ($onlyViewable && !in_array('grouping', $props)) {
@@ -84,8 +81,6 @@ class Display {
    *
    * Used by \Civi\Search\AfformSearchMetadataInjector::preprocess and
    * \Civi\Api4\Action\SearchDisplay\GetMarkup::doTask - keep those two in sync with this function.
-   *
-   * @return array
    */
   public static function getClientSettings(array $settings): array {
     if (empty($settings['toolbar']) && !empty($settings['addButton']['path'])) {
@@ -96,7 +91,6 @@ class Display {
 
   /**
    * Return settings for the crmSearchDisplay angular module.
-   * @return array
    */
   public static function getModuleSettings(): array {
     $viewableTypes = self::getDisplayTypes(['id', 'name'], TRUE);

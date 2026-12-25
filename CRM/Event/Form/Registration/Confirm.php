@@ -114,8 +114,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    * This is used by event PCPs
    *
    * @param array $params
-   *
-   * @return array
    */
   private function processPcp($params): array {
     $params['pcp_made_through_id'] = $this->_pcpId;
@@ -580,8 +578,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    * This value is the integer representing the option value for
    * the credit card type (visa, mastercard). It is stored as part of the
    * payment record in civicrm_financial_trxn.
-   *
-   * @return int|null
    */
   protected function getCardTypeID(): ?int {
     return CRM_Core_PseudoConstant::getKey('CRM_Core_BAO_FinancialTrxn', 'card_type_id', $this->getSubmittedValue('credit_card_type'));
@@ -589,8 +585,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
   /**
    * Get the value for the revenue recognition date field.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */
@@ -863,8 +857,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
   /**
    * Process the payment.
    *
-   * @return array
-   *
    * @throws \Civi\Payment\Exception\PaymentProcessorException
    */
   private function processPayment(\CRM_Core_Payment $payment, array $value): array {
@@ -935,8 +927,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
   /**
    * Interim refactoring extraction.
-   *
-   * @return array
    */
   private function calculateAmounts(): array {
     $amountArray = [];
@@ -989,7 +979,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    * Interim refactoring extraction.
    *
    * @internal
-   * @return array
    */
   private function calculateLegacyAmountArray(): array {
     $amountArray = [];
@@ -1095,7 +1084,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
   }
 
   /**
-   * @return \CRM_Contribute_BAO_Contribution
    * @throws \CRM_Core_Exception
    */
   private function saveOrder(array $contacts): CRM_Contribute_BAO_Contribution {

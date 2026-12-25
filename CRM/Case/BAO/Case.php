@@ -2922,8 +2922,6 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
    * Determine if an action can be taken on a case activity
    *
    * Function was extracted but still in need of cleanup as the logic is unnecessarily convoluted.
-   *
-   * @return bool
    */
   public static function isActionAllowedForActivityType(int $actTypeId, string $operation): bool {
     $allow = TRUE;
@@ -3022,8 +3020,6 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
    * type which can never be deleted can still be restored.
    *
    * @internal
-   *
-   * @return bool
    */
   public static function isActivityRestoreAllowed(int $activityID, ?int $activityTypeID = NULL, ?int $userID = NULL): bool {
     $activityTypeID = $activityTypeID ?: (int) CRM_Core_DAO::getFieldValue('CRM_Activity_DAO_Activity', $activityID, 'activity_type_id');

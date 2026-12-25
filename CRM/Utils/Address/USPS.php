@@ -156,8 +156,6 @@ class CRM_Utils_Address_USPS {
 
   /**
    * Format address values for submission to USPS
-   *
-   * @return array
    */
   protected static function formatAddressForAPI(array $values): array {
     $address = [];
@@ -241,7 +239,6 @@ class CRM_Utils_Address_USPS {
    * Format address values according to USPS
    *
    * @param array $values
-   * @return bool
    */
   public static function checkAddress(&$values): bool {
     // Check if disabled due to import.

@@ -56,8 +56,6 @@ class CRM_Queue_TaskHandler extends AutoService implements EventSubscriberInterf
 
   /**
    * Get detailed info about the item. This is used for debugging.
-   *
-   * @return array
    */
   protected function getItemDetails($item): array {
     return CRM_Utils_Array::subset((array) $item->data, ['title', 'callback', 'arguments']);

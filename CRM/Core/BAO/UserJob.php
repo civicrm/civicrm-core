@@ -145,7 +145,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
   /**
    * Is this id a Template.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private static function isTemplate(int $id) : bool {
@@ -251,8 +250,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
 
   /**
    * Get the statuses for Import Jobs.
-   *
-   * @return array
    */
   public static function getStatuses(): array {
     return [
@@ -301,8 +298,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
    *   -class
    *   -entity
    *   -url
-   *
-   * @return array
    */
   public static function getTypes(): array {
     $types = Civi::cache('metadata')->get('UserJobTypes');
@@ -326,7 +321,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
   /**
    * Get user job type.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function getType(string $type): array {

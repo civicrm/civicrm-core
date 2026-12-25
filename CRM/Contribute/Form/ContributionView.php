@@ -377,9 +377,6 @@ class CRM_Contribute_Form_ContributionView extends CRM_Core_Form {
     return $title;
   }
 
-  /**
-   * @return bool
-   */
   private function isHasAccess(string $action): bool {
     try {
       return Contribution::checkAccess()

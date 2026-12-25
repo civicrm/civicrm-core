@@ -331,9 +331,6 @@ class CRM_Contact_Page_View extends CRM_Core_Page {
     }
   }
 
-  /**
-   * @return string
-   */
   protected function getGroupOrganizationUrl(string $contactType): string {
     if ($contactType !== 'Organization' || !CRM_Core_Permission::check('administer Multiple Organizations')
       || !CRM_Contact_BAO_GroupOrganization::hasGroupAssociated($this->_contactId)

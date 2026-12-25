@@ -138,8 +138,6 @@ class CRM_Event_BAO_QueryTest extends CiviUnitTestCase {
    * Search ranges for "Event Active On" and the events they should return.
    *
    * The events being searched are set up in createEventsForActiveOnSearch().
-   *
-   * @return array
    */
   public static function getEventActiveOnSearches(): array {
     return [
@@ -192,8 +190,6 @@ class CRM_Event_BAO_QueryTest extends CiviUnitTestCase {
 
   /**
    * Create one event per scenario, each with a single participant.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

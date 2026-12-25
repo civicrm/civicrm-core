@@ -47,8 +47,6 @@ class api_v3_NoteTest extends CiviUnitTestCase {
 
   /**
    * Create note.
-   *
-   * @return array
    */
   public function noteCreate(int $contactID): array {
     $params = [

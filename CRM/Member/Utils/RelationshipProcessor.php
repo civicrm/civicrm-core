@@ -51,8 +51,6 @@ class CRM_Member_Utils_RelationshipProcessor {
 
   /**
    * Get memberships for contact of potentially inheritable types.
-   *
-   * @return array
    */
   public function getRelationshipMembershipsForContact(int $contactID, array $membershipTypeIds = []):array {
     $memberships = [];

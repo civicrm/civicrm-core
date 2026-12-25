@@ -38,8 +38,6 @@ trait Api4TestTrait {
    * This is a convenience helper for `saveTestRecords` when working with a
    * single entity.
    *
-   * @return array|null
-   *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -52,7 +50,6 @@ trait Api4TestTrait {
    * @param array|string|int $idOrFilters
    *   Either the entity id or filters like ['name' => 'foo']
    * @param array $select
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getTestRecord(string $entityName, array|string|int $idOrFilters, array $select = []): array {
@@ -80,8 +77,6 @@ trait Api4TestTrait {
    * If the transactional method is in use (and nothing is down to cause
    * the transaction to commit, such as creating custom fields) then the
    * `deleteTestRecords` function does not need to be called.
-   *
-   * @return \Civi\Api4\Generic\Result
    *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
@@ -125,8 +120,6 @@ trait Api4TestTrait {
 
   /**
    * Generate some random lowercase letters.
-   *
-   * @return string
    */
   private function randomLetters(int $len = 10): string {
     return \CRM_Utils_String::createRandom($len, implode('', range('a', 'z')));
@@ -135,7 +128,6 @@ trait Api4TestTrait {
   /**
    * Get the required fields for the api entity + action.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getRequiredValuesToCreate(string $entity, array $values = []): array {
@@ -390,8 +382,6 @@ trait Api4TestTrait {
 
   /**
    * Get an ID for the appropriate entity.
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */

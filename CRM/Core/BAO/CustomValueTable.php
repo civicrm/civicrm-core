@@ -148,7 +148,6 @@ class CRM_Core_BAO_CustomValueTable {
    * Most entities have an Int id field, but non-database ones
    *   eg. Afform have a String "name" field as primary key
    *
-   * @return string
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
    */
@@ -174,7 +173,6 @@ class CRM_Core_BAO_CustomValueTable {
   /**
    * Get the actual data type for a customField based on the entity metadata
    *
-   * @return string
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
    * @throws \Civi\API\Exception\UnauthorizedException

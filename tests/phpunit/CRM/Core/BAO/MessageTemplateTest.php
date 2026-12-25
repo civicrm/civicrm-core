@@ -92,8 +92,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Data provider for locale configurations to test.
-   *
-   * @return array
    */
   public static function getLocaleConfigurations(): array {
     $yesPartials = ['partial_locales' => TRUE, 'uiLanguages' => ['en_US']];
@@ -150,8 +148,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Filter allTemplates to get the subset for the locales required.
-   *
-   * @return array
    */
   public static function getLocaleTemplates(array $allTemplates, array $locales): array {
     return CRM_Utils_Array::subset($allTemplates, $locales);
@@ -160,7 +156,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
   /**
    * Create a default, active message template for a given workflow.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private function createMessageTemplateForTest(string $workflowName, string $subject, string $html): int {
@@ -934,7 +929,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Get the contents of the case activity text template, from when the test was written.
-   * @return string
    */
   public function getActivityCaseSubject(): string {
     return '{if !empty($idHash)}[case #{$idHash}]{/if} {$activitySubject}';
@@ -942,7 +936,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Get the contents of the case activity text template, from when the test was written.
-   * @return string
    */
   public function getActivityCaseText(): string {
     return '===========================================================
@@ -1398,8 +1391,6 @@ emo
    *
    * This is keyed by all the available tokens and fills
    * them with sample data.
-   *
-   * @return array
    */
   protected function getDomainTokenData(): array {
     return [
@@ -1527,7 +1518,6 @@ emo
    *
    * Note it will render additional custom fields if they exist.
    *
-   * @return array
    * @noinspection PhpDocMissingThrowsInspection
    */
   public function getOldContactTokens(): array {
@@ -1697,7 +1687,6 @@ primary_phone:123-456
   /**
    * Get the expected rendered string.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getExpectedContactOutput(int $id, array $tokenData, string $actualOutput): string {
@@ -1792,7 +1781,6 @@ contact_id:' . $tokenData['contact_id'] . '
   /**
    * Get the expected rendered string.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getExpectedContactOutputNewStyle(int $id, array $tokenData, string $actualOutput): string {

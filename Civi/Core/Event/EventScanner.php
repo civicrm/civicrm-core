@@ -85,9 +85,6 @@ class EventScanner {
     return $listenerMap;
   }
 
-  /**
-   * @return array
-   */
   protected static function findFunctionListeners(string $class): array {
     $listenerMap = [];
 
@@ -144,8 +141,6 @@ class EventScanner {
 
   /**
    * Scan the class's public methods for `#[CiviEventListener]` attributes.
-   *
-   * @return array
    */
   protected static function findAttributeListeners(string $class): array {
     $listenerMap = [];
@@ -199,8 +194,6 @@ class EventScanner {
   /**
    * Merge two listener maps, ensuring that the same function is not registered
    * more than once for the same event.
-   *
-   * @return array
    */
   protected static function mergeListenerMap(array $left, array $right): array {
     foreach ($right as $eventName => $listeners) {

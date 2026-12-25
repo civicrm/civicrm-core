@@ -74,7 +74,6 @@ class CRM_Member_ActionMapping extends \Civi\ActionSchedule\MappingBase {
    *   See, e.g., RecipientBuilder::PHASE_RELATION_FIRST.
    * @param array $defaultParams
    *
-   * @return \CRM_Utils_SQL_Select
    * @see RecipientBuilder
    */
   public function createQuery($schedule, $phase, $defaultParams): CRM_Utils_SQL_Select {
@@ -190,8 +189,6 @@ class CRM_Member_ActionMapping extends \Civi\ActionSchedule\MappingBase {
   /**
    * Determine whether a schedule based on this mapping should
    * reset the reminder state if the trigger date changes.
-   *
-   * @return bool
    *
    * @param \CRM_Core_DAO_ActionSchedule $schedule
    */

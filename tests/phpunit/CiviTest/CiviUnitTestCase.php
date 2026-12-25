@@ -278,9 +278,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     }
   }
 
-  /**
-   * @return void
-   */
   public function caseCreate(array $formValues, string $identifier): void {
     if (!CRM_Core_Session::getLoggedInContactID()) {
       $this->createLoggedInUser();
@@ -316,8 +313,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * assimilate other steps from 'setUp()'. The method is reserved while we look
    * for the right split. However, when we're a little further along on that, this
    * should be made overrideable.
-   *
-   * @return \Civi\Test\CiviEnvBuilder
    */
   final public static function buildEnvironment(): \Civi\Test\CiviEnvBuilder {
     // Ideally: return Civi\Test::headless();
@@ -481,8 +476,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @param string $tableName
    * @param int $id
    *   The row's id in the XML file.
-   *
-   * @return int
    */
   protected function getXMLDataSetID(string $tableName, int $id): int {
     return $this->xmlDataSetIDs[$tableName][$id];
@@ -518,7 +511,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Start tracking cleanup on the given entities.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function startTrackingEntities(): void {
@@ -528,7 +520,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function assertEntityCleanup(): void {
@@ -778,8 +769,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create membership.
-   *
-   * @return int
    */
   public function contactMembershipCreate(array $params): int {
     if (isset($params['skipLineItem']) || ($params['version'] ?? 4) === 3) {
@@ -830,9 +819,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     $result = $this->callAPISuccess('Membership', 'Delete', $deleteParams);
   }
 
-  /**
-   * @return int
-   */
   public function membershipStatusCreate(string $name = 'test member status'): int {
     $params['name'] = $name;
     $params['start_event'] = 'start_date';
@@ -877,8 +863,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create a relationship type.
-   *
-   * @return int
    */
   public function relationshipTypeCreate(array $params = []): int {
     $params = array_merge([
@@ -909,9 +893,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     }
   }
 
-  /**
-   * @return int
-   */
   public function paymentProcessorTypeCreate(array $params = []): int {
     $params = array_merge([
       'name' => 'API_Test_PP',
@@ -1027,8 +1008,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create a sample batch.
-   *
-   * @return int
    */
   public function batchCreate(): int {
     $params = $this->_params;
@@ -1073,8 +1052,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    *
    * @param int $tagID
    *   ID of the tag to be deleted.
-   *
-   * @return int
    */
   public function tagDelete(int $tagID): int {
     $result = $this->callAPISuccess('Tag', 'delete', [
@@ -1408,8 +1385,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Create a smart group.
    *
    * By default it will be a group of households.
-   *
-   * @return int
    */
   public function smartGroupCreate(array $smartGroupParams = [], array $groupParams = [], string $contactType = 'Household'): int {
     $smartGroupParams = array_merge(['form_values' => ['contact_type' => ['IN' => [$contactType]]]], $smartGroupParams);
@@ -1457,8 +1432,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create Activity.
-   *
-   * @return array
    */
   public function activityCreate(array $params = []): array {
     $params = array_merge([
@@ -2291,8 +2264,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get the logged in user record.
-   *
-   * @return int|null
    */
   public function getLoggedInUser(): ?int {
     return CRM_Core_Session::getLoggedInContactID();
@@ -2836,8 +2807,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create Financial Type.
-   *
-   * @return array
    */
   protected function createFinancialType(array $params = []): array {
     return $this->callAPISuccess('FinancialType', 'create', array_merge($params,
@@ -2892,8 +2861,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Add Sales Tax Account for the financial type.
-   *
-   * @return CRM_Financial_DAO_EntityFinancialAccount
    *
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -3266,8 +3233,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get possible thousand separators.
-   *
-   * @return array
    */
   public static function getThousandSeparators(): array {
     return [['.'], [',']];
@@ -3275,8 +3240,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get the boolean options as a provider.
-   *
-   * @return array
    */
   public static function getBooleanDataProvider(): array {
     return [[TRUE], [FALSE]];
@@ -3327,8 +3290,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Format money as it would be input.
    *
    * @param string $amount
-   *
-   * @return string
    */
   protected function formatMoneyInput($amount): string {
     return CRM_Utils_Money::format($amount, NULL, '%a');
@@ -3437,8 +3398,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get parameters to set up a multi-line participant order.
-   *
-   * @return array
    */
   protected function getParticipantOrderParams($version = 4): array {
     $this->eventCreatePaid();
@@ -3939,7 +3898,6 @@ WHERE a1.is_primary = 0
   /**
    * Get an array of tables with rows - useful for diagnosing cleanup issues.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getTablesWithData(): array {
@@ -4053,7 +4011,6 @@ WHERE table_schema = DATABASE()");
   /**
    * Get example data.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getExampleData(string $entity, string $name): array {
@@ -4113,8 +4070,6 @@ else {
 
     /**
      * Override to run the test and assert its state.
-     *
-     * @return mixed
      *
      * @throws \Throwable
      */

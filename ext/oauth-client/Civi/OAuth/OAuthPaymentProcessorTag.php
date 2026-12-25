@@ -183,8 +183,6 @@ class OAuthPaymentProcessorTag extends AutoService {
 
   /**
    * When the user returns with a token, we update the PaymentProcessor.
-   *
-   * @return void
    */
   #[CiviEventListener(event: '&hook_civicrm_oauthReturn')]
   public function hook_civicrm_oauthReturn($token, &$nextUrl): void {

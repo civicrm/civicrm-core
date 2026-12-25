@@ -207,7 +207,6 @@ class CRM_Member_BAO_MembershipTypeChangeTest extends CiviUnitTestCase {
    * Get the persisted template membership line with its resolved
    * membership_type_id (via the PriceFieldValue).
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getTemplateMembershipLine(int $templateContributionID): array {

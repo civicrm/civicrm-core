@@ -39,8 +39,6 @@ class CRM_Contact_Form_Task_PrintMailingLabelTest extends CiviUnitTestCase {
    *
    * This is currently also the setting default but that could change and the tests
    * are not testing that.
-   *
-   * @return string
    */
   protected function getDefaultMailingFormat(): string {
     return "{contact.addressee}\n{contact.street_address}\n{contact.supplemental_address_1}\n{contact.supplemental_address_2}\n{contact.supplemental_address_3}\n{contact.city}{, }{contact.state_province}{ }{contact.postal_code}\n{contact.country}";
@@ -153,9 +151,6 @@ NETHERLANDS S', $rows[$this->ids['Contact']['collins']][0]);
     $this->assertSame(0, $pdf->countY);
   }
 
-  /**
-   * @return \CRM_Utils_PDF_Label
-   */
   protected function submitFormGetPdf(array $submitValues): CRM_Utils_PDF_Label {
     $criteria = ['radio_ts' => 'ts_all', ['contact_id', 'IN', $this->ids['Contact']]];
     $form = $this->getTestForm('CRM_Contact_Form_Search_Basic', $criteria)
@@ -166,8 +161,6 @@ NETHERLANDS S', $rows[$this->ids['Contact']['collins']][0]);
 
   /**
    * Get the default address we expect for our test contact with the default string.
-   *
-   * @return string
    */
   protected function getExpectedAddress(string $identifier, bool $isPrimary = TRUE): string {
     if ($identifier === 'souza') {
@@ -185,9 +178,6 @@ NETHERLANDS';
     return '';
   }
 
-  /**
-   * @return array
-   */
   public function createTestAddresses(): array {
     $contactIDs = [
       $this->individualCreate([
@@ -251,9 +241,6 @@ NETHERLANDS';
     $tokens['test'] = ['last_initial' => 'last_initial'];
   }
 
-  /**
-   * @return array
-   */
   public function submitForm(array $submitValues): array {
     $criteria = ['radio_ts' => 'ts_all', ['contact_id', 'IN', $this->ids['Contact']]];
     $form = $this->getTestForm('CRM_Contact_Form_Search_Basic', $criteria)

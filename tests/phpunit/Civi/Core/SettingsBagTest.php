@@ -25,7 +25,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testSetCastsBooleanWords.
-   * @return array
    */
   public static function booleanValueProvider(): array {
     return [
@@ -67,7 +66,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testApiSetWithBoolValidator.
-   * @return array
    */
   public static function validatedBooleanProvider(): array {
     return [
@@ -122,7 +120,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testInterpolateDsnAcceptsZero.
-   * @return array
    */
   public static function zeroComponentProvider(): array {
     return [
@@ -140,9 +137,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
     $this->assertNull($this->makeDsnBag('', 'civicrm')->get('civicrm_db_dsn'));
   }
 
-  /**
-   * @return \Civi\Core\SettingsBag
-   */
   private function makeDsnBag(string $password, string $database, string $username = 'civicrm'): SettingsBag {
     $bag = new SettingsBag(0, NULL);
     $bag->loadDefaults([
@@ -228,7 +222,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testInterpolateDsnRoundTrip.
-   * @return array
    */
   public static function dsnComponentProvider(): array {
     return [

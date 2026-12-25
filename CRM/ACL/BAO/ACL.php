@@ -25,8 +25,6 @@ class CRM_ACL_BAO_ACL extends CRM_ACL_DAO_ACL {
 
   /**
    * Available operations for  pseudoconstant.
-   *
-   * @return array
    */
   public static function operation(): array {
     return [
@@ -391,8 +389,6 @@ SELECT acl.*
    * @param string $tableName
    * @param int $type
    * @param array $allGroups
-   *
-   * @return array
    */
   protected static function loadPermittedIDs(int $contactID, string $tableName, int $type, $allGroups): array {
     $ids = [];
@@ -509,8 +505,6 @@ SELECT g.*
 
   /**
    * Provides pseudoconstant list for `object_id` field.
-   *
-   * @return array
    */
   public static function getObjectIdOptions(string $fieldName, array $params): array {
     $values = self::fillValues($params['values'], ['object_table']);

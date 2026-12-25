@@ -103,8 +103,6 @@ class CRM_Export_BAO_ExportProcessor {
 
   /**
    * Get additional non-visible fields for address merge purposes.
-   *
-   * @return array
    */
   public function getAdditionalFieldsForSameAddressMerge(): array {
     return $this->additionalFieldsForSameAddressMerge;
@@ -127,8 +125,6 @@ class CRM_Export_BAO_ExportProcessor {
 
   /**
    * Should contacts with the same address be merged.
-   *
-   * @return bool
    */
   public function isMergeSameAddress(): bool {
     return $this->isMergeSameAddress;
@@ -329,9 +325,6 @@ class CRM_Export_BAO_ExportProcessor {
    */
   protected $temporaryTable;
 
-  /**
-   * @return string
-   */
   public function getTemporaryTable(): string {
     return $this->temporaryTable;
   }
@@ -684,9 +677,6 @@ class CRM_Export_BAO_ExportProcessor {
     }
   }
 
-  /**
-   * @return int
-   */
   public function getExportMode(): int {
     return $this->exportMode;
   }
@@ -1852,7 +1842,6 @@ class CRM_Export_BAO_ExportProcessor {
   /**
    * Replace contact greetings in merged contacts.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function replaceMergeTokens(int $contactID): array {
@@ -2324,8 +2313,6 @@ LIMIT $offset, $limit
    * @param string $type
    *   postal_greeting|addressee|email_greeting
    * @param string $default
-   *
-   * @return string
    */
   protected function getContactGreeting(int $contactID, string $type, string $default): string {
     return empty($this->contactGreetingFields[$contactID][$type]) ? $default : $this->contactGreetingFields[$contactID][$type];

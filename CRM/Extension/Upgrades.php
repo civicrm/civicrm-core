@@ -64,9 +64,6 @@ class CRM_Extension_Upgrades {
     return static::fillQueue($queue);
   }
 
-  /**
-   * @return \CRM_Queue_Queue
-   */
   public static function fillQueue(CRM_Queue_Queue $queue): CRM_Queue_Queue {
     foreach (self::getActiveUpgraders() as $upgrader) {
       /** @var \CRM_Extension_Upgrader_Interface $upgrader */

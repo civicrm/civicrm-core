@@ -86,7 +86,6 @@ class FinderQueryBuilder {
    *
    * @internal for core use only.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    *
    * @see \CRM_Dedupe_BAO_QueryBuilder_IndividualGeneral
@@ -164,7 +163,6 @@ class FinderQueryBuilder {
    * Generally this is along the lines of entity_table = civicrm_contact
    * although for the contact table it could be the id restriction.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getRuleTableFilter(string $tableName): string {
@@ -182,7 +180,6 @@ class FinderQueryBuilder {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    * @noinspection DuplicatedCode
    */
@@ -238,7 +235,6 @@ class FinderQueryBuilder {
    *
    * @internal  Do not call from outside of core.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getReservedQuery(): array {
@@ -257,7 +253,6 @@ class FinderQueryBuilder {
    * Return a set of SQL queries whose cumulative weights will mark matched
    * records for the RuleGroup::thresholdQuery() to retrieve.
    *
-   * @return array
    * @internal do not call from outside tested core code.
    *
    */

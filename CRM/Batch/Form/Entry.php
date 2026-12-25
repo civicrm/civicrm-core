@@ -98,7 +98,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Get the contribution id for the current row.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public function getCurrentRowContributionID(): int {
@@ -131,8 +130,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Get the contact ID for the current row.
-   *
-   * @return int
    */
   public function getCurrentRowContactID(): int {
     return $this->currentRow['contact_id'];
@@ -140,8 +137,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Get the membership type ID for the current row.
-   *
-   * @return int
    */
   public function getCurrentRowMembershipTypeID(): int {
     return $this->currentRow['membership_type_id'];
@@ -547,8 +542,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    * @param array $params
    *   Associated array of submitted values.
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   private function processContribution(array &$params): bool {
@@ -925,7 +918,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getFromEmailAddress(): string {
@@ -938,8 +930,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    *
    * The row uses odd field names such as financial_type rather than financial
    * type id. We standardise at this point.
-   *
-   * @return array
    */
   private function standardiseRow(array $row): array {
     foreach ($row as $fieldKey => $fieldValue) {
@@ -972,8 +962,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Is the current row a renewal.
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   private function currentRowIsRenew(): bool {
@@ -1005,7 +993,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Get the params as related to the membership entity.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getCurrentRowMembershipParams(): array {
@@ -1022,8 +1009,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Get the custom value parameters from the current row.
-   *
-   * @return array
    */
   private function getCurrentRowCustomParams(int $version = 3): array {
     $return = [];
@@ -1040,8 +1025,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   }
 
   /**
-   * @return int
-   *
    * @api supported for external Use.
    *
    * @throws \CRM_Core_Exception
@@ -1062,7 +1045,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @return mixed
    * @throws \CRM_Core_Exception
    */
   public function getBatchValue(string $fieldName): mixed {
@@ -1078,7 +1060,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

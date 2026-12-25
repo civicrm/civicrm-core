@@ -20,8 +20,6 @@
  * Upper case a string but use the multibyte strtoupper function to better handle accents / umlaut
  *
  * @param string $string the string to upper case
- *
- * @return string
  */
 function smarty_modifier_crmUpper($string): string {
   return mb_strtoupper($string);

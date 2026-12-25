@@ -42,8 +42,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
    * partialsCallback from crmDashboard.ang.php
    *
    * Generates an html template for each angular-based dashlet.
-   *
-   * @return array
    */
   public static function angularPartials($moduleName, $module): array {
     $angularDashletDirectives = \Civi\Api4\Dashboard::get(FALSE)
@@ -91,8 +89,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
 
   /**
    * Enforce permission restrictions on Dashboards.
-   *
-   * @return array
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
     $dao = CRM_Core_DAO::executeQuery("SELECT id, permission, permission_operator FROM civicrm_dashboard");

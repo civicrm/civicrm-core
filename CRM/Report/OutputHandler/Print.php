@@ -22,8 +22,6 @@ class CRM_Report_OutputHandler_Print extends OutputHandlerBase implements Output
    *
    * The class member $form isn't set yet at this point since we don't
    * even know if we're in play yet, so the form is a parameter.
-   *
-   * @return bool
    */
   public function isOutputHandlerFor(CRM_Report_Form $form):bool {
     return ($form->getOutputMode() === 'print');
@@ -34,8 +32,6 @@ class CRM_Report_OutputHandler_Print extends OutputHandlerBase implements Output
    * a munged temporary filename.
    *
    * For 'print' there is no attachment.
-   *
-   * @return string
    */
   public function getFileName():string {
     return '';
@@ -43,8 +39,6 @@ class CRM_Report_OutputHandler_Print extends OutputHandlerBase implements Output
 
   /**
    * Return the html body of the email.
-   *
-   * @return string
    */
   public function getMailBody():string {
     return $this->getOutputString();
@@ -52,8 +46,6 @@ class CRM_Report_OutputHandler_Print extends OutputHandlerBase implements Output
 
   /**
    * Return the report contents as a string.
-   *
-   * @return string
    */
   public function getOutputString():string {
     return $this->getForm()->compileContent();
@@ -69,8 +61,6 @@ class CRM_Report_OutputHandler_Print extends OutputHandlerBase implements Output
 
   /**
    * Override so links displayed in the browser are relative.
-   *
-   * @return bool
    */
   public function isAbsoluteUrl():bool {
     return FALSE;

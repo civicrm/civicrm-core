@@ -51,17 +51,12 @@ trait CRM_Admin_Form_SettingTrait {
    */
   private $fixedValues = [];
 
-  /**
-   * @return array
-   */
   public function getMandatoryValues(): array {
     return $this->fixedValues;
   }
 
   /**
    * Get the metadata relating to the settings on the form, ordered by the keys in $this->_settings.
-   *
-   * @return array
    */
   protected function getSettingsMetaData(): array {
     if (empty($this->settingsMetadata)) {
@@ -104,8 +99,6 @@ trait CRM_Admin_Form_SettingTrait {
 
   /**
    * Get the metadata for a particular field.
-   *
-   * @return mixed
    */
   protected function getSettingMetadata($setting): array {
     return $this->getSettingsMetaData()[$setting];
@@ -456,8 +449,6 @@ HTML;
   }
 
   /**
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private static function getReorderedSettingData(string $setting, array $settingValue): array {
@@ -500,8 +491,6 @@ HTML;
 
   /**
    * Is the relevant weight of b higher than a.
-   *
-   * @return int
    */
   protected function isWeightHigher(array $a, array $b): int {
     $filter = $this->getSettingPageFilter();

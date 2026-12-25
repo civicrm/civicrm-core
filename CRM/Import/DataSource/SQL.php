@@ -108,8 +108,6 @@ class CRM_Import_DataSource_SQL extends CRM_Import_DataSource {
 
   /**
    * Restore greater than & equal operators that the form html_encoded.
-   *
-   * @return string
    */
   public function restoreOperators(string $string): string {
     return str_replace(['&lt;', '&gt;'], ['<', '>'], $string);

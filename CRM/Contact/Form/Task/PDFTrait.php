@@ -22,8 +22,6 @@ trait CRM_Contact_Form_Task_PDFTrait {
 
   /**
    * Set defaults for the pdf.
-   *
-   * @return array
    */
   public function setDefaultValues(): array {
     return $this->getPDFDefaultValues();
@@ -236,8 +234,6 @@ trait CRM_Contact_Form_Task_PDFTrait {
 
   /**
    * Get an array of email IDS from which the back-office user may select the from field.
-   *
-   * @return array
    */
   protected function getFromEmails(): array {
     return CRM_Core_BAO_Email::getFromEmail();
@@ -582,8 +578,6 @@ trait CRM_Contact_Form_Task_PDFTrait {
 
   /**
    * Get the buttons to display.
-   *
-   * @return array
    */
   protected function getButtons(): array {
     $buttons = [];
@@ -611,8 +605,6 @@ trait CRM_Contact_Form_Task_PDFTrait {
 
   /**
    * Get the name for the main submit button.
-   *
-   * @return string
    */
   protected function getMainSubmitButtonName(): string {
     return ts('Download Document');

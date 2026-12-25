@@ -98,9 +98,6 @@ class PipeSession {
     return \json_encode($error);
   }
 
-  /**
-   * @return PipeSession
-   */
   public function setTrusted(bool $trusted): PipeSession {
     if ($this->trusted !== NULL && $this->trusted !== $trusted) {
       throw new \CRM_Core_Exception('Cannot modify PipeSession::$trusted after initialization');
@@ -109,9 +106,6 @@ class PipeSession {
     return $this;
   }
 
-  /**
-   * @return bool
-   */
   public function isTrusted(): bool {
     // If this gets called when the value is NULL, then you are doing it wrong.
     return $this->trusted;

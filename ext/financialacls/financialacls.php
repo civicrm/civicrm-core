@@ -120,8 +120,6 @@ function financialacls_civicrm_selectWhereClause($entity, &$clauses) {
 
 /**
  * Get the clause to limit available types.
- *
- * @return string
  */
 function _financialacls_civicrm_get_accounts_clause(): string {
   if (!isset(Civi::$statics['financial_acls'][__FUNCTION__][CRM_Core_Session::getLoggedInContactID()])) {
@@ -149,8 +147,6 @@ function _financialacls_civicrm_get_accounts_clause(): string {
 
 /**
  * Get the clause to limit available types.
- *
- * @return string
  */
 function _financialacls_civicrm_get_type_clause(): string {
   return 'IN (' . implode(',', _financialacls_civicrm_get_accessible_financial_types()) . ')';
@@ -189,8 +185,6 @@ function _financialacls_civicrm_get_inaccessible_financial_types(): array {
 
 /**
  * Get the clause to limit available membership types.
- *
- * @return string
  *
  * @noinspection PhpUnhandledExceptionInspection
  */
@@ -386,8 +380,6 @@ function _civicrm_financial_acls_check_permissioned_line_items($id, $op, $force 
 
 /**
  * Get the permission required to perform this action on this financial type.
- *
- * @return string
  */
 function _financialacls_getRequiredPermission(int $financialTypeID, string $action): string {
   $financialType = CRM_Core_PseudoConstant::getName('CRM_Contribute_DAO_Contribution', 'financial_type_id', $financialTypeID);
@@ -450,8 +442,6 @@ function financialacls_civicrm_fieldOptions($entity, $field, &$options, $params)
  *
  * Once this extension is detangled enough to be optional this will go
  * and the status of the extension rather than the setting will dictate.
- *
- * @return bool
  */
 function financialacls_is_acl_limiting_enabled(): bool {
   // @todo - remove this...

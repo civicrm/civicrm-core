@@ -8,8 +8,6 @@ class CRM_Core_IDSTest extends CiviUnitTestCase {
 
   /**
    * Params sent by the standaloneusers forms.
-   *
-   * @return array
    */
   public static function standaloneUserParams(): array {
     return [

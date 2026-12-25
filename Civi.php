@@ -125,7 +125,6 @@ class Civi {
    *   Example: ['type' => 'Sql', 'error' => 'abort']
    *   Example: ['type' => 'SqlParallel', 'error' => 'delete']
    *   Defaults: ['reset'=>FALSE, 'is_persistent'=>TRUE, 'is_autorun'=>FALSE]
-   * @return \CRM_Queue_Queue
    * @see \CRM_Queue_Service
    * @api
    */
@@ -138,7 +137,6 @@ class Civi {
   /**
    * Obtain the formatting object.
    *
-   * @return \Civi\Core\Format
    * @api
    */
   public static function format(): Format {
@@ -166,7 +164,6 @@ class Civi {
    * TIP: If switching between PHP stdlib <=> Filesystem, pay attention to how it will
    * affect error-handling.
    *
-   * @return \Symfony\Component\Filesystem\Filesystem
    * @since 6.13.beta1
    * @api
    */
@@ -254,7 +251,6 @@ class Civi {
    *     - triggers: Rebuild the SQL triggers.
    *     - entities: Reconcile the managed-entities.
    *
-   * @return Civi\Core\Rebuilder
    * @api
    */
   public static function rebuild($targets): Civi\Core\Rebuilder {
@@ -394,7 +390,6 @@ class Civi {
   /**
    * Get the canonical entityProvider for a given entity type.
    *
-   * @return \Civi\Schema\EntityProvider
    * @api
    */
   public static function entity(string $entityName): \Civi\Schema\EntityProvider {
@@ -404,7 +399,6 @@ class Civi {
   /**
    * Get the canonical entityProvider for a given entity table.
    *
-   * @return \Civi\Schema\EntityProvider
    * @api
    */
   public static function table(string $tableName): \Civi\Schema\EntityProvider {
@@ -417,7 +411,6 @@ class Civi {
    *
    * @param string $key
    *   Ex: 'civicrm' or 'org.example.myextension'
-   * @return \CiviMix\Schema\SchemaHelperInterface
    */
   public static function schemaHelper(string $key = 'civicrm'): \CiviMix\Schema\SchemaHelperInterface {
     if (!isset(Civi::$statics['schemaHelper'])) {

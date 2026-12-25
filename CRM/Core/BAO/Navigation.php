@@ -445,7 +445,6 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
    *
    * @param int $contactID
    *   Reset only entries belonging to that contact ID.
-   * @return void
    */
   public static function resetNavigation($contactID = NULL): void {
     if (!$contactID) {
@@ -461,7 +460,6 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
   /**
    * Mark the current "navigation" data as invalid for one or all contacts.
    *
-   * @return string
    * @throws \Civi\Core\Exception\DBQueryException
    * @internal
    */

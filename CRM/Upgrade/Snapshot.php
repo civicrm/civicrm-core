@@ -208,7 +208,6 @@ class CRM_Upgrade_Snapshot {
   }
 
   /**
-   * @return bool
    * @noinspection PhpUnusedParameterInspection
    */
   public static function insertSnapshotTask(CRM_Queue_TaskContext $ctx, string $sql): bool {
@@ -231,7 +230,6 @@ class CRM_Upgrade_Snapshot {
    *   MINOR versions". Thus, on v5.60, you could delete any snapshots
    *   predating 5.56.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    * @noinspection PhpUnusedParameterInspection
    */

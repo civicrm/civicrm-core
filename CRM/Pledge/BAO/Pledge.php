@@ -51,7 +51,6 @@ class CRM_Pledge_BAO_Pledge extends CRM_Pledge_DAO_Pledge {
    * @param array $params
    *   Assoc array of name/value pairs.
    *
-   * @return CRM_Pledge_DAO_Pledge
    * @throws \CRM_Core_Exception
    */
   public static function create(array $params): CRM_Pledge_DAO_Pledge {
@@ -242,8 +241,6 @@ class CRM_Pledge_BAO_Pledge extends CRM_Pledge_DAO_Pledge {
    * @param string $status
    * @param string $startDate
    * @param string $endDate
-   *
-   * @return array
    */
   public static function getTotalAmountAndCount($status = NULL, $startDate = NULL, $endDate = NULL): array {
     $where = [];
@@ -716,8 +713,6 @@ GROUP BY  currency
   }
 
   /**
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public static function updatePledgeStatus(array $params): array {

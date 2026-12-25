@@ -116,8 +116,6 @@ trait CRM_Event_Form_EventFormTrait {
    * @internal this is a transitional function - eventually it will be removed
    * and the api will handle it.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getAvailableSpaces(): int {
@@ -132,8 +130,6 @@ trait CRM_Event_Form_EventFormTrait {
    *
    * This function may be calculated by v4 api in time, in which case the function
    * will call that instead but will remain available.
-   *
-   * @return bool
    *
    * @throws \CRM_Core_Exception
    * @api This function will not change in a minor release and is supported for
@@ -150,7 +146,6 @@ trait CRM_Event_Form_EventFormTrait {
    *
    * @internal - the handling of waitlist in this function may change.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function isAvailableForOnlineRegistration(): bool {

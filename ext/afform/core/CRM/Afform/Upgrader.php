@@ -8,8 +8,6 @@ class CRM_Afform_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Update names of blocks and joins
-   *
-   * @return bool
    */
   public function upgrade_1000(): bool {
     $this->ctx->log->info('Applying update 1000');
@@ -64,7 +62,6 @@ class CRM_Afform_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Upgrade 1001 - install civicrm_afform_submission table
-   * @return bool
    */
   public function upgrade_1001(): bool {
     $this->ctx->log->info('Applying update 1001 - install civicrm_afform_submission table.');
@@ -77,7 +74,6 @@ class CRM_Afform_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Upgrade 1002 - repeat block metadata update to fix errors when saving blocks
    * @see #22963
-   * @return bool
    */
   public function upgrade_1002(): bool {
     $this->ctx->log->info('Applying update 1002 - repeat block metadata update.');
@@ -90,7 +86,6 @@ class CRM_Afform_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Upgrade 1003 - add status column to afform submissions
    * @see https://lab.civicrm.org/dev/core/-/issues/4232
-   * @return bool
    */
   public function upgrade_1003(): bool {
     $this->ctx->log->info('Applying update 1003 - add status column to afform submissions.');
@@ -101,7 +96,6 @@ class CRM_Afform_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Upgrade 1004 - initialize form builder source to translate
    * @see https://github.com/civicrm/civicrm-core/pull/32859
-   * @return bool
    */
   public function upgrade_1004(): bool {
     $this->ctx->log->info('Applying update 1004 - initialize translatable afform string sources.');

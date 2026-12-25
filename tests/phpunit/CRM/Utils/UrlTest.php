@@ -98,7 +98,6 @@ class CRM_Utils_UrlTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return void
    * @dataProvider getChildOfExamples
    */
   public function testIsChildOf(string $childStr, string $parentStr, bool $expected): void {

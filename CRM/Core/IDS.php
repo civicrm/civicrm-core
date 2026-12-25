@@ -257,8 +257,6 @@ class CRM_Core_IDS {
    * out of the log.
    *
    * @internal
-   *
-   * @return string
    */
   public static function redactSecrets(string $value): string {
     $decoded = json_decode($value, TRUE);

@@ -96,8 +96,6 @@ class TokenCompatSubscriber implements EventSubscriberInterface {
 
   /**
    * Handle conditional punctuation
-   *
-   * @return string
    */
   public static function renderConditionalPunctuation(string $string = '') : string {
     // This removes the pattern used in greetings of having bits of text that

@@ -40,8 +40,6 @@ class SettingsUtilTest extends \CiviUnitTestCase {
    *
    * Excludes quotes and backslashes, which are the separate concern of the
    * addslashes() applied on top.
-   *
-   * @return array
    */
   public static function credentialProvider():array {
     return [
@@ -89,16 +87,10 @@ class SettingsUtilTest extends \CiviUnitTestCase {
     $this->assertSame('civicrm', $parsed['database']);
   }
 
-  /**
-   * @return string
-   */
   private function getTemplatePath(): string {
     return dirname(__DIR__, 4) . '/templates/CRM/common/civicrm.settings.php.template';
   }
 
-  /**
-   * @return \Civi\Setup\Model
-   */
   private function makeModel(string $username, string $password, string $database, string $server = 'db.example.org:3306'): Model {
     $db = [
       'server' => $server,

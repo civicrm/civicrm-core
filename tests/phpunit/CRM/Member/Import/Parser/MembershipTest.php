@@ -339,8 +339,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Create an import object.
-   *
-   * @return \Civi\Import\MembershipParser
    */
   protected function createImportObject(array $fields): MembershipParser {
     $fieldMapper = [];
@@ -360,8 +358,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   /**
    * @param array $submittedValues
    * @param array $entityConfigurations
-   *
-   * @return int
    */
   protected function getUserJobID(array $submittedValues = [], $entityConfigurations = []): int {
     $queryFields = ['first_name'];
@@ -580,9 +576,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
     $this->assertSame('2019-03-23 00:00:00', $membership[$this->getCustomFieldName('date')]);
   }
 
-  /**
-   * @return array
-   */
   protected function getMapperFromFieldMappings(array $mappings): array {
     $mapper = [];
     foreach ($mappings as $mapping) {
@@ -594,7 +587,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   /**
    * Get the import's datasource form.
    *
-   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -606,7 +598,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    *
    * Defaults to contribution - other classes should override.
    *
-   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
   protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -616,7 +607,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   /**
    * Get the import's preview form.
    *
-   * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
   protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {

@@ -148,8 +148,6 @@ class CRM_Admin_Form extends CRM_Core_Form {
 
   /**
    * Retrieve entity from the database using legacy retrieve method (default) or APIv4.
-   *
-   * @return array
    */
   protected function retrieveValues(): array {
     $this->_values = [];

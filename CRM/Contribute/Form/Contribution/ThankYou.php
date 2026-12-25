@@ -385,8 +385,6 @@ class CRM_Contribute_Form_Contribution_ThankYou extends CRM_Contribute_Form_Cont
 
   /**
    * Is the outcome of this contribution still pending.
-   *
-   * @return bool
    */
   protected function isPendingOutcome(array $params): bool {
     if (empty($params['payment_processor_id'])) {

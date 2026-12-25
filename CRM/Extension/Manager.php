@@ -620,8 +620,6 @@ class CRM_Extension_Manager {
    * Return current processes for given extension.
    *
    * @param string $key extension key
-   *
-   * @return array
    */
   public function getActiveProcesses(string $key): array {
     return $this->processes[$key] ?? [];
@@ -632,8 +630,6 @@ class CRM_Extension_Manager {
    * or enable process. Just sugar code to make things more readable.
    *
    * @param string $key extension key
-   *
-   * @return bool
    */
   public function extensionIsBeingInstalledOrEnabled($key) :bool {
     foreach ($this->getActiveProcesses($key) as $process) {
@@ -874,7 +870,6 @@ class CRM_Extension_Manager {
   /**
    * Get a list of submodules that are ready to be installed.
    *
-   * @return array
    * @throws \CRM_Extension_Exception
    */
   protected function findInstallableSubmodules(): array {

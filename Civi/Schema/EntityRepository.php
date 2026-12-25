@@ -28,7 +28,6 @@ class EntityRepository {
 
   /**
    * @internal
-   * @return array
    */
   public static function getEntities(): array {
     self::loadAll();
@@ -41,7 +40,6 @@ class EntityRepository {
    * Facades are not included in getEntities() because they share their parent's table.
    *
    * @internal
-   * @return array
    */
   public static function getFacades(): array {
     self::loadAll();
@@ -99,7 +97,6 @@ class EntityRepository {
 
   /**
    * @internal
-   * @return array
    */
   public static function getTableIndex(): array {
     self::loadAll();
@@ -113,7 +110,6 @@ class EntityRepository {
 
   /**
    * @internal
-   * @return array
    */
   public static function getClassIndex(): array {
     self::loadAll();
@@ -185,7 +181,6 @@ class EntityRepository {
    *
    * Everything else (table, class, fields, paths, indices) comes from the parent entity.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function loadFacades(array $facadeTypes, array $entities): array {

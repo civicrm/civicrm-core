@@ -61,8 +61,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    *  - name
    *  - id (generally the same as name)
    *  - label
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -78,8 +76,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * Get the fields to track the import.
-   *
-   * @return array
    */
   public function getTrackingFields(): array {
     return [
@@ -230,8 +226,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * Get sorted available relationships.
-   *
-   * @return array
    */
   protected function getRelationships(): array {
     $cacheKey = 'importable_contact_relationship_field_metadata' . $this->getContactType() . $this->getContactSubType();
@@ -470,8 +464,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * Get the message for a successful import.
-   *
-   * @return string
    */
   private function getSuccessMessage(): string {
     if (!empty($this->_unparsedStreetAddressContacts)) {
@@ -539,8 +531,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    * @internal this function will be made private in the near future. It is
    * currently used by a core form but should not be called directly & once fixed
    * will be private.
-   *
-   * @return array
    */
   public function getContactImportMetadata(): array {
     $cacheKey = 'importable_contact_field_metadata' . $this->getContactType() . $this->getContactSubType();
@@ -589,8 +579,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    *
    * @param array $params
    * @param int|null|array $dedupeRuleID
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -710,7 +698,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    * @param int $mappingID
    * @param int $columnNumber
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getMappingFieldFromMapperInput(array $fieldMapping, int $mappingID, int $columnNumber): array {
@@ -742,7 +729,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    *   Field detail as would be saved in field_mapping table
    *   or as returned from getMappingFieldFromMapperInput
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getMappedFieldLabel(array $mappedField): string {
@@ -770,7 +756,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   /**
    * Get the relevant label for the relationship.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getRelationshipLabel(int $id, string $direction): string {
@@ -850,8 +835,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    *
    * @param array|int|string $value
    * @param string $prefixString
-   *
-   * @return array
    */
   protected function getInvalidValuesForContact($value, string $prefixString): array {
     $errors = [];
@@ -873,7 +856,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    * that location_type_id = 'Primary' rather than empty where relevant.
    * Also 'im_provider_id' is mapped to the 'real' field name 'provider_id'
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getFieldMappings(): array {
@@ -900,8 +882,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    * @param int|null $relationshipTypeID
    * @param int|string $relationshipDirection
    *
-   * @return null|string
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getRelatedContactType($relationshipTypeID, $relationshipDirection): ?string {
@@ -917,8 +897,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    *
    * @param int|null $relationshipTypeID
    * @param int|string $relationshipDirection
-   *
-   * @return null|string
    *
    * @throws \CRM_Core_Exception
    */
@@ -954,7 +932,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    * @param string $fieldName
    * @param mixed $importedValue
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   private function addFieldToParams(array &$contactArray, array $locationValues, string $fieldName, $importedValue): void {
@@ -1024,8 +1001,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   /**
    * Lookup the contact's contact ID.
    *
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1067,7 +1042,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   }
 
   /**
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   protected function processContact(array $params, bool $isMainContact): ?int {
@@ -1132,7 +1106,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function fillStateProvince(array &$params): array {
@@ -1199,8 +1172,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * @param int|null|string $outcome
-   *
-   * @return string
    */
   protected function getStatus($outcome): string {
     if ($outcome === CRM_Import_Parser::VALID) {
@@ -1310,8 +1281,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * Get the dedupe rule name.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */

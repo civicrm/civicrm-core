@@ -32,9 +32,6 @@ trait UserJobTrait {
    */
   protected $userJob;
 
-  /**
-   * @return int|null
-   */
   public function getUserJobID(): ?int {
     if (!$this->userJobID && is_a($this, 'CRM_Core_Form')) {
       if ($this->get('user_job_id')) {
@@ -49,8 +46,6 @@ trait UserJobTrait {
 
   /**
    * Set user job ID.
-   *
-   * @return self
    */
   public function setUserJobID(int $userJobID): self {
     $this->userJobID = $userJobID;
@@ -65,8 +60,6 @@ trait UserJobTrait {
    * Get User Job.
    *
    * API call to retrieve the userJob row.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

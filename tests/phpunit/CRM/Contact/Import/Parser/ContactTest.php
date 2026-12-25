@@ -2164,7 +2164,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    *   {@see \CRM_Contact_Import_Parser_Contact::getMappingFieldFromMapperInput}
    * @param array $submittedValues
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2207,7 +2206,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2230,8 +2228,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * The mapper format is converted to the array that would be submitted by the form
    * and is keyed by row number with the meaning of the fields depending on
    * the selection.
-   *
-   * @return array
    */
   protected function getMapperFromFieldMappingFormat(array $fieldMapping): array {
     $mapper = [];
@@ -2270,8 +2266,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    *
    * @param array $contactValues
    * @param string|int $defaultLocationType
-   *
-   * @return array
    */
   protected function getFieldMappingFromInput(array $contactValues, $defaultLocationType = 'Primary'): array {
     $mapper = [];
@@ -2403,7 +2397,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @param array $params
    *   Optional extra parameters to set.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function setUpBaseContact(array $params = []): array {
@@ -2581,7 +2574,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   /**
    * Get the contacts we imported (Susie Jones & family).
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getImportedContacts(): array {

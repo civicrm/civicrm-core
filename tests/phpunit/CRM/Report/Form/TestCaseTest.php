@@ -39,9 +39,6 @@ class CRM_Report_Form_TestCaseTest extends CiviReportTestCase {
    */
   protected $isValidateFinancialsOnPostAssert = FALSE;
 
-  /**
-   * @return array
-   */
   public static function dataProvider(): array {
     $testCaseA = [
       'CRM_Report_Form_Contribute_Detail',
@@ -73,9 +70,6 @@ class CRM_Report_Form_TestCaseTest extends CiviReportTestCase {
     ];
   }
 
-  /**
-   * @return array
-   */
   public static function badDataProvider(): array {
     return [
       // This test-case is bad because the dataset-ascii.sql does not match the

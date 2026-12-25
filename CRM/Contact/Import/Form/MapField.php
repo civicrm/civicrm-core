@@ -24,8 +24,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     return 'contact_import';
@@ -352,8 +350,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    * Format custom field name.
    *
    * Combine group and field name to avoid conflict.
-   *
-   * @return array
    */
   public function formatCustomFieldName(array $fields): array {
     //CRM-2676, replacing the conflict for same custom field name from different custom group.
@@ -421,8 +417,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Did the user specify duplicates matching should not be attempted.
-   *
-   * @return bool
    */
   private function isIgnoreDuplicates(): bool {
     return ((int) $this->getSubmittedValue('onDuplicate')) === CRM_Import_Parser::DUPLICATE_NOCHECK;
@@ -433,8 +427,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    *
    * The highlighted fields are those used to match
    * to an existing contact.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -460,8 +452,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    * Get an array of fields with TRUE or FALSE to reflect need for location type.
    *
    * e.g ['first_name' => FALSE, 'email' => TRUE, 'street_address' => TRUE']
-   *
-   * @return bool
    */
   private function isLocationTypeRequired(string $name): bool {
     if (!isset(Civi::$statics[__CLASS__]['location_fields'])) {
@@ -481,8 +471,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Get the location types for import, including the pseudo-type 'Primary'.
-   *
-   * @return array
    */
   protected function getLocationTypes(): array {
     return ['Primary' => ts('Primary')] + CRM_Core_DAO_Address::buildOptions('location_type_id');
@@ -493,7 +481,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    *
    * @param int|string $type
    *   Location Type ID or 'Primary'.
-   * @return string
    */
   protected function getLocationTypeLabel($type): string {
     return $this->getLocationTypes()[$type];
@@ -501,8 +488,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Get the type of the related contact.
-   *
-   * @return string
    */
   protected function getRelatedContactType(string $key): string {
     $relationship = $this->getRelationshipType($key);
@@ -514,8 +499,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Get the sub_type of the related contact.
-   *
-   * @return string|null
    */
   protected function getRelatedContactSubType(string $key): ?string {
     $relationship = $this->getRelationshipType($key);

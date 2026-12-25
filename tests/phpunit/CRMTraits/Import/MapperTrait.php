@@ -24,8 +24,6 @@ trait CRMTraits_Import_MapperTrait {
    *
    * @param array $mapper
    *   Mapping as entered on MapField form, e.g. [['first_name'], ['email', 'Home']].
-   *
-   * @return array
    */
   protected function convertMapperNamesToIDs(array $mapper): array {
     foreach ($mapper as &$mapperField) {

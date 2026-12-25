@@ -78,8 +78,6 @@ class CRM_Core_BAO_File extends CRM_Core_DAO_File {
 
   /**
    * @param int $fileID
-   *
-   * @return array
    */
   public static function path($fileID): array {
     $fileDAO = new CRM_Core_DAO_File();
@@ -838,8 +836,6 @@ HEREDOC;
 
   /**
    * Generate the token for a file's delete link. A download token does not allow deleting.
-   *
-   * @return string
    */
   public static function generateFileDeleteHash(int $fileId): string {
     return Civi::service('crypto.jwt')->encode([
@@ -851,8 +847,6 @@ HEREDOC;
 
   /**
    * Validate the token of a file's delete link.
-   *
-   * @return bool
    */
   public static function validateFileDeleteHash(?string $hash, ?int $fileId): bool {
     if (!$hash || !$fileId) {
@@ -910,8 +904,6 @@ HEREDOC;
    * List of entities that can have file attachments.
    *
    * TODO: Make this extensible.
-   *
-   * @return array
    */
   public static function getEntityTables(): array {
     return [

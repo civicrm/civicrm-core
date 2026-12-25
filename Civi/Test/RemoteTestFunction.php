@@ -65,7 +65,6 @@ class RemoteTestFunction {
    *   Logic to execute. Should be a Closure. Must not have any `use()` properties.
    *   The result should be a JSON-friendly array-tree.
    *   Alternatively, it may emit a custom HTTP response via \CRM_Utils_System::sendResponse($result);
-   * @return \Civi\Test\RemoteTestFunction
    */
   public static function register(string $class, string $name, \Closure $closure): RemoteTestFunction {
     $id = md5("{$class}::{$name}");
@@ -79,8 +78,6 @@ class RemoteTestFunction {
 
   /**
    * Lookup the implementation of a remote-test-function.
-   *
-   * @return \Civi\Test\RemoteTestFunction|null
    */
   public static function byName(string $class, string $name): ?RemoteTestFunction {
     $id = md5("{$class}::{$name}");
@@ -357,8 +354,6 @@ class RemoteTestFunction {
 
   /**
    * The folder which stores information about test functions.
-   *
-   * @return string
    */
   private static function getIndexPath(string $id): string {
     return implode(DIRECTORY_SEPARATOR, [dirname(__DIR__, 2), 'tests', 'tmp', $id . '.json']);

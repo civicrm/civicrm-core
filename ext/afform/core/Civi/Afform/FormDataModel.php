@@ -234,8 +234,6 @@ class FormDataModel {
 
   /**
    * Loads a field definition from the schema
-   *
-   * @return array|NULL
    */
   public static function getField(?string $entityName, string $fieldName, string $action, array $values = []): ?array {
     if (!$entityName) {
@@ -357,7 +355,6 @@ class FormDataModel {
    *
    * @param string $fieldName
    * @param string[] $entityList
-   * @return array
    */
   public static function getSearchFieldEntityType($fieldName, $entityList): array {
     $prefix = strpos($fieldName, '.') ? explode('.', $fieldName)[0] : NULL;

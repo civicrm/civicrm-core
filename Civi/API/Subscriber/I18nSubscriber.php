@@ -29,9 +29,6 @@ class I18nSubscriber implements EventSubscriberInterface {
    */
   protected $originalLocale = [];
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.prepare' => ['onApiPrepare', Events::W_MIDDLE],

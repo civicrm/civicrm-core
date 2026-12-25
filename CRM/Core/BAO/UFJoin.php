@@ -177,8 +177,6 @@ class CRM_Core_BAO_UFJoin extends CRM_Core_DAO_UFJoin {
 
   /**
    * Override base method which assumes permissions should be based on entity_table.
-   *
-   * @return array
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
     $clauses = [];

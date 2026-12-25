@@ -922,7 +922,6 @@ class CRM_Financial_BAO_OrderTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public function getDefaultPriceSetID(): int {

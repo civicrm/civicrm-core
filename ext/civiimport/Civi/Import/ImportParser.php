@@ -58,7 +58,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getEntityInstanceConfiguration(string $entity): array {
@@ -66,7 +65,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getStaticValuesForEntity(string $entity): array {
@@ -76,7 +74,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getApplicableBundledActions(string $entity, string $condition): array {
@@ -96,8 +93,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    * Get the actions to display in the rich UI.
    *
    * Filter by the input actions - e.g ['update' 'select'] will only return those keys.
-   *
-   * @return array
    */
   protected function getActions(array $actions, string $entity = 'Contact'): array {
     $actionList['Contact'] = [
@@ -127,8 +122,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Save the contact.
-   *
-   * @return int|null
    *
    * @throws \Civi\API\Exception\UnauthorizedException|\CRM_Core_Exception
    */
@@ -216,8 +209,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get all contact import fields metadata.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -332,7 +323,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    *
    * The fields are keyed according to the metadata.
    *
-   * @return array
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -353,8 +343,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get all dedupe rules.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -453,8 +441,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the fields for the dedupe rule.
-   *
-   * @return array
    */
   protected function getDedupeFields(string $contactType): array {
     return $this->getDedupeRule($contactType)['fields'];
@@ -462,8 +448,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the required fields.
-   *
-   * @return array
    */
   protected function getRequiredFields(): array {
     return [[$this->getRequiredFieldsForMatch(), $this->getRequiredFieldsForCreate()]];
@@ -531,8 +515,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    * @param array|null $dedupeRules
    *   Dedupe rules to apply (will default to unsupervised rule)
    *
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getContactID(array $contactParams, ?int $contactID, string $entity, ?array $dedupeRules = NULL): ?int {
@@ -576,8 +558,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    * @param array $params
    * @param int|null|array $dedupeRuleNames
    * @param string $entity
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -660,8 +640,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the dedupe rule name.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */

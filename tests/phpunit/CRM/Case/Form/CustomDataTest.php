@@ -106,8 +106,6 @@ class CRM_Case_Form_CustomDataTest extends CiviCaseTestCase {
 
   /**
    * data provider for testChangeCustomDataFormattedDetails
-   *
-   * @return array
    */
   public static function customDataProvider(): array {
     return [
@@ -325,7 +323,6 @@ class CRM_Case_Form_CustomDataTest extends CiviCaseTestCase {
 
   /**
    * Convert to locale currency format for purposes of these tests
-   * @return string
    */
   private function convertCurrency(string $input): string {
     $conversion_table = [

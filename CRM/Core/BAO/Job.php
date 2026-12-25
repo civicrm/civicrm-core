@@ -121,7 +121,6 @@ class CRM_Core_BAO_Job extends CRM_Core_DAO_Job {
   /**
    * Parse multi-line `$parameters` string into an array
    *
-   * @return array
    * @throws CRM_Core_Exception
    */
   public static function parseParameters(?string $parameters): array {

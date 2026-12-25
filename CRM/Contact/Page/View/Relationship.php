@@ -41,8 +41,6 @@ class CRM_Contact_Page_View_Relationship extends CRM_Core_Page {
 
   /**
    * Explicitly declare the entity api name.
-   *
-   * @return string
    */
   public function getDefaultEntity(): string {
     return 'Relationship';
@@ -50,8 +48,6 @@ class CRM_Contact_Page_View_Relationship extends CRM_Core_Page {
 
   /**
    * Explicitly declare the form context.
-   *
-   * @return string|null
    */
   public function getDefaultContext(): ?string {
     return 'search';

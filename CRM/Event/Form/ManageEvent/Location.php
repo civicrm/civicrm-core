@@ -197,7 +197,6 @@ class CRM_Event_Form_ManageEvent_Location extends CRM_Event_Form_ManageEvent {
   /**
    * Get the ID of the location block associated with the event.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    * @api supported for external use. Will not change in minor versions of
    *   CiviCRM.
@@ -410,8 +409,6 @@ class CRM_Event_Form_ManageEvent_Location extends CRM_Event_Form_ManageEvent {
 
   /**
    * Is there some data to save for the given entity
-   *
-   * @return bool
    */
   protected function isLocationHasData(string $block, array $locationEntity): bool {
     if ($block === 'email') {

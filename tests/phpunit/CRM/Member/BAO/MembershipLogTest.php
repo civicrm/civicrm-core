@@ -162,8 +162,6 @@ class CRM_Member_BAO_MembershipLogTest extends CiviUnitTestCase {
    *
    * @param int|null $modifiedID
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private function setupMembership($modifiedID = NULL): array {

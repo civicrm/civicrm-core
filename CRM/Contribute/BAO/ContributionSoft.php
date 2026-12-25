@@ -297,8 +297,6 @@ class CRM_Contribute_BAO_ContributionSoft extends CRM_Contribute_DAO_Contributio
    *   Additional filter criteria, later used in where clause.
    * @param null $dTParams
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public static function getSoftContributionList($contact_id, ?int $membershipID = NULL, $isTest = 0, &$dTParams = NULL): array {
@@ -512,7 +510,6 @@ class CRM_Contribute_BAO_ContributionSoft extends CRM_Contribute_DAO_Contributio
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @internal temporary function to retrieve template variables for honor profile.
    *

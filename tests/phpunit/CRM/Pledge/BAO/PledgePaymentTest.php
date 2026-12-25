@@ -447,7 +447,6 @@ class CRM_Pledge_BAO_PledgePaymentTest extends CiviUnitTestCase {
   /**
    * Get the payments of a pledge, in the order they were scheduled.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getPledgePayments(int $pledgeID): array {

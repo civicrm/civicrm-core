@@ -70,7 +70,6 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
    *
    * Create the recurring contribution, contribution and run the dashboard.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function setupTemplate(array $recurParams = []): array {
@@ -103,8 +102,6 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
 
   /**
    * Get the html assigned as actions.
-   *
-   * @return string
    */
   protected function getActionHtml(int $recurID): string {
     return CRM_Core_Smarty::singleton()
@@ -113,8 +110,6 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
 
   /**
    * Get the html assigned as actions.
-   *
-   * @return string
    */
   protected function getDashboardActionHtml(int $recurID): string {
     return CRM_Core_Smarty::singleton()

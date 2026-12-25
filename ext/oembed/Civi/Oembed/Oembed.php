@@ -57,7 +57,6 @@ class Oembed extends AutoService {
    * @param array $query
    * @param array $options
    *   Ex: ['maxwidth' => '102']
-   * @return string
    */
   public function createLinkTags(string $path, array $query = [], array $options = []): string {
     $oembed = static::create($path, $query);
@@ -112,8 +111,6 @@ class Oembed extends AutoService {
 
   /**
    * Do we permit embedding of this route?
-   *
-   * @return bool
    */
   public function isAllowedRoute(string $path): bool {
     return \Civi::service('iframe.router')->isAllowedRoute($path) && !preg_match(';^civicrm/(ajax|asset);', $path);

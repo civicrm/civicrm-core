@@ -87,8 +87,6 @@ abstract class CRM_Contact_Form_Inline extends CRM_Core_Form {
    *
    * Override this for more complex retrieval as required by the form.
    *
-   * @return int|null
-   *
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -148,8 +146,6 @@ abstract class CRM_Contact_Form_Inline extends CRM_Core_Form {
    * @param string $key Field key (e.g. 'email', 'phone').
    * @param int $blockCount Total number of blocks to fill.
    * @param int $defaultLocationTypeId Default location type ID for hidden empty blocks.
-   *
-   * @return array
    */
   protected function setBlockDefaultValues(array $blocks, string $key, int $blockCount, int $defaultLocationTypeId): array {
     $defaults = [];
@@ -236,8 +232,6 @@ abstract class CRM_Contact_Form_Inline extends CRM_Core_Form {
    *
    * @param array $fields Submitted form fields.
    * @param string $key Block field key (e.g. 'email', 'phone', 'im', 'openid', 'website').
-   *
-   * @return bool
    */
   public static function hasBlockData(array $fields, string $key): bool {
     if (!empty($fields[$key]) && is_array($fields[$key])) {
@@ -252,8 +246,6 @@ abstract class CRM_Contact_Form_Inline extends CRM_Core_Form {
 
   /**
    * Get parameters for updating contact fields from submitted form values.
-   *
-   * @return array
    */
   protected function getContactUpdateParams(): array {
     $params = $this->getSubmittedValues();
@@ -273,8 +265,6 @@ abstract class CRM_Contact_Form_Inline extends CRM_Core_Form {
    * Save contact using parameters from the submitted form.
    *
    * @param array $params Optional parameters to override or augment.
-   *
-   * @return CRM_Contact_DAO_Contact
    */
   protected function saveContact(array $params = []): CRM_Contact_DAO_Contact {
     $params = array_merge($this->getContactUpdateParams(), $params);

@@ -294,8 +294,6 @@ class CRM_Admin_Form_PaymentProcessor extends CRM_Admin_Form {
    * @param array $fields
    * @param array $errors
    * @param string|null $section
-   *
-   * @return bool
    */
   public static function checkSection(&$fields, &$errors, $section = NULL): bool {
     $names = ['user_name'];
@@ -520,8 +518,6 @@ class CRM_Admin_Form_PaymentProcessor extends CRM_Admin_Form {
 
   /**
    * Get the relevant payment processor type id.
-   *
-   * @return int
    */
   protected function getPaymentProcessorTypeID(): int {
     return (int) $this->_paymentProcessorType;
@@ -537,7 +533,6 @@ class CRM_Admin_Form_PaymentProcessor extends CRM_Admin_Form {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getRefreshURL(): string {

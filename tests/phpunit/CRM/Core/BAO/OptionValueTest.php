@@ -119,7 +119,6 @@ class CRM_Core_BAO_OptionValueTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

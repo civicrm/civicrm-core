@@ -57,7 +57,6 @@ abstract class CRM_Utils_System_Base {
    * This is generally TRUE. If using the "extern" boot protocol, then this may initially be false (until loadBootStrap runs).
    *
    * @internal
-   * @return bool
    */
   abstract public function isLoaded(): bool;
 
@@ -316,7 +315,6 @@ abstract class CRM_Utils_System_Base {
    * Url to redirect users to after logging out, in the context of an HTTP session
    *
    * @see CRM_Core_Page_Logout
-   * @return string
    */
   public function postLogoutUrl(): string {
     return '/';
@@ -1092,8 +1090,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Output JSON response to the client
-   *
-   * @return void
    */
   public static function sendJSONResponse(array $response, int $httpResponseCode): void {
     http_response_code($httpResponseCode);
@@ -1210,8 +1206,6 @@ abstract class CRM_Utils_System_Base {
    *
    * This returns an empty string if the CRM/CMS database is shared.
    * Otherwise it returns the name of the CMS database.
-   *
-   * @return string
    */
   public function getCMSDatabaseName(): string {
     $crmDatabase = DB::parseDSN(CRM_Core_Config::singleton()->dsn)['database'];
@@ -1227,8 +1221,6 @@ abstract class CRM_Utils_System_Base {
    *
    * This returns an empty string if the CRM/CMS database is shared.
    * Otherwise it returns the name of the CRM database.
-   *
-   * @return string
    */
   public function getCRMDatabaseName(): string {
     $crmDatabase = DB::parseDSN(CRM_Core_Config::singleton()->dsn)['database'];
@@ -1279,8 +1271,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Suppress profile form errors
-   *
-   * @return bool
    */
   public function suppressProfileFormErrors():bool {
     return FALSE;
@@ -1288,8 +1278,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Get email field name from form values
-   *
-   * @return string
    */
   public function getEmailFieldName(CRM_Core_Form $form, array $fields):string {
     $emailName = '';
@@ -1326,8 +1314,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Has CMS users table
-   *
-   * @return bool
    */
   public function hasUsersTable():bool {
     return FALSE;
@@ -1336,8 +1322,6 @@ abstract class CRM_Utils_System_Base {
   /**
    * CiviCRM Table prefixes
    *   To display for CMS integration.
-   *
-   * @return string
    */
   public function viewsIntegration():string {
     return '';
@@ -1348,7 +1332,6 @@ abstract class CRM_Utils_System_Base {
    *   By default, CiviCRM will generate front-facing pages
    *   using the home page. This allows a different template
    *   for CiviCRM pages.
-   * @return bool
    */
   public function canSetBasePage():bool {
     return FALSE;
@@ -1366,8 +1349,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Check if mailing workflow is enabled
-   *
-   * @return bool
    */
   public function mailingWorkflowIsEnabled():bool {
     return FALSE;
@@ -1395,8 +1376,6 @@ abstract class CRM_Utils_System_Base {
    *
    * @param string $profile
    * @param array $params
-   *
-   * @return string
    */
   public function modifyStandaloneProfile($profile, $params):string {
     // Not sure how to circumvent our own navigation system to generate the
@@ -1418,8 +1397,6 @@ abstract class CRM_Utils_System_Base {
    * Does this CMS / UF support a CMS specific logging mechanism?
    * @todo - we should think about offering up logging mechanisms in a way that is also extensible by extensions
    * @todo - it would be nice to provide UF specific meta for the userFrameworkLogging setting
-   *
-   * @return bool
    */
   public function supportsUfLogging(): bool {
     return FALSE;
@@ -1427,8 +1404,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Does the userSystem think we are in maintenance mode?
-   *
-   * @return bool
    */
   public function isMaintenanceMode(): bool {
     // if not implemented at CMS level, we assume FALSE

@@ -552,8 +552,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
    * ajax-loaded fields are in the forms values retrieved from quick form as
    * quick form will filter out POST values that have not been added to the
    * quick form object..
-   *
-   * @return bool
    */
   public function isAjaxMode(): bool {
     return (bool) $this->getAjaxBlockName();
@@ -565,7 +563,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
    * This would either be 'CustomData' or a location entity
    * (Phone, Address, Email, etc).
    *
-   * @return string
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -1494,9 +1491,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
     $this->buildBlock($name);
   }
 
-  /**
-   * @return void
-   */
   private function buildBlock(string $name): void {
     if ($name === 'TagsAndGroups') {
       CRM_Core_Error::deprecatedWarning('unused?');
@@ -1598,9 +1592,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
     $this->assign('contactSubType', $contactSubType);
   }
 
-  /**
-   * @return void
-   */
   private function buildContactTypeSpecificFields(): void {
     switch ($this->_contactType) {
       case 'Individual':
@@ -1622,9 +1613,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
     }
   }
 
-  /**
-   * @return void
-   */
   private function setBlockDefaults(array &$defaults, string $name): void {
     if ($name === 'TagsAndGroups') {
       CRM_Contact_Form_Edit_TagsAndGroups::setDefaultValues($this, $defaults);

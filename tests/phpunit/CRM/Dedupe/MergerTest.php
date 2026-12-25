@@ -1216,7 +1216,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getContactCreatedDate(int $contactID): string {
@@ -1884,7 +1883,6 @@ WHERE
   /**
    * Create an individual with a relationship of type employee.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function createContactWithEmployerRelationship(array $params): int {

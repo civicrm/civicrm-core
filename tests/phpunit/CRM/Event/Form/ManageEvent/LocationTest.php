@@ -185,8 +185,6 @@ class CRM_Event_Form_ManageEvent_LocationTest extends CiviUnitTestCase {
 
   /**
    * Get the values to submit for the form.
-   *
-   * @return array
    */
   protected function getFormValues(): array {
     return [
@@ -242,7 +240,6 @@ class CRM_Event_Form_ManageEvent_LocationTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return \Civi\Api4\Generic\Result
    * @throws \CRM_Core_Exception
    */
   protected function assertCorrectEmails(int $eventID): Result {

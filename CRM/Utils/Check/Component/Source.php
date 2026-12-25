@@ -75,8 +75,6 @@ class CRM_Utils_Check_Component_Source extends CRM_Utils_Check_Component {
    * Note that realpath() will return the real casing for a file on Windows,
    * but not on Mac. To ensure exact case matching on all filesystems, we
    * verify each path segment against the directory listing.
-   *
-   * @return string|null
    */
   private function findCorrectCaseForPath(string $basePath, string $relativePath, array &$dirCache = []): ?string {
     $current = rtrim($basePath, '/');

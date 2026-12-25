@@ -163,7 +163,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
    * Locate the 'settings' snippet.
    *
    * @param array $options
-   * @return array
    * @see CRM_Core_Resources_CollectionTrait::findCreateSettingSnippet()
    */
   public function &findCreateSettingSnippet($options = []): array {
@@ -470,8 +469,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
 
   /**
    * Gets links to "Quick Add" forms, for use in Autocomplete widgets
-   *
-   * @return array
    */
   private static function getQuickAddForms(?int $cid): array {
     $forms = [];

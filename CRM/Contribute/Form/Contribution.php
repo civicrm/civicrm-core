@@ -963,8 +963,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * Get the form context.
    *
    * This is important for passing to the buildAmount hook as CiviDiscount checks it.
-   *
-   * @return string
    */
   public function getFormContext(): string {
     return 'contribution';
@@ -1006,8 +1004,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return array
    */
   public function getPriceFieldMetaData(): array {
     if (!empty($this->_priceSet['fields'])) {
@@ -2281,8 +2277,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
   /**
    * Get the selected contribution status.
    *
-   * @return string|null
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getPreviousContributionStatus(): ?string {
@@ -2307,7 +2301,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * return CRM_Contribute_BAO_Contribution_Utils::getPendingCompleteFailedAndCancelledStatuses();
    * is that it might exclude the current status of the contribution.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getAvailableContributionStatuses(): array {
@@ -2387,8 +2380,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * Get the price set ID.
    *
    * @api Supported for external use.
-   *
-   * @return int|null
    */
   public function getPriceSetID(): ?int {
     $priceSetID = $this->getSubmittedValue('price_set_id') ?: CRM_Utils_Request::retrieve('priceSetId', 'Integer');
@@ -2544,7 +2535,6 @@ WHERE  contribution_id = {$id}
   }
 
   /**
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getPledgePaymentID(): ?int {
@@ -2605,16 +2595,11 @@ WHERE  contribution_id = {$id}
 
   /**
    * Is the price set quick config.
-   *
-   * @return bool
    */
   public function isQuickConfig(): bool {
     return $this->getPriceSetID() && CRM_Price_BAO_PriceSet::isQuickConfig($this->getPriceSetID());
   }
 
-  /**
-   * @return array
-   */
   protected function getExistingContributionLineItems(): array {
     if (!$this->getContributionID()) {
       return [];
@@ -2677,7 +2662,6 @@ WHERE  contribution_id = {$id}
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getSource(): string {

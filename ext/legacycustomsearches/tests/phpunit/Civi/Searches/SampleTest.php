@@ -63,8 +63,6 @@ class SampleTest extends TestCase implements HeadlessInterface, HookInterface, T
 
   /**
    * Get data for tests.
-   *
-   * @return array
    */
   public static function dataProvider(): array {
     return [
