@@ -258,6 +258,7 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
       $userJob['metadata']['template_id'] = $templateID;
       // @todo - this Template key is obsolete - definitely in Civiimport - probably entirely.
       $userJob['metadata']['Template']['mapping_id'] = $mappingID;
+      $userJob['label'] = $mappingName;
       $userJob['created_id'] = CRM_Core_Session::getLoggedInContactID();
       $userJob['expires_date'] = '+1 month';
       $userJobID = UserJob::create(FALSE)->setValues($userJob)->execute()->first()['id'];
@@ -286,6 +287,7 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
           $this->updateUserJobMetadata('import_mappings', $this->getTemplateJob()['metadata']['import_mappings']);
           $this->updateUserJobMetadata('import_options', $this->getTemplateJob()['metadata']['import_options']);
           $this->updateUserJobMetadata('bundled_actions', $this->getTemplateJob()['metadata']['bundled_actions']);
+          UserJob::update(FALSE)->addWhere('id', '=', $this->getUserJobID())->addValue('label', $this->getTemplateJobLabel())->execute();
         }
         if ($submittedValues['use_existing_upload']) {
           // Use the already saved value.
