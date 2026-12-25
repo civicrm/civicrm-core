@@ -287,6 +287,7 @@ return [
         'key_column' => 'id',
         'label_column' => 'label',
         'condition_provider' => ['CRM_Financial_BAO_FinancialType', 'alterIncomeFinancialTypes'],
+        'depends_on' => [],
       ],
     ],
     'payment_processor' => [
