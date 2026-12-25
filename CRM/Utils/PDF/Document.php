@@ -182,7 +182,281 @@ class CRM_Utils_PDF_Document {
       throw new CRM_Core_Exception(ts('Unable to read content from document archive'));
     }
 
+    $content = self::normalizeDocumentTokenRuns($content, $docType);
+
     return [$content, $zip];
+  }
+
+  /**
+   * Normalize tokens that are split across multiple text runs.
+   *
+   * Word may split a token such as `{contact.first_name}` into several
+   * `<w:t>` elements, for example when proofing marks or formatting changes
+   * interrupt a run. ODT does the same with `<text:span>`. Token replacement
+   * operates on the raw XML, so a split token is not recognized. Move each
+   * split token into the first text node it occupies, leaving the surrounding
+   * text and run formatting intact.
+   *
+   * @param string $xml
+   *   Contents of `word/document.xml` or `content.xml`.
+   * @param string $docType
+   *   Document type, `docx` or `odt`.
+   *
+   * @return string
+   *   XML with split tokens normalized.
+   */
+  public static function normalizeDocumentTokenRuns(string $xml, string $docType): string {
+    if (!in_array($docType, ['docx', 'odt'], TRUE) || !str_contains($xml, '{')) {
+      return $xml;
+    }
+
+    $previousUseErrors = libxml_use_internal_errors(TRUE);
+    try {
+      $document = new DOMDocument();
+      $document->preserveWhiteSpace = TRUE;
+      $document->formatOutput = FALSE;
+      if (!$document->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT)) {
+        return $xml;
+      }
+
+      $xpath = new DOMXPath($document);
+      if ($docType === 'docx') {
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $paragraphs = $xpath->query('//w:p');
+      }
+      else {
+        $xpath->registerNamespace('text', 'urn:oasis:names:tc:opendocument:xmlns:text:1.0');
+        $paragraphs = $xpath->query('//text:p | //text:h');
+      }
+      foreach ($paragraphs as $paragraph) {
+        self::normalizeDocumentParagraphTokenRuns($paragraph, $docType);
+      }
+
+      $result = $document->saveXML();
+      return $result === FALSE ? $xml : $result;
+    }
+    finally {
+      libxml_clear_errors();
+      libxml_use_internal_errors($previousUseErrors);
+    }
+  }
+
+  /**
+   * Normalize split tokens within a single paragraph element.
+   *
+   * @param \DOMElement $paragraph
+   *   The paragraph element.
+   * @param string $docType
+   *   Document type, `docx` or `odt`.
+   */
+  private static function normalizeDocumentParagraphTokenRuns(DOMElement $paragraph, string $docType): void {
+    $nodes = [];
+    $text = '';
+    $charMap = [];
+    if ($docType === 'docx') {
+      self::collectDocxParagraphText($paragraph, $nodes, $text, $charMap);
+    }
+    else {
+      self::collectOdtParagraphText($paragraph, $nodes, $text, $charMap);
+    }
+
+    if (!str_contains($text, '{')) {
+      return;
+    }
+
+    $tokenProcessor = new \Civi\Token\TokenProcessor(\Civi::dispatcher(), []);
+    $spans = [];
+    $cursor = 0;
+    $tokenProcessor->visitTokens($text, function (?string $fullToken) use (&$spans, &$cursor, $text) {
+      $offset = strpos($text, $fullToken, $cursor);
+      if ($offset !== FALSE) {
+        $spans[] = [$offset, $fullToken];
+        $cursor = $offset + strlen($fullToken);
+      }
+      return $fullToken;
+    });
+
+    if (empty($spans)) {
+      return;
+    }
+
+    // Replace from right to left so earlier byte offsets remain valid when a
+    // token and its neighbors share text nodes.
+    foreach (array_reverse($spans) as [$offset, $token]) {
+      $start = $charMap[$offset] ?? NULL;
+      $end = $charMap[$offset + strlen($token) - 1] ?? NULL;
+      if ($start === NULL || $end === NULL || $start[0] === $end[0]) {
+        continue;
+      }
+
+      [$startNodeIndex, $startNodeOffset] = $start;
+      [$endNodeIndex, $endNodeOffset] = $end;
+      $startNode = $nodes[$startNodeIndex];
+      $endNode = $nodes[$endNodeIndex];
+
+      self::setNodeText($startNode, substr(self::getNodeText($startNode), 0, $startNodeOffset) . $token);
+      self::setNodeText($endNode, substr(self::getNodeText($endNode), $endNodeOffset + 1));
+      for ($i = $startNodeIndex + 1; $i < $endNodeIndex; $i++) {
+        self::setNodeText($nodes[$i], '');
+      }
+      self::preserveDocxTextWhitespace($startNode);
+      self::preserveDocxTextWhitespace($endNode);
+    }
+  }
+
+  /**
+   * Collect the text nodes in a DOCX paragraph in document order.
+   *
+   * @param \DOMNode $node
+   *   The node to inspect.
+   * @param array $nodes
+   *   Collected text nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
+   * @param array $charMap
+   *   Byte offset to [text node index, offset within node].
+   */
+  private static function collectDocxParagraphText(DOMNode $node, array &$nodes, string &$text, array &$charMap): void {
+    $wNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    $boundaries = ['tab', 'ptab', 'br', 'cr', 'drawing', 'pict', 'object', 'fldChar', 'sym', 'noBreakHyphen', 'softHyphen', 'footnoteReference', 'endnoteReference', 'commentReference', 'separator', 'continuationSeparator'];
+    foreach ($node->childNodes as $child) {
+      if (!$child instanceof DOMElement) {
+        continue;
+      }
+      if ($child->namespaceURI === $wNamespace) {
+        $name = $child->localName;
+        // Nested paragraphs (for example in text boxes) are normalized on
+        // their own so their text is not joined with the parent paragraph.
+        if ($name === 'p') {
+          continue;
+        }
+        if ($name === 't') {
+          self::appendNodeText($child, $child->textContent, $nodes, $text, $charMap);
+          continue;
+        }
+        if (in_array($name, $boundaries, TRUE)) {
+          // A visible break or non-text object must not allow a token to span
+          // across it.
+          $charMap[] = NULL;
+          $text .= "\x00";
+          continue;
+        }
+      }
+      self::collectDocxParagraphText($child, $nodes, $text, $charMap);
+    }
+  }
+
+  /**
+   * Collect the text nodes in an ODT paragraph in document order.
+   *
+   * @param \DOMNode $node
+   *   The node to inspect.
+   * @param array $nodes
+   *   Collected text nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
+   * @param array $charMap
+   *   Byte offset to [text node index, offset within node].
+   */
+  private static function collectOdtParagraphText(DOMNode $node, array &$nodes, string &$text, array &$charMap): void {
+    $textNamespace = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+    foreach ($node->childNodes as $child) {
+      if ($child instanceof DOMText) {
+        self::appendNodeText($child, $child->data, $nodes, $text, $charMap);
+        continue;
+      }
+      if (!$child instanceof DOMElement) {
+        continue;
+      }
+      if ($child->namespaceURI === 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0') {
+        // Inline frames and drawings are visible boundaries. Paragraphs inside
+        // text boxes are normalized separately.
+        $charMap[] = NULL;
+        $text .= "\x00";
+        continue;
+      }
+      if ($child->namespaceURI === $textNamespace) {
+        $name = $child->localName;
+        // Nested paragraphs are normalized on their own.
+        if ($name === 'p' || $name === 'h') {
+          continue;
+        }
+        if (in_array($name, ['s', 'tab', 'line-break', 'soft-page-break', 'note'], TRUE)) {
+          $charMap[] = NULL;
+          $text .= "\x00";
+          continue;
+        }
+      }
+      self::collectOdtParagraphText($child, $nodes, $text, $charMap);
+    }
+  }
+
+  /**
+   * Append a text node and its byte-to-node mapping.
+   *
+   * @param \DOMNode $node
+   *   The text element or text node.
+   * @param string $value
+   *   The node's text.
+   * @param array $nodes
+   *   Collected text nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
+   * @param array $charMap
+   *   Byte offset to [text node index, offset within node].
+   */
+  private static function appendNodeText(DOMNode $node, string $value, array &$nodes, string &$text, array &$charMap): void {
+    if ($value === '') {
+      return;
+    }
+    $nodeIndex = count($nodes);
+    $nodes[] = $node;
+    $length = strlen($value);
+    for ($offset = 0; $offset < $length; $offset++) {
+      $charMap[] = [$nodeIndex, $offset];
+    }
+    $text .= $value;
+  }
+
+  /**
+   * Get the text represented by a DOM node.
+   *
+   * @param \DOMNode $node
+   *   The node.
+   *
+   * @return string
+   */
+  private static function getNodeText(DOMNode $node): string {
+    return $node instanceof DOMText ? $node->data : $node->textContent;
+  }
+
+  /**
+   * Set the text represented by a DOM node.
+   *
+   * @param \DOMNode $node
+   *   The node.
+   * @param string $value
+   *   The new text.
+   */
+  private static function setNodeText(DOMNode $node, string $value): void {
+    if ($node instanceof DOMText) {
+      $node->data = $value;
+    }
+    else {
+      $node->textContent = $value;
+    }
+  }
+
+  /**
+   * Preserve leading and trailing whitespace on a normalized `w:t` node.
+   *
+   * @param \DOMNode $node
+   *   The text element or text node.
+   */
+  private static function preserveDocxTextWhitespace(DOMNode $node): void {
+    if ($node instanceof DOMElement && preg_match('/^\s|\s$/u', $node->textContent)) {
+      $node->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    }
   }
 
   /**
