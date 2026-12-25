@@ -10,29 +10,14 @@ use Civi\Api4\Relationship;
  */
 class CRM_Case_XMLProcessor_ProcessTest extends CiviCaseTestCase {
 
-  /**
-   * @var array
-   */
   private array $defaultAssigneeOptionsValues = [];
 
-  /**
-   * @var array
-   */
   private array $moreRelationshipTypes = [];
 
-  /**
-   * @var SimpleXMLElement
-   */
   private SimpleXMLElement $activityTypeXml;
 
-  /**
-   * @var array
-   */
   private array $activityParams = [];
 
-  /**
-   * @var CRM_Case_XMLProcessor_Process
-   */
   private CRM_Case_XMLProcessor_Process $process;
 
   public function setUp(): void {

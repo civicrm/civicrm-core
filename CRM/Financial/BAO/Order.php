@@ -110,14 +110,11 @@ class CRM_Financial_BAO_Order {
   /**
    * Values that should be used to create a ContributionRecur.
    * A ContributionRecur will be created if at least frequency_unit is set
-   *
-   * @var array
    */
   private array $contributionRecurValues;
 
   /**
    * The existing ContributionRecur ID if there is one
-   * @var int|null
    */
   private ?int $existingContributionRecurID = NULL;
 
@@ -156,8 +153,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Free-form metadata to save against the contribution once it is created,
    * to be consumed later when the order/payment completes.
-   *
-   * @var array|null
    */
   protected ?array $orderCompletionMetadata = NULL;
 
@@ -251,8 +246,6 @@ class CRM_Financial_BAO_Order {
    * the raw form when it comes to forwards / backwards calculations.
    *
    * When there is a single line item the order total may be overriden.
-   *
-   * @var float|null
    */
   protected ?float $overrideTotalAmountTaxExclusive = NULL;
 

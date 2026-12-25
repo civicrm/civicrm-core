@@ -25,8 +25,6 @@ class MembershipParser extends ImportParser {
 
   /**
    * Array of metadata for all available fields.
-   *
-   * @var array
    */
   protected array $fieldMetadata = [];
 

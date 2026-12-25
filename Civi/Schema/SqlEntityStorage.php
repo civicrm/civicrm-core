@@ -13,9 +13,6 @@ namespace Civi\Schema;
 
 class SqlEntityStorage implements EntityStorageInterface {
 
-  /**
-   * @var string
-   */
   protected string $entityName;
 
   public function __construct(string $entityName) {

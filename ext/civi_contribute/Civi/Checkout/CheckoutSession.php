@@ -81,21 +81,15 @@ class CheckoutSession {
 
   /**
    * The trxn_id to record on the financial_trxn (payment) record
-   *
-   * @var string
    */
   protected string $transactionId = '';
 
   /**
    * The order_reference to record on the financial_trxn (payment) record
-   *
-   * @var string
    */
   protected string $orderReference = '';
 
   /**
-   * @var array
-   *
    * Keys that will be set on the Afform response.
    *
    * Keys should be strings, values may be strings or JSON serializable

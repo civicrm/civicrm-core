@@ -24,20 +24,16 @@ class CRM_Contact_Form_Inline_IM extends CRM_Contact_Form_Inline {
 
   /**
    * Is this the contact summary edit screen.
-   *
-   * @var bool
    */
   protected bool $isContactSummaryEdit = FALSE;
 
   /**
    * Ims of the contact that is been viewed.
-   * @var array
    */
   private array $_ims = [];
 
   /**
    * No of im blocks for inline edit.
-   * @var int
    */
   private int $_blockCount = 6;
 

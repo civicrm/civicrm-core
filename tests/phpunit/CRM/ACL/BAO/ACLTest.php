@@ -9,8 +9,6 @@ class CRM_ACL_BAO_ACLTest extends CiviUnitTestCase {
 
   /**
    * Number of times hook_civicrm_aclGroup ran, i.e. how often group() computed its result.
-   *
-   * @var int
    */
   private int $aclGroupHookCalls = 0;
 

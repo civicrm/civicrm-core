@@ -10,8 +10,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   /**
    * Config directories a test has overridden, to restore.
-   *
-   * @var array
    */
   private array $originalConfigDirs = [];
 

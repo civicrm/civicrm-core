@@ -54,8 +54,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Entity to be extended.
-   *
-   * @var string
    */
   protected string $entity = 'Contact';
 

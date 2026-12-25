@@ -38,8 +38,6 @@ class CRM_Campaign_Form_Campaign extends CRM_Core_Form {
    *  - template - use a field specific template to render this field
    *  - required
    *  - is_freeze (field should be frozen).
-   *
-   * @var array
    */
   protected array $entityFields = [];
 

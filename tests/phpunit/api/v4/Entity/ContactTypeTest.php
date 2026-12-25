@@ -38,8 +38,6 @@ class ContactTypeTest extends Api4TestBase implements TransactionalInterface {
 
   /**
    * Set by tests which change contact types, so cached metadata is cleared afterwards.
-   *
-   * @var bool
    */
   private bool $clearCaches = FALSE;
 

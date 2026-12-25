@@ -25,8 +25,6 @@ class CRM_Utils_Cache_FileCachePrefetchTest extends CiviUnitTestCase {
 
   /**
    * Unique directory for this test, so leftover files cannot affect results.
-   *
-   * @var string
    */
   private string $prefix;
 

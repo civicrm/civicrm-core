@@ -18,8 +18,6 @@ class CRM_Report_Utils_Report {
 
   /**
    * Whether the last processed report was skipped because it had no rows.
-   *
-   * @var bool
    */
   public static bool $skippedEmpty = FALSE;
 

@@ -13,8 +13,6 @@ class CRM_Admin_Form_MailSettingsTest extends CiviUnitTestCase {
 
   /**
    * What the fake connector reports. Empty means "offer nothing".
-   *
-   * @var array
    */
   private array $initiators = [];
 

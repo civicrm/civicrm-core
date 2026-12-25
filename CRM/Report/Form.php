@@ -435,9 +435,6 @@ class CRM_Report_Form extends CRM_Core_Form {
    */
   protected $_sendmail;
 
-  /**
-   * @var bool
-   */
   protected bool $_skipEmpty = FALSE;
 
   /**

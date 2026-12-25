@@ -30,9 +30,6 @@ class CRM_Core_Region implements CRM_Core_Resources_CollectionInterface, CRM_Cor
    */
   public $_name;
 
-  /**
-   * @var bool
-   */
   private bool $rendered = FALSE;
 
   /**

@@ -36,8 +36,6 @@ class Api4TestBase extends TestCase implements HeadlessInterface {
   /**
    * Components to enable for this test class, or ['*'] for all components.
    * NULL means use the default enabled components.
-   *
-   * @var array|null
    */
   protected ?array $enableComponents = NULL;
 

@@ -35,8 +35,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * This starts with an unreachable number and is set to the correct number
    * provided there is a valid rule.
-   *
-   * @var int
    */
   private int $threshold = 999999;
 

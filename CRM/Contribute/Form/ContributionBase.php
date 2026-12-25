@@ -223,8 +223,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * These can't be tracked by the Lookup Trait because it expects them to exist
    * but they might not.
-   *
-   * @var array
    */
   private array $entities;
 

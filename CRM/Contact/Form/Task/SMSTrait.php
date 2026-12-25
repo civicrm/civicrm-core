@@ -28,7 +28,6 @@ trait CRM_Contact_Form_Task_SMSTrait {
 
   /**
    * The phones to be messaged.
-   * @var array
    */
   private array $phones;
 

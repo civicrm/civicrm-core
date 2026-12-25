@@ -19,8 +19,6 @@ class CRM_Event_Page_TabTest extends CiviUnitTestCase {
 
   /**
    * Request parameters as they were before the test started.
-   *
-   * @var array
    */
   private array $originalRequest;
 

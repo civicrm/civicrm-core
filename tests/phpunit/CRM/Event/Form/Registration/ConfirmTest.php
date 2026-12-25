@@ -25,8 +25,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
 
   /**
    * Parameters passed to the payment processor, captured by capturePaymentParameters().
-   *
-   * @var array
    */
   private array $paymentProcessorParams = [];
 

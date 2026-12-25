@@ -35,8 +35,6 @@ class EntityFacadeTest extends \CiviUnitTestCase {
 
   /**
    * Event listeners added by a test, removed in tearDown.
-   *
-   * @var array
    */
   private array $listeners = [];
 

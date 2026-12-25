@@ -11,15 +11,11 @@ class TestCheckoutOption extends CheckoutOption implements AfformCheckoutOptionI
 
   /**
    * Set by tests that need the option to resolve to a real PaymentProcessor.
-   *
-   * @var int|null
    */
   public ?int $paymentProcessorID = NULL;
 
   /**
    * Whether the last checkout started inside a database transaction.
-   *
-   * @var bool|null
    */
   public static ?bool $startedInTransaction = NULL;
 

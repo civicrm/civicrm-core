@@ -13,22 +13,15 @@ namespace Civi\Test;
 
 class PageWrapper {
 
-  /**
-   * @var \CRM_Core_Page
-   */
   private \CRM_Core_Page $page;
 
   /**
    * Status messages set while the page ran.
-   *
-   * @var array
    */
   private array $statusMessages = [];
 
   /**
    * Variables assigned to the template while the page ran.
-   *
-   * @var array
    */
   private array $templateVariables = [];
 

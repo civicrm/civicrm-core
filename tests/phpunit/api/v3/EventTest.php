@@ -18,8 +18,6 @@ class api_v3_EventTest extends CiviUnitTestCase {
 
   /**
    * Values of a second event, besides the one in `$_params`.
-   *
-   * @var array
    */
   protected array $secondEventParams;
   protected $_apiversion = 3;

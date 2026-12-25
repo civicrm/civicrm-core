@@ -24,8 +24,6 @@ class CRM_Contact_Form_Inline_OpenID extends CRM_Contact_Form_Inline {
 
   /**
    * Is this the contact summary edit screen.
-   *
-   * @var bool
    */
   protected bool $isContactSummaryEdit = FALSE;
 

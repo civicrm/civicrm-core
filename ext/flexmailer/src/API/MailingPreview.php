@@ -21,7 +21,6 @@ class MailingPreview {
   public static function preview($apiRequest) {
     $params = $apiRequest['params'];
 
-    /** @var \CRM_Mailing_BAO_Mailing $mailing */
     $mailing = new \CRM_Mailing_BAO_Mailing();
     $mailingID = $params['id'] ?? NULL;
     if ($mailingID) {

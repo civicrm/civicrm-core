@@ -30,8 +30,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Default entity for class.
-   *
-   * @var string
    */
   protected string $entity = 'Contribution';
 

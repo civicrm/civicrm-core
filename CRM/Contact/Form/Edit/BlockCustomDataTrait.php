@@ -23,9 +23,6 @@
  */
 trait CRM_Contact_Form_Edit_BlockCustomDataTrait {
 
-  /**
-   * @var array
-   */
   protected array $customFieldBlocks = [];
 
   /**

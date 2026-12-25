@@ -15,9 +15,6 @@ use Civi\Core\Resolver;
 
 abstract class EntityMetadataBase implements EntityMetadataInterface {
 
-  /**
-   * @var string
-   */
   protected string $entityName;
 
   public function __construct(string $entityName) {

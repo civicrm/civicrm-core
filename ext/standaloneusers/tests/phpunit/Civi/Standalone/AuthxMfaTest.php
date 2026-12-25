@@ -22,8 +22,6 @@ class AuthxMfaTest extends \PHPUnit\Framework\TestCase implements EndToEndInterf
 
   /**
    * Basic credentials that reached the slot right before the password check.
-   *
-   * @var array
    */
   private array $passwordCheckReached = [];
 

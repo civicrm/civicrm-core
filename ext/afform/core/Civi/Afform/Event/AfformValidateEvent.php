@@ -8,9 +8,6 @@ use Civi\Api4\Action\Afform\Submit;
 
 class AfformValidateEvent extends AfformBaseEvent {
 
-  /**
-   * @var array
-   */
   private array $errors = [];
 
   private array $entityFieldDefn = [];

@@ -16,9 +16,6 @@
  */
 class CRM_Import_Controller extends CRM_Core_Controller {
 
-  /**
-   * @var string
-   */
   private string $entity;
 
   public function getEntity(): string {

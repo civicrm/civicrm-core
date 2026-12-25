@@ -14,9 +14,6 @@ namespace Civi\Token;
 
 class GenericEntityTokens extends \CRM_Core_EntityTokens {
 
-  /**
-   * @var string
-   */
   private string $apiEntityName;
 
   /**

@@ -53,8 +53,6 @@ class LocalHttpClient implements ClientInterface {
 
   /**
    * Whether to generate the HTML <HEAD>er
-   *
-   * @var bool
    */
   protected bool $htmlHeader;
 

@@ -22,8 +22,6 @@ class OrderCompleteEvent extends GenericHookEvent {
 
   /**
    * The Contribution ID that was Completed
-   *
-   * @var int
    */
   public int $contributionID;
 
@@ -35,8 +33,6 @@ class OrderCompleteEvent extends GenericHookEvent {
    * All parameters are passed through an internal function and deprecated warnings emitted if unknown parameters are passed in.
    * Currently we ONLY support:
    *   - effective_date: If provided, specify an alternative date to use as "today" calculation of membership dates
-   *
-   * @var array
    */
   public array $params = [];
 

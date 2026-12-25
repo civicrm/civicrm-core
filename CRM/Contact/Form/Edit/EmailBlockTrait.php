@@ -30,9 +30,6 @@ trait CRM_Contact_Form_Edit_EmailBlockTrait {
   use CRM_Contact_Form_Edit_BlockTrait;
   use EntityLookupTrait;
 
-  /**
-   * @var \Civi\Api4\Generic\Result
-   */
   private Result $existingEmails;
 
   /**

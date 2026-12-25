@@ -24,13 +24,11 @@ class CRM_Contact_Form_Inline_Email extends CRM_Contact_Form_Inline {
 
   /**
    * Email addresses of the contact that is been viewed.
-   * @var array
    */
   private array $_emails = [];
 
   /**
    * No of email blocks for inline edit.
-   * @var int
    */
   private int $_blockCount = 6;
 

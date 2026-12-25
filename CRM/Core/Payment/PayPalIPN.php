@@ -37,15 +37,11 @@ class CRM_Core_Payment_PayPalIPN {
 
   /**
    * The ContributionRecur ID (NULL if not set)
-   *
-   * @var int|null
    */
   private ?int $contributionRecurID = NULL;
 
   /**
    * The Contact ID associated with the IPN/Payment
-   *
-   * @var int|null
    */
   private ?int $contactID = NULL;
 

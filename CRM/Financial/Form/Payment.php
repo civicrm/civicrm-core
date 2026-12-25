@@ -49,9 +49,6 @@ class CRM_Financial_Form_Payment extends CRM_Core_Form {
    */
   public $_formName = '';
 
-  /**
-   * @var int|null
-   */
   public ?int $paymentInstrumentID;
 
   /**

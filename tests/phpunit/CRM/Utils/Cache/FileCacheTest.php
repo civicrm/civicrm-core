@@ -25,15 +25,11 @@ class CRM_Utils_Cache_FileCacheTest extends CiviUnitTestCase {
 
   /**
    * Prefix for this test's cache group.
-   *
-   * @var string
    */
   private string $prefix;
 
   /**
    * Directory used by this test's cache group, with a trailing slash.
-   *
-   * @var string
    */
   private string $groupDir;
 
@@ -289,22 +285,16 @@ class CRM_Utils_Cache_FileCacheTest_RenameFailure extends CRM_Utils_Cache_FileCa
 
   /**
    * Number of rename() calls to fail before delegating to the real rename.
-   *
-   * @var int
    */
   public int $failures = 0;
 
   /**
    * Whether a simulated failure also removes the temp file and directory.
-   *
-   * @var bool
    */
   public bool $removeDirOnFailure = FALSE;
 
   /**
    * Number of rename() attempts made.
-   *
-   * @var int
    */
   public int $attempts = 0;
 

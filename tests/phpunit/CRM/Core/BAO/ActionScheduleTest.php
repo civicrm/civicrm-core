@@ -35,8 +35,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
   /**
    * Entities set up for the test.
-   *
-   * @var array
    */
   private array $fixtures = [];
 

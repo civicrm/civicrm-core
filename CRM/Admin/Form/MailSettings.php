@@ -30,8 +30,6 @@ class CRM_Admin_Form_MailSettings extends CRM_Admin_Form {
 
   /**
    * Options for connecting this account to an external service.
-   *
-   * @var \Civi\Connect\Initiators|null
    */
   protected ?\Civi\Connect\Initiators $initiators = NULL;
 

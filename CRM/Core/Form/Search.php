@@ -61,14 +61,11 @@ class CRM_Core_Form_Search extends CRM_Core_Form {
 
   /**
    * Are we restricting ourselves to a single contact
-   *
-   * @var bool
    */
   protected bool $_single = FALSE;
 
   /**
    * How many records should we return
-   * @var int|null
    */
   protected ?int $_limit = NULL;
 

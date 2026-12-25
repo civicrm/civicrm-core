@@ -41,8 +41,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * Added/changed/removed classification of the submitted line items against the
    * contribution's current line items, for the changeFeeSelections() path - see
    * classifyLineItemChanges(). Calculated once, in the constructor.
-   *
-   * @var array
    */
   private array $lineItemChanges;
 
@@ -51,8 +49,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   /**
    * Sum of existing financial item amounts, keyed by line item (entity) ID -
    * see checkFinancialItemTotalAmountByLineItemID().
-   *
-   * @var array
    */
   private array $financialItemTotalsByLineItemID = [];
 

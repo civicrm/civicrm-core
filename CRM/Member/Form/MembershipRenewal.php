@@ -104,8 +104,6 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
   /**
    * The renewal's newly-calculated start date, set in submit() - not yet
    * saved to the membership at the point the contribution is created.
-   *
-   * @var string|null
    */
   private ?string $renewalStartDate = NULL;
 

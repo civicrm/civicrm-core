@@ -18,8 +18,6 @@ class CRM_Grant_Form_Grant extends CRM_Core_Form {
 
   /**
    * The id of the grant when ACTION is update or delete.
-   *
-   * @var int|null
    */
   protected ?int $_id;
 

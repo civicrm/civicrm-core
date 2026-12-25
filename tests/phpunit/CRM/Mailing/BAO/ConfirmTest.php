@@ -24,8 +24,6 @@ class CRM_Mailing_BAO_ConfirmTest extends CiviUnitTestCase {
 
   /**
    * The Welcome component as it was before the test changed it.
-   *
-   * @var array|null
    */
   private ?array $originalWelcome = NULL;
 

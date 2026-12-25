@@ -39,15 +39,11 @@ class CiviEnvBuilder {
 
   /**
    * Identify which test/agent/process was responsible for creating this environment.
-   *
-   * @var string|null
    */
   private ?string $appliedBy = NULL;
 
   /**
    * A detailed snapshot of how the environment looked when it was first applied.
-   *
-   * @var array|null
    */
   private ?array $detailedSnapshot = NULL;
 

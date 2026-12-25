@@ -50,8 +50,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
   /**
    * The contact ID of the organization resolved (matched or newly created)
    * by `processOnBehalfOrganization()` for this submission, if any.
-   *
-   * @var int|null
    */
   private ?int $onBehalfOrganizationID = NULL;
 

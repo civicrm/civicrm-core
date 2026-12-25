@@ -50,16 +50,12 @@ class CRM_Contribute_Form_ContributionRecur extends CRM_Core_Form {
    * For historical reasons this duplicates _crid & since the name is more meaningful
    * we should probably deprecate $_crid.
    *
-   * @var int
-   *
    * @internal
    */
   protected int $contributionRecurID;
 
   /**
    * Membership ID.
-   *
-   * @var int|null
    *
    * @internal
    */

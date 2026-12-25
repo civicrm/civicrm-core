@@ -25,8 +25,6 @@ trait CRM_Contact_Form_Edit_BlockTrait {
 
   /**
    * Cached block query results keyed by entity name.
-   *
-   * @var array
    */
   private array $existingBlocks = [];
 

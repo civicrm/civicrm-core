@@ -22,14 +22,8 @@ use Civi\Test\FormWrapper;
 class CRM_Admin_Form_ContactTypeTest extends CiviUnitTestCase {
   use FormTrait;
 
-  /**
-   * @var array
-   */
   private array $createdContactTypeIds = [];
 
-  /**
-   * @var array
-   */
   private array $originalContactTypes = [];
 
   public function tearDown(): void {

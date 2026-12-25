@@ -60,9 +60,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   protected $_params;
   protected array $pageParams = [];
 
-  /**
-   * @var CiviMailUtils
-   */
   protected CiviMailUtils $mut;
 
   /**

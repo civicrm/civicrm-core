@@ -24,8 +24,6 @@ class CRM_Import_StateMachine extends CRM_Core_StateMachine {
 
   /**
    * Get the entity name.
-   *
-   * @var string
    */
   protected string $entity;
 
