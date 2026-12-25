@@ -375,7 +375,7 @@ class CRM_Campaign_Form_Petition_Signature extends CRM_Core_Form {
     }
 
     // export the field values to be used for saving the profile form
-    $params = $this->controller->exportValues($this->_name);
+    $params = $this->getSubmittedValues();
 
     if (isset($this->_surveyId)) {
       $params['sid'] = $this->_surveyId;
