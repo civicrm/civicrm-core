@@ -272,7 +272,8 @@ return [
     'default' => TRUE,
     'add' => '6.17',
     'title' => ts('Use Mysql Full Text Search'),
-    'is_domain' => 1,
+    // The indices belong to tables which are shared by all domains.
+    'is_domain' => 0,
     'is_contact' => 0,
     'help_text' => ts('Mysql Full Text Search allows for faster searching of some fields, such as Contact names. It uses more database storage space, and may slow down large imports. It is generally recommended, but you may wish to turn off to save resources, or if you are using an alternative full text search solution.'),
     'settings_pages' => ['search' => ['section' => 'search', 'weight' => 100]],
