@@ -65,6 +65,62 @@ class CRM_Mailing_MailStoreTest extends \CiviUnitTestCase {
     $this->assertSame('totally', $store->frobnicate());
   }
 
+  public function testFailedReplyIsIgnoredAndNextReplyIsProcessed(): void {
+    $contactID = $this->individualCreate();
+    $email = $this->createTestEntity('Email', ['contact_id' => $contactID, 'email' => 'sender@example.org']);
+    $mailing = $this->createTestEntity('Mailing', [
+      'name' => 'Forward replies',
+      'subject' => 'Test',
+      'forward_replies' => TRUE,
+      'replyto_email' => 'forward@example.org',
+      'override_verp' => FALSE,
+    ]);
+    $job = $this->createTestEntity('MailingJob', ['mailing_id' => $mailing['id'], 'status' => 'Complete']);
+    $queue = $this->createTestEntity('MailingEventQueue', [
+      'mailing_id' => $mailing['id'],
+      'job_id' => $job['id'],
+      'contact_id' => $contactID,
+      'email_id' => $email['id'],
+      'hash' => 'abcdef1234567890',
+    ]);
+    [$verp] = CRM_Mailing_BAO_Mailing::getVerpAndUrls($job['id'], $queue['id'], $queue['hash']);
+    $inbox = [];
+    foreach (['first', 'second'] as $key) {
+      $set = new ezcMailVariableSet("From: sender@example.org\r\nTo: {$verp['reply']}\r\nSubject: $key\r\n\r\nReply");
+      $inbox[$key] = (new ezcMailParser())->parseMail($set)[0];
+    }
+
+    $calls = [];
+    $store = new CRM_Utils_FakeObject([
+      'fetchNext' => function () use (&$inbox) {
+        return array_splice($inbox, 0);
+      },
+      'markProcessed' => function ($key) use (&$calls) {
+        $calls[] = "processed $key";
+      },
+      'markIgnored' => function ($key) use (&$calls) {
+        $calls[] = "ignored $key";
+      },
+      'expunge' => function () {},
+    ]);
+    $this->hookClass->setHook('civicrm_alterMailStore', function (&$params) use ($store) {
+      $params['factory'] = fn() => $store;
+    });
+    $this->hookClass->setHook('civicrm_emailProcessor', function () use (&$calls) {
+      $calls[] = 'hook';
+    });
+    $mailer = $this->createMock(Mail::class);
+    $mailer->expects($this->exactly(2))->method('send')->with('forward@example.org')
+      ->willReturnOnConsecutiveCalls(PEAR::raiseError('Delivery failed', NULL, PEAR_ERROR_RETURN), TRUE);
+    $this->hookClass->setHook('civicrm_alterMailer', function (&$transport) use ($mailer) {
+      $transport = $mailer;
+    });
+
+    $this->expectOutputString("Failed to forward the mailing reply for queue ID {$queue['id']}.\n");
+    CRM_Utils_Mail_EmailProcessor::processBounces(FALSE);
+    $this->assertSame(['ignored first', 'hook', 'processed second'], $calls);
+  }
+
   /**
    * Create a "MailSettings" record for maildir store.
    * @param array $values

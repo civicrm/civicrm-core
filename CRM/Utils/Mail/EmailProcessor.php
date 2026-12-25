@@ -233,6 +233,7 @@ class CRM_Utils_Mail_EmailProcessor {
         $replyTo = $mail->getHeader('Reply-To') ?: ($mail->from ? $mail->from->email : "");
 
         // handle the action by passing it to the proper API call
+        $forwardFailed = FALSE;
         if (!empty($action)) {
           try {
             $result = NULL;
@@ -325,7 +326,11 @@ class CRM_Utils_Mail_EmailProcessor {
                 break;
             }
 
-            if ($result['is_error']) {
+            if ($action === 'r' && ($result['error_code'] ?? NULL) === 'mailing_reply_forward_failed') {
+              $forwardFailed = TRUE;
+              echo ts('Failed to forward the mailing reply for queue ID %1.', [1 => $queue]) . "\n";
+            }
+            elseif ($result['is_error']) {
               echo "Failed Processing: {$mail->subject}, Action: $action, Job ID: $job, Queue ID: $queue, Hash: $hash. Reason: {$result['error_message']}\n";
             }
             else {
@@ -337,7 +342,13 @@ class CRM_Utils_Mail_EmailProcessor {
           }
         }
 
-        $store->markProcessed($key);
+        if ($forwardFailed) {
+          // The reply was recorded and an auto-response may already have been sent.
+          $store->markIgnored($key);
+        }
+        else {
+          $store->markProcessed($key);
+        }
       }
       // CRM-7356 – used by IMAP only
       $store->expunge();
