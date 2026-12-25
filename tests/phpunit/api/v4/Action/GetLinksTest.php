@@ -164,6 +164,18 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
     $this->assertStringNotContainsString("id={$acts[2]}", $links['add']['path']);
   }
 
+  /**
+   * SearchKit passes a NULL case_id for an activity which is not on a case.
+   */
+  public function testActivityLinksWithEmptyCaseId(): void {
+    $activityId = $this->createTestRecord('Activity', ['activity_type_id:name' => 'Meeting'])['id'];
+    $link = Activity::getLinks(FALSE)
+      ->setValues(['id' => $activityId, 'case_id' => NULL])
+      ->addWhere('ui_action', '=', 'view')
+      ->execute()->single();
+    $this->assertSame("civicrm/activity?reset=1&action=view&id=$activityId", $link['path']);
+  }
+
   public static function restrictedActivityTypes(): array {
     return [
       'Meeting' => ['Meeting', ['view', 'update', 'delete']],

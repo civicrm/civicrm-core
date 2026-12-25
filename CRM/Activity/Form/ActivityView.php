@@ -129,7 +129,8 @@ class CRM_Activity_Form_ActivityView extends CRM_Core_Form {
       $this->_activityId,
       'Activity',
       $defaults['source_contact_id'],
-      $defaults['source_contact']
+      $defaults['source_contact'],
+      CRM_Activity_BAO_Activity::getRecentItemLinks((int) $this->_activityId)
     );
   }
 

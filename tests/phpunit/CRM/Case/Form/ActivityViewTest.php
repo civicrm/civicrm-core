@@ -1,9 +1,12 @@
 <?php
 
+use Civi\Api4\CaseActivity;
 use Civi\Api4\WordReplacement;
 use Civi\Test\FormTrait;
 
 /**
+ * Viewing a case activity.
+ *
  * @group headless
  */
 class CRM_Case_Form_ActivityViewTest extends CiviCaseTestCase {
@@ -68,6 +71,38 @@ class CRM_Case_Form_ActivityViewTest extends CiviCaseTestCase {
     $html = CRM_Core_Smarty::singleton()->fetch('CRM/Case/Form/ActivityView.tpl');
 
     $this->assertMatchesRegularExpression('/<td colspan="2">\s*Urgent call<\/td>/', $html);
+  }
+
+  /**
+   * An activity filed on two cases is shown in the case which the link names.
+   *
+   * Links spell the parameter "caseid" (as the case activity form does) or "caseID".
+   *
+   * @dataProvider caseParameterNames
+   */
+  public function testCaseFromUrl(string $parameterName): void {
+    $clientID = $this->individualCreate();
+    $firstCaseID = (int) $this->createCase($clientID, $this->getLoggedInUser())->id;
+    $secondCaseID = (int) $this->createCase($clientID, $this->getLoggedInUser())->id;
+    $activityID = $this->createTestEntity('Activity', [
+      'activity_type_id:name' => 'Meeting',
+      'source_contact_id' => $clientID,
+      'case_id' => $firstCaseID,
+    ])['id'];
+    CaseActivity::create(FALSE)
+      ->addValue('case_id', $secondCaseID)
+      ->addValue('activity_id', $activityID)
+      ->execute();
+
+    $form = $this->getTestForm('CRM_Case_Form_ActivityView', [], [
+      'aid' => $activityID,
+      $parameterName => $secondCaseID,
+    ])->processForm(\Civi\Test\FormWrapper::BUILT);
+    $this->assertSame($secondCaseID, (int) $form->getTemplateVariable('caseID'));
+  }
+
+  public static function caseParameterNames(): array {
+    return ['caseid' => ['caseid'], 'caseID' => ['caseID']];
   }
 
 }

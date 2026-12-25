@@ -25,7 +25,8 @@ class CRM_Case_Form_ActivityView extends CRM_Core_Form {
    */
   public function preProcess() {
     $activityID = CRM_Utils_Request::retrieve('aid', 'Integer', $this, TRUE);
-    $caseID = CRM_Utils_Request::retrieve('caseID', 'Integer');
+    // Links are written both ways
+    $caseID = CRM_Utils_Request::retrieve('caseid', 'Integer') ?? CRM_Utils_Request::retrieve('caseID', 'Integer');
     if (!isset($caseID)) {
       $caseID = CRM_Core_DAO::getFieldValue('CRM_Case_DAO_CaseActivity', $activityID, 'case_id', 'activity_id');
     }

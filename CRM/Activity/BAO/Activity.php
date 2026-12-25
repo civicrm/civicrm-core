@@ -1887,6 +1887,33 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
   }
 
   /**
+   * Get the edit and delete links to show with an activity in the recent items list.
+   *
+   * Only includes links to actions which the activity type and the user's permissions allow.
+   *
+   * @internal
+   *
+   * @param int $activityID
+   *
+   * @return array{edit_url?: string, delete_url?: string}
+   */
+  public static function getRecentItemLinks(int $activityID): array {
+    // Permissions are checked below by the same rules as the activity form, which differ from the api's
+    $paths = \Civi\Api4\Activity::getLinks(FALSE)
+      ->addValue('id', $activityID)
+      ->addWhere('ui_action', 'IN', ['update', 'delete'])
+      ->execute()->column('path', 'ui_action');
+    $links = [];
+    if (isset($paths['update']) && self::checkPermission($activityID, CRM_Core_Action::UPDATE)) {
+      $links['edit_url'] = CRM_Utils_System::url($paths['update']);
+    }
+    if (isset($paths['delete']) && CRM_Core_Permission::check('delete activities')) {
+      $links['delete_url'] = CRM_Utils_System::url($paths['delete']);
+    }
+    return $links;
+  }
+
+  /**
    * Check whether restrictions on an activity's type allow the user to write to it via the api.
    *
    * Types which can never be edited in the activity form can still be updated by
