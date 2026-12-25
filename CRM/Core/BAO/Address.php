@@ -67,6 +67,9 @@ class CRM_Core_BAO_Address extends CRM_Core_DAO_Address {
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
     if (in_array($event->action, ['create', 'edit'])) {
+      if (isset($event->params['postal_code']) && is_string($event->params['postal_code'])) {
+        $event->params['postal_code'] = trim($event->params['postal_code']);
+      }
       self::checkSharedAddressAccess($event->action === 'edit' ? (int) $event->id : NULL, $event->params);
       if ($event->action === 'edit') {
         self::$sharingNewMaster[$event->id] = empty($event->params['custom']) && !CRM_Utils_System::isNull($event->params['master_id'] ?? NULL) && !self::isSharedFrom($event->id, $event->params['master_id']);
