@@ -93,6 +93,8 @@ class CRM_Utils_Hook_DrupalBase extends CRM_Utils_Hook {
       // we should add civicrm's module's just after main civicrm drupal module
       // Note: Assume that drupalModules and civiModules may each be array() or NULL
       if ($this->drupalModules !== NULL) {
+        $this->allModules = [];
+        $civiModulesInserted = FALSE;
         foreach ($this->drupalModules as $moduleName) {
           $this->allModules[$moduleName] = $moduleName;
           if ($moduleName == 'civicrm') {
@@ -101,6 +103,12 @@ class CRM_Utils_Hook_DrupalBase extends CRM_Utils_Hook {
                 $this->allModules[$civiModuleName] = $civiModuleName;
               }
             }
+            $civiModulesInserted = TRUE;
+          }
+        }
+        if (!$civiModulesInserted && !empty($this->civiModules)) {
+          foreach ($this->civiModules as $civiModuleName) {
+            $this->allModules[$civiModuleName] = $civiModuleName;
           }
         }
       }

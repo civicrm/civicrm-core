@@ -336,8 +336,8 @@ class ClassScanner {
             return new \CRM_Utils_Cache_ArrayCache([]);
           }
 
-          // Only static cache during upgrades and for tests.
-          if (defined('CIVICRM_TEST') || CIVICRM_UF === 'UnitTests' || \CRM_Core_Config::isUpgradeMode()) {
+          // Only static cache during installation, upgrades, and for tests.
+          if (defined('CIVICRM_TEST') || CIVICRM_UF === 'UnitTests' || defined('CIVI_SETUP') || \CRM_Core_Config::isUpgradeMode()) {
             static::$caches[$name] = new \CRM_Utils_Cache_ArrayCache([]);
             break;
           }
