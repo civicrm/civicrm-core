@@ -262,15 +262,16 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
   }
 
   /**
-   * Get the unique invoice ID.
+   * Get the invoice ID.
    *
-   * This is generated if one has not already been generated.
+   * This is the submitted Invoice Reference if the form has one and it was
+   * filled in, otherwise a unique invoice ID is generated.
    *
    * @return string
    */
   public function getInvoiceID(): string {
     if (!$this->invoiceID) {
-      $this->invoiceID = bin2hex(random_bytes(16));
+      $this->invoiceID = (string) ($this->getSubmittedValue('invoice_id') ?: bin2hex(random_bytes(16)));
     }
     return $this->invoiceID;
   }
