@@ -357,7 +357,14 @@ class CRM_Utils_System_WordPress extends CRM_Utils_System_Base {
 
       // Try and find the "calling" page/post.
       global $post;
-      if ($post) {
+      // crm-l10n.js is cached site-wide, so its CRM.url() template must use the
+      // base page rather than whichever page happened to build it.
+      $template_url = $path === 'civicrm/crmajax-placeholder-url-path' ? $this->getBasePageUrl() : '';
+      if ($template_url) {
+        $frontend_url = $template_url;
+        $basepage = TRUE;
+      }
+      elseif ($post) {
         $frontend_url = get_permalink($post->ID);
         if (civi_wp()->basepage->is_match($post->ID)) {
           $basepage = TRUE;
