@@ -517,7 +517,8 @@ class CRM_Activity_Form_Activity extends CRM_Contact_Form_Task {
         $this->_values['id'],
         'Activity',
         $this->_values['source_contact_id'],
-        $this->_values['source_contact']
+        $this->_values['source_contact'],
+        CRM_Activity_BAO_Activity::getRecentItemLinks((int) $this->_activityId)
       );
     }
   }

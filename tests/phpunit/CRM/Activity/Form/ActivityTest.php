@@ -2,6 +2,7 @@
 
 use Civi\Api4\Activity;
 use Civi\Api4\OptionValue;
+use Civi\Api4\RecentItem;
 use Civi\Test\FormTrait;
 use Civi\Test\FormWrapper;
 use Civi\Test\Invasive;
@@ -568,6 +569,42 @@ ENDBODY;
     }
     $this->assertSame($hasEdit, str_contains($html, 'class="edit button"'));
     $this->assertSame($hasDelete, str_contains($html, 'class="delete button"'));
+  }
+
+  /**
+   * @return array
+   *   [form class, activity type, permissions, has edit link, has delete link]
+   */
+  public static function recentItemLinksAfterView(): array {
+    $all = ['access CiviCRM', 'view all contacts', 'edit all contacts', 'view all activities', 'delete activities'];
+    return [
+      'Meeting' => ['CRM_Activity_Form_Activity', 'Meeting', $all, TRUE, TRUE],
+      'Meeting without delete permission' => ['CRM_Activity_Form_Activity', 'Meeting', array_diff($all, ['delete activities']), TRUE, FALSE],
+      'Meeting without edit permission' => ['CRM_Activity_Form_Activity', 'Meeting', array_diff($all, ['edit all contacts']), FALSE, TRUE],
+      'Mass SMS' => ['CRM_Activity_Form_Activity', 'Mass SMS', $all, FALSE, FALSE],
+      'Email' => ['CRM_Activity_Form_ActivityView', 'Email', $all, FALSE, TRUE],
+    ];
+  }
+
+  /**
+   * Viewing an activity replaces its recent item, which keeps the edit and delete links that will work.
+   *
+   * @dataProvider recentItemLinksAfterView
+   */
+  public function testRecentItemLinksAfterView(string $formClass, string $activityType, array $permissions, bool $hasEdit, bool $hasDelete): void {
+    $activityID = $this->createMailingActivity($activityType);
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
+    $this->getTestForm($formClass, [], [
+      'id' => $activityID,
+      'action' => 'view',
+      'cid' => $this->target,
+    ])->processForm(FormWrapper::BUILT);
+    $item = RecentItem::get(FALSE)
+      ->addWhere('entity_type', '=', 'Activity')
+      ->addWhere('entity_id', '=', $activityID)
+      ->execute()->single();
+    $this->assertSame($hasEdit ? CRM_Utils_System::url("civicrm/activity/add?reset=1&action=update&id=$activityID") : NULL, $item['edit_url']);
+    $this->assertSame($hasDelete ? CRM_Utils_System::url("civicrm/activity?reset=1&action=delete&id=$activityID") : NULL, $item['delete_url']);
   }
 
   /**
