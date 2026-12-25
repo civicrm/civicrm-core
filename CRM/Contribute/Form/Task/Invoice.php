@@ -87,6 +87,7 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
     }
 
     // we have all the contribution ids, so now we get the contact ids
+    $this->_contributionIds = $ids;
     parent::setContactIDs();
     $this->assign('single', $this->isSingle());
 
