@@ -199,10 +199,11 @@ class PriceFieldUtilsTest extends TestCase implements HeadlessInterface {
     ]);
 
     $options = $this->getOptionsFromMarkup($result[self::PARTIAL_PATH]);
+    $flag = PriceFieldUtils::RESTRICTED_OPTIONS_FLAG;
     $this->assertCount(2, $options);
     $this->assertArrayNotHasKey('if', $options[0]);
     $this->assertSame(
-      [['Contribution1[0][fields][' . PriceFieldUtils::RESTRICTED_OPTIONS_FLAG . ']', 'IS NOT EMPTY']],
+      [["[Contribution1.0.{$flag}]", 'IS NOT EMPTY']],
       $options[1]['if']
     );
   }
