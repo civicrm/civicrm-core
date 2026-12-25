@@ -235,9 +235,6 @@ class CRM_Contact_Form_Task_Batch extends CRM_Contact_Form_Task {
 
       $value['preserveDBName'] = $this->_preserveDefault;
 
-      //parse street address, CRM-7768
-      self::parseStreetAddress($value, $this);
-
       CRM_Contact_BAO_Contact::createProfileContact($value, $this->_fields, $key, NULL, $ufGroupId, NULL, TRUE);
       if ($notify) {
         $values = CRM_Core_BAO_UFGroup::checkFieldsEmptyValues($ufGroupId, $key, NULL);
@@ -253,69 +250,4 @@ class CRM_Contact_Form_Task_Batch extends CRM_Contact_Form_Task {
       ]), ts('Invalid Subtype'));
     }
   }
-
-  /**
-   * Parse street address.
-   *
-   * @param array $contactValues
-   *   Contact values.
-   * @param self $form
-   *   Form object.
-   */
-  public static function parseStreetAddress(&$contactValues, &$form) {
-    if (!is_array($contactValues) || !is_array($form->_fields)) {
-      return;
-    }
-
-    static $parseAddress;
-    $addressFldKey = 'street_address';
-    if (!isset($parseAddress)) {
-      $parseAddress = FALSE;
-      foreach ($form->_fields as $key => $fld) {
-        if (str_contains($key, $addressFldKey)) {
-          $parseAddress = CRM_Utils_Array::value('street_address_parsing',
-            CRM_Core_BAO_Setting::valueOptions(CRM_Core_BAO_Setting::SYSTEM_PREFERENCES_NAME,
-              'address_options'
-            ),
-            FALSE
-          );
-          break;
-        }
-      }
-    }
-
-    if (!$parseAddress) {
-      return;
-    }
-
-    $allParseValues = [];
-    foreach ($contactValues as $key => $value) {
-      if (str_contains($key, $addressFldKey)) {
-        $locTypeId = substr($key, strlen($addressFldKey) + 1);
-
-        // parse address field.
-        $parsedFields = CRM_Core_BAO_Address::parseStreetAddress($value);
-
-        //street address consider to be parsed properly,
-        //If we get street_name and street_number.
-        if (empty($parsedFields['street_name']) || empty($parsedFields['street_number'])) {
-          $parsedFields = array_fill_keys(array_keys($parsedFields), '');
-        }
-
-        //merge parse values.
-        foreach ($parsedFields as $fldKey => $parseVal) {
-          if ($locTypeId) {
-            $fldKey .= "-{$locTypeId}";
-          }
-          $allParseValues[$fldKey] = $parseVal;
-        }
-      }
-    }
-
-    //finally merge all parse values
-    if (!empty($allParseValues)) {
-      $contactValues += $allParseValues;
-    }
-  }
-
 }
