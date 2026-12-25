@@ -230,7 +230,7 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
     }
     $this->statuses = $statuses;
     $query = 'SELECT count(*) FROM ' . $this->getTableName() . ' ' . $this->getStatusClause();
-    return CRM_Core_DAO::singleValueQuery($query);
+    return (int) CRM_Core_DAO::singleValueQuery($query);
   }
 
   /**
