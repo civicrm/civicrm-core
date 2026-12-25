@@ -5,7 +5,7 @@ namespace E2E\Core;
 use Civi\Test\RemoteTestFunction;
 
 /**
- * Check that common syntax evaluates as expected on different versions of Smarty.
+ * Check that common Smarty syntax evaluates as expected.
  *
  * TIP: Every example is flagged as "PORTABLE" or "NOT PORTABLE". To get a summary,
  * run: `grep PORTABLE tests/phpunit/E2E/Core/SmartyConsistencyTest.php`
@@ -115,8 +115,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       '{if $x === NULL}x=null{/if}',
       ['x' => NULL],
       [
-        '5_plain' => ['/^EXCEPTION.*access to constants not permitted/'],
-        // '5_auto' => ['/^EXCEPTION.*access to constants not permitted/'],
+        'smarty' => ['/^EXCEPTION.*access to constants not permitted/'],
       ]
     );
 
@@ -125,8 +124,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       '{if $x === TRUE}x=true{/if}',
       ['x' => NULL],
       [
-        '5_plain' => ['/^EXCEPTION.*access to constants not permitted/'],
-        // '5_auto' => ['/^EXCEPTION.*access to constants not permitted/'],
+        'smarty' => ['/^EXCEPTION.*access to constants not permitted/'],
       ]
     );
 
@@ -135,8 +133,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       '{if $x == 1}one{else if $x == 2}two{else}three{/if}',
       ['x' => 2],
       [
-        '5_plain' => ['/^two$/'],
-        // '5_auto' => ['/^two$/'],
+        'smarty' => ['/^two$/'],
       ]
     );
 
@@ -145,8 +142,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       "Hello {\$name}. Goodbye {\n\$name}.",
       ['name' => 'Bob'],
       [
-        '5_plain' => ["Hello Bob. Goodbye {\n\$name}."],
-        // '5_auto' => ["Hello Bob. Goodbye {\n\$name}."],
+        'smarty' => ["Hello Bob. Goodbye {\n\$name}."],
       ]
     );
 
@@ -154,8 +150,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
     $this->check('Dragon {$name}!',
       ['name' => 'Run & Hide'],
       [
-        '5_plain' => ['Dragon Run & Hide!'],
-        // '5_auto' => ['Dragon Run &amp; Hide!'], /* outlier */
+        'smarty' => ['Dragon Run & Hide!'],
       ]
     );
 
@@ -164,8 +159,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'Dragon {$name|smarty:nodefaults}!',
       ['name' => 'Run & Hide'],
       [
-        '5_plain' => ['Dragon Run & Hide!'],
-        // '5_auto' => ['Dragon Run &amp; Hide!'], /* outlier */
+        'smarty' => ['Dragon Run & Hide!'],
       ]
     );
 
@@ -174,8 +168,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'var dragon = {$contact|@json_encode};',
       ['contact' => ['name' => 'Run & Hide']],
       [
-        '5_plain' => ['var dragon = {"name":"Run & Hide"};'],
-        // '5_auto' => ['var dragon = {&quot;name&quot;:&quot;Run &amp; Hide&quot;};'], /* outlier */
+        'smarty' => ['var dragon = {"name":"Run & Hide"};'],
       ]
     );
 
@@ -184,8 +177,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'var dragon = {$contact|json_encode nofilter};',
       ['contact' => ['name' => 'Run & Hide']],
       [
-        '5_plain' => ['var dragon = {"name":"Run & Hide"};'],
-        // '5_auto' => ['var dragon = {"name":"Run & Hide"};'],
+        'smarty' => ['var dragon = {"name":"Run & Hide"};'],
       ]
     );
 
@@ -194,8 +186,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'var dragon = {$contact|json nofilter};',
       ['contact' => ['name' => 'Run & Hide']],
       [
-        '5_plain' => ['var dragon = {"name":"Run & Hide"};'],
-        // '5_auto' => ['var dragon = {"name":"Run & Hide"};'],
+        'smarty' => ['var dragon = {"name":"Run & Hide"};'],
       ]
     );
 
@@ -204,8 +195,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'var dragon = {$contact|@json|smarty:nodefaults};',
       ['contact' => ['name' => 'Run & Hide']],
       [
-        '5_plain' => ['var dragon = {"name":"Run & Hide"};'],
-        // '5_auto' => ['var dragon = {&quot;name&quot;:&quot;Run &amp; Hide&quot;};'], /* outlier */
+        'smarty' => ['var dragon = {"name":"Run & Hide"};'],
       ]
     );
   }
@@ -230,8 +220,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'hello {$name | escape:"html" nofilter}',
       ['name' => '&'],
       [
-        '5_plain' => ['/^EXCEPTION/'],
-        // '5_auto' => ['/^EXCEPTION/'],
+        'smarty' => ['/^EXCEPTION/'],
       ],
     );
 
@@ -310,8 +299,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'Hello {$name|smarty:nodefaults|purify}',
       ['name' => 'Alice & Bob <script>alert</script> & Carol &lt;script&gt;confirm&lt;/script&gt;'],
       [
-        '5_plain' => ['Hello Alice &amp; Bob  &amp; Carol &lt;script&gt;confirm&lt;/script&gt;'],
-        // '5_auto' => ['Hello Alice &amp;amp; Bob  &amp;amp; Carol &amp;lt;script&amp;gt;confirm&amp;lt;/script&amp;gt;'], /* outlier */
+        'smarty' => ['Hello Alice &amp; Bob  &amp; Carol &lt;script&gt;confirm&lt;/script&gt;'],
       ]
     );
 
@@ -320,8 +308,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       'Hello {$name|purify}',
       ['name' => 'Alice & Bob <script>alert</script> & Carol &lt;script&gt;confirm&lt;/script&gt;'],
       [
-        '5_plain' => ['Hello Alice &amp; Bob  &amp; Carol &lt;script&gt;confirm&lt;/script&gt;'],
-        // '5_auto' => ['Hello Alice &amp;amp; Bob  &amp;amp; Carol &amp;lt;script&amp;gt;confirm&amp;lt;/script&amp;gt;'], /* outlier */
+        'smarty' => ['Hello Alice &amp; Bob  &amp; Carol &lt;script&gt;confirm&lt;/script&gt;'],
       ]
     );
 
@@ -352,8 +339,8 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
   /**
    * Render a Smarty template.
    *
-   * @param string $version
-   *   Smarty version/configuration to use.
+   * @param string $renderer
+   *   Renderer configuration to use.
    * @param string $template
    *   The template we wish to evaluate.
    * @param array $vars
@@ -361,39 +348,33 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
    * @return array
    *   Tuple: [0 => string $rendered, 1 => string $warnings]
    */
-  protected function render(string $version, string $template, array $vars = []): array {
-    [$expectVer] = explode('_', $version);
-    $rendered = $this->smarty[$version]->execute([$expectVer, $template, $vars]);
-    $warnings = $this->smarty[$version]->getClient()->getLastStdErr();
+  protected function render(string $renderer, string $template, array $vars = []): array {
+    $rendered = $this->smarty[$renderer]->execute([$template, $vars]);
+    $warnings = $this->smarty[$renderer]->getClient()->getLastStdErr();
     return [$rendered, $warnings];
   }
 
   /**
-   * Render a Smarty template across several versions. Compare results.
+   * Render a Smarty template and compare results.
    *
    * @param string $template
    * @param array $vars
-   * @param array $versions
-   *   List of versions and their expected output.
+   * @param array $renderers
+   *   Expected output for each renderer configuration.
    *   For ordinary/successful output, use `[string $expectedOutput]`.
    *   For unusual output with expected warnings, use `[string $expectedOutput, string $expectedWarningRegex]`.
-   *   Ex: [
-   *     '2_auto' => ['Hello world']
-   *     '3_auto' => ['Hello world']
-   *     '4_auto' => ['Hello world', '/Warning: foobar was deprecated in v4.5.6/'],
-   *   ];
    *
    * @return void
    */
-  protected function check(string $template, array $vars, array $versions): void {
+  protected function check(string $template, array $vars, array $renderers): void {
     $expectResults = [];
     $actualResults = [];
-    foreach ($versions as $version => $expectResult) {
+    foreach ($renderers as $renderer => $expectResult) {
       $expectRendered = $expectResult[0];
       $expectWarnings = $expectResult[1] ?? NULL;
-      $expectResults[$version] = $expectRendered;
+      $expectResults[$renderer] = $expectRendered;
 
-      [$actualRendered, $actualWarnings] = $this->render($version, $template, $vars);
+      [$actualRendered, $actualWarnings] = $this->render($renderer, $template, $vars);
       if (!$expectWarnings && !$actualWarnings) {
         // OK
       }
@@ -403,37 +384,32 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
       else {
         $actualRendered .= "\n$actualWarnings";
       }
-      $actualResults[$version] = $actualRendered;
+      $actualResults[$renderer] = $actualRendered;
     }
     $this->assertEquals($expectResults, $actualResults, "Test Smarty template: {$template}");
   }
 
   /**
-   * Render a Smarty template across several versions. Compare results.
+   * Render a Smarty template and compare results.
    *
    * @param string $template
    * @param array $vars
-   * @param array $versions
-   *   List of versions and their expected output.
+   * @param array $renderers
+   *   Expected output for each renderer configuration.
    *   For ordinary/successful output, use `[string $expectedOutput]`.
    *   For unusual output with expected warnings, use `[string $expectedOutput, string $expectedWarningRegex]`.
-   *   Ex: [
-   *     '2_auto' => ['Hello world']
-   *     '3_auto' => ['Hello world']
-   *     '4_auto' => ['Hello world', '/Warning: foobar was deprecated in v4.5.6/'],
-   *   ];
    *
    * @return void
    */
-  protected function checkRegex(string $template, array $vars, array $versions): void {
+  protected function checkRegex(string $template, array $vars, array $renderers): void {
     $expectResults = [];
     $actualResults = [];
-    foreach ($versions as $version => $expectResult) {
+    foreach ($renderers as $renderer => $expectResult) {
       $expectRenderedPattern = $expectResult[0];
       $expectWarnings = $expectResult[1] ?? NULL;
-      $expectResults[$version] = 'MATCH: ' . $expectRenderedPattern;
+      $expectResults[$renderer] = 'MATCH: ' . $expectRenderedPattern;
 
-      [$actualRendered, $actualWarnings] = $this->render($version, $template, $vars);
+      [$actualRendered, $actualWarnings] = $this->render($renderer, $template, $vars);
       if (!$expectWarnings && !$actualWarnings) {
         // OK
       }
@@ -444,10 +420,10 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
         $actualRendered .= "\n$actualWarnings";
       }
       if (preg_match($expectRenderedPattern, $actualRendered)) {
-        $actualResults[$version] = 'MATCH: ' . $expectRenderedPattern;
+        $actualResults[$renderer] = 'MATCH: ' . $expectRenderedPattern;
       }
       else {
-        $actualResults[$version] = 'NOT MATCH: ' . $expectRenderedPattern . "\n" . $actualRendered;
+        $actualResults[$renderer] = 'NOT MATCH: ' . $expectRenderedPattern . "\n" . $actualRendered;
       }
 
     }
@@ -455,8 +431,7 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
   }
 
   /**
-   * Render a smarty template across several versions. All versions should yield
-   * the same output.
+   * Render a Smarty template using the supported configuration.
    *
    * @param string $template
    * @param array $vars
@@ -465,15 +440,13 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
    */
   protected function checkPortable(string $template, array $vars, string $expect): void {
     $this->check($template, $vars, [
-      '5_plain' => [$expect, NULL],
-      // '5_auto' => [$expect, NULL],
+      'smarty' => [$expect, NULL],
     ]);
   }
 
   protected function checkInvalid(string $template, array $vars, string $expectRegex = '/EXCEPTION: Message was not parsed due to invalid smarty syntax/'): void {
     $this->checkRegex($template, $vars, [
-      '5_plain' => [$expectRegex],
-      // '5_auto' => [$expectRegex],
+      'smarty' => [$expectRegex],
     ]);
   }
 
@@ -481,35 +454,20 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
    * @return array
    */
   protected function createSmartyRenderers(): array {
-    $smartyFuncs = [];
-    $versions = [
-      '5_plain' => [
-        // 'CIVICRM_SMARTY_DEFAULT_ESCAPE' => 0,
-        'CIVICRM_SMARTY_AUTOLOAD_PATH' => \Civi::paths()->getPath('[civicrm.root]/Civi/Smarty.php'),
-      ],
-      // '5_auto' => [
-      //   'CIVICRM_SMARTY_DEFAULT_ESCAPE' => 1,
-      //   'CIVICRM_SMARTY_AUTOLOAD_PATH' => \Civi::paths()->getPath('[civicrm.root]/Civi/Smarty.php'),
-      // ],
+    $smarty = RemoteTestFunction::register(__CLASS__, 'render_smarty', function (string $template, $vars = []) {
+      try {
+        return \CRM_Utils_String::parseOneOffStringThroughSmarty($template, $vars);
+      }
+      catch (\CRM_Core_Exception $e) {
+        return 'EXCEPTION: ' . $e->getMessage();
+      }
+    });
+    $smarty->setClient($smarty->createCvClient([
+      'CIVICRM_SMARTY_AUTOLOAD_PATH' => \Civi::paths()->getPath('[civicrm.root]/Civi/Smarty.php'),
+    ]));
+    return [
+      'smarty' => $smarty,
     ];
-
-    foreach ($versions as $version => $env) {
-      $f = RemoteTestFunction::register(__CLASS__, 'render_' . $version, function (int $expectVer, string $template, $vars = []) {
-        $actualVer = \CRM_Core_Smarty::findVersion();
-        if ($actualVer !== $expectVer) {
-          throw new \RuntimeException("Tried to load Smarty v$expectVer but found v$actualVer");
-        }
-        try {
-          return \CRM_Utils_String::parseOneOffStringThroughSmarty($template, $vars);
-        }
-        catch (\CRM_Core_Exception $e) {
-          return 'EXCEPTION: ' . $e->getMessage();
-        }
-      });
-      $f->setClient($f->createCvClient($env));
-      $smartyFuncs[$version] = $f;
-    }
-    return $smartyFuncs;
   }
 
 }
