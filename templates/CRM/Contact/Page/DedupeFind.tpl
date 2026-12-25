@@ -244,6 +244,15 @@
         column.visible( ! column.visible() );
       }
 
+      // civicrm/ajax/flipDupePairs swaps the pair in the prev/next cache, but the
+      // handlers below only swapped the name/email cells - the row's merge link
+      // kept the old cid/oid, so Merge opened the pair un-flipped until reload.
+      function flipMergeLink(tr) {
+        $('a[href*="cid="][href*="oid="]', tr).attr('href', function(i, href) {
+          return href.replace(/([?&]cid=)(\d+)(.*?[?&]oid=)(\d+)/, '$1$4$3$2');
+        });
+      }
+
       // on click of flip link of a row
       $('#dupePairs tbody').on('click', 'tr .crm-dedupe-flip', function(e) {
         e.stopPropagation();
@@ -262,6 +271,7 @@
           });
           // keep the checkbox checked if needed
           $('input.crm-dedupe-select', $elTr).prop('checked', $elTr.hasClass('crm-row-selected'));
+          flipMergeLink($elTr);
         });
       });
 
@@ -287,6 +297,7 @@
               });
               // keep the checkbox checked if needed
               $('input.crm-dedupe-select', this).prop('checked', $(this).hasClass('crm-row-selected'));
+              flipMergeLink(this);
             });
           });
         }
