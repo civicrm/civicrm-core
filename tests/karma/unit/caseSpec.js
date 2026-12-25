@@ -70,13 +70,16 @@ describe('CRM.utils case converters', function() {
     ]);
   });
 
-  it('folds accented Latin-1 letters instead of dropping them', function() {
+  it('folds accented Latin letters instead of dropping them', function() {
     check([
       ['Caf\u00e9 Owner', 'cafe-owner', 'CafeOwner'],
       ['stra\u00dfe', 'strasse', 'Strasse'],
       ['\u00c6ther', 'aether', 'Aether'],
       ['\u00d8resund', 'oresund', 'Oresund'],
       ['na\u00efve', 'naive', 'Naive'],
+      ['\u00c6THER', 'aether', 'Aether'],
+      ['\u0152uvre', 'oeuvre', 'Oeuvre'],
+      ['\u0141\u00f3d\u017a', 'lodz', 'Lodz'],
     ]);
   });
 
