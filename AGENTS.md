@@ -90,6 +90,10 @@ Extensions may only use core's public, supported surface:
 - documented endpoints such as `TokenProcessor`;
 - functions deliberately marked `@api`.
 
+Before calling a core function from an extension, open its definition and read the whole docblock for `@api`, `@internal` or `@deprecated`. Don't decide from a grep: docblocks can be long, and many functions return by reference (`function &executeQuery()`). Untagged means unsupported.
+
+`@api` on a class or interface means extensions may extend or implement it; its methods are supported only where they are tagged `@api` themselves. A `protected` method or property tagged `@api` is supported for use from a subclass.
+
 Don't assume a function is supported for extensions just because it is `public`. If a function looks like it is meant for external use, a PR adding `@api` to it may be considered. Never reach `private`, `protected` or `@internal` code with Reflection, `Civi\Test\Invasive` or `Closure::bind()`, and don't copy a core method's body to reproduce what it does. `Invasive` is for tests only.
 
 To work with option values, such as a status id from its name, don't add new calls to `CRM_Core_PseudoConstant::getKey()`, `getLabel()` or `getName()`. In APIv4, use the `:name` and `:label` suffixes (`'contribution_status_id:name' => 'Completed'`) so no lookup is needed. Elsewhere, use `Civi::entity('Contribution')->getOptions('contribution_status_id')`, which returns each option's `id`, `name` and `label`.
