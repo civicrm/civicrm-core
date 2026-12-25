@@ -98,6 +98,41 @@ class CRM_Event_Form_Task_BatchTest extends CiviUnitTestCase {
   }
 
   /**
+   * The confirm email says the registration was approved when the status moves to 'Pending from approval'.
+   */
+  public function testSubmitPendingFromApprovalEmail(): void {
+    $this->submitStatusChangeAndCheckEmail('Awaiting approval', 'Pending from approval',
+      ['Your registration has been approved. This is an invitation to complete your registration.'],
+      ['initially waitlisted']
+    );
+  }
+
+  /**
+   * The confirm email keeps the waitlist wording when the status moves to 'Pending from waitlist'.
+   */
+  public function testSubmitPendingFromWaitlistEmail(): void {
+    $this->submitStatusChangeAndCheckEmail('On waitlist', 'Pending from waitlist',
+      ['This is an invitation to complete your registration that was initially waitlisted.'],
+      ['has been approved']
+    );
+  }
+
+  /**
+   * @param string $fromStatus
+   * @param string $toStatus
+   * @param string[] $expected
+   * @param string[] $absent
+   */
+  private function submitStatusChangeAndCheckEmail(string $fromStatus, string $toStatus, array $expected, array $absent): void {
+    $participantID = $this->participantCreate(['status_id' => $this->getParticipantStatusID($fromStatus)]);
+    $this->ids['Participant'][0] = $participantID;
+    $mut = new CiviMailUtils($this);
+    $this->submitParticipantStatus($toStatus);
+    $mut->checkMailLog($expected, $absent);
+    $mut->stop();
+  }
+
+  /**
    * Create a pending pay-later event order with the given source and participant status.
    *
    * @param string $source
