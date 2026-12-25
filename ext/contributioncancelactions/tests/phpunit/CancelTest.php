@@ -160,7 +160,6 @@ class CancelTest extends TestCase implements HeadlessInterface, HookInterface, T
       'relationship_type_id' => RelationshipType::create(FALSE)->setValues(['name_a_b' => 'AB', 'name_b_a' => 'BA'])->execute()->first()['id'],
       'relationship_direction' => 'a_b',
       'is_active' => 1,
-      'sequential' => 1,
       'visibility' => 'Public',
     ])->execute()->first()['id'];
   }

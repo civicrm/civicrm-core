@@ -302,6 +302,14 @@ class GetFieldsTest extends Api4TestBase implements TransactionalInterface {
     $options = array_column($pcpFields['page_type']['options'], 'name', 'id');
     $this->assertSame('ContributionPage', $options['contribute']);
     $this->assertSame('Event', $options['event']);
+
+    // A value naming no target, such as an unlinked UFJoin, leaves the FK unresolved.
+    foreach (['', 'civicrm_nonexistent'] as $entityTable) {
+      $tagFields = EntityTag::getFields(FALSE)
+        ->addValue('entity_table', $entityTable)
+        ->execute()->indexBy('name');
+      $this->assertEmpty($tagFields['entity_id']['fk_entity']);
+    }
   }
 
   public function testEmptyOptionListIsReturnedAsAnArray(): void {

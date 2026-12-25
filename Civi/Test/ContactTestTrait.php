@@ -280,16 +280,12 @@ trait ContactTestTrait {
   public function groupCreate(array $params = [], string $identifier = 'group'): int {
     $params = array_merge([
       'name' => 'Test Group 1',
-      'domain_id' => 1,
       'title' => 'New Test Group Created',
       'frontend_title' => 'Public group name',
       'description' => 'New Test Group Created',
       'is_active' => 1,
       'visibility' => 'Public Pages',
-      'group_type' => [
-        '1' => 1,
-        '2' => 1,
-      ],
+      'group_type' => [1, 2],
     ], $params);
 
     $result = $this->createTestEntity('Group', $params, $identifier);

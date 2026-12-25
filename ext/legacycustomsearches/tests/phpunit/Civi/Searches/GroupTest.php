@@ -124,7 +124,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
 
     $this->createTestEntity('SavedSearch', [
       'search_custom_id' => 4,
-      'customSearchClass' => 'CRM_Contact_Form_Search_Custom_Group',
       'form_values' => [
         'includeGroups' => [$this->ids['Group'][3]],
         'excludeGroups' => [],
@@ -134,7 +133,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
     ], 1);
     $this->createTestEntity('SavedSearch', [
       'search_custom_id' => 4,
-      'customSearchClass' => 'CRM_Contact_Form_Search_Custom_Group',
       'form_values' => [
         'excludeGroups' => [$this->ids['Group'][3]],
         'includeGroups' => [],

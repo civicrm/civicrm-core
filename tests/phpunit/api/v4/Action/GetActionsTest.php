@@ -74,7 +74,7 @@ class GetActionsTest extends Api4TestBase implements HookInterface, Transactiona
       'contact_type' => 'Individual',
     ]);
     $membershipType = $this->createTestRecord('MembershipType', [
-      'label' => 'Student',
+      'title' => 'Student',
     ]);
     $this->createTestRecord('Membership', [
       'contact_id' => $contact['id'],

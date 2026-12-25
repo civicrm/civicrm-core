@@ -350,6 +350,7 @@ class ContributionParser extends ImportParser {
       $softCreditEntities = isset($params['SoftCreditContact']['soft_credit_type_id']) ? [$params['SoftCreditContact']] : $params['SoftCreditContact'] ?? [];
       foreach ($softCreditEntities as $index => $softCreditContact) {
         $softCreditParams[$index]['soft_credit_type_id'] = $softCreditContact['soft_credit_type_id'];
+        unset($softCreditEntities[$index]['soft_credit_type_id']);
         $softCreditEntities[$index]['id'] = $this->getContactID($softCreditContact, !empty($softCreditContact['id']) ? $softCreditContact['id'] : NULL, 'SoftCreditContact', $this->getDedupeRulesForEntity('SoftCreditContact'));
         if (empty($softCreditEntities[$index]['id']) && in_array($this->getActionForEntity('SoftCreditContact'), ['update', 'select'])) {
           throw new \CRM_Core_Exception(ts('Soft Credit Contact not found'));
@@ -357,6 +358,8 @@ class ContributionParser extends ImportParser {
       }
 
       $this->deprecatedFormatParams($contributionParams);
+      $pledgeParams = array_intersect_key($contributionParams, ['pledge_id' => TRUE, 'pledge_payment_id' => TRUE]);
+      unset($contributionParams['pledge_id'], $contributionParams['pledge_payment_id']);
 
       // From this point on we are changing stuff - the prior rows were doing lookups and exiting
       // if the lookups failed.
@@ -446,7 +449,7 @@ class ContributionParser extends ImportParser {
       }
 
       // process pledge payment assoc w/ the contribution
-      $this->setImportStatus($rowNumber, $this->processPledgePayments($contributionID, $contributionParams) ? $this->getStatus(\CRM_Import_Parser::PLEDGE_PAYMENT) : $this->getStatus(self::VALID), '', $contributionID);
+      $this->setImportStatus($rowNumber, $this->processPledgePayments($contributionID, $pledgeParams + $contributionParams) ? $this->getStatus(\CRM_Import_Parser::PLEDGE_PAYMENT) : $this->getStatus(self::VALID), '', $contributionID);
       return;
 
     }

@@ -823,12 +823,7 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
           'contribution_id' => $contributionStatus === 'Completed' ? $contributionID : NULL,
           'actual_amount' => $contributionStatus === 'Completed' ? $event->object->total_amount : NULL,
           'status_id:name' => $contributionStatus === 'Completed' ? 'Completed' : 'Pending',
-          // We need to set these fields for now because the PledgePayment::create
-          // function doesn't handled updates well at the moment. Test cover
-          // in testCancelOrderWithPledge.
           'scheduled_date' => $pledgePayment['scheduled_date'],
-          'installment_amount' => $pledgePayment['scheduled_amount'],
-          'installments' => 1,
           'pledge_id' => $pledgePayment['pledge_id'],
         ])->addWhere('id', '=', $pledgePayment['id'])->execute();
         if ($contributionStatus === 'Completed') {

@@ -41,11 +41,9 @@ class CRM_Contribute_Form_Task_BatchTest extends CiviUnitTestCase {
     $this->createTestEntity('UFGroup', [
       'name' => 'contribution',
       'title' => 'contribution',
-      'extends' => 'Contribution',
     ]);
     $this->createTestEntity('UFField', [
       'uf_group_id.name' => 'contribution',
-      'name' => 'contribution_status_id',
       'field_name' => 'contribution_status_id',
     ]);
     $this->getTestForm('CRM_Contact_Form_Search_Basic', [

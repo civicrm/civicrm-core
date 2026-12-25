@@ -203,7 +203,8 @@ trait DAOActionTrait {
 
     if (empty($this->reload)) {
       foreach ($daos as $index => $dao) {
-        $result[] = $this->baoToArray($dao, $items[$index]);
+        // `custom` and `check_permissions` were added above for the BAO and are not part of the record.
+        $result[] = $this->baoToArray($dao, array_diff_key($items[$index], ['custom' => TRUE, 'check_permissions' => TRUE]));
       }
       \CRM_Utils_API_HTMLInputCoder::singleton()->decodeRows($result);
       $coreFields = array_filter($this->entityFields(), fn($field) => $field['type'] === 'Field');

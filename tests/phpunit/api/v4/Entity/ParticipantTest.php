@@ -94,7 +94,6 @@ class ParticipantTest extends Api4TestBase {
         'status_id:name' => 'Attended',
         'role_id' => 1,
         'register_date' => 20070219,
-        'event_level' => 'Payment',
       ],
     ])->column('id');
     $sqlCount = $this->getRowCount('civicrm_participant');

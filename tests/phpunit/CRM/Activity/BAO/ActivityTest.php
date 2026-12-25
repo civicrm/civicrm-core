@@ -1272,7 +1272,6 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
       CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
       $this->ids['Case'][0] = $this->callAPISuccess('Case', 'create', [
         'case_type_id' => 'housing_support',
-        'activity_subject' => 'Case Subject',
         'client_id' => $this->getContactID(),
         'status_id' => 1,
         'subject' => 'Case Subject',
@@ -1283,7 +1282,6 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
         'end_date' => '2021-07-26 18:07:20',
         'medium_id' => 2,
         'details' => 'case details',
-        'activity_details' => 'blah blah',
         'sequential' => 1,
       ])['id'];
     }

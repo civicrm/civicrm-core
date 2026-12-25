@@ -2480,7 +2480,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $mut = new CiviMailUtils($this, TRUE);
     $this->swapMessageTemplateForTestTemplate();
     $recurring = $this->setUpRecurringContribution();
-    $contributionPage = $this->createReceiptableContributionPage(['is_recur' => TRUE, 'recur_frequency_unit' => ['month'], 'recur_interval' => 1]);
+    $contributionPage = $this->createReceiptableContributionPage(['is_recur' => TRUE, 'recur_frequency_unit' => ['month']]);
 
     $contributionID = $this->setUpForCompleteTransaction([
       'contribution_page_id' => $contributionPage['id'],
@@ -4436,7 +4436,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'financial_type_id:name' => 'Member Dues',
       'currency' => 'CAD',
       'is_pay_later' => 1,
-      'is_quick_config' => TRUE,
       'pay_later_text' => 'I will send payment by check',
       'pay_later_receipt' => 'This is a pay later receipt',
       'is_allow_other_amount' => 1,
