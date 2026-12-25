@@ -127,14 +127,9 @@
         return encoded;
       }
 
-      // Convert javascript notation to value
-      function decode(encoded) {
-        // Single-quoted string
-        if (encoded.startsWith("'") && encoded.charAt(encoded.length - 1) === "'") {
-          return encoded.substring(1, encoded.length - 1);
-        }
-        // Anything else
-        return JSON.parse(encoded);
+      // A name usable bare in an AngularJS expression, as a key or after a dot
+      function isIdentifier(text) {
+        return /^[A-Za-z_$][\w$]*$/.test(text);
       }
 
       function getEntity(entityName) {
@@ -401,11 +396,11 @@
           }
           const output = filters.map((filter) => {
             const keyVal = [
-              // Enclose the key in quotes unless it is purely alphanumeric
-              filter.name.match(/\W/) ? encode(filter.name) : filter.name,
+              // Enclose the key in quotes unless AngularJS can read it bare
+              isIdentifier(filter.name) ? filter.name : encode(filter.name),
             ];
             // Object dot notation
-            if (filter.mode !== 'val' && !filter.value.match(/\W/)) {
+            if (filter.mode !== 'val' && isIdentifier(filter.value)) {
               keyVal.push(filter.mode + '.' + filter.value);
             }
             // Object bracket notation
@@ -421,49 +416,48 @@
           return '{' + output.join(', ') + '}';
         },
 
-        // Convert search display filter string to array
-        parseDisplayFilters: function(filterString) {
-          if (!filterString || filterString === '{}') {
-            return [];
+        // Read the filters of a search display as AngularJS does at runtime
+        // Returns null unless the expression is an object literal.
+        // `isComplete` is false if a value depends on more than a single `routeParams` or `options` reference.
+        readDisplayFilters: function(filterString) {
+          // Swap each reference that is a whole filter value for a unique placeholder string, skipping quoted text
+          const references = new Map();
+          const token = '@' + Math.random().toString(36).slice(2) + '@';
+          const string = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/.source;
+          const pattern = new RegExp(`([{,]\\s*(?:[\\w$]+|${string})\\s*:\\s*)(routeParams|options)(?:\\.([A-Za-z_$][\\w$]*)|\\[\\s*(${string})\\s*\\])(?=\\s*[,}])|${string}`, 'g');
+          let expression, evaluated;
+          try {
+            expression = $parse((filterString || '{}').replace(pattern, (match, key, mode, name, quotedName) => {
+              if (!mode) {
+                return match;
+              }
+              const placeholder = token + references.size;
+              references.set(placeholder, {mode, value: name || $parse(quotedName)()});
+              return key + "'" + placeholder + "'";
+            }));
+            evaluated = expression.literal && expression({});
+          } catch (e) {
+            return null;
           }
-          // Split contents by commas, ignoring commas inside quotes
-          const rawValues = filterString.replace(/^[{}]+|[{}]+$/g, '').split(/,(?=(?:(?:[^']*'){2})*[^']*$)/);
-          return rawValues.map((raw) => {
-            raw = raw.trim();
-            let split;
-            if (raw.charAt(0) === '"') {
-              split = raw.slice(1).split(/"[ ]*:/);
-            } else if (raw.charAt(0) === "'") {
-              split = raw.slice(1).split(/'[ ]*:/);
-            } else {
-              split = raw.split(':');
-            }
-            const key = split[0].trim();
-            const value = (split[1] || '').trim();
-            let mode = 'val';
-            if (value.startsWith('routeParams')) {
-              mode = 'routeParams';
-            } else if (value.startsWith('options')) {
-              mode = 'options';
-            }
-            let info = {
-              name: key,
-              mode: mode
-            };
-            // Object dot notation
-            if (mode !== 'val' && value.startsWith(mode + '.')) {
-              info.value = value.replace(mode + '.', '');
-            }
-            // Object bracket notation
-            else if (mode !== 'val') {
-              info.value = decode(value.substring(value.indexOf('[') + 1, value.lastIndexOf(']')));
-            }
-            // Literal value
-            else {
-              info.value = decode(value);
-            }
-            return info;
-          }, []);
+          if (!isPlainObject(evaluated)) {
+            return null;
+          }
+          const isSupported = (value) => value !== undefined &&
+            (references.has(value) || !JSON.stringify(value).includes(token));
+          return {
+            isComplete: expression.constant && Object.values(evaluated).every(isSupported),
+            filters: Object.entries(evaluated).map(([name, value]) => references.has(value) ?
+              {name, ...references.get(value)} :
+              {name, mode: 'val', value}
+            )
+          };
+        },
+
+        // Convert search display filter string to array
+        // Returns null if the editor cannot represent the expression, e.g. `options.filters`
+        parseDisplayFilters: function(filterString) {
+          const result = this.readDisplayFilters(filterString);
+          return result && result.isComplete ? result.filters : null;
         },
 
         pickIcon: function() {
