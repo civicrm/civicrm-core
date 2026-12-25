@@ -16,6 +16,8 @@ namespace Civi\Test;
  * so the transaction mechanism will not work.
  *
  * @see HeadlessInterface
+ *
+ * @api
  */
 interface TransactionalInterface {
 

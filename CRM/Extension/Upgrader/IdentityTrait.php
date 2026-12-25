@@ -47,6 +47,8 @@ trait CRM_Extension_Upgrader_IdentityTrait {
   /**
    * @return string
    *   Ex: '/var/www/sites/default/ext/org.example.foobar'
+   *
+   * @api
    */
   public function getExtensionDir() {
     return $this->extensionDir;

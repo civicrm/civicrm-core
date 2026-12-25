@@ -1155,6 +1155,8 @@ class CRM_Utils_System {
    *   civicrm version
    *
    * @throws CRM_Core_Exception
+   *
+   * @api
    */
   public static function version() {
     return static::versionXml()['version_no'];
