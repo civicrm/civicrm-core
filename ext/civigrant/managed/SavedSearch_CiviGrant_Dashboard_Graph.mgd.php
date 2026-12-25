@@ -60,7 +60,7 @@ return [
               'name' => 'x_0',
               'label' => 'Year',
               'sourceDataType' => 'Integer',
-              'scaleType' => 'integer',
+              'scaleType' => 'band',
               'datePrecision' => NULL,
               'reduceType' => 'list',
               'seriesType' => NULL,

@@ -251,6 +251,12 @@
         return details ? details.dataType : null;
       };
 
+      // Whether the configured chart draws bars (and so wants a banded x scale by default).
+      // Mirrors usesBarScale() in civi-search-display-chart-kit.js.
+      this.usesBarScale = () => this.display.settings.chartType === 'bar' ||
+        this.display.settings.seriesDisplayType === 'bar' ||
+        (this.display.settings.columns || []).some((col) => col.seriesType === 'bar');
+
       this.getColumnScaleTypeOptions = (col) => {
         let options = this.getAxisScaleTypeOptions(col.axis);
 
@@ -261,17 +267,24 @@
             options = ['date', 'categorical'].filter((item) => options.includes(item));
             break;
 
-          case 'Integer':
-            options = ['integer', 'numeric', 'categorical'].filter((item) => options.includes(item));
+          case 'Integer': {
+            // 'band' draws whole-number values as discrete bars; 'integer' uses a linear axis
+            // for lines. Offer both, but default (the first entry) to the one that fits the
+            // chart: bar charts need bands, everything else reads better on a linear axis.
+            const integerOrder = this.usesBarScale() ?
+              ['band', 'integer', 'numeric', 'categorical'] :
+              ['integer', 'band', 'numeric', 'categorical'];
+            options = integerOrder.filter((item) => options.includes(item));
             break;
+          }
 
           case 'String':
             options = options.filter((item) => item === 'categorical');
             break;
 
           default:
-            // exclude date if data type is not one of those above
-            options = options.filter((item) => item !== 'date');
+            // exclude date (not a date type) and band (whole-number only) for other types
+            options = options.filter((item) => item !== 'date' && item !== 'band');
         }
 
         // this is a bit hacky, but if option groups can be categorical, they
@@ -325,7 +338,8 @@
             return ['none', 'round', 'formatMoney'];
 
           case 'integer':
-            // formatters generally dont make sense for integer scales
+          case 'band':
+            // formatters generally dont make sense for whole-number scales
             return ['none'];
 
           case 'date':

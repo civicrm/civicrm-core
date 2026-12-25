@@ -14,7 +14,7 @@
     getAxes: () => ({
       'x': {
         label: ts('X-Axis'),
-        scaleTypes: ['date', 'numeric', 'categorical', 'integer'],
+        scaleTypes: ['date', 'numeric', 'categorical', 'integer', 'band'],
         reduceTypes: [],
         isDimension: true,
       },
