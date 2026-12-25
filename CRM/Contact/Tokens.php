@@ -242,6 +242,7 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
       return;
     }
 
+    $this->prefetchContacts($e->getRows(), $messageTokens['contact'] ?? [], TRUE);
     foreach ($e->getRows() as $row) {
       if (empty($row->context['contactId'])) {
         continue;
@@ -290,6 +291,7 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
       return;
     }
 
+    $this->prefetchContacts($e->getRows(), $this->activeTokens);
     foreach ($e->getRows() as $row) {
       if (empty($row->context['contactId']) && empty($row->context['contact'])) {
         continue;
@@ -307,7 +309,8 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
           $cs = \CRM_Contact_BAO_Contact_Utils::generateChecksum($row->context['contactId'],
             NULL,
             NULL,
-            $row->context['hash'] ?? NULL
+            // The contact was loaded with its hash for this token.
+            $row->context['hash'] ?? $row->context['contact']['hash'] ?? NULL
           );
           $row->format('text/html')
             ->tokens('contact', $token, ($token === 'checksum') ? "cs={$cs}" : $cs);
@@ -447,6 +450,51 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
    * @throws \CRM_Core_Exception
    */
   protected function getContact(int $contactId, array $requiredFields, bool $getAll = FALSE): array {
+    return $this->getContacts([$contactId], $requiredFields, $getAll)[$contactId] ?? [];
+  }
+
+  /**
+   * Load the contact of each row that does not have one yet.
+   *
+   * One query per locale, rather than one per row.
+   *
+   * @param iterable $rows
+   * @param array $requiredFields
+   * @param bool $getAll
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function prefetchContacts(iterable $rows, array $requiredFields, bool $getAll = FALSE): void {
+    $rowsByLocale = [];
+    foreach ($rows as $row) {
+      if (empty($row->context['contact']) && !empty($row->context['contactId'])) {
+        $rowsByLocale[$row->context['locale'] ?? ''][] = $row;
+      }
+    }
+    foreach ($rowsByLocale as $locale => $localeRows) {
+      $swapLocale = $locale === '' ? NULL : \CRM_Utils_AutoClean::swapLocale($locale);
+      $contacts = $this->getContacts(array_map(fn($row) => (int) $row->context['contactId'], $localeRows), $requiredFields, $getAll);
+      foreach ($localeRows as $row) {
+        if (isset($contacts[$row->context['contactId']])) {
+          $row->context['contact'] = $contacts[$row->context['contactId']];
+        }
+      }
+      unset($swapLocale);
+    }
+  }
+
+  /**
+   * Get contacts by ID.
+   *
+   * @param int[] $contactIds
+   * @param array $requiredFields
+   * @param bool $getAll
+   *
+   * @return array[]
+   *   Contacts keyed by ID.
+   * @throws \CRM_Core_Exception
+   */
+  protected function getContacts(array $contactIds, array $requiredFields, bool $getAll = FALSE): array {
     $returnProperties = [];
     if (in_array('checksum', $requiredFields, TRUE)) {
       $returnProperties[] = 'hash';
@@ -508,21 +556,39 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
       $returnProperties = array_unique(array_merge(['*', 'custom.*'], $returnProperties, $this->getDeprecatedTokens(), $this->getTokenMappingsForRelatedEntities()));
     }
 
+    $returnProperties[] = 'id';
     $contactApi = Contact::get($this->checkPermissions)
-      ->setSelect($returnProperties)->addWhere('id', '=', $contactId);
+      ->setSelect(array_values(array_unique($returnProperties)))
+      ->addWhere('id', 'IN', array_values(array_unique($contactIds)));
     foreach ($joins as $alias => $joinEntity) {
       $contactApi->addJoin($joinEntity . ' AS ' . $alias,
         'LEFT',
         ['id', '=', $alias . '.contact_id'],
         // For website the fact we use 'first' is the deduplication.
         ($joinEntity !== 'Website' ? [$alias . '.is_primary', '=', 1] : []));
+      if ($joinEntity === 'Website') {
+        // A contact's first row is then its first website.
+        $contactApi->addOrderBy($alias . '.id');
+      }
     }
-    $contact = $contactApi->execute()->first();
-    if (!$contact) {
-      // This is probably a test-only situation where tokens are retrieved for a
-      // fake contact id - check `testReplaceGreetingTokens`
-      return [];
+    $contacts = [];
+    foreach ($contactApi->execute() as $contact) {
+      // The website join can return a contact more than once: keep the first row.
+      $contacts[$contact['id']] ??= $this->formatContact($contact, $billingFields, $customFields);
     }
+    return $contacts;
+  }
+
+  /**
+   * Add the derived and legacy token values to a contact loaded by getContacts().
+   *
+   * @param array $contact
+   * @param array $billingFields
+   * @param array $customFields
+   *
+   * @return array
+   */
+  private function formatContact(array $contact, array $billingFields, array $customFields): array {
     foreach ($this->getEmptyBillingEntities($billingFields, $contact) as $billingEntityFields) {
       foreach ($billingEntityFields as $billingField) {
         $contact[$billingField] = $contact[str_replace('_billing.', '_primary.', $billingField)];

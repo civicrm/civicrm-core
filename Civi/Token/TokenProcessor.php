@@ -100,6 +100,15 @@ class TokenProcessor {
   public $rowValues;
 
   /**
+   * DO NOT access field this directly. Use TokenRow. This is
+   * marked as public only to benefit TokenRow.
+   *
+   * @var array
+   *   Field definitions by token entity, as TokenRow::fill() looks them up.
+   */
+  public $entityFields = [];
+
+  /**
    * A list of available tokens
    * @var array
    *   Array(string $dottedName => array('entity'=>string, 'field'=>string, 'label'=>string)).
