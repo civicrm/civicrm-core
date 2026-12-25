@@ -9,6 +9,9 @@
  +--------------------------------------------------------------------+
  */
 
+use Civi\Api4\Order;
+use Civi\Api4\Payment;
+
 /**
  *  Test report outcome
  *
@@ -160,14 +163,7 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     $solParams['first_name'] = 'Donor';
     $donorId = $this->individualCreate($solParams);
 
-    $contribParams = [
-      'total_amount' => 150,
-      'contact_id' => $donorId,
-      // TODO: We're getting a "DB Error: already exists" when inserting a line
-      // item, but that's beside the point for this test, so skipping.
-      'skipLineItem' => 1,
-    ];
-    $contribId = $this->contributionCreate($contribParams);
+    $contribId = $this->createCompletedContribution($donorId);
 
     // Add two soft credits on the same contribution.
     $softParams = [
@@ -282,14 +278,7 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     $solParams['first_name'] = 'Donor';
     $donorId = $this->individualCreate($solParams);
 
-    $contribParams = [
-      'total_amount' => 150,
-      'contact_id' => $donorId,
-      // TODO: We're getting a "DB Error: already exists" when inserting a line
-      // item, but that's beside the point for this test, so skipping.
-      'skipLineItem' => 1,
-    ];
-    $contribId = $this->contributionCreate($contribParams);
+    $contribId = $this->createCompletedContribution($donorId);
 
     $config = CRM_Core_Config::singleton();
     CRM_Utils_File::sourceSQLFile($config->dsn, __DIR__ . '/fixtures/value_extension_tng55_table.sql');
@@ -342,6 +331,31 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     $this->assertCount(1, $rows);
     $this->assertSame('some_title', $rows[0]['civicrm_value_extension_tng55_extension_tng55_title']);
 
+  }
+
+  /**
+   * Create a completed contribution of 150 with a fee of 5.
+   *
+   * @param int $contactID
+   *
+   * @return int
+   */
+  private function createCompletedContribution(int $contactID): int {
+    $contributionID = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $contactID,
+        'financial_type_id:name' => 'Donation',
+        'receive_date' => date('Y-m-d'),
+        'source' => 'SSF',
+      ])
+      ->setLineItems([['line_total' => 150]])
+      ->execute()->single()['id'];
+    Payment::create(FALSE)
+      ->addValue('contribution_id', $contributionID)
+      ->addValue('total_amount', 150)
+      ->addValue('fee_amount', 5)
+      ->execute();
+    return $contributionID;
   }
 
 }

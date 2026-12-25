@@ -445,14 +445,16 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'skipLineItem' => 1,
     ];
 
-    $contribution = $this->callApiV3Success('Contribution', 'create', $params);
-    $financialItems = FinancialItem::get(FALSE)->addSelect('transaction_date')->execute();
-    foreach ($financialItems as $financialItem) {
-      $this->assertEquals(date('Y-m-d H:i:s', strtotime($contribution['values'][$contribution['id']]['receive_date'])), date('Y-m-d H:i:s', strtotime($financialItem['transaction_date'])));
-    }
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($params, &$contribution) {
+      $contribution = $this->callApiV3Success('Contribution', 'create', $params);
+    });
+    $this->assertCount(1, $deprecations);
+    $this->assertStringStartsWith('skipLineItem is deprecated', $deprecations[0]);
+
     $this->assertCount(0, LineItem::get(FALSE)
       ->addWhere('contribution_id', '=', $contribution['id'])
       ->execute());
+    $this->assertCount(0, FinancialItem::get(FALSE)->execute());
   }
 
   /**
