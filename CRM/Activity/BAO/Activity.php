@@ -460,44 +460,23 @@ class CRM_Activity_BAO_Activity extends CRM_Activity_DAO_Activity {
 
     $transaction->commit();
     if (empty($params['skipRecentView'])) {
-      $recentOther = [];
+      // The links depend on the type of activity, and on the case if there is one
+      $getLinks = \Civi\Api4\Activity::getLinks(FALSE)
+        ->addValue('id', $activity->id)
+        ->addWhere('ui_action', 'IN', ['view', 'update', 'delete']);
       if (!empty($params['case_id'])) {
-        $caseId = CRM_Utils_Array::first((array) $params['case_id']);
-        $caseContactID = CRM_Core_DAO::getFieldValue('CRM_Case_DAO_CaseContact', $caseId, 'contact_id', 'case_id');
-        $url = CRM_Utils_System::url('civicrm/case/activity/view',
-          "reset=1&aid={$activity->id}&cid={$caseContactID}&caseID={$caseId}&context=home"
-        );
+        // The activity has not been filed on the case yet
+        $getLinks->addValue('case_id', CRM_Utils_Array::first((array) $params['case_id']));
       }
-      else {
-        $q = "action=view&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home";
-        if ($activity->activity_type_id != CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Email')) {
-          $url = CRM_Utils_System::url('civicrm/activity', $q);
-          if ($activity->activity_type_id == CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Print PDF Letter')) {
-            $recentOther['editUrl'] = CRM_Utils_System::url('civicrm/activity/pdf/add',
-              "action=update&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid={$params['source_contact_id']}&context=home"
-            );
-          }
-          else {
-            $recentOther['editUrl'] = CRM_Utils_System::url('civicrm/activity/add',
-              "action=update&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home"
-            );
-          }
-
-          if (CRM_Core_Permission::check("delete activities")) {
-            $recentOther['deleteUrl'] = CRM_Utils_System::url('civicrm/activity',
-              "action=delete&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home"
-            );
-          }
-        }
-        else {
-          $url = CRM_Utils_System::url('civicrm/activity/view', $q);
-          if (CRM_Core_Permission::check('delete activities')) {
-            $recentOther['deleteUrl'] = CRM_Utils_System::url('civicrm/activity',
-              "action=delete&reset=1&id={$activity->id}&atype={$activity->activity_type_id}&cid=" . ($params['source_contact_id'] ?? '') . "&context=home"
-            );
-          }
-        }
+      $paths = $getLinks->execute()->column('path', 'ui_action');
+      if (!CRM_Core_Permission::check('delete activities')) {
+        unset($paths['delete']);
       }
+      $url = isset($paths['view']) ? CRM_Utils_System::url($paths['view']) : NULL;
+      $recentOther = [
+        'editUrl' => isset($paths['update']) ? CRM_Utils_System::url($paths['update']) : NULL,
+        'deleteUrl' => isset($paths['delete']) ? CRM_Utils_System::url($paths['delete']) : NULL,
+      ];
 
       if (!isset($activity->parent_id)) {
         $recentContactDisplay = CRM_Contact_BAO_Contact::displayName($recentContactId);

@@ -210,36 +210,31 @@ class CRM_Utils_Recent {
    * @return string|null
    */
   private static function getUrl($entityType, $entityId, $action) {
-    if ($action !== 'view') {
-      $check = civicrm_api4($entityType, 'checkAccess', [
-        'action' => $action,
-        'values' => ['id' => $entityId],
-      ], 0);
-      if (empty($check['access'])) {
-        return NULL;
-      }
-    }
     $paths = (array) CoreUtil::getInfoItem($entityType, 'paths');
-    if (!empty($paths[$action])) {
-      // Find tokens used in the path
-      $tokens = self::getTokens($paths[$action]) ?: ['id' => '[id]'];
-      // If the only token is id, no lookup needed
-      if ($tokens === ['id' => '[id]']) {
-        $record = ['id' => $entityId];
-      }
-      else {
-        // Lookup values needed for tokens
-        $record = civicrm_api4($entityType, 'get', [
-          'checkPermissions' => FALSE,
-          'select' => array_keys($tokens),
-          'where' => [['id', '=', $entityId]],
-        ])->first() ?: [];
-      }
-      ksort($tokens);
-      ksort($record);
-      return CRM_Utils_System::url(str_replace($tokens, $record, $paths[$action]));
+    if (empty($paths[$action])) {
+      return NULL;
     }
-    return NULL;
+    // Find tokens used in the path
+    $tokens = self::getTokens($paths[$action]) ?: ['id' => '[id]'];
+    // If the only token is id, no lookup needed
+    if ($tokens === ['id' => '[id]']) {
+      $record = ['id' => $entityId];
+    }
+    else {
+      // Lookup values needed for tokens
+      $record = civicrm_api4($entityType, 'get', [
+        'checkPermissions' => FALSE,
+        'select' => array_keys($tokens),
+        'where' => [['id', '=', $entityId]],
+      ])->first() ?: [];
+    }
+    // The entity may give this record a different link from the standard path, or none
+    $link = civicrm_api4($entityType, 'getLinks', [
+      'checkPermissions' => $action !== 'view',
+      'values' => ['id' => $entityId] + $record,
+      'where' => [['ui_action', '=', $action]],
+    ])->first();
+    return empty($link['path']) ? NULL : CRM_Utils_System::url($link['path']);
   }
 
   /**
