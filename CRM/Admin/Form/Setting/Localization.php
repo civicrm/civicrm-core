@@ -128,10 +128,6 @@ class CRM_Admin_Form_Setting_Localization extends CRM_Admin_Form_Generic {
       $errors['monetaryThousandSeparator'] = ts('Thousands Separator and Decimal Delimiter can not be the same.');
     }
 
-    if (strlen($fields['monetaryThousandSeparator']) == 0) {
-      $errors['monetaryThousandSeparator'] = ts('Thousands Separator can not be empty. You can use a space character instead.');
-    }
-
     if (strlen($fields['monetaryDecimalPoint']) > 1) {
       $errors['monetaryDecimalPoint'] = ts('Decimal Delimiter can not have more than 1 character.');
     }

@@ -52,6 +52,7 @@ return [
     'default' => ',',
     'add' => '4.3',
     'title' => ts('Thousands Separator'),
+    'description' => ts('Leave empty to display numbers without a thousands separator.'),
     'is_domain' => 1,
     'is_contact' => 0,
     'settings_pages' => ['localization' => ['section' => 'legacy', 'weight' => 80]],

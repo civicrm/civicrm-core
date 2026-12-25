@@ -562,19 +562,14 @@ class CRM_Utils_Rule {
     $currencySymbols = CRM_Contribute_DAO_Contribution::buildOptions('currency', 'abbreviate');
     $value = str_replace($currencySymbols, '', $value);
 
-    if ($config->monetaryThousandSeparator) {
-      $mon_thousands_sep = $config->monetaryThousandSeparator;
-    }
-    else {
-      $mon_thousands_sep = ',';
-    }
+    $mon_thousands_sep = (string) $config->monetaryThousandSeparator;
 
     // ugly fix for CRM-6391: do not drop the thousand separator if
     // it looks like it’s separating decimal part (because a given
     // value undergoes a second cleanMoney() call, for example)
     // CRM-15835 - in case the amount/value contains 0 after decimal
     // eg 150.5 the following if condition will pass
-    if ($mon_thousands_sep != '.' or (substr($value, -3, 1) != '.' && substr($value, -2, 1) != '.')) {
+    if ($mon_thousands_sep !== '' && ($mon_thousands_sep != '.' or (substr($value, -3, 1) != '.' && substr($value, -2, 1) != '.'))) {
       $value = str_replace($mon_thousands_sep, '', $value);
     }
 
