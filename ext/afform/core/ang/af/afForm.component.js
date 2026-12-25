@@ -28,6 +28,9 @@
         cancelDraftWatcher,
         uploadingDraftFiles = false;
 
+      // Whether the user has a saved draft of this form
+      this.hasDraft = false;
+
       this.$onInit = () => {
         // This component has no template. It makes its controller available within it by adding it to the parent scope.
         $scope.$parent[this.ctrl] = this;
@@ -67,6 +70,13 @@
         return $scope.$parent.meta;
       };
       this.resetForm = function() {
+        if (this.hasDraft) {
+          CRM.confirm({
+            title: ts('Reset Form'),
+            message: ts('This will delete your draft and any changes you have made to the form.'),
+          }).on('crmConfirm:yes', deleteDraft);
+          return;
+        }
         this.ngForm.$setPristine();
         $scope.$parent.$broadcast('afFormReset');
         this.loadData();
@@ -111,6 +121,12 @@
           }
           return crmApi4('Afform', 'prefill', params)
             .then((result) => {
+              const draft = result.find((item) => item.name === '_draft');
+              if (draft) {
+                ctrl.hasDraft = true;
+                const date = CRM.utils.formatDate(draft.date, null, true);
+                CRM.alert(ts('This form was filled in from a draft you saved on %1.', {1: date}), ts('Draft'), 'info', {expires: 0});
+              }
               result.forEach((item) => {
                 // The form-level "extra" entity holds no records, just {fields: {...}}
                 if (!Array.isArray(data[item.name])) {
@@ -611,6 +627,7 @@
           return;
         }
         setDraftStatus('saving');
+        ctrl.hasDraft = true;
         const submitDraft = crmApi4('Afform', 'submitDraft', {
           name: ctrl.getFormMeta().name,
           args: args,
@@ -641,6 +658,26 @@
           error: ts('Not Saved'),
         }, submitDraft);
       };
+
+      // Delete the saved draft and reopen the form without it
+      function deleteDraft() {
+        autoSave.cancel?.();
+        $element.block();
+        crmApi4('Afform', 'deleteDraft', {
+          name: ctrl.getFormMeta().name,
+          args: args,
+        }).then(() => {
+          const $popup = $element.closest('.crm-ajax-container');
+          if ($popup.crmSnippet('instance')) {
+            $popup.crmSnippet('refresh');
+          } else {
+            $window.location.reload();
+          }
+        }, (error) => {
+          $element.unblock();
+          handleError(error);
+        });
+      }
 
       function getDraftButtons() {
         return $element.find('button[ng-click="afform.submitDraft()"]');

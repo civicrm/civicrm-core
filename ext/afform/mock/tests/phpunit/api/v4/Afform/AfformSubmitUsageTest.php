@@ -699,6 +699,7 @@ EOHTML;
     // 1. Submit a draft with an empty (or stale) display-only field and an edited last_name
     Afform::submitDraft()
       ->setName($this->formName)
+      ->setArgs(['Individual1' => [$loggedInUser]])
       ->setValues([
         'Individual1' => [
           [
@@ -753,6 +754,7 @@ EOHTML;
             ],
           ],
         ],
+        '_args' => ['Individual1' => [$loggedInUser]],
       ])
       ->execute();
 
@@ -798,6 +800,47 @@ EOHTML;
       ->indexBy('name');
     $this->assertSame('DraftFirst', $prefill['Individual1']['values'][0]['fields']['first_name']);
     $this->assertSame(['fields' => ['note' => 'DraftNote']], $prefill['extra']['values']);
+  }
+
+  public function testDraftIsRestoredForSameArgsUntilDeleted(): void {
+    $this->useValues([
+      'layout' => self::NAME_FORM_LAYOUT,
+      'permission' => \CRM_Core_Permission::ALWAYS_ALLOW_PERMISSION,
+    ]);
+    $this->createLoggedInUser();
+    $otherUsersDraft = $this->createTestRecord('AfformSubmission', [
+      'contact_id' => $this->createTestRecord('Individual')['id'],
+      'afform_name' => $this->formName,
+      'status_id:name' => 'Draft',
+      'data' => [],
+    ]);
+    $prefill = fn(array $args) => (array) Afform::prefill()
+      ->setName($this->formName)
+      ->setArgs($args)
+      ->execute()
+      ->indexBy('name');
+
+    Afform::submitDraft()
+      ->setName($this->formName)
+      ->setArgs(['target' => '1', 'source' => 'a'])
+      ->setValues(['Individual1' => [['fields' => ['first_name' => 'DraftFirst']]]])
+      ->execute();
+
+    $sameArgs = $prefill(['source' => 'a', 'target' => 1]);
+    $this->assertNotEmpty($sameArgs['_draft']['date']);
+    $this->assertSame('DraftFirst', $sameArgs['Individual1']['values'][0]['fields']['first_name']);
+    $this->assertSame([], $prefill(['source' => 'a', 'target' => 2]));
+    $this->assertSame([], $prefill([]));
+
+    Afform::deleteDraft()
+      ->setName($this->formName)
+      ->execute();
+
+    $this->assertSame([], $prefill(['source' => 'a', 'target' => 1]));
+    $remaining = AfformSubmission::get(FALSE)
+      ->addWhere('afform_name', '=', $this->formName)
+      ->execute()->column('id');
+    $this->assertSame([$otherUsersDraft['id']], $remaining);
   }
 
   /**
