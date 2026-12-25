@@ -15,7 +15,6 @@ class MultisiteManaged {
 
   /**
    * @implements \CRM_Utils_Hook::managed()
-   * @param array $managedRecords
    */
   #[CiviEventListener(event: '&hook_civicrm_managed', priority: -1000)]
   public function generateDomainEntities(array &$managedRecords): void {
@@ -69,7 +68,6 @@ class MultisiteManaged {
    * Follows the same logic for determining an entity belongs on multiple domains as `FieldDomainIdSpecProvider`
    * @see \Civi\Api4\Service\Spec\Provider\FieldDomainIdSpecProvider
    *
-   * @param array $managedRecord
    * @return bool
    */
   protected function isCopiable(array $managedRecord): bool {

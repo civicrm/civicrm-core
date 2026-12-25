@@ -181,8 +181,6 @@ class CRM_Contact_Form_Search extends CRM_Core_Form_Search {
   }
 
   /**
-   * @param $context
-   *
    * @return bool
    */
   public static function isSearchContext($context): bool {

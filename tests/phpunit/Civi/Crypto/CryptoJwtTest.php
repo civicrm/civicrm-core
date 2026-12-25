@@ -137,9 +137,6 @@ class CryptoJwtTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param $encKey
-   * @param $decKey
-   * @param $expectOk
    * @throws \Civi\Crypto\Exception\CryptoException
    * @dataProvider  getMixKeyExamples
    */

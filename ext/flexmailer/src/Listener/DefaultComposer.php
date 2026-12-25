@@ -41,7 +41,6 @@ class DefaultComposer extends AutoService {
   /**
    * Determine whether this composer knows how to handle this mailing.
    *
-   * @param \CRM_Mailing_DAO_Mailing $mailing
    * @return bool
    */
   public function isSupported(\CRM_Mailing_DAO_Mailing $mailing) {
@@ -51,8 +50,6 @@ class DefaultComposer extends AutoService {
   /**
    * Given a mailing and a batch of recipients, prepare
    * the individual messages (headers and body) for each.
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive() || !$this->isSupported($e->getMailing())) {
@@ -98,7 +95,6 @@ class DefaultComposer extends AutoService {
   /**
    * Define the contextual parameters for the token-processor.
    *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    * @return array
    */
   public function createTokenProcessorContext(ComposeBatchEvent $e) {
@@ -115,8 +111,6 @@ class DefaultComposer extends AutoService {
   /**
    * Create contextual data for a message recipient.
    *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
-   * @param \Civi\FlexMailer\FlexMailerTask $task
    * @return array
    *   Contextual data describing the recipient.
    *   Typical values are `contactId` or `mailingJobId`.
@@ -140,9 +134,6 @@ class DefaultComposer extends AutoService {
   /**
    * For a given task, prepare the mailing.
    *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
-   * @param \Civi\FlexMailer\FlexMailerTask $task
-   * @param \Civi\Token\TokenRow $row
    * @return array
    *   A list of email parameters, such as "Subject", "text", and/or "html".
    * @see \CRM_Utils_Hook::alterMailParams
@@ -162,7 +153,6 @@ class DefaultComposer extends AutoService {
   /**
    * Generate the message templates for use with token-processor.
    *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    * @return array
    *   A list of templates. Some combination of:
    *     - subject: string
@@ -210,7 +200,6 @@ class DefaultComposer extends AutoService {
   /**
    * Determine whether to enable click-tracking.
    *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    * @return bool
    */
   public function isClickTracking(ComposeBatchEvent $e) {

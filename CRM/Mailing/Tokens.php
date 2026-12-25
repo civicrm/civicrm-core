@@ -87,8 +87,6 @@ class CRM_Mailing_Tokens extends CRM_Core_EntityTokens {
   /**
    * Prefetch tokens.
    *
-   * @param \Civi\Token\Event\TokenValueEvent $e
-   *
    * @return array|null
    * @throws \Exception
    */
@@ -195,8 +193,6 @@ class CRM_Mailing_Tokens extends CRM_Core_EntityTokens {
   /**
    * Return a list of group names for this mailing.  Does not work with
    * prior-mailing targets.
-   *
-   * @param int $id
    *
    * @return array
    *   Names of groups receiving this mailing

@@ -101,8 +101,6 @@ trait GuiSpecTrait {
   }
 
   /**
-   * @param string $attrName
-   * @param $attrValue
    * @return $this
    */
   public function setInputAttr(string $attrName, $attrValue) {
@@ -118,8 +116,6 @@ trait GuiSpecTrait {
   }
 
   /**
-   * @param bool $localizable
-   *
    * @return $this
    */
   public function setLocalizable(bool $localizable) {

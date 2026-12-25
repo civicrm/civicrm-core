@@ -219,8 +219,6 @@ class CRM_Admin_Form_Setting_Smtp extends CRM_Admin_Form_Generic {
 
   /**
    * Send a test email (with proposed configuration).
-   *
-   * @param array $formValues
    */
   protected function sendTest(array $formValues): void {
     if ($formValues['outBound_option'] == CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED) {

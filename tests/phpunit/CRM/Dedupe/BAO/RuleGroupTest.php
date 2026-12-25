@@ -86,8 +86,6 @@ class CRM_Dedupe_BAO_RuleGroupTest extends CiviUnitTestCase {
    *
    * This is a statically maintained (in this test list).
    *
-   * @param string $contactType
-   *
    * @return array
    */
   public function getSupportedFields(string $contactType): array {

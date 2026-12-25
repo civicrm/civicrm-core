@@ -256,7 +256,6 @@ class CRM_Upgrade_Incremental_php_SixTwenty extends CRM_Upgrade_Incremental_Base
   /**
    * Update WordReplacement index and backfill language.
    *
-   * @param \CRM_Queue_TaskContext $ctx
    * @return bool
    */
   public static function updateWordReplacements(CRM_Queue_TaskContext $ctx): bool {

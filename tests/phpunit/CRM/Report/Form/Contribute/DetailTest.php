@@ -58,10 +58,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
 
   /**
    * @dataProvider dataProvider
-   * @param $reportClass
-   * @param $inputParams
-   * @param $dataSet
-   * @param $expectedOutputCsvFile
    * @throws \Exception
    */
   public function testReportOutput($reportClass, $inputParams, $dataSet, $expectedOutputCsvFile): void {
@@ -79,8 +75,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    * Test that the pagination widget is present.
    *
    * @dataProvider dataProvider
-   * @param $reportClass
-   * @param $inputParams
    * @throws \Exception
    */
   public function testPager($reportClass, $inputParams): void {
@@ -121,11 +115,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
 
   /**
    * @dataProvider postalCodeDataProvider
-   *
-   * @param string $reportClass
-   * @param array $inputParams
-   * @param string $dataSet
-   * @param string $expectedOutputCsvFile
    *
    * @throws \CRM_Core_Exception
    */

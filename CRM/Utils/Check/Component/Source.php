@@ -76,9 +76,6 @@ class CRM_Utils_Check_Component_Source extends CRM_Utils_Check_Component {
    * but not on Mac. To ensure exact case matching on all filesystems, we
    * verify each path segment against the directory listing.
    *
-   * @param string $basePath
-   * @param string $relativePath
-   * @param array $dirCache
    * @return string|null
    */
   private function findCorrectCaseForPath(string $basePath, string $relativePath, array &$dirCache = []): ?string {

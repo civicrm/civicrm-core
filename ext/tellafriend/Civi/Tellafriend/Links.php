@@ -36,8 +36,6 @@ class Links {
   }
 
   /**
-   * @param int $pcpID
-   *
    * @return bool
    * @throws \CRM_Core_Exception
    */

@@ -122,8 +122,6 @@ class CRM_Contact_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param \CRM_Core_Form $form
-   *
    * @return int|mixed
    */
   protected function submitForm(CRM_Core_Form $form) {
@@ -139,10 +137,6 @@ class CRM_Contact_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $formValues
-   * @param array $contactIDs
-   * @param bool|null $isLiveMode
-   *
    * @return \CRM_Contact_Form_Task_PDF
    */
   protected function getPDFForm(array $formValues, array $contactIDs, ?bool $isLiveMode = TRUE): CRM_Contact_Form_Task_PDF {

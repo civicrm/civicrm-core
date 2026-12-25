@@ -124,10 +124,6 @@ class CRM_Contribute_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
   /**
    * Add the saved mapping to the defaults.
    *
-   * @param array $defaults
-   * @param array $fieldMapping
-   * @param int $rowNumber
-   *
    * @return void
    */
   public function addMappingToDefaults(array &$defaults, array $fieldMapping, int $rowNumber): void {

@@ -19,7 +19,6 @@ class CRM_Search_BAO_SearchDisplay extends CRM_Search_DAO_SearchDisplay {
 
   /**
    * Event fired after saving a SearchDisplay.
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {

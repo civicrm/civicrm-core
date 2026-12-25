@@ -457,11 +457,6 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
   /**
    * Does an existing option already have this label for this contact type.
    *
-   * @param int|null $id
-   * @param string $label
-   * @param int $contactTypeID
-   * @param string $optionGroupName
-   *
    * @return bool
    *
    * @throws \CRM_Core_Exception

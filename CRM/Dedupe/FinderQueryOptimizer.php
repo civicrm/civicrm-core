@@ -81,8 +81,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * Return the SQL query for the given rule - either for finding matching
    * pairs of contacts, or for matching against the $params variable (if set).
    *
-   * @param string $key
-   *
    * @throws \CRM_Core_Exception
    * @internal do not call from outside tested core code. No universe uses Feb 2024.
    *
@@ -134,8 +132,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * Lookup queries are returned unchanged, as they match contacts against the
    * lookup parameters rather than finding pairs.
    *
-   * @param array $query
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -160,8 +156,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * Generally this is along the lines of entity_table = civicrm_contact
    * although for the contact table it could be the id restriction.
    *
-   * @param string $tableName
-   *
    * @return string
    */
   private function getRuleTableFilter(string $tableName): string {
@@ -179,8 +173,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   }
 
   /**
-   * @param array $rule
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -207,8 +199,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * e.g in civicrm_contact this is 'id' whereas in civicrm_address this is
    * contact_id and in a custom field table it might be entity_id.
-   *
-   * @param string $tableName
    *
    * @return string
    *   Usually id, contact_id or entity_id.
@@ -348,8 +338,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * and has 3 fields with weights 1, 3, and 5 the field with a weight of 1 is unusable as
    * it will never make a difference to the outcome.
    *
-   * @param array $query
-   *
    * @return bool
    */
   private function isQueryUsable(array $query): bool {
@@ -390,9 +378,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   }
 
   /**
-   * @param int $affectedRows
-   * @param string $queryKey
-   *
    * @return void
    */
   public function setQueryResult(int $affectedRows, string $queryKey): void {
@@ -418,8 +403,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   }
 
   /**
-   * @param array $queries
-   *
    * @return array
    */
   public function getCombinedQuery(array $queries): array {
@@ -462,9 +445,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   }
 
   /**
-   * @param array $tableQueries
-   * @param string $tableAlias
-   *
    * @return array
    */
   public function getSingleTableCombinedQuery(array $tableQueries, string $tableAlias): array {
@@ -507,9 +487,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * is already present in the opposite order or within a array covering 3 fields.
    * fields. We want to combine the greatest number of fields that are combinable
    * (as that will minimise queries) so the 3 field array is better than the 2 field array.
-   *
-   * @param array $allCombinations
-   * @param array $combination
    *
    * @return bool
    */
@@ -768,8 +745,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
 
   /**
    * Sort queries by number of records for the table associated with them.
-   *
-   * @param array $tableQueries
    */
   public static function orderByTableCount(array &$tableQueries): void {
     uasort($tableQueries, [__CLASS__, 'isTableBigger']);

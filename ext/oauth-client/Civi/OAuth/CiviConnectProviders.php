@@ -55,8 +55,6 @@ class CiviConnectProviders extends AutoService {
   /**
    * Recursively apply a filter to all string-values in an array-tree.
    *
-   * @param array $array
-   * @param callable $filter
    * @return array
    */
   protected function filterTree(array $array, callable $filter): array {
@@ -80,10 +78,6 @@ class CiviConnectProviders extends AutoService {
    * - CiviConnect providers can have two variants -- live and sandbox (and possibly local).
    * - There's an affinity for live<=>live and testing<=>sandbox.
    * - Or, if you've got local override, then that's generally preferred.
-   *
-   * @param array $context
-   * @param array $available
-   * @param $default
    *
    * @see \CRM_Utils_Hook::initiators()
    */

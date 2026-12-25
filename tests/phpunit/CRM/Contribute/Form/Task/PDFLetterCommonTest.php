@@ -646,10 +646,6 @@ value=$contact_aggregate+$contribution.total_amount}
     ];
   }
 
-  /**
-   * @param array $entities
-   * @param \CRM_Core_Form $form
-   */
   protected function setSearchSelection(array $entities, CRM_Core_Form $form): void {
     $_SESSION['_' . $form->controller->_name . '_container']['values']['Search'] = [
       'radio_ts' => 'ts_sel',
@@ -660,8 +656,6 @@ value=$contact_aggregate+$contribution.total_amount}
   }
 
   /**
-   * @param array $contributionParams
-   *
    * @return mixed
    */
   protected function createContribution(array $contributionParams = []) {

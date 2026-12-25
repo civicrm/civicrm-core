@@ -586,8 +586,6 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
    *
    *  - check that either an email or firstname+lastname is included.
    *
-   * @param array $fields
-   *
    * @return array
    */
   public static function checkProfileComplete(array $fields): array {

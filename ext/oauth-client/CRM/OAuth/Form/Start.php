@@ -109,8 +109,6 @@ class CRM_OAuth_Form_Start extends CRM_Core_Form {
   }
 
   /**
-   * @param int $clientId
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

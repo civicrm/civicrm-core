@@ -52,7 +52,6 @@ class AfformAdminMeta {
 
   /**
    * Get info about an api entity
-   * @param string $entityName
    * @return array|null
    */
   public static function getApiEntity(string $entityName) {
@@ -68,7 +67,6 @@ class AfformAdminMeta {
 
   /**
    * Converts info from API.Entity.get to an array of afform entity metadata
-   * @param array $info
    * @return array
    */
   private static function entityToAfformMeta(array $info): array {

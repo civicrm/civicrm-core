@@ -307,9 +307,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    * not already supplied. This is intended to be deprecated - we should get the correct line
    * items incoming.
    *
-   * @param array $params
-   * @param int|null $contributionID
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -497,9 +494,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   }
 
   /**
-   * @param $params
-   * @param $billingLocationTypeID
-   *
    * @return array
    */
   protected static function getBillingAddressParams($params, $billingLocationTypeID) {
@@ -683,8 +677,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   /**
    * Event fired when creating a contribution
    *
-   * @param \Civi\Core\Event\PreEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -751,8 +743,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   /**
    * Event fired after modifying a contribution.
    *
-   * @param \Civi\Core\Event\PostEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
@@ -813,9 +803,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   }
 
   /**
-   * @param array $values
-   * @param int|null $contributionID
-   *
    * @throws \CRM_Core_Exception
    */
   private static function disallowDuplicates(array $values, ?int $contributionID): void {
@@ -1084,9 +1071,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
 
   /**
    * Get the value for the To Financial Account.
-   *
-   * @param $contribution
-   * @param $params
    *
    * @return int
    */
@@ -2272,10 +2256,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
    *
    * Don't call this function directly as the signature will change.
    *
-   * @param $values
-   * @param bool $returnMessageText
-   * @param int|null $primaryParticipantID
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
@@ -2381,9 +2361,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
    * CRM_Contribute_Form_Contribution::getAvailableContributionStatuses()
    * (which filters the status-change dropdown) call this, so the two can't
    * drift apart again.
-   *
-   * @param int $oldContributionStatusID
-   * @param int $newContributionStatusID
    *
    * @return bool
    */
@@ -3070,9 +3047,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
    * If a payment can be made then include a payment link & if a refund is appropriate
    * then a refund link.
    *
-   * @param int $id
-   * @param string $contributionStatus
-   *
    * @return array
    *   $actionLinks Links array containing:
    *     -url
@@ -3299,8 +3273,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
   /**
    * Create array of last financial item id's.
    *
-   * @param int $contributionId
-   *
    * @return array
    */
   public static function getLastFinancialItemIds(int $contributionId): array {
@@ -3334,8 +3306,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
   /**
    * Get invoice_number for contribution.
    *
-   * @param int $contributionID
-   *
    * @return string|null
    */
   public static function getInvoiceNumber(int $contributionID): ?string {
@@ -3345,9 +3315,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Load the values needed for the event message.
-   *
-   * @param int $eventID
-   * @param int $participantID
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -3367,8 +3334,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Get the activity source and target contacts linked to a contribution
-   *
-   * @param $activityId
    *
    * @return array
    */
@@ -3401,8 +3366,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Get entity records associated with a contribution.
-   *
-   * @param int $contributionId
    *
    * @return array
    *   Linked records with type, status, and URL.

@@ -31,9 +31,6 @@ class SmartyStringTest extends \CiviEndToEndTestCase {
   /**
    * Test smarty syntax that should be blocked by the security policy
    *
-   * @param $template
-   * @param $expectedResult
-   *
    * @return void
    * @throws \CRM_Core_Exception
    * @dataProvider disallowedSmartyCallProviders

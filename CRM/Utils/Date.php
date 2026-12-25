@@ -234,8 +234,6 @@ class CRM_Utils_Date {
    * These are the formats that this class is able to convert into a standard format
    * provided it knows the input format. These are used when doing an import.
    *
-   * @param bool $isShowTime
-   *
    * @return array
    */
   public static function getAvailableInputFormats(bool $isShowTime): array {
@@ -500,8 +498,6 @@ class CRM_Utils_Date {
    *
    * This is likely to look something like December 31st, 2020.
    *
-   * @param string $date
-   *
    * @return string
    */
   public static function formatDateOnlyLong(string $date):string {
@@ -584,9 +580,6 @@ class CRM_Utils_Date {
 
   /**
    * Validate input date against the input type.
-   *
-   * @param string $inputValue
-   * @param int $dateType
    *
    * @internal Function signature subject to change without notice.
    *
@@ -990,7 +983,6 @@ class CRM_Utils_Date {
    * For view purposes we historically use the setting that most closely matches the data
    * in the format from our settings, as opposed to the setting configured for the field.
    *
-   * @param $format
    * @return mixed
    */
   public static function pickBestSmartyFormat($format) {
@@ -1653,8 +1645,6 @@ class CRM_Utils_Date {
    *
    * Month names & abbreviations are checked in a translation-sensitive manner.
    *
-   * @param string $string
-   *
    * @return string|bool
    *
    * @internal
@@ -1695,10 +1685,6 @@ class CRM_Utils_Date {
   }
 
   /**
-   * @param $date
-   * @param string $separator
-   * @param int $monthPlacement
-   *
    * @internal
    *
    * @return float|int|mixed|string
@@ -1747,8 +1733,6 @@ class CRM_Utils_Date {
    * is deemed to be in the past whereas strtotime uses a 1970 cutoff
    * https://www.w3schools.com/php/func_date_strtotime.asp
    *
-   * @param int $year
-   *
    * @internal
    *
    * @return int
@@ -1789,7 +1773,6 @@ class CRM_Utils_Date {
    * The IF() accounts for the possibility that the date has already passed, & so skips to next year.
    * The INTERVAL() functions correctly handle leap years.
    *
-   * @param string $dateColumn
    * @return string
    */
   public static function getAnniversarySql(string $dateColumn): string {

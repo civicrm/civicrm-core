@@ -198,8 +198,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
    * @group locale
    * @dataProvider getPartialNonPartial
    *
-   * @param array $settings
-   *
    * @throws \CRM_Core_Exception
    */
   public function testRenderLocalizedSmarty(array $settings): void {
@@ -305,8 +303,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
 
   /**
    * Render a message with double url potential.
-   *
-   * @param int $contactID
    *
    * @return \Civi\Token\TokenRow
    *
@@ -552,9 +548,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param string $messageFormat
-   * @param array $exampleMessages
-   * @param array $exampleTokens
    * @return void
    * @dataProvider getFilterExamples
    */
@@ -847,8 +840,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
 
   /**
    * Get a token processor instance.
-   *
-   * @param array $context
    *
    * @return \Civi\Token\TokenProcessor
    */

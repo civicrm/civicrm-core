@@ -98,8 +98,6 @@ class ContributionParser extends ImportParser {
    *
    * The values array represents a row in the datasource.
    *
-   * @param array $values
-   *
    * @throws \CRM_Core_Exception
    */
   public function validateValues(array $values): void {
@@ -112,8 +110,6 @@ class ContributionParser extends ImportParser {
    * Override parent to cope with params being separated by entity already.
    *
    * @todo - make this the parent method...
-   *
-   * @param array $params
    *
    * @throws \CRM_Core_Exception
    */
@@ -458,8 +454,6 @@ class ContributionParser extends ImportParser {
   /**
    * Lookup pre-existing contribution ID.
    *
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    *
    * @return array
@@ -502,9 +496,6 @@ class ContributionParser extends ImportParser {
 
   /**
    * Process pledge payments.
-   *
-   * @param int $contributionID
-   * @param array $formatted
    *
    * @return bool
    */
@@ -583,10 +574,6 @@ class ContributionParser extends ImportParser {
    * and would be mapped to ['name' => 'street_address', 'location_type_id' =>
    * 1]
    *
-   * @param array $fieldMapping
-   * @param int $mappingID
-   * @param int $columnNumber
-   *
    * @return array
    */
   public function getMappingFieldFromMapperInput(array $fieldMapping, int $mappingID, int $columnNumber): array {
@@ -598,8 +585,6 @@ class ContributionParser extends ImportParser {
   }
 
   /**
-   * @param int $contributionID
-   *
    * @throws \CRM_Core_Exception
    */
   protected function deleteExistingSoftCredit(int $contributionID): void {
@@ -643,10 +628,6 @@ class ContributionParser extends ImportParser {
 
   /**
    * Create or update the note.
-   *
-   * @param int $contributionID
-   * @param int $contactID
-   * @param array $noteParams
    *
    * @throws \CRM_Core_Exception
    */

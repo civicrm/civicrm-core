@@ -157,8 +157,6 @@ class ScriptManager extends AutoService {
    * Convert the absolute path of $target to a relative path (as seen from $base).
    * This variant will attempt to use `../`.
    *
-   * @param string $target
-   * @param string $base
    * @return string
    */
   protected function relativize(string $target, string $base): string {

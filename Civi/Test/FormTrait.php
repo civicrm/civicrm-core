@@ -25,10 +25,6 @@ trait FormTrait {
   private $form;
 
   /**
-   * @param $formName
-   * @param $submittedValues
-   * @param array $urlParameters
-   *
    * @return \Civi\Test\FormWrapper
    */
   public function getTestForm($formName, $submittedValues, array $urlParameters = []) {
@@ -47,8 +43,6 @@ trait FormTrait {
 
   /**
    * Assert that the form validation errors are as expected.
-   *
-   * @param array $errors
    */
   protected function assertValidationError(array $errors): void {
     $this->assertEquals($errors, $this->form->getValidationOutput(), print_r($this->form->getValidationOutput(), TRUE));
@@ -56,9 +50,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied strings.
-   *
-   * @param array $strings
-   * @param int $mailIndex
    */
   protected function assertMailSentContainingStrings(array $strings, int $mailIndex = 0): void {
     foreach ($strings as $string) {
@@ -68,9 +59,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied strings.
-   *
-   * @param array $strings
-   * @param int $mailIndex
    */
   protected function assertMailSentNotContainingStrings(array $strings, int $mailIndex = 0): void {
     foreach ($strings as $string) {
@@ -80,9 +68,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied string.
-   *
-   * @param string $string
-   * @param int $mailIndex
    */
   protected function assertMailSentContainingString(string $string, int $mailIndex = 0): void {
     if (!$this->form->getMail()) {
@@ -94,9 +79,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied string.
-   *
-   * @param string $string
-   * @param int $mailIndex
    */
   protected function assertMailSentNotContainingString(string $string, int $mailIndex = 0): void {
     $mail = $this->form->getMail()[$mailIndex];
@@ -105,9 +87,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied string.
-   *
-   * @param string $string
-   * @param int $mailIndex
    */
   protected function assertMailSentContainingHeaderString(string $string, int $mailIndex = 0): void {
     $mail = $this->form->getMail()[$mailIndex];
@@ -116,9 +95,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied strings.
-   *
-   * @param array $strings
-   * @param int $mailIndex
    */
   protected function assertMailSentContainingHeaderStrings(array $strings, int $mailIndex = 0): void {
     foreach ($strings as $string) {
@@ -128,8 +104,6 @@ trait FormTrait {
 
   /**
    * Assert the right number of mails were sent.
-   *
-   * @param int $count
    */
   protected function assertMailSentCount(int $count): void {
     $this->assertCount($count, (array) $this->form->getMail());
@@ -137,9 +111,6 @@ trait FormTrait {
 
   /**
    * Assert that the sent mail included the supplied strings.
-   *
-   * @param array $recipients
-   * @param int $mailIndex
    */
   protected function assertMailSentTo(array $recipients, int $mailIndex = 0): void {
     $mail = $this->form->getMail()[$mailIndex];
@@ -177,8 +148,6 @@ trait FormTrait {
 
   /**
    * Retrieve a deprecated property, ensuring a deprecation notice is thrown.
-   *
-   * @param string $property
    *
    * @return mixed
    * @throws \CRM_Core_Exception

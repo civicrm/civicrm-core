@@ -103,8 +103,6 @@ trait CRM_Core_Page_EntityPageTrait {
 
   /**
    * Set the contact ID
-   *
-   * @param $contactId
    */
   public function setContactId($contactId) {
     $this->_contactID = $contactId;

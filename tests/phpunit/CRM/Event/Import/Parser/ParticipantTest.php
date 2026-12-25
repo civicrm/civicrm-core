@@ -69,9 +69,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
 
   /**
    * Write a CSV file to the data directory, using ids only known at runtime.
-   *
-   * @param string $fileName
-   * @param string $content
    */
   private function writeCSV(string $fileName, string $content): void {
     $path = __DIR__ . '/data/' . $fileName;
@@ -81,8 +78,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
 
   /**
    * Get the import's datasource form.
-   *
-   * @param array $submittedValues
    *
    * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
@@ -96,8 +91,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
@@ -110,8 +103,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
@@ -120,8 +111,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $mappings
-   *
    * @return array
    */
   protected function getMapperFromFieldMappings(array $mappings): array {
@@ -428,8 +417,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $submittedValues
-   *
    * @return int
    * @throws \CRM_Core_Exception
    */

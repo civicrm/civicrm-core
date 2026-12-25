@@ -52,8 +52,6 @@ class CRM_Activity_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
   /**
    * Validate that required fields are present.
    *
-   * @param array $importKeys
-   *
    * return array|null
    */
   protected function validateRequiredFields(array $importKeys): ?array {

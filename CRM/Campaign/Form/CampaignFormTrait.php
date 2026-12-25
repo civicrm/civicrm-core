@@ -18,8 +18,6 @@ trait CRM_Campaign_Form_CampaignFormTrait {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */

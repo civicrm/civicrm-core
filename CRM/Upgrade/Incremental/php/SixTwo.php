@@ -124,8 +124,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $importType
-   *
    * @return int
    * @throws \CRM_Core_Exception
    */
@@ -186,9 +184,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $mappingFieldsName
-   * @param string $type
-   *
    * @return string
    */
   public static function getConvertedName(string $mappingFieldsName, string $type): string {
@@ -272,8 +267,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $entity
-   *
    * @return \CRM_Core_DAO|object
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
@@ -289,9 +282,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $entity
-   * @param int|null $id
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
@@ -309,8 +299,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $entity
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */

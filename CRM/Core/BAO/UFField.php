@@ -301,7 +301,6 @@ class CRM_Core_BAO_UFField extends CRM_Core_DAO_UFField {
 
   /**
    * FIXME say 10 ha
-   * @param $ufGroupType
    * @return bool
    */
   public static function checkContactActivityProfileTypeByGroupType($ufGroupType) {
@@ -1082,7 +1081,6 @@ SELECT  id
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre')]

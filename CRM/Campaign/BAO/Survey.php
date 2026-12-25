@@ -129,7 +129,6 @@ SELECT  survey.id    as id,
 
   /**
    * Event fired prior to modifying a Survey.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {

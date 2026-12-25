@@ -378,8 +378,6 @@ class CRM_Contribute_Form_ContributionView extends CRM_Core_Form {
   }
 
   /**
-   * @param string $action
-   *
    * @return bool
    */
   private function isHasAccess(string $action): bool {

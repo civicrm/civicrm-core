@@ -350,7 +350,6 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
   /**
    * Check if a menu item should be visible based on permissions and component.
    *
-   * @param $item
    * @return bool
    */
   public static function checkPermission($item) {
@@ -462,7 +461,6 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
   /**
    * Mark the current "navigation" data as invalid for one or all contacts.
    *
-   * @param int $contactID
    * @return string
    * @throws \Civi\Core\Exception\DBQueryException
    * @internal
@@ -830,8 +828,6 @@ class CRM_Core_BAO_Navigation extends CRM_Core_DAO_Navigation {
 
   /**
    * Unset menu items for disabled components and non-permissioned users
-   *
-   * @param $menu
    */
   public static function filterByPermission(&$menu) {
     foreach ($menu as $key => $item) {

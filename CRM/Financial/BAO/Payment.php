@@ -287,9 +287,6 @@ class CRM_Financial_BAO_Payment {
    *  concatenating values from financial trxn's check_number and trxn_id
    * respectively
    *
-   * @param array $params
-   * @param int $contributionID
-   *
    * @throws \CRM_Core_Exception
    */
   public static function updateRelatedContribution(array $params, int $contributionID): void {
@@ -505,9 +502,6 @@ class CRM_Financial_BAO_Payment {
    *
    * We pass the is_post_payment_create as we have already created the line items
    *
-   * @param int $contributionID
-   * @param string $status
-   *
    * @throws \CRM_Core_Exception
    */
   private static function updateContributionStatus(int $contributionID, string $status) {
@@ -533,9 +527,6 @@ class CRM_Financial_BAO_Payment {
    *   for the whole contribution and determine the ratio of the balance that is being paid
    *   and then assign apply that ratio to each line item.
    * - if overrides have been passed in we use those amounts instead.
-   *
-   * @param array $params
-   * @param array $contribution
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -740,11 +731,6 @@ class CRM_Financial_BAO_Payment {
    * However, I think we want to add it in 5.20 as there is a risk of users experiencing an error
    * if there is incorrect data & we need time to ensure that what I hit was not a 'thing.
    * (it might be the demo site data is a bit flawed & that was the issue).
-   *
-   * @param array $lineItem
-   * @param string $trxn_date
-   * @param int $contactID
-   * @param string $currency
    *
    * @return array
    *

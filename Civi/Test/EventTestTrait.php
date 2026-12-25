@@ -138,8 +138,6 @@ trait EventTestTrait {
    * If only one has been created it will be selected. Otherwise
    * you should pass in the appropriate identifier.
    *
-   * @param string $identifier
-   *
    * @return int
    */
   protected function getEventID(string $identifier = 'event'): int {
@@ -157,9 +155,6 @@ trait EventTestTrait {
   /**
    * Get a value from an event used in setup.
    *
-   * @param string $value
-   * @param string $identifier
-   *
    * @return mixed|null
    */
   protected function getEventValue(string $value, string $identifier) {
@@ -171,8 +166,6 @@ trait EventTestTrait {
    *
    * Note this does not actually retrieve the event from the database
    * although it arguably might be more useful.
-   *
-   * @param string $identifier
    *
    * @return array
    */
@@ -221,8 +214,6 @@ trait EventTestTrait {
   /**
    * Get example data with which to create the event.
    *
-   * @param string $name
-   *
    * @return array
    */
   protected function getEventExampleData(string $name = 'PaidEvent'): array {
@@ -251,8 +242,6 @@ trait EventTestTrait {
    * the thinking is they should override this. Once that arises we can review
    * making it protected rather than private & checking we are happy with the
    * signature.
-   *
-   * @param string $identifier
    *
    * @throws \CRM_Core_Exception
    */
@@ -286,10 +275,6 @@ trait EventTestTrait {
 
   /**
    * Create a profile attached to an event.
-   *
-   * @param array $profile
-   * @param string $identifier
-   * @param bool $isAdditional
    *
    * @throws \CRM_Core_Exception
    */
@@ -335,9 +320,6 @@ trait EventTestTrait {
 
   /**
    * Create a price set for an event.
-   *
-   * @param array $priceSetParameters
-   * @param string $identifier
    */
   private function eventCreatePriceSet(array $priceSetParameters, string $identifier): void {
     $priceSetParameters = array_merge([

@@ -166,8 +166,6 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
   /**
    *  Test Import.
    *
-   * @param string $thousandSeparator
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    *
@@ -270,8 +268,6 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
 
   /**
    *  Test Contribution Import.
-   *
-   * @param $thousandSeparator
    *
    * @dataProvider getThousandSeparators
    * @throws \CRM_Core_Exception

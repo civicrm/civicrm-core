@@ -84,8 +84,6 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
   /**
    * Get the id for the given type.
    *
-   * @param string $name
-   *
    * @return int
    */
   public function getMembershipTypeID(string $name): int {
@@ -1589,8 +1587,6 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $result
-   *
    * @return void
    */
   public function validateGetResult(array $result): void {

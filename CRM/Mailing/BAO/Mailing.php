@@ -399,8 +399,6 @@ class CRM_Mailing_BAO_Mailing extends CRM_Mailing_DAO_Mailing {
    * 'schedule mailings' and 'approve mailings' can update certain fields,
    * but can't create.
    *
-   * @param array $params
-   *
    * @return array
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -426,9 +424,6 @@ class CRM_Mailing_BAO_Mailing extends CRM_Mailing_DAO_Mailing {
    * be scheduled.
    *
    * This function creates the initial job and the recipient list.
-   *
-   * @param array $params
-   * @param \CRM_Mailing_DAO_Mailing $mailing
    */
   protected static function doSubmitActions(array $params, CRM_Mailing_DAO_Mailing $mailing): void {
     // Create parent job if not yet created.
@@ -977,8 +972,6 @@ ORDER BY   civicrm_email.is_bulkmail DESC
    * @params array $params
    *   Form values.
    *
-   * @param array $params
-   *
    * @return object
    *   $mailing      The new mailing object
    *
@@ -1176,8 +1169,6 @@ ORDER BY   civicrm_email.is_bulkmail DESC
 
   /**
    * Get hash value of the mailing.
-   *
-   * @param $id
    *
    * @return null|string
    */
@@ -1832,7 +1823,6 @@ LEFT JOIN civicrm_mailing_group g ON g.mailing_id   = m.id
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]

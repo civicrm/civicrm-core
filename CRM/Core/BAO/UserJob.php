@@ -58,8 +58,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
   /**
    * If the `civicrm_queue` changes status, then the `civicrm_user_job` should also change status.
    *
-   * @param \CRM_Queue_Queue $queue
-   * @param string $status
    * @throws \CRM_Core_Exception
    *
    * @see \CRM_Utils_Hook::queueStatus()
@@ -115,8 +113,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
    *
    * Also delete the template if the Mapping is deleted.
    *
-   * @param \Civi\Core\Event\PreEvent $event
-   *
    * @noinspection PhpUnused
    * @throws \CRM_Core_Exception
    */
@@ -148,8 +144,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
 
   /**
    * Is this id a Template.
-   *
-   * @param int $id
    *
    * @return bool
    * @throws \CRM_Core_Exception
@@ -189,9 +183,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
    * use an existing permission? a new permission ? do they require
    * 'view all contacts' etc.
    *
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
@@ -335,8 +326,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
   /**
    * Get user job type.
    *
-   * @param string $type
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -351,9 +340,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
 
   /**
    * Get the specified value for the import job type.
-   *
-   * @param string $type
-   * @param string $key
    *
    * @return mixed
    * @throws \CRM_Core_Exception

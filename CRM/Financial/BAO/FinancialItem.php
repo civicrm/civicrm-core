@@ -252,8 +252,6 @@ WHERE cc.id IN (' . implode(',', $contactIds) . ') AND con.is_test = 0';
    *
    * This function specifically excludes sales tax.
    *
-   * @param int $lineItemID
-   * @param bool $isTax
    * @return array|null
    * @throws CRM_Core_Exception
    */

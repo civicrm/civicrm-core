@@ -101,7 +101,6 @@ class CRM_Utils_String {
   /**
    * Inverse of above function, converts camelCase to snake_case
    *
-   * @param string $str
    * @return string
    */
   public static function convertStringToSnakeCase(string $str): string {
@@ -113,7 +112,6 @@ class CRM_Utils_String {
   /**
    * Converts `CamelCase` or `snake_case` to `dash-format`
    *
-   * @param string $str
    * @return string
    */
   public static function convertStringToDash(string $str): string {
@@ -338,9 +336,6 @@ class CRM_Utils_String {
   }
 
   /**
-   * @param $str
-   * @param $stringRules
-   *
    * @return mixed
    */
   public static function redaction($str, $stringRules) {
@@ -530,8 +525,6 @@ class CRM_Utils_String {
   }
 
   /**
-   * @param $string
-   *
    * @return array
    */
   public static function &makeArray($string) {
@@ -995,8 +988,6 @@ class CRM_Utils_String {
    * It might be a smarty token OR a CiviCRM token. In both cases the
    * absence of a '{' indicates no token is present.
    *
-   * @param string $string
-   *
    * @return bool
    */
   public static function stringContainsTokens(string $string) {
@@ -1080,7 +1071,6 @@ class CRM_Utils_String {
   /**
    * Parse a string for SearchKit-style [square_bracket] tokens.
    * @internal
-   * @param string $raw
    * @return array
    */
   public static function getSquareTokens(string $raw): array {

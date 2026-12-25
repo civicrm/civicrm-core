@@ -70,8 +70,6 @@ class Spreadsheet extends \CRM_Import_DataSource implements DataSourceInterface 
   /**
    * Is the value in the uploaded file field a valid spreadsheet.
    *
-   * @param array $file
-   *
    * @return bool
    *
    * @noinspection PhpUnused

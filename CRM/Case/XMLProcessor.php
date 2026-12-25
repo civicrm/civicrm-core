@@ -17,8 +17,6 @@
 class CRM_Case_XMLProcessor {
 
   /**
-   * @param $caseType
-   *
    * @return FALSE|SimpleXMLElement
    */
   public function retrieve($caseType) {

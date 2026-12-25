@@ -436,8 +436,6 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $contributionID
-   *
    * @return null|string
    */
   public function getFinancialTrxnAmount(int $contributionID): ?string {
@@ -508,8 +506,6 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $financialTypeId
-   *
    * @return int|null
    *
    * @throws \CRM_Core_Exception
@@ -540,8 +536,6 @@ class api_v3_TaxContributionPageTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $contributionID
-   *
    * @return \Civi\Api4\Generic\Result
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

@@ -623,8 +623,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *
    * It was deprecated in code (via deprecation notices if people altered it) in Mar 2019 but in docs only in Apri 2020.
    *
-   * @param array $cidRefs
-   *
    * @throws \CRM_Core_Exception
    */
   protected static function filterRowBasedCustomDataFromCustomTables(array &$cidRefs) {
@@ -955,8 +953,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Delete information about merges for the given string.
-   *
-   * @param $cacheKeyString
    */
   public static function resetMergeStats($cacheKeyString) {
     CRM_Core_BAO_PrevNextCache::deleteItem(NULL, "{$cacheKeyString}_stats");
@@ -1160,8 +1156,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * 'real' data like address information or an email address. If not they are not merge candidates.
    *
    * This returns data like street_address but not metadata like is_primary, on_hold etc.
-   *
-   * @param array $location
    *
    * @return array
    */
@@ -1831,8 +1825,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * This is basically the contact metadata, augmented with fields to
    * represent email greeting, postal greeting & addressee.
    *
-   * @param bool $checkPermissions
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
@@ -1925,9 +1917,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * It's possible there may be more than one set of merge results cached, with different cache keys.
    * Once we have merged a pair these should all go (even from a different merge search) as they
    * can only be merged once.
-   *
-   * @param int $contactID1
-   * @param int $contactID2
    */
   protected static function deletePairFromPrevNextCache(int $contactID1, int $contactID2) {
     CRM_Core_DAO::executeQuery("
@@ -2277,8 +2266,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *
    * This is primarily because they are calculated.
    *
-   * @param string $type
-   *
    * @return array
    */
   protected static function ignoredFields(string $type = 'location'): array {
@@ -2313,10 +2300,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Get the field value & label for the given field.
-   *
-   * @param string $field
-   * @param array $contact
-   * @param bool $checkPermissions
    *
    * @return array
    * @throws \Exception
@@ -2365,9 +2348,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Build up the location block for the contact in dedupe-screen display format.
-   *
-   * @param int $cid
-   * @param array $blockInfo
    *
    * @return array
    *
@@ -2443,8 +2423,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Release contact locks so another process can alter them if it wants.
-   *
-   * @param array $locks
    */
   protected static function releaseLocks(array $locks) {
     /** @var Civi\Core\Lock\LockInterface $lock */
@@ -2454,15 +2432,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
   }
 
   /**
-   * @param $mainId
-   * @param $otherId
-   * @param $blockInfo
-   * @param $blockName
-   * @param array $locations
-   * @param array $rows
-   * @param array $elements
-   * @param array $migrationInfo
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */

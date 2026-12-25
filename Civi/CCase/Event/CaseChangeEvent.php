@@ -23,9 +23,6 @@ class CaseChangeEvent extends GenericHookEvent {
    */
   public $analyzer;
 
-  /**
-   * @param $analyzer
-   */
   public function __construct($analyzer) {
     $this->analyzer = $analyzer;
   }

@@ -235,8 +235,6 @@ class CRM_Core_DAO_AllCoreTables {
    *     UFGroup returns uf_group
    *     OptionValue returns option_value
    *
-   * @param string $name
-   *
    * @return string
    */
   public static function convertEntityNameToLower(string $name): string {
@@ -283,7 +281,6 @@ class CRM_Core_DAO_AllCoreTables {
   /**
    * Get the classname for the table.
    *
-   * @param string $tableName
    * @return string|CRM_Core_DAO|NULL
    */
   public static function getClassForTable(string $tableName) {
@@ -360,8 +357,6 @@ class CRM_Core_DAO_AllCoreTables {
 
   /**
    * Convert table name to entity name.
-   *
-   * @param string $tableName
    *
    * @return FALSE|string
    */
@@ -467,8 +462,6 @@ class CRM_Core_DAO_AllCoreTables {
   }
 
   /**
-   * @param string $property
-   *
    * @return array
    */
   public static function getClassesByProperty(string $property): array {

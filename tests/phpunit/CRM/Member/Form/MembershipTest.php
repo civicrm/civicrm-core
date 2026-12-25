@@ -488,8 +488,6 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
   /**
    * Test the submit function of the membership form.
    *
-   * @param string $thousandSeparator
-   *
    * @throws \CRM_Core_Exception
    *
    * @dataProvider getThousandSeparators

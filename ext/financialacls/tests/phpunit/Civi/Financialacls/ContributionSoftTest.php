@@ -161,8 +161,6 @@ class ContributionSoftTest extends BaseTestClass {
   /**
    * Create a contribution with some useful defaults.
    *
-   * @param array $params
-   *
    * @return int
    * @throws \CRM_Core_Exception
    */

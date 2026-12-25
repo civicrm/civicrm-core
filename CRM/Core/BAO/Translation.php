@@ -93,8 +93,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
 
   /**
    * When manipulating strings via the `Translation` entity (APIv4), ensure that the references are well-formed.
-   *
-   * @param \Civi\Api4\Event\ValidateValuesEvent $e
    */
   #[CiviEventListener(event: 'civi.api4.validate::{self}')]
   public static function self_civi_api4_validate(\Civi\Api4\Event\ValidateValuesEvent $e) {
@@ -153,8 +151,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    * Callback for hook_civicrm_post().
    *
    * Flush out cached values.
-   *
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event): void {
@@ -209,8 +205,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    * It can be short-circuited if there we are in the site default language and
    * it is not translated.
    *
-   * @param string $communicationLanguage
-   *
    * @return bool
    */
   protected static function isTranslate(string $communicationLanguage): bool {
@@ -232,7 +226,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
   }
 
   /**
-   * @param \Civi\Api4\Generic\AbstractAction $apiRequest
    * @return array
    *   [
    *     'fields' => translated fields, keyed by entity_id . entity_field,
@@ -316,8 +309,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    * Norwegian's variants (nb_NO, nn_NO, ...) share a country suffix rather
    * than a language prefix, so they need special handling.
    *
-   * @param string|null $locale
-   *
    * @return bool
    */
   private static function isNorwegianLocale(?string $locale): bool {
@@ -328,9 +319,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    * Do these two locales belong to the same language family, i.e. the same
    * language prefix (e.g. 'es_MX' and 'es_ES') — or the same country suffix
    * (e.g. 'nb_NO' and 'nn_NO') for Norwegian?
-   *
-   * @param string|null $localeA
-   * @param string|null $localeB
    *
    * @return bool
    */

@@ -180,10 +180,6 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
   /**
    * Get a contribution form object for testing.
    *
-   * @param array $submittedValues
-   * @param array $params
-   * @param int $formState
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getContributionForm(array $submittedValues = [], array $params = [], int $formState = FormWrapper::VALIDATED): FormWrapper {
@@ -505,9 +501,6 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
     ];
   }
 
-  /**
-   * @param int|null $expected
-   */
   protected function assertIsRecur(?int $expected): void {
     $isRecur = \Civi::$statics['CRM_Core_Payment_Dummy']['doPreApproval']['is_recur'] ?? NULL;
     $this->assertEquals($expected, $isRecur);

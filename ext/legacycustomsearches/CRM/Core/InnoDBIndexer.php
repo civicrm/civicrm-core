@@ -154,8 +154,6 @@ class CRM_Core_InnoDBIndexer {
   /**
    * Get a list of FTS index names that are currently defined in the database.
    *
-   * @param string $table
-   *
    * @return array
    *   (string $indexName => string $indexName)
    */
@@ -179,8 +177,6 @@ class CRM_Core_InnoDBIndexer {
   /**
    * Generate a "CREATE INDEX" statement for each desired
    * FTS index.
-   *
-   * @param $table
    *
    * @return array
    *   (string $indexName => string $sql)
@@ -249,7 +245,6 @@ class CRM_Core_InnoDBIndexer {
   /**
    * Put the indices into a normalized format.
    *
-   * @param $indices
    * @return array
    */
   public function normalizeIndices($indices) {

@@ -109,9 +109,6 @@ class CheckoutSession {
   protected array $responseItems = [];
 
   /**
-   * @param int $contributionId
-   * @param string $checkoutOption
-   *
    * @throws \CRM_Core_Exception
    */
   public function __construct(int $contributionId, string $checkoutOption) {
@@ -165,8 +162,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param array $params
-   *
    * @return $this
    */
   public function setCheckoutParams(array $params): CheckoutSession {
@@ -195,8 +190,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $key
-   *
    * @return mixed|null
    */
   public function getCheckoutParam(string $key) {
@@ -204,8 +197,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $status
-   *
    * @return $this
    */
   public function setStatus(string $status): CheckoutSession {
@@ -221,8 +212,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $url
-   *
    * @return $this
    */
   public function setSuccessUrl(string $url): CheckoutSession {
@@ -231,8 +220,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $message
-   *
    * @return $this
    */
   public function setSuccessMessage(string $message): CheckoutSession {
@@ -248,8 +235,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $url
-   *
    * @return $this
    */
   public function setFailUrl(string $url): CheckoutSession {
@@ -265,8 +250,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $url
-   *
    * @return $this
    */
   public function setCancelUrl(string $url): CheckoutSession {
@@ -282,8 +265,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $url
-   *
    * @return $this
    */
   public function setPendingUrl(string $url): CheckoutSession {
@@ -397,8 +378,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $sessionToken
-   *
    * @return \Civi\AfformPayment\CheckoutSession
    * @throws \CRM_Core_Exception
    */
@@ -501,8 +480,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param float $feeAmount
-   *
    * @return $this
    */
   public function setFeeAmount(float $feeAmount): CheckoutSession {
@@ -515,8 +492,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $transactionId
-   *
    * @return $this
    */
   public function setTransactionId(string $transactionId): CheckoutSession {
@@ -529,8 +504,6 @@ class CheckoutSession {
   }
 
   /**
-   * @param string $orderReference
-   *
    * @return $this
    */
   public function setOrderReference(string $orderReference): CheckoutSession {

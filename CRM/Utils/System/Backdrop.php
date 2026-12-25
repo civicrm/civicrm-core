@@ -1084,8 +1084,6 @@ AND    u.status = 1
 
   /**
    * Append Backdrop CSS and JS to coreResourcesList.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function appendCoreResources(\Civi\Core\Event\GenericHookEvent $e) {
     $e->list[] = 'css/backdrop.css';

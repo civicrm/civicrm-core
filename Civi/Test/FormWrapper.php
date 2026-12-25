@@ -149,11 +149,6 @@ class FormWrapper {
    */
   private $formController;
 
-  /**
-   * @param string $formName
-   * @param array $formValues
-   * @param array $urlParameters
-   */
   public function __construct(string $formName, array $formValues = [], array $urlParameters = []) {
     $this->formValues = $formValues;
     $this->setFormObject($formName, $this->formValues, $urlParameters);
@@ -161,8 +156,6 @@ class FormWrapper {
 
   /**
    * Process a CiviCRM form.
-   *
-   * @param int $state
    *
    * @return \Civi\Test\FormWrapper
    */
@@ -189,9 +182,6 @@ class FormWrapper {
 
   /**
    * Add another form to process.
-   *
-   * @param string $formName
-   * @param array $formValues
    *
    * @return $this
    */
@@ -233,9 +223,6 @@ class FormWrapper {
    * perpetuate the current issue with internal / unsupported properties being
    * accessed willy nilly - so this provides testing support using supported
    * or intrinsic functions only.
-   *
-   * @param string $name
-   * @param array $arguments
    *
    * @return mixed
    * @throws \CRM_Core_Exception
@@ -477,8 +464,6 @@ class FormWrapper {
 
   /**
    * Retrieve a deprecated property, ensuring a deprecation notice is thrown.
-   *
-   * @param string $property
    *
    * @return mixed
    * @throws \CRM_Core_Exception

@@ -22,9 +22,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Create a custom group with fields of multiple types.
-   *
-   * @param array $groupParams
-   * @param array $fieldParams
    */
   public function createCustomGroupWithFieldsOfAllTypes(array $groupParams = [], array $fieldParams = []): void {
     $this->createCustomGroup($groupParams);
@@ -33,8 +30,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Create a custom group.
-   *
-   * @param array $params
    *
    * @return int
    */
@@ -73,8 +68,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Get the table_name for the specified custom group.
-   *
-   * @param string $identifier
    *
    * @return string
    */
@@ -160,8 +153,6 @@ trait CRMTraits_Custom_CustomDataTrait {
   }
 
   /**
-   * @param array $fieldParams
-   *
    * @return array
    */
   public function createCustomFieldsOfAllTypes(array $fieldParams = []): array {
@@ -192,9 +183,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * Generally keys map to data types.
    *
-   * @param string $key
-   * @param int $version
-   *
    * @return string
    */
   protected function getCustomFieldName(string $key = 'text', int $version = 3): string {
@@ -206,9 +194,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Add another option to the custom field.
-   *
-   * @param string $key
-   * @param array $values
    *
    * @return int
    * @throws \CRM_Core_Exception
@@ -232,8 +217,6 @@ trait CRMTraits_Custom_CustomDataTrait {
   /**
    * Get the option group id of the created field.
    *
-   * @param string $key
-   *
    * @return int
    */
   protected function getCustomFieldOptionGroupID(string $key): int {
@@ -242,8 +225,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Get the option group name of the created field.
-   *
-   * @param string $key
    *
    * @return string
    */
@@ -420,8 +401,6 @@ trait CRMTraits_Custom_CustomDataTrait {
   /**
    * Create a custom field of type date.
    *
-   * @param array $params
-   *
    * @return array
    */
   protected function createDateCustomField(array $params): array {
@@ -430,8 +409,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Create a custom field of type checkbox with string values.
-   *
-   * @param array $params
    *
    * @return array
    */
@@ -442,8 +419,6 @@ trait CRMTraits_Custom_CustomDataTrait {
   /**
    * Create a custom field of type radio with integer values.
    *
-   * @param array $params
-   *
    * @return array
    */
   protected function createIntegerRadioCustomField(array $params): array {
@@ -452,8 +427,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Create a custom field of type select with float values.
-   *
-   * @param array $params
    *
    * @return array
    */
@@ -464,8 +437,6 @@ trait CRMTraits_Custom_CustomDataTrait {
   /**
    * Create a custom field of type money.
    *
-   * @param array $params
-   *
    * @return array
    */
   protected function createMoneyTextCustomField(array $params): array {
@@ -474,9 +445,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Get default field values for the type of field.
-   *
-   * @param string $dataType
-   * @param string $htmlType
    *
    * @return array
    */

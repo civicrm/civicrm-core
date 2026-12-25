@@ -79,9 +79,6 @@ class CRM_Core_SiteTokens extends AbstractTokenSubscriber {
    * Get the site tokens available for the domain.
    *
    *
-   * @param int|null $domainID
-   * @param bool $html
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @internal

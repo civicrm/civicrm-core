@@ -517,8 +517,6 @@ class MockPublicFormTest extends \Civi\AfformMock\FormTestCase {
   /**
    * Opening $url may generate a session-cookie. Does that cookie authenticate you as $contactId?
    *
-   * @param string $url
-   * @param int|null $contactId
    * @return void
    * @throws \GuzzleHttp\Exception\GuzzleException
    */

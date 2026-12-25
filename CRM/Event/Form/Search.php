@@ -249,7 +249,6 @@ class CRM_Event_Form_Search extends CRM_Core_Form_Search {
 
   /**
    * Submit the search form with given values.
-   * @param $formValues
    */
   private function submit($formValues) {
     $this->_formValues = $formValues;

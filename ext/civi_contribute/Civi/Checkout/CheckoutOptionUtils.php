@@ -149,8 +149,6 @@ class CheckoutOptionUtils {
    *   processors expect a 4 digit year, so it is expanded here (assuming the
    *   current century).
    *
-   * @param array $paramsToMap
-   *
    * @return array
    */
   public static function mapCardParams(array $paramsToMap): array {

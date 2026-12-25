@@ -100,9 +100,6 @@ class CRM_Event_Form_Task_BatchTest extends CiviUnitTestCase {
   /**
    * Create a pending pay-later event order with the given source and participant status.
    *
-   * @param string $source
-   * @param string $participantStatus
-   *
    * @throws \CRM_Core_Exception
    */
   private function createPayLaterRegistration(string $source, string $participantStatus): void {
@@ -115,8 +112,6 @@ class CRM_Event_Form_Task_BatchTest extends CiviUnitTestCase {
 
   /**
    * Submit the batch update form with a new status for the participant.
-   *
-   * @param string $status
    */
   private function submitParticipantStatus(string $status): void {
     $statusID = $this->getParticipantStatusID($status);
@@ -130,8 +125,6 @@ class CRM_Event_Form_Task_BatchTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $status
-   *
    * @throws \CRM_Core_Exception
    */
   private function assertContributionStatus(string $status): void {

@@ -34,8 +34,6 @@ WHERE  mailing_id = %1
   /**
    * Joins on recipients (alias `r`) that keep only those who may be sent to now.
    *
-   * @param int $mailingID
-   *
    * @return array
    */
   public static function getDeliverableCriteria(int $mailingID): array {

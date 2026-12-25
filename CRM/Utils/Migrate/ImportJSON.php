@@ -59,9 +59,6 @@ class CRM_Utils_Migrate_ImportJSON {
     Civi::rebuild(['tables' => TRUE])->execute();
   }
 
-  /**
-   * @param $contact
-   */
   public function contact(&$contact) {
     $this->restore($contact,
       'CRM_Contact_DAO_Contact',
@@ -70,9 +67,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $email
-   */
   public function email(&$email) {
     $this->restore($email,
       'CRM_Core_DAO_Email',
@@ -80,9 +74,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $phone
-   */
   public function phone(&$phone) {
     $this->restore($phone,
       'CRM_Core_DAO_Phone',
@@ -90,9 +81,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $address
-   */
   public function address(&$address) {
     $this->restore($address,
       'CRM_Core_DAO_Address',
@@ -100,9 +88,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $note
-   */
   public function note(&$note) {
     $this->restore($note,
       'CRM_Core_DAO_Note',
@@ -111,9 +96,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $relationship
-   */
   public function relationship(&$relationship) {
     $this->restore($relationship,
       'CRM_Contact_DAO_Relationship',
@@ -124,10 +106,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $activity
-   * @param $activityContacts
-   */
   public function activity($activity, $activityContacts) {
     $this->restore($activity,
       'CRM_Activity_DAO_Activity',
@@ -144,10 +122,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $group
-   * @param $groupContact
-   */
   public function group($group, $groupContact) {
     $this->restore($group,
       'CRM_Contact_DAO_Group',
@@ -164,10 +138,6 @@ class CRM_Utils_Migrate_ImportJSON {
     );
   }
 
-  /**
-   * @param $tag
-   * @param $entityTag
-   */
   public function tag($tag, $entityTag) {
     $this->restore($tag,
       'CRM_Core_DAO_Tag',

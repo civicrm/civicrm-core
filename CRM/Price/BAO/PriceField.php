@@ -837,8 +837,6 @@ WHERE  id IN (" . implode(',', array_keys($priceFields)) . ')';
   /**
    * Get a specific price field (leveraging the cache).
    *
-   * @param int $id
-   *
    * @return array
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection

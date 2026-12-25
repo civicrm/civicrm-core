@@ -144,9 +144,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   /**
    * Validate that sufficient fields have been supplied to match to a contact.
    *
-   * @param string $contactType
-   * @param array $importKeys
-   *
    * @return string
    *   Message if insufficient fields are present. Empty string otherwise.
    */
@@ -174,10 +171,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   /**
    * Get the field mapped to the savable format.
    *
-   * @param array $fieldMapping
-   * @param int $mappingID
-   * @param int $columnNumber
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -187,10 +180,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Save the mapping field.
-   *
-   * @param int $mappingID
-   * @param int $columnNumber
-   * @param bool $isUpdate
    *
    * @throws \CRM_Core_Exception
    */
@@ -410,8 +399,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   /**
    * Get the 'best' mapping default from the column headers.
    *
-   * @param string $columnHeader
-   *
    * @return string
    */
   protected function guessMappingBasedOnColumns(string $columnHeader): string {
@@ -517,10 +504,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   }
 
   /**
-   * @param array $rule
-   * @param array $mapper
-   * @param array $contactIdentifierFields
-   *
    * @return array
    */
   protected function validateContactFields(array $rule, array $mapper, array $contactIdentifierFields): array {
@@ -535,8 +518,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   }
 
   /**
-   * @param $mapper
-   *
    * @return array
    */
   protected function getImportKeys($mapper): array {
@@ -553,8 +534,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   }
 
   /**
-   * @param array $mapper
-   *
    * @return array
    */
   protected static function getMappedFields(array $mapper): array {

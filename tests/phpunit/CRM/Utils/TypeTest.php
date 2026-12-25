@@ -15,9 +15,6 @@ class CRM_Utils_TypeTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider validateDataProvider
-   * @param $inputData
-   * @param $inputType
-   * @param $expectedResult
    */
   public function testValidate($inputData, $inputType, $expectedResult) {
     $this->assertTrue($expectedResult === CRM_Utils_Type::validate($inputData, $inputType, FALSE));
@@ -84,9 +81,6 @@ class CRM_Utils_TypeTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider escapeDataProvider
-   * @param $inputData
-   * @param $inputType
-   * @param $expectedResult
    */
   public function testEscape($inputData, $inputType, $expectedResult) {
     $this->assertSame($expectedResult, CRM_Utils_Type::escape($inputData, $inputType, FALSE));

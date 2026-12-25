@@ -172,9 +172,6 @@ abstract class SelectQuery {
    *
    * Enforces permissions at the api level and by appending the acl clause for that entity to the join.
    *
-   * @param $fkFieldName
-   * @param $side
-   *
    * @return array|null
    *   Returns the table and field name for adding this field to a SELECT or WHERE clause
    * @throws \CRM_Core_Exception
@@ -257,9 +254,6 @@ abstract class SelectQuery {
 
   /**
    * Get join info for dynamically-joined fields (e.g. "entity_id", "option_group")
-   *
-   * @param $fkField
-   * @param $stack
    */
   protected function getJoinInfo(&$fkField, $stack) {
     if ($fkField['name'] == 'entity_id') {
@@ -311,8 +305,6 @@ abstract class SelectQuery {
    * Arguably this should be done at the api wrapper level, but doing it here provides a bit more consistency
    * in that api permissions to perform the join are checked first.
    *
-   * @param $fieldName
-   * @param $value
    * @throws \Exception
    */
   protected function validateNestedInput($fieldName, &$value) {

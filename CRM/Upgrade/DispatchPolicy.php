@@ -25,7 +25,6 @@ class CRM_Upgrade_DispatchPolicy {
    * unset($cleanup);
    * @endCode
    *
-   * @param string $name
    * @return \CRM_Utils_AutoClean
    */
   public static function useTemporarily(string $name): CRM_Utils_AutoClean {
@@ -173,8 +172,6 @@ class CRM_Upgrade_DispatchPolicy {
 
   /**
    * Before running upgrade tasks, ensure that we apply the current dispatch-policy.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $event
    */
   public static function onRunTask(\Civi\Core\Event\GenericHookEvent $event) {
     if ($event->taskCtx->queue->getName() === \CRM_Upgrade_Form::QUEUE_NAME) {

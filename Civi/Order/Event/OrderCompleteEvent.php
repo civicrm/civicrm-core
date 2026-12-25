@@ -42,9 +42,6 @@ class OrderCompleteEvent extends GenericHookEvent {
 
   /**
    * Class constructor
-   *
-   * @param int $contributionID
-   * @param array $params
    */
   public function __construct(int $contributionID, array $params = []) {
     $this->contributionID = $contributionID;
@@ -60,8 +57,6 @@ class OrderCompleteEvent extends GenericHookEvent {
 
   /**
    * Allow us to strictly limit (and deprecate/introduce) accepted parameters
-   *
-   * @param array $params
    *
    * @return array
    */

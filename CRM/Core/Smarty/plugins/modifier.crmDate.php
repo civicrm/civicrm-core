@@ -32,8 +32,6 @@
  *    - dateformatFinancialBatch
  *    - dateformatshortdate
  *
- * @param bool $onlyTime
- *
  * @return string
  *   human readable date format | invalid date message
  */

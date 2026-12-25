@@ -259,8 +259,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlConnection(array $db_config) {
@@ -288,8 +286,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlVersion(array $db_config) {
@@ -321,8 +317,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlInnodb(array $db_config) {
@@ -356,8 +350,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlTempTables(array $db_config) {
@@ -392,8 +384,6 @@ class Requirements {
   }
 
   /**
-   * @param $db_config
-   *
    * @return array
    */
   public function checkMysqlTrigger($db_config) {
@@ -437,8 +427,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMySQLAutoIncrementIncrementOne(array $db_config) {
@@ -471,8 +459,6 @@ class Requirements {
   }
 
   /**
-   * @param $db_config
-   *
    * @return array
    */
   public function checkMysqlThreadStack($db_config) {
@@ -515,8 +501,6 @@ class Requirements {
   }
 
   /**
-   * @param $db_config
-   *
    * @return array
    */
   public function checkMysqlLockTables($db_config) {
@@ -567,8 +551,6 @@ class Requirements {
   }
 
   /**
-   * @param $file_paths
-   *
    * @return array
    */
   public function checkFilepathIsWritable($file_paths) {
@@ -594,8 +576,6 @@ class Requirements {
   }
 
   /**
-   * @param $db_config
-   *
    * @return array
    */
   public function checkMysqlUtf8mb4($db_config) {

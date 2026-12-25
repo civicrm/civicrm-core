@@ -70,8 +70,6 @@ trait DataTypeSpecTrait {
   }
 
   /**
-   * @param $dataType
-   *
    * @return $this
    * @throws \CRM_Core_Exception
    */
@@ -135,8 +133,6 @@ trait DataTypeSpecTrait {
   }
 
   /**
-   * @param array|null $dfkEntities
-   *
    * @return $this
    */
   public function setDfkEntities(?array $dfkEntities) {

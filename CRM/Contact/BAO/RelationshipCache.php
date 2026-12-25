@@ -159,9 +159,6 @@ class CRM_Contact_BAO_RelationshipCache extends CRM_Contact_DAO_RelationshipCach
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @return array
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

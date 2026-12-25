@@ -30,7 +30,6 @@ class Events {
   /**
    * Following a change to an activity or case, fire the case-change event.
    *
-   * @param \Civi\Core\Event\PostEvent $event
    * @throws \CRM_Core_Exception
    */
   public static function fireCaseChange(\Civi\Core\Event\PostEvent $event) {
@@ -94,8 +93,6 @@ class Events {
 
   /**
    * Find any extra listeners declared in XML and pass the event along to them.
-   *
-   * @param \Civi\CCase\Event\CaseChangeEvent $event
    */
   public static function delegateToXmlListeners(\Civi\CCase\Event\CaseChangeEvent $event) {
     $p = new \CRM_Case_XMLProcessor_Process();

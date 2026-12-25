@@ -259,9 +259,6 @@ class CRM_Contact_Form_Search_Custom_Proximity extends CRM_Contact_Form_Search_C
     return $defaults;
   }
 
-  /**
-   * @param $row
-   */
   public function alterRow(&$row) {
   }
 

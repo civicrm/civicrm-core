@@ -268,9 +268,6 @@ contact_a.sort_name    as sort_name,
     return 'CRM/Contact/Form/Search/Custom/MultipleValues.tpl';
   }
 
-  /**
-   * @param $row
-   */
   public function alterRow(&$row) {
     foreach ($row as $fieldName => &$field) {
       if (str_starts_with($fieldName, 'custom_')) {

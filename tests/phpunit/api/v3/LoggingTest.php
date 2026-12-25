@@ -193,8 +193,6 @@ class api_v3_LoggingTest extends CiviUnitTestCase {
 
   /**
    * Use a hook to declare an INNODB engine for the contact log table.
-   *
-   * @param array $logTableSpec
    */
   public function innodbLogTableSpec(array &$logTableSpec): void {
     $logTableSpec['civicrm_contact'] = [
@@ -210,8 +208,6 @@ class api_v3_LoggingTest extends CiviUnitTestCase {
 
   /**
    * Set log engine to InnoDB and add one index
-   *
-   * @param array $logTableSpec
    */
   public function innodbLogTableSpecNewIndex(array &$logTableSpec): void {
     $logTableSpec['civicrm_contact'] = [
@@ -491,9 +487,6 @@ class api_v3_LoggingTest extends CiviUnitTestCase {
 
   /**
    * Check if the column exists in the table.
-   *
-   * @param string $table
-   * @param string $column
    *
    * @return bool
    * @throws \Civi\Core\Exception\DBQueryException

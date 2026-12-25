@@ -790,8 +790,6 @@ GROUP BY civicrm_activity_id $having {$this->_orderBy}";
   }
 
   /**
-   * @param $applyLimit
-   *
    * @return string
    */
   public function buildQuery($applyLimit = TRUE): string {

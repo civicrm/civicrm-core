@@ -87,8 +87,6 @@ class Request {
    *
    * APIv1-v3 munges entity/action names, and accepts any mixture of case and underscores.
    *
-   * @param $action
-   * @param $version
    * @return string
    */
   public static function normalizeActionName($action) {
@@ -102,7 +100,6 @@ class Request {
    * separators and other path-like characters so request input cannot steer
    * class_exists() or dynamic dispatch toward unintended classes.
    *
-   * @param string $name
    * @return bool
    */
   private static function isValidApiName(string $name): bool {

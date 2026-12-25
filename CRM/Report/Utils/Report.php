@@ -327,9 +327,6 @@ WHERE  inst.report_id = %1";
   /**
    * Check if user has permission to access a report instance.
    *
-   * @param int $instanceId
-   * @param int|null $contactId
-   *
    * @return bool
    */
   public static function checkInstancePermission(int $instanceId, ?int $contactId = NULL): bool {

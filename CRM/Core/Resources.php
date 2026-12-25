@@ -342,7 +342,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
   }
 
   /**
-   * @param $value
    * @return CRM_Core_Resources
    */
   public function setCacheCode($value) {
@@ -472,7 +471,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
   /**
    * Gets links to "Quick Add" forms, for use in Autocomplete widgets
    *
-   * @param int|null $cid
    * @return array
    */
   private static function getQuickAddForms(?int $cid): array {
@@ -524,7 +522,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::buildAsset()
    */
   public static function renderMenubarStylesheet(GenericHookEvent $e) {

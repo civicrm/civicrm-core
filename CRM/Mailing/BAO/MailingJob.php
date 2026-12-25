@@ -297,9 +297,6 @@ class CRM_Mailing_BAO_MailingJob extends CRM_Mailing_DAO_MailingJob {
    *
    * @see https://lab.civicrm.org/dev/core/-/work_items/6678
    *
-   * @param int $mailingID
-   * @param int $parentJobID
-   *
    * @return bool True if a new child job was created for unqueued recipients, false otherwise.
    */
   private static function queueMissingRecipients(int $mailingID, int $parentJobID): bool {
@@ -461,11 +458,6 @@ class CRM_Mailing_BAO_MailingJob extends CRM_Mailing_DAO_MailingJob {
    * Split the parent job into n number of child job based on an offset.
    * If null or 0 , we create only one child job
    *
-   * @param int $offset
-   * @param int $jobID
-   * @param int $mailingID
-   * @param string $scheduledDate
-   *
    * @throws \Civi\Core\Exception\DBQueryException
    */
   private static function split_job(int $offset, int $jobID, int $mailingID, string $scheduledDate): void {
@@ -506,11 +498,6 @@ VALUES (%1, %2, %3, %4, %5, %6, %7)
   }
 
   /**
-   * @param int $mailingID
-   * @param int $jobOffset
-   * @param int $limit
-   * @param int $jobID
-   *
    * @return void
    */
   private static function queue(int $mailingID, int $jobOffset, int $limit, int $jobID): void {

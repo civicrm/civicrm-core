@@ -92,7 +92,6 @@ class CRM_Upgrade_Incremental_php_FiveSeventyFive extends CRM_Upgrade_Incrementa
    *
    * This feature is restructured as a core extension - which is primarily a code cleanup step.
    *
-   * @param \CRM_Queue_TaskContext $ctx
    * @return bool
    * @throws \CRM_Core_Exception
    */

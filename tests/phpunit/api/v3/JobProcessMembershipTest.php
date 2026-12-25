@@ -167,8 +167,6 @@ class api_v3_JobProcessMembershipTest extends CiviUnitTestCase {
   /**
    * Returns the name of the status of a membership given its id.
    *
-   * @param int $membershipID
-   *
    * @return string
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection

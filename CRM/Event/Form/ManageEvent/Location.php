@@ -411,9 +411,6 @@ class CRM_Event_Form_ManageEvent_Location extends CRM_Event_Form_ManageEvent {
   /**
    * Is there some data to save for the given entity
    *
-   * @param string $block
-   * @param array $locationEntity
-   *
    * @return bool
    */
   protected function isLocationHasData(string $block, array $locationEntity): bool {

@@ -29,7 +29,6 @@ class InstallationCanary {
    *
    * This should not exist. It should be removed in a future version.
    *
-   * @param \Civi\Core\Event\SystemInstallEvent $event
    * @throws \CRM_Core_Exception
    */
   public static function check(SystemInstallEvent $event) {

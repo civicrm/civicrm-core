@@ -30,8 +30,6 @@ class TokenCompatSubscriber implements EventSubscriberInterface {
    *
    * We need to ensure that any tokens like `{tkn_entity.tkn_field}` are hydrated, so
    * we pretend that they are in use.
-   *
-   * @param \Civi\Token\Event\TokenValueEvent $e
    */
   public function setupSmartyAliases(TokenValueEvent $e) {
     $aliasedTokens = [];
@@ -50,8 +48,6 @@ class TokenCompatSubscriber implements EventSubscriberInterface {
 
   /**
    * Apply the various CRM_Utils_Token helpers.
-   *
-   * @param \Civi\Token\Event\TokenRenderEvent $e
    */
   public function onRender(TokenRenderEvent $e): void {
     $useSmarty = !empty($e->context['smarty']);
@@ -101,7 +97,6 @@ class TokenCompatSubscriber implements EventSubscriberInterface {
   /**
    * Handle conditional punctuation
    *
-   * @param string $string
    * @return string
    */
   public static function renderConditionalPunctuation(string $string = '') : string {

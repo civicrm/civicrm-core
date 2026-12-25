@@ -496,9 +496,6 @@ class CRM_Utils_Mail {
   }
 
   /**
-   * @param $mailer
-   * @param $result
-   *
    * @return string
    */
   public static function errorMessage($mailer, $result) {
@@ -616,10 +613,6 @@ class CRM_Utils_Mail {
    * break points. A line that would still be over 998 characters is wrapped
    * at any space, as before.
    *
-   * @param string $body
-   * @param bool $isHtml
-   * @param int $width
-   *
    * @return string
    */
   public static function wrapLongLines(string $body, bool $isHtml = FALSE, int $width = 750): string {
@@ -643,9 +636,6 @@ class CRM_Utils_Mail {
 
   /**
    * Replace the spaces inside quoted attribute values and <style> strings.
-   *
-   * @param string $html
-   * @param string $placeholder
    *
    * @return string|null
    *   NULL if the HTML could not be parsed.

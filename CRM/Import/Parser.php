@@ -101,8 +101,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the submitted value, as stored on the user job.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    *
    * @noinspection PhpDocMissingThrowsInspection
@@ -124,9 +122,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param int $contactID
-   * @param string $value
-   *
    * @return int|string|bool|null|array
    * @throws \CRM_Core_Exception
    */
@@ -142,7 +137,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * Deleted contacts are not filtered out, since import is used to undelete.
    *
-   * @param int $contactID
    * @return bool
    * @throws \CRM_Core_Exception
    */
@@ -209,16 +203,12 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Set metadata for all importable fields in std getfields style format.
-   *
-   * @param array $importableFieldsMetadata
    */
   public function setImportableFieldsMetadata(array $importableFieldsMetadata): void {
     $this->importableFieldsMetadata = $importableFieldsMetadata;
   }
 
   /**
-   * @param string $entity
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -316,8 +306,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   public $_contactType;
 
   /**
-   * @param string $contactType
-   *
    * @return CRM_Import_Parser
    */
   public function setContactType(string $contactType): CRM_Import_Parser {
@@ -333,8 +321,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   public $_contactSubType;
 
   /**
-   * @param int|null $contactSubType
-   *
    * @return self
    */
   public function setContactSubType(?int $contactSubType): self {
@@ -492,9 +478,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Add imported contacts to groups.
    *
-   * @param array $contactIDs
-   * @param array $groups
-   *
    * @return array
    */
   private function addImportedContactsToNewGroup(array $contactIDs, array $groups): array {
@@ -517,9 +500,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Tag imported contacts.
    *
-   * @param array $contactIDs
-   * @param array $tags
-   *
    * @return array
    */
   private function tagImportedContactsWithNewTag(array $contactIDs, array $tags) {
@@ -538,9 +518,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Validate that a passed in contact ID is of the given contact type.
-   *
-   * @param int $contactID
-   * @param string|null $contactType
    *
    * @throws \CRM_Core_Exception
    */
@@ -587,8 +564,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the default dedupe rule name for the contact type.
    *
-   * @param string $contactType
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -634,8 +609,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the import action for the given entity.
    *
-   * @param string $entity
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -648,8 +621,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * If none are returned then the code will use a default 'Unsupervised' rule in `getContactID`
    *
-   * @param string $entity
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -660,8 +631,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the import action for the given entity.
    *
-   * @param string $entity
-   *
    * @return string|null
    * @throws \CRM_Core_Exception
    */
@@ -670,9 +639,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param string $entity
-   * @param string $action
-   *
    * @return array
    */
   public function getRequiredFieldsForEntity(string $entity, string $action): array {
@@ -715,9 +681,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *     [['invoice_id'], ['trxn_id'], ['id']],
    *     ['total_amount', 'financial_type_id]
    *   ]
-   *
-   * @param array $requiredFields
-   * @param array $params
    *
    * @return array
    */
@@ -912,8 +875,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param string $fieldName
-   *
    * @return false|array
    *
    */
@@ -1019,8 +980,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the entity for the given field.
    *
-   * @param string $fieldName
-   *
    * @return mixed|null
    */
   protected function getFieldEntity(string $fieldName) {
@@ -1061,8 +1020,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * The values array represents a row in the datasource.
    *
-   * @param array $values
-   *
    * @throws \CRM_Core_Exception
    */
   public function validateValues(array $values): void {
@@ -1071,8 +1028,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
   protected function validateParams(array $params): void {
@@ -1194,10 +1149,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    *  ['name' => 'first_name', 'mapping_id' => 1, 'column_number' => 5],
    *
-   * @param array $fieldMapping
-   * @param int $mappingID
-   * @param int $columnNumber
-   *
    * @return array
    */
   public function getMappingFieldFromMapperInput(array $fieldMapping, int $mappingID, int $columnNumber): array {
@@ -1268,8 +1219,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the row from the csv mapped to our parameters.
    *
-   * @param array $values
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -1314,12 +1263,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Run import.
-   *
-   * @param \CRM_Queue_TaskContext $taskContext
-   *
-   * @param int $userJobID
-   * @param int $limit
-   * @param int $offset
    *
    * @return bool
    * @throws \CRM_Core_Exception
@@ -1451,9 +1394,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param string $entity
-   * @param int $id
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -1470,8 +1410,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param array|null $row
-   *
    * @return bool
    */
   public function validateRow(?array $row): bool {
@@ -1495,8 +1433,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Import a validated row, recording an error the parser did not handle against that row.
    *
-   * @param array $row
-   *
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public function importRow(array $row): void {
@@ -1514,9 +1450,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Log an unexpected error and mark the row as failed, so the remaining rows still run.
-   *
-   * @param int $rowNumber
-   * @param \Throwable $e
    */
   private function setRowError(int $rowNumber, Throwable $e): void {
     Civi::log('import')->error('Import of row {row} in job {user_job_id} failed: {message}', [
@@ -1543,7 +1476,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Given an array of contact values, figure out the contact type.
    *
-   * @param array $values
    * @return string
    */
   protected function guessContactType(array $values): string {

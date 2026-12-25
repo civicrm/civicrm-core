@@ -126,8 +126,6 @@ class BatchSummaryReport extends \CRM_Import_DataSource implements DataSourceInt
    * separator rows; "Total" subtotal rows; and single-non-blank-cell rows
    * (the group label / timestamp lines that precede each block's header).
    *
-   * @param array $sheetRows
-   *
    * @return array{0: string[], 1: array[]}
    *   [column headers, data rows] - both using the header row's column
    *   count, in header order.

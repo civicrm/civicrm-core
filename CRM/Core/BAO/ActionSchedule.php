@@ -290,7 +290,6 @@ FROM civicrm_action_schedule cas
   }
 
   /**
-   * @param \Civi\Core\Event\PreEvent $event
    * @implements hook_civicrm_pre
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -474,7 +473,6 @@ FROM civicrm_action_schedule cas
   /**
    * Cached function to efficiently get emails from fixed recipient lists
    *
-   * @param array $cids
    * @return array
    * @throws CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
@@ -496,7 +494,6 @@ FROM civicrm_action_schedule cas
   /**
    * Cached function to efficiently get numbers from fixed recipient lists
    *
-   * @param array $cids
    * @return array
    */
   private static function getSmsNumbers(array $cids): array {

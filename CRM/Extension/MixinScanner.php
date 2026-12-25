@@ -153,7 +153,6 @@ class CRM_Extension_MixinScanner {
   }
 
   /**
-   * @param CRM_Extension_MixInfo $mix
    * @return static
    * @throws \CRM_Extension_Exception_ParseException
    */

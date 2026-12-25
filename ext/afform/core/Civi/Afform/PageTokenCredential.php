@@ -26,7 +26,6 @@ class PageTokenCredential extends AutoService {
    * If you visit a top-level page like "civicrm/my-custom-form?_aff=XXX", then
    * all embedded AJAX calls should "_authx=XXX".
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @return void
    */
   #[CiviEventListener(event: 'civi.invoke.auth', priority: 105)]
@@ -75,8 +74,6 @@ class PageTokenCredential extends AutoService {
    * If we get a JWT with `[scope=>afform, afformName=>xyz]`, then setup
    * the current fake-session to allow limited page-views.
    *
-   * @param \Civi\Authx\CheckCredentialEvent $check
-   *
    * @return void
    */
   #[CiviEventListener(event: 'civi.authx.checkCredential', priority: -400)]
@@ -119,8 +116,6 @@ class PageTokenCredential extends AutoService {
   /**
    * When processing CRM_Core_Invoke, check to see if our token allows us to handle this request.
    *
-   * @param string $route
-   * @param array $jwt
    * @return bool
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

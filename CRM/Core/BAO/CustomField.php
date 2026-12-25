@@ -121,7 +121,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
   /**
    * Converts the 'data_type' property to the format used by Api4 and EntityRepository
    *
-   * @param array $customField
    * @return string
    */
   public static function getDataTypeString(array $customField): string {
@@ -210,7 +209,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
   /**
    * Create/update several fields at once in a mysql efficient way.
    *
-   * @param array $records
    * @return CRM_Core_DAO_CustomField[]
    * @throws CRM_Core_Exception
    */
@@ -295,7 +293,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
   }
 
   /**
-   * @param string|null $context
    * @return array|bool
    */
   public function getOptions(?string $context = NULL) {
@@ -1066,7 +1063,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre')]
   public static function on_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -1083,7 +1079,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -2242,7 +2237,6 @@ WHERE  id IN ( %1, %2 )
   }
 
   /**
-   * @param $params
    * @return int|null
    */
   protected static function getChangeSerialize($params) {
@@ -2698,8 +2692,6 @@ WHERE      f.id IN ($ids)";
   /**
    * Determine if an HTML type (optionally for a specific data type) supports option groups.
    *
-   * @param string $htmlType
-   * @param string|null $dataType
    * @return bool
    */
   public static function hasOptionGroup(string $htmlType, ?string $dataType = NULL): bool {
@@ -2898,12 +2890,6 @@ WHERE      f.id IN ($ids)";
   }
 
   /**
-   * @param int $id
-   * @param int|null $optionGroupID
-   * @param string $dataType
-   * @param string $entity
-   * @param string|null $context
-   *
    * @return array|int[]|mixed|null
    * @throws \CRM_Core_Exception
    */

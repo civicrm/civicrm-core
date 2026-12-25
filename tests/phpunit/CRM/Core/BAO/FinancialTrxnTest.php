@@ -240,9 +240,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
   /**
    * Get a calculated value (e.g. paid_amount, balance_amount) for a contribution.
    *
-   * @param int $contributionID
-   * @param string $field
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -255,8 +252,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
 
   /**
    * Get the most recent payment trxn for a contribution.
-   *
-   * @param int $contributionID
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -301,9 +296,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
 
   /**
    * Get the from financial account of the fee trxn of the given amount.
-   *
-   * @param int $contributionID
-   * @param float $feeAmount
    *
    * @return int
    * @throws \CRM_Core_Exception

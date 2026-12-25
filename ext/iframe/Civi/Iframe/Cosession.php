@@ -95,8 +95,6 @@ class Cosession extends AutoService {
   }
 
   /**
-   * @param $themeKey
-   * @param $context
    * @return void
    * @see \CRM_Utils_Hook::activeTheme()
    */

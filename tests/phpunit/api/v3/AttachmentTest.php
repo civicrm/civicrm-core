@@ -352,9 +352,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $testEntityClass
-   * @param $createParams
-   * @param $expectedError
    * @dataProvider badCreateProvider
    */
   public function testCreateFailure($testEntityClass, $createParams, $expectedError): void {
@@ -370,10 +367,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $testEntityClass
-   * @param $createParams
-   * @param $updateParams
-   * @param $expectedError
    * @dataProvider badUpdateProvider
    */
   public function testCreateWithBadUpdate($testEntityClass, $createParams, $updateParams, $expectedError): void {
@@ -494,9 +487,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $getParams
-   * @param array $expectedNames
-   *
    * @dataProvider okGetProvider
    */
   public function testGet(array $getParams, array $expectedNames): void {
@@ -529,8 +519,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $getParams
-   * @param $expectedError
    * @dataProvider badGetProvider
    */
   public function testGetError($getParams, $expectedError): void {
@@ -697,7 +685,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $name
    * @return string
    */
   protected static function tmpFile($name): string {

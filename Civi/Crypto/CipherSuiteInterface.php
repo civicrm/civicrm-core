@@ -26,9 +26,6 @@ interface CipherSuiteInterface {
   /**
    * Encrypt a string
    *
-   * @param string $plainText
-   * @param array $key
-   *
    * @return string
    *   Encrypted content as a binary string.
    *   Depending on the suite, this may include related values (eg HMAC + IV).

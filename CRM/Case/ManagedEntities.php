@@ -60,8 +60,6 @@ class CRM_Case_ManagedEntities {
   /**
    * Get a list of managed activity-types by searching CiviCase XML files.
    *
-   * @param \CRM_Case_XMLRepository $xmlRepo
-   *
    * @return array
    * @see CRM_Utils_Hook::managed
    */
@@ -105,8 +103,6 @@ class CRM_Case_ManagedEntities {
 
   /**
    * Get a list of managed relationship-types by searching CiviCase XML files.
-   *
-   * @param \CRM_Case_XMLRepository $xmlRepo
    *
    * @return array
    * @see CRM_Utils_Hook::managed

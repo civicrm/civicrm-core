@@ -237,9 +237,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Assert every financial transaction for the contribution has the check number.
    *
-   * @param int $contributionID
-   * @param string $checkNumber
-   *
    * @throws \CRM_Core_Exception
    */
   private function assertFinancialTrxnCheckNumbers(int $contributionID, string $checkNumber): void {
@@ -595,12 +592,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * @dataProvider createLocalizedContributionDataProvider
    * @group locale
-   *
-   * @param float|int|string $totalAmount
-   * @param string $decimalPoint
-   * @param string $thousandSeparator
-   * @param string $currency
-   * @param bool $expectedResult
    */
   public function testCreateLocalizedContribution(float|int|string $totalAmount, string $decimalPoint, string $thousandSeparator, string $currency, bool $expectedResult): void {
     $this->setDefaultCurrency($currency);
@@ -896,8 +887,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Assert the contribution has one line item, for the contribution itself.
    *
-   * @param int $contributionID
-   *
    * @throws \CRM_Core_Exception
    */
   private function assertSingleContributionLineItem(int $contributionID): void {
@@ -1049,8 +1038,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the line total of the contribution's single line item.
-   *
-   * @param int $contributionID
    *
    * @return float
    *
@@ -1278,8 +1265,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the financial account of the negative financial item on the contribution's line item.
    *
-   * @param int $contributionID
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -1359,9 +1344,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Function tests that financial records are added when Financial Type is Changed.
    *
    * @dataProvider getFeeVariants
-   *
-   * @param array $feeParams
-   * @param array $expectedReversalTrxnValues
    *
    * @throws \CRM_Core_Exception
    */
@@ -1569,9 +1551,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create a pending contribution as a fixture.
-   *
-   * @param array $values
-   * @param string $identifier
    *
    * @return int
    */
@@ -2113,8 +2092,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider contributionStatusProvider
    *
-   * @param string $contributionStatus
-   *
    * @throws \CRM_Core_Exception
    */
   public function testRepeatTransactionMembershipRenewContributionNotCompleted(string $contributionStatus): void {
@@ -2621,8 +2598,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider getScheduledDateData
    *
-   * @param array $dataSet
-   *
    * @throws \Exception
    *
    * @throws \CRM_Core_Exception
@@ -2940,10 +2915,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the activities of a type for a source record.
    *
-   * @param string $activityType
-   * @param int $sourceRecordID
-   * @param string $status
-   *
    * @return array
    *
    * @throws \CRM_Core_Exception
@@ -3253,8 +3224,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Create a pending contribution & linked pending pledge record.
    *
-   * @param int $installments
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -3281,9 +3250,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Create a pending contribution & linked pending participant record (along
    * with an event).
    *
-   * @param int $contactID
-   * @param string $source
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -3294,10 +3260,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create an order for a participant in a paid event with confirmation emails.
-   *
-   * @param int $contactID
-   * @param string $source
-   * @param string $participantStatus
    *
    * @return int
    *
@@ -3329,8 +3291,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get financial transaction amount.
    *
-   * @param int $contId
-   *
    * @return null|string
    * @throws \CRM_Core_Exception
    */
@@ -3346,8 +3306,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $contributionID
-   *
    * @return null|string
    * @throws \CRM_Core_Exception
    */
@@ -3366,11 +3324,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Check correct financial transaction entries were created for the change in
    * payment instrument.
-   *
-   * @param int $contributionID
-   * @param int $originalInstrumentID
-   * @param int $newInstrumentID
-   * @param int $amount
    *
    * @throws \CRM_Core_Exception
    */
@@ -3422,11 +3375,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Check financial transaction.
-   *
-   * @param array $contribution
-   * @param string $context
-   * @param int|null $instrumentId
-   * @param array $extraParams
    *
    * @todo break this down into sensible functions - most calls to it only use a few lines out of the big if.
    *
@@ -3530,9 +3478,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Create a recurring contribution as a fixture.
    *
-   * @param array $values
-   * @param string $identifier
-   *
    * @return int
    */
   private function createContributionRecur(array $values = [], string $identifier = 'default'): int {
@@ -3551,9 +3496,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create a completed contribution as a fixture.
-   *
-   * @param array $values
-   * @param string $identifier
    *
    * @return int
    */
@@ -4052,8 +3994,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the financial items for the contribution.
    *
-   * @param int $contributionID
-   *
    * @return array
    *   Array of associated financial items.
    *
@@ -4197,10 +4137,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Implement post hook.
    *
-   * @param string $op
-   * @param string $objectName
-   * @param int|null $objectId
-   *
    * @throws \CRM_Core_Exception
    */
   public function civicrmPostContributionCustom(string $op, string $objectName, ?int $objectId): void {
@@ -4229,8 +4165,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Test repeatTransaction with installments and next_sched_contribution_date
    *
    * @dataProvider getRepeatTransactionNextSchedData
-   *
-   * @param array $dataSet
    *
    * @throws \CRM_Core_Exception
    */
@@ -4423,8 +4357,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * ['price_' . $this->ids['PriceField']['basic'] => $this->ids['PriceFieldValue']['basic']]
    *
-   * @param array $contributionPageParams
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -4478,8 +4410,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get a contribution, with the status & payment instrument names.
    *
-   * @param int $contributionID
-   *
    * @return array
    *
    * @throws \CRM_Core_Exception
@@ -4493,8 +4423,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get a recurring contribution, with the status name.
-   *
-   * @param int $contributionRecurID
    *
    * @return array
    *
@@ -4510,8 +4438,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get a membership, with the status name.
    *
-   * @param int $membershipID
-   *
    * @return array
    *
    * @throws \CRM_Core_Exception
@@ -4525,8 +4451,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Set the membership to have expired yesterday.
-   *
-   * @param int $membershipID
    *
    * @throws \CRM_Core_Exception
    */
@@ -4543,8 +4467,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the single line item for a contribution.
    *
-   * @param int $contributionID
-   *
    * @return array
    *
    * @throws \CRM_Core_Exception
@@ -4557,8 +4479,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the line items for a contribution, without the fields that differ between contributions.
-   *
-   * @param int $contributionID
    *
    * @return array
    *
@@ -4577,8 +4497,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the payment instrument configured for a payment processor.
    *
-   * @param int $paymentProcessorID
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -4592,8 +4510,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the created contribution ID.
-   *
-   * @param string $key
    *
    * @return int
    */

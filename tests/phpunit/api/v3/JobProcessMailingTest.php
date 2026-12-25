@@ -786,8 +786,6 @@ class api_v3_JobProcessMailingTest extends CiviUnitTestCase {
    * using batches.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isBulk
    */
   public function testBatchActivityTargets(bool $isBulk): void {
     $loggedInUserId = $this->createLoggedInUser();

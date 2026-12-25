@@ -49,7 +49,6 @@ class CRM_Price_BAO_PriceSet extends CRM_Price_DAO_PriceSet {
 
   /**
    * Event fired before an action is taken on an ACL record.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -115,8 +114,6 @@ WHERE       ps.name = '{$priceSetName}'
   /**
    * Calculate the default price set id
    * assigned to the contribution/membership etc
-   *
-   * @param string $entity
    *
    * @return int
    *   default price set ID
@@ -501,8 +498,6 @@ WHERE  id = %1";
    * Quick config price sets have a simplified configuration on
    * contribution and event pages.
    *
-   * @param int $priceSetID
-   *
    * @return bool
    */
   public static function isQuickConfig(int $priceSetID): bool {
@@ -623,8 +618,6 @@ WHERE  id = %1";
    *
    * We seem to be passing this array around in a painful way - presumably to avoid the hit
    * of loading it - so lets make it callable with caching.
-   *
-   * @param int $priceSetID
    *
    * @return array
    *

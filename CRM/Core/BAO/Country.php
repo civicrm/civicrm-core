@@ -96,7 +96,6 @@ class CRM_Core_BAO_Country extends CRM_Core_DAO_Country {
   /**
    * Provide list of Pinned countries.
    *
-   * @param $availableCountries
    * @return array
    */
   public static function pinnedContactCountries($availableCountries) {
@@ -121,7 +120,6 @@ class CRM_Core_BAO_Country extends CRM_Core_DAO_Country {
    * Provide sorted list of countries with default country with first position
    * then Pinned countries then rest of countries.
    *
-   * @param $availableCountries
    * @return array
    */
   public static function _defaultContactCountries($availableCountries) {
@@ -166,8 +164,6 @@ class CRM_Core_BAO_Country extends CRM_Core_DAO_Country {
 
   /**
    * Provide cached default currency symbol.
-   *
-   * @param string|null $defaultCurrency
    *
    * @return string
    */

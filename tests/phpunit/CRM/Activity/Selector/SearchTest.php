@@ -73,9 +73,6 @@ class CRM_Activity_Selector_SearchTest extends CiviUnitTestCase {
   /**
    * Get the result of the search.
    *
-   * @param array $queryParams
-   * @param \CRM_Utils_Sort|NULL $sort
-   *
    * @return array
    */
   protected function getSearchRows(array $queryParams = [], ?CRM_Utils_Sort $sort = NULL): array {

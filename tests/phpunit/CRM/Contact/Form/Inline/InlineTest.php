@@ -33,7 +33,6 @@ class CRM_Contact_Form_Inline_InlineTest extends CiviUnitTestCase {
   /**
    * Helper to retrieve modified timestamp for optimistic locking.
    *
-   * @param int|null $contactId
    * @return string
    */
   private function getOplockTs(?int $contactId = NULL): string {
@@ -45,8 +44,6 @@ class CRM_Contact_Form_Inline_InlineTest extends CiviUnitTestCase {
   /**
    * Common function to retrieve records created/deleted on forms for the test contact.
    *
-   * @param string $entity
-   * @param array $orderBy
    * @return \Civi\Api4\Generic\Result
    */
   protected function getForContact(string $entity, array $orderBy = []): Result {

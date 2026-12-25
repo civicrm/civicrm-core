@@ -619,8 +619,6 @@ abstract class CRM_Utils_System_DrupalBase extends CRM_Utils_System_Base {
    *
    * Note this function still works in drupal 6, 7 & 8 but is deprecated in Drupal 8.
    *
-   * @param $userID
-   *
    * @return object
    */
   public function getUserObject($userID) {

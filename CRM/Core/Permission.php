@@ -553,8 +553,6 @@ class CRM_Core_Permission {
    *
    * External URLs (with scheme or host) and empty paths return TRUE because they cannot be checked.
    *
-   * @param string $path
-   * @param int|null $contactId
    * @return bool
    */
   public static function checkMenuItemByPath(string $path, ?int $contactId = NULL): bool {
@@ -574,9 +572,6 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @param array $item
-   * @param int|null $contactId
-   *
    * @return bool
    * @throws Exception
    */
@@ -671,11 +666,6 @@ class CRM_Core_Permission {
   /**
    * Recursively sets the 'implied_by' value for every sub-permission,
    * based on the 'implies' declaration in meta-permissions.
-   *
-   * @param array $metaPermissions
-   * @param array $subPermissions
-   * @param array $allPermissions
-   * @param int $recursionLevel
    */
   protected static function setImpliedBy(array $metaPermissions, array $subPermissions, array &$allPermissions, int $recursionLevel = 0): void {
     foreach ($subPermissions as $name) {
@@ -712,8 +702,6 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @param $anonymous_perms
-   *
    * @return array
    */
   public static function validateForPermissionWarnings($anonymous_perms) {
@@ -1052,7 +1040,6 @@ class CRM_Core_Permission {
    * This always includes the permission itself and the super 'all CiviCRM permissions and ACLs'
    * plus any meta-permissions that imply this one.
    *
-   * @param string $permissionName
    * @return array
    */
   private static function getImpliedBy(string $permissionName): array {

@@ -38,9 +38,6 @@ trait Api4TestTrait {
    * This is a convenience helper for `saveTestRecords` when working with a
    * single entity.
    *
-   * @param string $entityName
-   * @param array $values
-   *
    * @return array|null
    *
    * @noinspection PhpDocMissingThrowsInspection
@@ -83,9 +80,6 @@ trait Api4TestTrait {
    * If the transactional method is in use (and nothing is down to cause
    * the transaction to commit, such as creating custom fields) then the
    * `deleteTestRecords` function does not need to be called.
-   *
-   * @param string $entityName
-   * @param array $saveParams
    *
    * @return \Civi\Api4\Generic\Result
    *
@@ -132,7 +126,6 @@ trait Api4TestTrait {
   /**
    * Generate some random lowercase letters.
    *
-   * @param int $len
    * @return string
    */
   private function randomLetters(int $len = 10): string {
@@ -141,9 +134,6 @@ trait Api4TestTrait {
 
   /**
    * Get the required fields for the api entity + action.
-   *
-   * @param string $entity
-   * @param array $values
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -275,8 +265,6 @@ trait Api4TestTrait {
    * Attempt to get a value using field option, defaults, FKEntity, or a random
    * value based on the data type.
    *
-   * @param array $field
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -334,8 +322,6 @@ trait Api4TestTrait {
   /**
    * Creates a dummy option value when one is required but the option list is empty
    *
-   * @param string $tableName
-   * @param string $fieldName
    * @return mixed|null
    */
   private function createOptionValue(string $tableName, string $fieldName) {
@@ -405,8 +391,6 @@ trait Api4TestTrait {
   /**
    * Get an ID for the appropriate entity.
    *
-   * @param string $fkEntity
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -427,8 +411,6 @@ trait Api4TestTrait {
   }
 
   /**
-   * @param $dataType
-   *
    * @return int|null|string
    *
    * @noinspection PhpUnhandledExceptionInspection

@@ -19,8 +19,6 @@ class CRM_Standaloneusers_BAO_Role extends CRM_Standaloneusers_DAO_Role {
    *
    * Removes unchanged fields which affect cached role options so the post hook
    * can avoid unnecessary cache clears and managed-entity reconciliation.
-   *
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
@@ -50,7 +48,6 @@ class CRM_Standaloneusers_BAO_Role extends CRM_Standaloneusers_DAO_Role {
 
   /**
    * Event fired after an action is taken on a Role record.
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -77,7 +74,6 @@ class CRM_Standaloneusers_BAO_Role extends CRM_Standaloneusers_DAO_Role {
    * has a 'name' key, then the value is that passed into the API (e.g. for an
    * update action), not the current value.
    *
-   * @param \Civi\Api4\Event\AuthorizeRecordEvent $e
    * @see \Civi\Api4\Utils\CoreUtil::checkAccessRecord
    */
   #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]

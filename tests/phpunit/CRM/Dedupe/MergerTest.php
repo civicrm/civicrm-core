@@ -330,8 +330,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    * focus is on ensuring they match.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isReverse
    */
   public function testGetMatchesExcludeDeleted(bool $isReverse): void {
     $this->setupMatchData();
@@ -357,8 +355,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    * focus is on ensuring they match.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isReverse
    */
   public function testGetMatchesModifiedDate(bool $isReverse): void {
     $this->setupMatchData();
@@ -908,9 +904,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    *
    * @dataProvider createdDateMergeCases
    *
-   * @param $keepContactKey
-   * @param $duplicateContactKey
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1223,8 +1216,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $contactID
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -1237,8 +1228,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
 
   /**
    * Get the APIv4 details of a custom field.
-   *
-   * @param int $customFieldID
    *
    * @return array
    *   - name: the field name, prefixed by the group name for a single-record group
@@ -1355,9 +1344,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    * Creates a custom field on the provided custom group with the given field
    * label.
    *
-   * @param string $fieldLabel
-   * @param array $createGroup
-   *
    * @return array
    *   Data for the created custom field record
    * @throws \CRM_Core_Exception
@@ -1441,8 +1427,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    *
    * There is also a check against an automated list but having both seems to
    * add extra stability to me. They do not change often.
-   *
-   * @param string $customTable
    */
   public function getStaticCIDRefs(string $customTable) {
     return [
@@ -1827,9 +1811,6 @@ WHERE
    * artificial but is intended to mimic the pseudo-joins
    * extensions might use to leverage search kit.
    *
-   * @param string $className
-   * @param array $links
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   public function hookLinkCallBack(string $className, array &$links): void {
@@ -1902,8 +1883,6 @@ WHERE
 
   /**
    * Create an individual with a relationship of type employee.
-   *
-   * @param array $params
    *
    * @return int
    * @throws \CRM_Core_Exception

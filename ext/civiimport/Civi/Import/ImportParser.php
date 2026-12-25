@@ -58,8 +58,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param string $entity
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -68,8 +66,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param string $entity
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -80,9 +76,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param string $entity
-   * @param string $condition
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -103,9 +96,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    * Get the actions to display in the rich UI.
    *
    * Filter by the input actions - e.g ['update' 'select'] will only return those keys.
-   *
-   * @param array $actions
-   * @param string $entity
    *
    * @return array
    */
@@ -137,9 +127,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Save the contact.
-   *
-   * @param string $entity
-   * @param array $contact
    *
    * @return int|null
    *
@@ -190,9 +177,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param string|null $contactType
-   * @param string|null $prefix
-   *
    * @return array[]
    * @throws \CRM_Core_Exception
    */
@@ -232,8 +216,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get all contact import fields metadata.
-   *
-   * @param string $prefix
    *
    * @return array
    *
@@ -350,9 +332,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    *
    * The fields are keyed according to the metadata.
    *
-   * @param string|null $contactType
-   * @param string|null $name
-   *
    * @return array
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
@@ -385,8 +364,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param array $where
-   *
    * @throws \CRM_Core_Exception
    */
   protected function loadRules(array $where = []): void {
@@ -476,8 +453,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the fields for the dedupe rule.
-   *
-   * @param string $contactType
    *
    * @return array
    */
@@ -663,9 +638,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   /**
    * Get the dedupe rules to use to lookup a contact.
    *
-   * @param array|null $dedupeRuleNames
-   * @param string $contact_type
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -688,8 +660,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the dedupe rule name.
-   *
-   * @param int $id
    *
    * @return string
    *

@@ -382,8 +382,6 @@ class CRM_Contact_Form_Edit_Address {
    *
    * This would be FALSE if there were no other address fields present.
    *
-   * @param \CRM_Core_Form $form
-   *
    * @return bool
    */
   private static function enforceRequired(CRM_Core_Form $form): bool {

@@ -778,8 +778,6 @@ class CRM_Upgrade_Incremental_Base {
    * The entityType.php file should be copied into CRM/Upgrade/Incremental/schema
    * and prefixed with the version-added.
    *
-   * @param $ctx
-   * @param string $fileName
    * @return bool
    * @throws DBQueryException
    */

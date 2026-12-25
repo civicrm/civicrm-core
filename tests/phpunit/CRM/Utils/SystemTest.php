@@ -345,7 +345,6 @@ class CRM_Utils_SystemTest extends CiviUnitTestCase {
   /**
    * Implementation of a hook for civicrm_buildAsset() for testFlushCacheClearsAssetCache.
    * Awkward wording of above sentence is because phpcs is bugging me about it.
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function flushCacheClearsAssetCache_buildAsset(\Civi\Core\Event\GenericHookEvent $e) {
     if ($e->asset === 'fakeFile.json') {

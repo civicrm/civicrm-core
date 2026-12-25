@@ -165,8 +165,6 @@ class TAPLegacy extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\Test
 
   /**
    * A testsuite started.
-   *
-   * @param \PHPUnit\Framework\TestSuite $suite
    */
   public function startTestSuite(\PHPUnit\Framework\TestSuite $suite) {
     $this->testSuiteLevel++;
@@ -174,8 +172,6 @@ class TAPLegacy extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\Test
 
   /**
    * A testsuite ended.
-   *
-   * @param \PHPUnit\Framework\TestSuite $suite
    */
   public function endTestSuite(\PHPUnit\Framework\TestSuite $suite) {
     $this->testSuiteLevel--;
@@ -187,8 +183,6 @@ class TAPLegacy extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\Test
 
   /**
    * A test started.
-   *
-   * @param \PHPUnit\Framework\Test $test
    */
   public function startTest(\PHPUnit\Framework\Test $test) {
     $this->testNumber++;
@@ -221,9 +215,6 @@ class TAPLegacy extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\Test
     $this->testSuccessful = FALSE;
   }
 
-  /**
-   * @param \PHPUnit\Framework\Test $test
-   */
   private function writeDiagnostics(\PHPUnit\Framework\Test $test) {
     if (!$test instanceof \PHPUnit\Framework\TestCase) {
       return;

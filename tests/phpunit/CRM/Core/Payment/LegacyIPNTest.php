@@ -210,8 +210,6 @@ class CRM_Core_Payment_LegacyIPNTest extends CiviUnitTestCase {
 
   /**
    * Prepare for contribution Test - involving only contribution objects
-   *
-   * @param bool $contributionPage
    */
   public function _setUpContributionObjects(bool $contributionPage): void {
 

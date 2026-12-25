@@ -149,7 +149,6 @@ class CiviCaseTestCase extends CiviUnitTestCase {
   /**
    * Subclasses may override this if they want to be explicit about the case-type definition.
    *
-   * @param $caseTypes
    * @see CRM_Utils_Hook::caseTypes
    */
   public function hook_caseTypes(&$caseTypes) {

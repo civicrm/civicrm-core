@@ -78,8 +78,6 @@ trait CRMTraits_PCP_PCPTestTrait {
   /**
    * Create a pcp block for testing.
    *
-   * @param array $params
-   *
    * @return int
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

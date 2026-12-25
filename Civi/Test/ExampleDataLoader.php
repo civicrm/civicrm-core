@@ -56,8 +56,6 @@ class ExampleDataLoader {
   }
 
   /**
-   * @param string $name
-   *
    * @return array|null
    */
   public function getFull(string $name): ?array {

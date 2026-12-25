@@ -25,8 +25,6 @@ class CRM_Contact_BAO_GroupContact extends CRM_Contact_DAO_GroupContact {
   /**
    * Callback for hook_civicrm_post().
    *
-   * @param \Civi\Core\Event\PostEvent $event
-   *
    * @noinspection PhpUnused
    * @noinspection UnknownInspectionInspection
    */

@@ -232,7 +232,6 @@ class Tokens extends AutoService implements EventSubscriberInterface {
    * Dispatches event 'civi.afform.createToken' so entity types can
    * fill in their tokens (usually in Civi/Afform/Behavior/).
    *
-   * @param \Civi\Token\TokenRow $row
    * @return array
    */
   private static function getAfformArgsFromTokenContext(TokenRow $row): array {

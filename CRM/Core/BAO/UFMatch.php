@@ -23,8 +23,6 @@ class CRM_Core_BAO_UFMatch extends CRM_Core_DAO_UFMatch {
   /**
    * Create UF Match, Note that this function is here in it's simplest form @ the moment
    *
-   * @param $params
-   *
    * @return \CRM_Core_DAO_UFMatch
    */
   public static function create($params) {
@@ -556,9 +554,6 @@ AND    domain_id    = %4
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

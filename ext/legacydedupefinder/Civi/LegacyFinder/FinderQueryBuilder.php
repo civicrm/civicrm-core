@@ -101,8 +101,6 @@ class FinderQueryBuilder {
    * Return the SQL query for the given rule - either for finding matching
    * pairs of contacts, or for matching against the $params variable (if set).
    *
-   * @param array $rule
-   *
    * @return string|null
    *   SQL query performing the search
    *   or NULL if params is present and doesn't have and for a field.
@@ -166,8 +164,6 @@ class FinderQueryBuilder {
    * Generally this is along the lines of entity_table = civicrm_contact
    * although for the contact table it could be the id restriction.
    *
-   * @param string $tableName
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -186,8 +182,6 @@ class FinderQueryBuilder {
   }
 
   /**
-   * @param array $rule
-   *
    * @return string
    * @throws \CRM_Core_Exception
    * @noinspection DuplicatedCode
@@ -215,8 +209,6 @@ class FinderQueryBuilder {
    *
    * e.g in civicrm_contact this is 'id' whereas in civicrm_address this is
    * contact_id and in a custom field table it might be entity_id.
-   *
-   * @param string $tableName
    *
    * @return string
    *   Usually id, contact_id or entity_id.

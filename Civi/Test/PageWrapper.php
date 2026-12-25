@@ -37,10 +37,6 @@ class PageWrapper {
    */
   private string $output;
 
-  /**
-   * @param string $class
-   * @param array $urlParameters
-   */
   public function __construct(string $class, array $urlParameters = []) {
     $_GET = $urlParameters;
     $this->page = new $class();
@@ -76,8 +72,6 @@ class PageWrapper {
 
   /**
    * Get a variable assigned to the template.
-   *
-   * @param string $name
    *
    * @return mixed
    * @throws \CRM_Core_Exception

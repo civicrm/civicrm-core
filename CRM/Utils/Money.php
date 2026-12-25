@@ -125,7 +125,6 @@ class CRM_Utils_Money {
    * Wrapper around the Brick library to support currency codes which Brick doesn't support
    *
    * @internal
-   * @param string $currencyCode
    * @return Brick\Money\Currency
    */
   public static function getCurrencyObject(string $currencyCode): Currency {
@@ -315,7 +314,6 @@ class CRM_Utils_Money {
    * Format money for display (just numeric part) according to the current locale with rounding based on the
    * default currency for the site.
    *
-   * @param $amount
    * @return mixed
    */
   public static function formatLocaleNumericRoundedForDefaultCurrency($amount) {
@@ -373,8 +371,6 @@ class CRM_Utils_Money {
 
   /**
    * Get the number of characters after the decimal point.
-   *
-   * @param string $amount
    *
    * @return int
    */

@@ -49,10 +49,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   /**
    * Create membership type using given organization id.
    *
-   * @param int $organizationId
-   * @param bool $withRelationship
-   * @param int $maxRelated
-   *
    * @return array
    */
   private function createMembershipType(int $organizationId, bool $withRelationship = FALSE, int $maxRelated = 0): array {
@@ -74,8 +70,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Get count of related memberships by parent membership id.
-   *
-   * @param int $membershipId
    *
    * @return int
    */
@@ -1107,8 +1101,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   /**
    * Creates the given amount of contacts.
    *
-   * @param int $count
-   *
    * @return array
    */
   private function createContacts(int $count): array {
@@ -1123,8 +1115,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   /**
    * Deletes related memberships for given parent membership ID.
    *
-   * @param int $parentMembershipID
-   *
    * @throws \CRM_Core_Exception
    */
   private function deleteRelatedMemberships(int $parentMembershipID): void {
@@ -1135,9 +1125,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Creates a related membership for the given contact ID.
-   *
-   * @param int $contactID
-   * @param array $parentMembership
    *
    * @return array
    */
@@ -1152,8 +1139,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Checks the given membership ID can be found.
-   *
-   * @param int $membershipID
    */
   private function assertMembershipExists(int $membershipID): void {
     try {

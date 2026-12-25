@@ -34,8 +34,6 @@ class CRM_Member_BAO_MembershipBlock extends CRM_Member_DAO_MembershipBlock {
    *
    * https://issues.civicrm.org/jira/browse/CRM-15573
    *
-   * @param \Civi\Core\Event\PostEvent $event
-   *
    * @noinspection PhpUnhandledExceptionInspection
    */
   #[CiviEventListener(event: 'hook_civicrm_post')]

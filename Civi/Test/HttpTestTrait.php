@@ -137,7 +137,6 @@ trait HttpTestTrait {
    * This is basically `assertStatusCode(404)`, except that the local configuration
    * (CMS/setings/exts/yaddayadda) may change how the error manifests.
    *
-   * @param $response
    * @return void
    */
   protected function assertPageNotShown($response = NULL): void {
@@ -224,8 +223,6 @@ trait HttpTestTrait {
   /**
    * Given that an HTTP request has yielded a failed response, format a blurb
    * to summarize the details of the request+response.
-   *
-   * @param \Psr\Http\Message\ResponseInterface $response
    *
    * @return false|string
    */

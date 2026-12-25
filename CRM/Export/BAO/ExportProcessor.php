@@ -136,8 +136,6 @@ class CRM_Export_BAO_ExportProcessor {
 
   /**
    * Set same address is to be merged.
-   *
-   * @param bool $isMergeSameAddress
    */
   public function setIsMergeSameAddress(bool $isMergeSameAddress) {
     $this->isMergeSameAddress = $isMergeSameAddress;
@@ -338,9 +336,6 @@ class CRM_Export_BAO_ExportProcessor {
     return $this->temporaryTable;
   }
 
-  /**
-   * @param string $temporaryTable
-   */
   public function setTemporaryTable(string $temporaryTable) {
     $this->temporaryTable = $temporaryTable;
   }
@@ -572,7 +567,6 @@ class CRM_Export_BAO_ExportProcessor {
   }
 
   /**
-   * @param $fieldName
    * @return bool
    */
   public function isRelationshipTypeKey($fieldName) {
@@ -580,7 +574,6 @@ class CRM_Export_BAO_ExportProcessor {
   }
 
   /**
-   * @param $fieldName
    * @return bool
    */
   public function isHouseholdMergeRelationshipTypeKey($fieldName) {
@@ -698,9 +691,6 @@ class CRM_Export_BAO_ExportProcessor {
     return $this->exportMode;
   }
 
-  /**
-   * @param int $exportMode
-   */
   public function setExportMode(int $exportMode) {
     $this->exportMode = $exportMode;
   }
@@ -773,9 +763,6 @@ class CRM_Export_BAO_ExportProcessor {
   }
 
   /**
-   * @param $params
-   * @param $order
-   *
    * @return array
    */
   public function runQuery($params, $order) {
@@ -889,8 +876,6 @@ class CRM_Export_BAO_ExportProcessor {
   /**
    * Get the metadata for the given field.
    *
-   * @param $key
-   *
    * @return array
    */
   public function getMetaDataForField($key) {
@@ -904,9 +889,6 @@ class CRM_Export_BAO_ExportProcessor {
     return [];
   }
 
-  /**
-   * @param $key
-   */
   public function setSqlColumnDefn($key) {
     $this->outputSpecification[$this->getMungedFieldName($key)]['sql_columns'] = $this->getSqlColumnDefinition($key, $this->getMungedFieldName($key));
   }
@@ -1054,8 +1036,6 @@ class CRM_Export_BAO_ExportProcessor {
   /**
    * If this row has a household whose details we should use get the relationship type key.
    *
-   * @param $contactID
-   *
    * @return bool
    */
   public function getHouseholdMergeTypeForRow($contactID) {
@@ -1071,19 +1051,12 @@ class CRM_Export_BAO_ExportProcessor {
 
   /**
    * Mark the given household as already exported.
-   *
-   * @param $householdID
    */
   public function markHouseholdExported($householdID) {
     $this->exportedHouseholds[$householdID] = $householdID;
   }
 
   /**
-   * @param $field
-   * @param $iterationDAO
-   * @param $fieldValue
-   * @param $paymentDetails
-   *
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -1632,12 +1605,6 @@ class CRM_Export_BAO_ExportProcessor {
     return $params;
   }
 
-  /**
-   * @param $row
-   * @param $contactID
-   * @param $value
-   * @param $field
-   */
   protected function buildRelationshipFieldsForRow(&$row, $contactID, $value, $field) {
     foreach (array_keys($value) as $property) {
       if ($property === 'location') {
@@ -1884,8 +1851,6 @@ class CRM_Export_BAO_ExportProcessor {
 
   /**
    * Replace contact greetings in merged contacts.
-   *
-   * @param int $contactID
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -2317,8 +2282,6 @@ LIMIT $offset, $limit
 
   /**
    * Set up the temp table.
-   *
-   * @param array $headerRows
    */
   protected function instantiateTempTable(array $headerRows) {
     CRM_Utils_System::download(CRM_Utils_String::munge($this->getExportFileName()),
@@ -2336,9 +2299,6 @@ LIMIT $offset, $limit
 
   /**
    * Write rows to the csv.
-   *
-   * @param array $headerRows
-   * @param array $rows
    */
   protected function writeRows(array $headerRows, array $rows) {
     if (!empty($rows)) {
@@ -2348,8 +2308,6 @@ LIMIT $offset, $limit
 
   /**
    * Cache the greeting fields for the given contact.
-   *
-   * @param int $contactID
    */
   protected function cacheContactGreetings(int $contactID) {
     if (!isset($this->contactGreetingFields[$contactID])) {

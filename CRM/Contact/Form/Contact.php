@@ -1495,8 +1495,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
   }
 
   /**
-   * @param $name
-   *
    * @return void
    */
   private function buildBlock(string $name): void {
@@ -1625,10 +1623,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
   }
 
   /**
-   * @param array $defaults
-   *
-   * @param string $name
-   *
    * @return void
    */
   private function setBlockDefaults(array &$defaults, string $name): void {

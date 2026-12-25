@@ -24,8 +24,6 @@ class CRM_Core_BAO_Job extends CRM_Core_DAO_Job {
 
   /**
    * Show the environment and cron warnings on the Scheduled Jobs screen.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   #[CiviEventListener(event: 'hook_civicrm_pageRun')]
   public static function warnOnScheduledJobsScreen(\Civi\Core\Event\GenericHookEvent $e): void {
@@ -123,7 +121,6 @@ class CRM_Core_BAO_Job extends CRM_Core_DAO_Job {
   /**
    * Parse multi-line `$parameters` string into an array
    *
-   * @param string|null $parameters
    * @return array
    * @throws CRM_Core_Exception
    */

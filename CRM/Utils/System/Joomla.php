@@ -960,7 +960,6 @@ class CRM_Utils_System_Joomla extends CRM_Utils_System_Base {
 
   /**
    * Load the Joomla CMS framework, including the application.
-   * @param bool $loadDefines
    */
   public function loadJoomlaFramework(bool $loadDefines = TRUE):void {
     $joomlaBase = self::getBasePath();
@@ -1064,8 +1063,6 @@ class CRM_Utils_System_Joomla extends CRM_Utils_System_Base {
 
   /**
    * Look up a Joomla user group ID by its title.
-   *
-   * @param string $role
    *
    * @return int|null
    */

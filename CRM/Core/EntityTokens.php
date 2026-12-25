@@ -148,8 +148,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Is the text stored in html format.
    *
-   * @param string $fieldName
-   *
    * @return bool
    */
   public function isHTMLTextField(string $fieldName): bool {
@@ -210,8 +208,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Is the given field a boolean field.
    *
-   * @param string $fieldName
-   *
    * @return bool
    */
   protected function isBooleanField(string $fieldName): bool {
@@ -220,8 +216,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a date field.
-   *
-   * @param string $fieldName
    *
    * @return bool
    */
@@ -232,8 +226,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Is the given field a pseudo field.
    *
-   * @param string $fieldName
-   *
    * @return bool
    */
   protected function isPseudoField(string $fieldName): bool {
@@ -243,8 +235,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Is the given field a custom field.
    *
-   * @param string $fieldName
-   *
    * @return bool
    */
   protected function isCustomField(string $fieldName) : bool {
@@ -253,8 +243,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Is the given field a date field.
-   *
-   * @param string $fieldName
    *
    * @return bool
    */
@@ -354,8 +342,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   }
 
   /**
-   * @param \Civi\Token\TokenRow $row
-   * @param string $field
    * @return string|int|float
    */
   protected function getFieldValue(TokenRow $row, string $field) {
@@ -382,8 +368,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Check if the token processor is active.
    *
-   * @param \Civi\Token\TokenProcessor $processor
-   *
    * @return bool
    */
   public function checkActive(TokenProcessor $processor) {
@@ -398,8 +382,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Alter action schedule query.
-   *
-   * @param \Civi\ActionSchedule\Event\MailingQueryEvent $e
    */
   public function alterActionScheduleQuery(MailingQueryEvent $e): void {
     if ($e->mapping->getEntityTable($e->actionSchedule) !== $this->getExtendableTableName()) {
@@ -508,7 +490,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the currency to use for formatting money.
-   * @param $row
    *
    * @return string
    */
@@ -521,8 +502,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the fields required to prefetch the entity.
-   *
-   * @param \Civi\Token\Event\TokenValueEvent $e
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -580,8 +559,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the apiv4 style custom field name.
-   *
-   * @param int $id
    *
    * @return string
    *
@@ -680,8 +657,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * To handle variable tokens, override this function and return the active tokens.
    *
-   * @param \Civi\Token\Event\TokenValueEvent $e
-   *
    * @return mixed
    */
   public function getActiveTokens(TokenValueEvent $e) {
@@ -694,11 +669,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Add the token to the metadata based on the field spec.
-   *
-   * @param array $tokensMetadata
-   * @param array $field
-   * @param array $exposedFields
-   * @param string $prefix
    */
   protected function addFieldToTokenMetadata(array &$tokensMetadata, array $field, array $exposedFields, string $prefix = ''): void {
     $isExposed = in_array(str_replace($prefix . '.', '', $field['name']), $exposedFields, TRUE);

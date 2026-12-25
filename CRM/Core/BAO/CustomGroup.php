@@ -24,7 +24,6 @@ use Civi\Core\Attribute\CiviEventListener;
 class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
 
   /**
-   * @param \Civi\Core\Event\PreEvent $e
    * @see CRM_Utils_Hook::pre()
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -67,7 +66,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
   }
 
   /**
-   * @param \Civi\Core\Event\PostEvent $e
    * @see CRM_Utils_Hook::post()
    */
   #[CiviEventListener(event: 'hook_civicrm_post', priority: 500)]
@@ -398,8 +396,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
 
   /**
    * Ensure group name does not conflict with an existing field
-   *
-   * @param array $group
    */
   public static function validateCustomGroupName(array &$group) {
     $extends = in_array($group['extends'], CRM_Contact_BAO_ContactType::basicTypes(TRUE)) ? 'Contact' : $group['extends'];
@@ -1306,8 +1302,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
   }
 
   /**
-   * @param $group
-   *
    * @throws \Exception
    */
   public static function createTable($group) {
@@ -1728,8 +1722,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
   /**
    * Loads pseudoconstant option values for the `extends_entity_column_id` field.
    *
-   * @param string|null $fieldName
-   * @param array $params
    * @return array
    */
   public static function getExtendsEntityColumnIdOptions(?string $fieldName = NULL, array $params = []) {
@@ -1827,7 +1819,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    * Sort of the inverse of this function:
    * @see \Civi\Api4\Utils\CoreUtil::getCustomGroupExtends
    *
-   * @param string $groupName
    * @return string
    * @throws \CRM_Core_Exception
    */
@@ -1844,7 +1835,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    *
    * CustomGroup.extends pretty much maps 1-1 with entity names, except for facades
    * (e.g. Individual, Organization & Household) which map to their parent entity.
-   * @param string $extends
    * @return string
    * @see self::getCustomGroupExtendsOptions
    */

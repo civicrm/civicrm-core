@@ -99,7 +99,6 @@ class PipeSession {
   }
 
   /**
-   * @param bool $trusted
    * @return PipeSession
    */
   public function setTrusted(bool $trusted): PipeSession {

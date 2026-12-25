@@ -95,8 +95,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $params
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -295,8 +293,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
   private function recordPaymentFinancialTrxn(array $params): void {
@@ -424,17 +420,12 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param int $financialTypeID
    * @return int|null
    */
   private function getSalesTaxFinancialAccount(int $financialTypeID): ?int {
     return CRM_Financial_BAO_FinancialAccount::getSalesTaxFinancialAccount($financialTypeID);
   }
 
-  /**
-   * @param array $itemParams
-   * @param int|null $trxnID
-   */
   private function createFinancialItem(array $itemParams, ?int $trxnID): void {
     $item = CRM_Financial_BAO_FinancialItem::writeRecord($itemParams);
     if ($trxnID && $item->amount != 0) {
@@ -448,8 +439,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $params
-   *
    * @return int
    */
   private function createFinancialTrxn(array $params): int {
@@ -472,8 +461,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param int $financialTypeID
-   *
    * @return int|null
    */
   private function getAccountsReceivableAccount(int $financialTypeID): ?int {
@@ -577,7 +564,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param int $financialTypeID
    * @return int
    * @throws CRM_Core_Exception
    */
@@ -800,7 +786,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * (ie stored on the original contribution) we care whether the value was input
    * into the function. (In practice many historical uses could probably be
    * replaces with $this->updatedContribution->)
-   * @param string $string
    * @return mixed
    */
   private function getInputValue(string $string): mixed {
@@ -1275,8 +1260,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param int|null $lineItemID
-   * @param $isTax
    * @return array
    *
    * @throws CRM_Core_Exception
@@ -1296,8 +1279,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   /**
    * Get the amount from the original line item.
    *
-   * @param int|null $lineItemID
-   * @param string $name
    * @return float
    */
   private function getOriginalLineItemAmount(?int $lineItemID, string $name): float {
@@ -1313,9 +1294,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * if it had one - regardless of $line['tax_amount'], which is always 0 here.
    * The row itself must already be saved before this runs.
    *
-   * @param array $line
-   * @param int $trxnID
-   *
    * @throws CRM_Core_Exception
    */
   private function reverseLineItem(array $line, int $trxnID): void {
@@ -1327,10 +1305,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   /**
    * Reverse a line item's financial item for a given tax-or-not slot, if a
    * previous one exists with a non-zero amount - see reverseLineItem().
-   *
-   * @param array $line
-   * @param bool $isTax
-   * @param int $trxnID
    */
   private function reverseLineItemFinancialItem(array $line, bool $isTax, int $trxnID): void {
     $previousItem = $this->getExistingFinancialItemForLine($line['id'], $isTax);
@@ -1352,10 +1326,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $newLineItem
-   * @param bool $isTax
-   * @param int $trxnID
-   *
    * @throws CRM_Core_Exception
    */
   private function reverseLineFinancialItem(array $newLineItem, bool $isTax, int $trxnID): void {
@@ -1379,8 +1349,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $newLineItem
-   * @param bool $isTax
    * @return bool
    * @throws CRM_Core_Exception
    */

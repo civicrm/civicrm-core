@@ -75,8 +75,6 @@ class TextClickTrackerTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param $inputHtml
-   * @param $expectHtml
    * @dataProvider getHrefExamples
    */
   public function testReplaceTextUrls($inputHtml, $expectHtml): void {

@@ -50,8 +50,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   private $existingMemberships;
 
   /**
-   * @param array $fields
-   *
    * @return string|null
    * @throws \CRM_Core_Exception
    */
@@ -1783,7 +1781,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   /**
    * Get the first existing membership of the given type.
    *
-   * @param int $membershipTypeID
    * @return array|null
    *
    * @throws \CRM_Core_Exception
@@ -1973,8 +1970,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   }
 
   /**
-   * @param string $value
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */

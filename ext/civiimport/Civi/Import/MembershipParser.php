@@ -281,8 +281,6 @@ class MembershipParser extends ImportParser {
   }
 
   /**
-   * @param string $contactType
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */

@@ -287,8 +287,6 @@ class CRM_Contribute_BAO_ContributionTest extends CiviUnitTestCase {
    * Test contributions are deleted with assets in v3 and v4 api.@\
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testDeleteContribution(int $version): void {
     $this->_apiversion = $version;
@@ -371,9 +369,6 @@ class CRM_Contribute_BAO_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Add ACL denying values LIKE '0'.
-   *
-   * @param string $entity
-   * @param array $clauses
    */
   public function aclNoZero(string $entity, array &$clauses): void {
     if ($entity !== 'Contribution') {
@@ -1646,11 +1641,6 @@ WHERE eft.entity_id = %1 AND ft.to_financial_account_id <> %2";
     $this->assertNull($activity['campaign_id'], 'Should have removed campaign from contribution activity');
   }
 
-  /**
-   * @param int $expectedCount
-   * @param string $transactionID
-   * @param bool $isPayment
-   */
   protected function assertFinancialTransactionCount(int $expectedCount, string $transactionID, bool $isPayment): void {
     try {
       $this->assertCount($expectedCount, FinancialTrxn::get()

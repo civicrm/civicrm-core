@@ -56,8 +56,6 @@ class CRM_Core_CodeGen_Main {
   protected $verbose = TRUE;
 
   /**
-   * @param bool $verbose
-   *
    * @return CRM_Core_CodeGen_Main
    */
   public function setVerbose(bool $verbose): CRM_Core_CodeGen_Main {
@@ -65,17 +63,6 @@ class CRM_Core_CodeGen_Main {
     return $this;
   }
 
-  /**
-   * @param $CoreDAOCodePath
-   * @param $sqlCodePath
-   * @param $phpCodePath
-   * @param $tplCodePath
-   * @param $IGNORE
-   * @param $argCms
-   * @param $argVersion
-   * @param $schemaPath
-   * @param $digestPath
-   */
   public function __construct($CoreDAOCodePath, $sqlCodePath, $phpCodePath, $tplCodePath, $IGNORE, $argCms, $argVersion, $schemaPath, $digestPath) {
     $this->CoreDAOCodePath = $CoreDAOCodePath;
     $this->sqlCodePath = $sqlCodePath;

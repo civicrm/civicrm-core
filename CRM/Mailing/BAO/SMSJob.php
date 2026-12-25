@@ -91,8 +91,6 @@ class CRM_Mailing_BAO_SMSJob extends CRM_Mailing_BAO_MailingJob {
   /**
    * Search the mailing-event queue for a list of pending delivery tasks.
    *
-   * @param int $jobId
-   *
    * @return \CRM_Mailing_Event_BAO_MailingEventQueue
    *   A query object whose rows provide ('id', 'contact_id', 'hash') and ('email' or 'phone').
    */

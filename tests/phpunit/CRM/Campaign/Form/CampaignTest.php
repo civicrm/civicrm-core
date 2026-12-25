@@ -20,8 +20,6 @@ class CRM_Campaign_Form_CampaignTest extends CiviUnitTestCase {
   /**
    * Set up a correct array of form values.
    *
-   * @param string $thousandSeparator
-   *
    * @return array
    */
   private function getCorrectFormFields(string $thousandSeparator): array {
@@ -38,8 +36,6 @@ class CRM_Campaign_Form_CampaignTest extends CiviUnitTestCase {
 
   /**
    * Test the submit function on the campaign page.
-   *
-   * @param string $thousandSeparator
    *
    * @dataProvider getThousandSeparators
    */
@@ -79,8 +75,6 @@ class CRM_Campaign_Form_CampaignTest extends CiviUnitTestCase {
   /**
    * Test end date not allowed with only 'time' part.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    */
   public function testEndDateWithoutDateNotAllowed(string $thousandSeparator) {
@@ -93,8 +87,6 @@ class CRM_Campaign_Form_CampaignTest extends CiviUnitTestCase {
 
   /**
    * Test end date must be after start date.
-   *
-   * @param string $thousandSeparator
    *
    * @dataProvider getThousandSeparators
    */

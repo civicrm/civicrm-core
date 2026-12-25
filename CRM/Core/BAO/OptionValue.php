@@ -221,7 +221,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -241,8 +240,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
    * that component's permission, and sensitive groups need a stronger permission.
    * The options of custom fields are part of the custom field's definition, so changing
    * them needs 'access all custom data', like the custom field itself.
-   *
-   * @param string|null $groupName
    *
    * @return string[]
    *   Permissions that are all required.
@@ -275,8 +272,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
   /**
    * Is the option group used by any custom field?
-   *
-   * @param string $groupName
    *
    * @return bool
    */
@@ -660,11 +655,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
   /**
    * Update the default values of other options in the group when the new value is set to is_default.
-   *
-   * @param int $optionGroupID
-   * @param int $id
-   * @param \CRM_Core_DAO_OptionValue $optionValue
-   * @param string $groupName
    */
   private static function updateOptionDefaults(int $optionGroupID, int $id, CRM_Core_DAO_OptionValue $optionValue, string $groupName): void {
     $query = 'UPDATE civicrm_option_value SET is_default = 0 WHERE option_group_id = %1 AND id <> %2';

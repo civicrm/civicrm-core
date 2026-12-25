@@ -22,8 +22,6 @@
 class CRM_Upgrade_Incremental_php_SixOne extends CRM_Upgrade_Incremental_Base {
 
   /**
-   * @param string $importType
-   *
    * @return int
    * @throws \CRM_Core_Exception
    */
@@ -228,8 +226,6 @@ class CRM_Upgrade_Incremental_php_SixOne extends CRM_Upgrade_Incremental_Base {
    * with core changes to Afform tabs.
    *
    * @see https://github.com/civicrm/civicrm-core/pull/27196
-   *
-   * @param \CRM_Queue_TaskContext $ctx
    *
    * @return bool
    */

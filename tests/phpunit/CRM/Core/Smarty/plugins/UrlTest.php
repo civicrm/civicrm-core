@@ -62,10 +62,6 @@ class CRM_Core_Smarty_plugins_UrlTest extends CiviUnitTestCase {
   /**
    * @dataProvider urlCases
    *
-   * @param string $expected
-   * @param string $input
-   * @param bool $isEscape
-   *
    * @throws \CRM_Core_Exception
    */
   public function testUrl(string $expected, string $input, bool $isEscape = TRUE): void {

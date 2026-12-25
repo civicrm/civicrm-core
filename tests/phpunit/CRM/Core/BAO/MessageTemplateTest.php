@@ -151,9 +151,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
   /**
    * Filter allTemplates to get the subset for the locales required.
    *
-   * @param array $allTemplates
-   * @param array $locales
-   *
    * @return array
    */
   public static function getLocaleTemplates(array $allTemplates, array $locales): array {
@@ -162,10 +159,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Create a default, active message template for a given workflow.
-   *
-   * @param string $workflowName
-   * @param string $subject
-   * @param string $html
    *
    * @return int
    * @throws \CRM_Core_Exception
@@ -1292,9 +1285,6 @@ emo
   /**
    * Render one plain-text message for one row, counting the Contact.get calls it makes.
    *
-   * @param string $text
-   * @param array $context
-   *
    * @return array
    *   The rendered text and the number of Contact.get calls.
    */
@@ -1322,8 +1312,6 @@ emo
 
   /**
    * Implement token values hook.
-   *
-   * @param array $details
    */
   public function hookTokenValues(array &$details): void {
     foreach ($details as $index => $detail) {
@@ -1362,8 +1350,6 @@ emo
 
   /**
    * Hook to advertise tokens.
-   *
-   * @param array $hookTokens
    */
   public function hookTokens(array &$hookTokens): void {
     $hookTokens['important_stuff'] = ['important_stuff.favourite_emoticon' => 'Best coolest emoticon'];
@@ -1686,8 +1672,6 @@ primary_phone:123-456
   }
 
   /**
-   * @param array $tokenData
-   *
    * @return array|int
    */
   protected function setupContactFromTokeData(array $tokenData) {
@@ -1712,10 +1696,6 @@ primary_phone:123-456
 
   /**
    * Get the expected rendered string.
-   *
-   * @param int $id
-   * @param array $tokenData
-   * @param string $actualOutput
    *
    * @return string
    * @throws \CRM_Core_Exception
@@ -1811,10 +1791,6 @@ contact_id:' . $tokenData['contact_id'] . '
 
   /**
    * Get the expected rendered string.
-   *
-   * @param int $id
-   * @param array $tokenData
-   * @param string $actualOutput
    *
    * @return string
    * @throws \CRM_Core_Exception

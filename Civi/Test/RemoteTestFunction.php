@@ -80,8 +80,6 @@ class RemoteTestFunction {
   /**
    * Lookup the implementation of a remote-test-function.
    *
-   * @param string $class
-   * @param string $name
    * @return \Civi\Test\RemoteTestFunction|null
    */
   public static function byName(string $class, string $name): ?RemoteTestFunction {

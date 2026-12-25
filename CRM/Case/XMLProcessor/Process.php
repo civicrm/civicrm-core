@@ -709,8 +709,6 @@ AND        a.is_deleted = 0
   }
 
   /**
-   * @param $activitySetsXML
-   *
    * @return array
    */
   public static function activitySets($activitySetsXML) {
@@ -745,8 +743,6 @@ AND        a.is_deleted = 0
   }
 
   /**
-   * @param $caseType
-   *
    * @return array|mixed
    */
   public function getCaseManagerRoleId($caseType) {

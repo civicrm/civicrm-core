@@ -124,7 +124,6 @@ class PropertyBag implements \ArrayAccess {
    * Set the suppressLegacyWarnings parameter - useful for unit tests.
    * Eg. you could set to FALSE for unit tests on a paymentprocessor to capture use of legacy keys in that processor
    * code.
-   * @param bool $suppressLegacyWarnings
    */
   public function setSuppressLegacyWarnings(bool $suppressLegacyWarnings) {
     $this->suppressLegacyWarnings = $suppressLegacyWarnings;

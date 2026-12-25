@@ -49,10 +49,6 @@ trait EntityTrait {
   /**
    * Create an entity, recording it's details for tearDown.
    *
-   * @param string $entity
-   * @param array $values
-   * @param string $identifier
-   *
    * @return array
    */
   protected function createTestEntity(string $entity, array $values, string $identifier = 'default'): array {
@@ -73,8 +69,6 @@ trait EntityTrait {
   /**
    * Get the stored ID of a created test entity.
    *
-   * @param string $entity
-   * @param string $identifier
    * @return int|null
    */
   protected function getTestEntityID(string $entity, string $identifier = 'default'): ?int {
@@ -85,10 +79,6 @@ trait EntityTrait {
    * Set the test entity on the class for access.
    *
    * This follows the ids patter and also the api4TestTrait pattern.
-   *
-   * @param string $entity
-   * @param array $values
-   * @param string $identifier
    */
   protected function setTestEntity(string $entity, array $values, string $identifier): void {
     $this->ids[$entity][$identifier] = $values['id'];
@@ -97,11 +87,6 @@ trait EntityTrait {
     $this->tablesToCleanUp[$tableName] = $tableName;
   }
 
-  /**
-   * @param string $entity
-   * @param int $id
-   * @param string $identifier
-   */
   protected function setTestEntityID(string $entity, int $id, string $identifier): void {
     $this->setTestEntity($entity, ['id' => $id], $identifier);
   }

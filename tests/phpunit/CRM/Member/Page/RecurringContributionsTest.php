@@ -72,8 +72,6 @@ class CRM_Member_Page_RecurringContributionsTest extends CiviUnitTestCase {
   /**
    * Create a membership with a recurring contribution linked by its line item.
    *
-   * @param array $recurValues
-   *
    * @return int[]
    *   Membership ID and recurring contribution ID.
    */
@@ -118,8 +116,6 @@ class CRM_Member_Page_RecurringContributionsTest extends CiviUnitTestCase {
   /**
    * Create a recurring contribution linked to the membership by a membership payment record only.
    *
-   * @param int $membershipID
-   *
    * @return int
    */
   private function createLegacyRecurringContribution(int $membershipID): int {
@@ -148,8 +144,6 @@ class CRM_Member_Page_RecurringContributionsTest extends CiviUnitTestCase {
 
   /**
    * Run the page and return the recurring contribution rows it assigns.
-   *
-   * @param int $membershipID
    *
    * @return array
    */

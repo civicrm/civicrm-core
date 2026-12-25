@@ -123,8 +123,6 @@ class CRM_Utils_System {
   /**
    * Access methods in the appropriate CMS class
    *
-   * @param $name
-   * @param $arguments
    * @return mixed
    */
   public static function __callStatic($name, $arguments) {
@@ -445,7 +443,6 @@ class CRM_Utils_System {
   /**
    * Perform any current conversions/migrations on the extern URL.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see CRM_Utils_Hook::alterExternUrl
    */
   public static function migrateExternUrl(\Civi\Core\Event\GenericHookEvent $e) {
@@ -1476,7 +1473,6 @@ class CRM_Utils_System {
    *
    * Note that this function may run before CiviCRM is initialized and so should not call ts() or perform any db lookups.
    *
-   * @param $url
    * @return mixed
    */
   public static function formatDocUrl($url) {
@@ -1926,7 +1922,6 @@ class CRM_Utils_System {
 
   /**
    * Return an HTTP Response with appropriate content and status code set.
-   * @param \Psr\Http\Message\ResponseInterface $response
    */
   public static function sendResponse(\Psr\Http\Message\ResponseInterface $response) {
     $config = CRM_Core_Config::singleton()->userSystem->sendResponse($response);
@@ -1954,9 +1949,6 @@ class CRM_Utils_System {
 
   /**
    * Output JSON response to the client
-   *
-   * @param array $response
-   * @param int $httpResponseCode
    *
    * @return void
    */

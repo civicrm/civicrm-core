@@ -47,8 +47,6 @@ class CRM_Utils_System_UnitTests extends CRM_Utils_System_Base {
 
   /**
    * Send an HTTP Response base on PSR HTTP RespnseInterface response.
-   *
-   * @param \Psr\Http\Message\ResponseInterface $response
    */
   public function sendResponse(\Psr\Http\Message\ResponseInterface $response) {
     // We'll if the simple version passes. If not, then we might need to enable `setHttpHeader()`.
@@ -179,9 +177,6 @@ class CRM_Utils_System_UnitTests extends CRM_Utils_System_Base {
     }
   }
 
-  /**
-   * @param $user
-   */
   public function getUserID($user) {
     //FIXME: look here a bit closer when testing UFMatch
 

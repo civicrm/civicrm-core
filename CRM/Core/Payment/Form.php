@@ -374,8 +374,6 @@ class CRM_Core_Payment_Form {
    * The date format for this field should typically be "M Y" (ex: Feb 2011) or "m Y" (02 2011)
    * This function exists only to make it consistent with getCreditCardExpirationMonth
    *
-   * @param $src
-   *
    * @return int
    */
   public static function getCreditCardExpirationYear($src) {

@@ -855,8 +855,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    * Helper function to create an Individual with address/email/phone info.
    * Import UF Group and UF Fields
    *
-   * @param array $params
-   *
    * @return array
    */
   public function createIndividualContact(array $params = []): array {
@@ -1120,8 +1118,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $profileID
-   *
    * @return int
    *   Custom field ID.
    */

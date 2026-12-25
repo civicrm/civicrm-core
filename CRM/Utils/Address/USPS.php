@@ -157,7 +157,6 @@ class CRM_Utils_Address_USPS {
   /**
    * Format address values for submission to USPS
    *
-   * @param array $values
    * @return array
    */
   protected static function formatAddressForAPI(array $values): array {

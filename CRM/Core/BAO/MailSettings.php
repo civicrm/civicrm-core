@@ -117,8 +117,6 @@ class CRM_Core_BAO_MailSettings extends CRM_Core_DAO_MailSettings {
   /**
    * Takes an associative array and creates a mail settings object.
    *
-   * @param array $params
-   *
    * @return CRM_Core_DAO_MailSettings
    * @throws \CRM_Core_Exception
    */

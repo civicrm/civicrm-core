@@ -118,8 +118,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   /**
    * Initial test of submit function for paid event.
    *
-   * @param string $thousandSeparator
-   *
    * @throws \CRM_Core_Exception
    *
    * @dataProvider getThousandSeparators
@@ -1134,11 +1132,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   /**
    * Add a field to the specified profile
    *
-   * @param int $ufGroupID
-   * @param string $fieldName
-   * @param string $fieldType
-   * @param string $fieldLabel
-   *
    * @return array
    *   API result array
    */
@@ -1220,9 +1213,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
 
   /**
    * Submit a paid event with some default values.
-   *
-   * @param array $eventParams
-   * @param array $submitValues
    */
   protected function submitPaidEvent(array $eventParams = [], array $submitValues = []): void {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');
@@ -1546,8 +1536,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $paymentProcessorID
-   *
    * @return array
    */
   public function getCreditCardParameters(int $paymentProcessorID): array {

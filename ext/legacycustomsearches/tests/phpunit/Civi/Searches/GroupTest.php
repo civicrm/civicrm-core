@@ -272,9 +272,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
    *
    * @dataProvider dataProvider
    *
-   * @param array $formValues
-   * @param array $contactIDs
-   *
    * @throws \CRM_Core_Exception
    */
   public function testAll(array $formValues, array $contactIDs): void {
@@ -324,9 +321,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
    * Test CRM_Contact_Form_Search_Custom_Group::contactIDs().
    *
    * @dataProvider dataProvider
-   *
-   * @param $formValues
-   * @param $contactIDs
    *
    * @throws \Exception
    */
@@ -424,8 +418,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
   /**
    * Replace placeholder form values with created IDS.
    *
-   * @param array $formValues
-   *
    * @return array
    */
   private function replaceFormValuesPlaceholders(array $formValues): array {
@@ -453,8 +445,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
   }
 
   /**
-   * @param array $contactIDs
-   *
    * @return array
    */
   private function replaceIDSPlaceholders(array $contactIDs): array {

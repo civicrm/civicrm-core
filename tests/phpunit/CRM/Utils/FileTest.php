@@ -253,9 +253,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
    * and related files.
    *
    * @dataProvider isDirProvider
-   *
-   * @param string|null $input
-   * @param bool $expected
    */
   public function testIsDir(?string $input, bool $expected) {
     clearstatcache();
@@ -382,9 +379,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
    *   lots of extra data-dumps.)
    *
    * @dataProvider isDirBasedirProvider
-   *
-   * @param string|null $input
-   * @param bool $expected
    */
   public function testIsDirWithOpenBasedir(?string $input, bool $expected) {
     // This might not always be under cms root, but let's see how it goes.
@@ -425,10 +419,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $a_dir
-   * @param string $open_base_dirs
-   * @param string|null $input
-   * @param bool $expected
    * @return string
    * @throws \ErrorException
    */
@@ -665,10 +655,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
   /**
    * test makeFilenameWithUnicode
    * @dataProvider makeFilenameWithUnicodeProvider
-   * @param string $input
-   * @param ?string $replacementCharacter
-   * @param ?int $cutoffLength
-   * @param string $expected
    */
   public function testMakeFilenameWithUnicode(string $input, ?string $replacementCharacter, ?int $cutoffLength, string $expected) {
     if (is_null($replacementCharacter) && is_null($cutoffLength)) {
@@ -690,7 +676,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param bool $isRelative
    * @dataProvider trueOrFalse
    */
   public function testFindFilesDepth(bool $isRelative) {

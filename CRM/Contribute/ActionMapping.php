@@ -32,7 +32,6 @@ abstract class CRM_Contribute_ActionMapping extends \Civi\ActionSchedule\Mapping
   /**
    * Get a list of status options.
    *
-   * @param array|null $entityValue
    * @return array
    * @throws CRM_Core_Exception
    */

@@ -192,10 +192,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    *
    * @dataProvider mapFieldDataProvider
    *
-   * @param array $fieldSpec
-   * @param string $expectedJS
-   * @param array $expectedDefaults
-   *
    * @throws \CRM_Core_Exception
    */
   public function testLoadSavedMapping(array $fieldSpec, string $expectedJS, array $expectedDefaults): void {
@@ -333,9 +329,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    *
    * This signature of the function we are calling is funky as a new extraction & will be refined.
    *
-   * @param int $mappingID
-   * @param int $columnNumber
-   *
    * @return array
    *
    * @throws \CRM_Core_Exception
@@ -397,8 +390,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
 
   /**
    * Store a mapping with a complex set of fields.
-   *
-   * @param bool $legacyMode
    *
    * @return array
    */

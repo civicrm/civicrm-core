@@ -198,8 +198,6 @@ class CRM_Core_Payment_PayPalIPNTest extends CiviUnitTestCase {
   /**
    * Get IPN style details for an incoming recurring transaction.
    *
-   * @param array $params
-   *
    * @return array
    */
   public function getPaypalRecurTransaction(array $params = []): array {

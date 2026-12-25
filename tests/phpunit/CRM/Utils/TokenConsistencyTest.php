@@ -531,8 +531,6 @@ Czech Republic
    * The checksum is included because the logged-in user is not the recurring
    * contribution's contact.
    *
-   * @param string $path
-   *
    * @return string
    */
   protected function getExpectedSubscriptionUrl(string $path): string {
@@ -1171,8 +1169,6 @@ United States', $tokenProcessor->getRow(0)->render('message'));
   }
 
   /**
-   * @param string $entity
-   *
    * @return string[]
    */
   protected function getRecurEntityTokens(string $entity): array {
@@ -1195,8 +1191,6 @@ United States', $tokenProcessor->getRow(0)->render('message'));
   }
 
   /**
-   * @param array $tokens
-   *
    * @return string
    */
   protected function getTokenString(array $tokens): string {
@@ -1295,8 +1289,6 @@ Attendees will need to install the [TeleFoo](http://telefoo.example.com) app.';
   }
 
   /**
-   * @param array $override
-   *
    * @return \Civi\Token\TokenProcessor
    */
   protected function getTokenProcessor(array $override = []): TokenProcessor {

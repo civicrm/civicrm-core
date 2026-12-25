@@ -162,7 +162,6 @@ class CRM_Event_BAO_Event extends CRM_Event_DAO_Event {
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -1696,8 +1695,6 @@ WHERE  ce.loc_block_id = $locBlockId";
   }
 
   /**
-   * @param $values
-   *
    * @return bool
    */
   public static function validRegistrationDate(&$values) {
@@ -1730,8 +1727,6 @@ WHERE  ce.loc_block_id = $locBlockId";
    */
 
   /**
-   * @param $values
-   *
    * @return bool
    */
   public static function showHideRegistrationLink($values) {

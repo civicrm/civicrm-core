@@ -85,7 +85,6 @@ class Display {
    * Used by \Civi\Search\AfformSearchMetadataInjector::preprocess and
    * \Civi\Api4\Action\SearchDisplay\GetMarkup::doTask - keep those two in sync with this function.
    *
-   * @param array $settings
    * @return array
    */
   public static function getClientSettings(array $settings): array {

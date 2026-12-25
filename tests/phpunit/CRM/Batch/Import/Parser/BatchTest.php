@@ -180,8 +180,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
    * ClassScanner (which powers CRM_Import_Forms::getDataSources()) only
    * scans an extension's own CRM/ and Civi/ folders, so a class living
    * next to this test would otherwise never be found.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $event
    */
   public function registerBatchSummaryReportDataSource(GenericHookEvent $event): void {
     $event->classes[] = BatchSummaryReport::class;
@@ -221,10 +219,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
    * subtotal row (summing Docs/Checks/Total Item/Amount), and two blank
    * separator rows - matching the real report's shape.
    *
-   * @param string $timestamp
-   * @param array $header
-   * @param array $dataRow
-   *
    * @return array
    */
   private function getBatchSummaryReportBlock(string $timestamp, array $header, array $dataRow): array {
@@ -242,8 +236,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
   /**
    * Get the import's datasource form.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -258,9 +250,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
    * it from - which isn't available outside a real page request - so it is
    * set directly on the UserJob metadata here instead, once the job has
    * been created.
-   *
-   * @param string $csv
-   * @param array $submittedValues
    */
   protected function submitDataSourceForm(string $csv, array $submittedValues = []): void {
     $this->traitSubmitDataSourceForm($csv, $submittedValues);
@@ -277,8 +266,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
   /**
    * Get the import's mapField form.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -287,8 +274,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
 
   /**
    * Get the import's preview form.
-   *
-   * @param array $submittedValues
    *
    * @return \Civi\Test\FormWrapper
    */

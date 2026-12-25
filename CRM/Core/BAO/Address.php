@@ -62,7 +62,6 @@ class CRM_Core_BAO_Address extends CRM_Core_DAO_Address {
 
   /**
    * Event fired before modifying an Address.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -83,7 +82,6 @@ class CRM_Core_BAO_Address extends CRM_Core_DAO_Address {
 
   /**
    * Event fired after modifying an Address.
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -846,9 +844,6 @@ ORDER BY civicrm_address.is_primary DESC, civicrm_address.location_type_id DESC,
    * Sharing needs view access to the master contact. A change to the shared values needs edit access to it:
    * with check_permissions it is refused, otherwise the address stops sharing so it never diverges from its master.
    *
-   * @param int|null $addressId
-   * @param array $params
-   *
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   private static function checkSharedAddressAccess(?int $addressId, array &$params): void {
@@ -880,8 +875,6 @@ ORDER BY civicrm_address.is_primary DESC, civicrm_address.location_type_id DESC,
   }
 
   /**
-   * @param int $addressId
-   *
    * @return array|null
    */
   private static function fetchAddressRow(int $addressId): ?array {
@@ -1526,9 +1519,6 @@ SELECT is_primary,
 
   /**
    * Create multiple addresses using legacy methodology.
-   *
-   * @param array $params
-   * @param bool $fixAddress
    *
    * @return array|null
    */

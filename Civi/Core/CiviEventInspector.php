@@ -29,7 +29,6 @@ class CiviEventInspector {
   /**
    * Register the default hooks defined by 'CRM_Utils_Hook'.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::eventDefs()
    */
   public static function findBuiltInEvents(\Civi\Core\Event\GenericHookEvent $e) {
@@ -104,7 +103,6 @@ class CiviEventInspector {
   }
 
   /**
-   * @param $eventDef
    * @return bool
    *   TRUE if valid.
    */

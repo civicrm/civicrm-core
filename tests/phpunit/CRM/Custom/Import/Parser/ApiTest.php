@@ -69,8 +69,6 @@ $contactID,\"Red,Yellow\t\",Hogwarts\t,2023-02-03
   }
 
   /**
-   * @param array $mappings
-   *
    * @return array
    */
   protected function getMapperFromFieldMappings(array $mappings): array {
@@ -86,8 +84,6 @@ $contactID,\"Red,Yellow\t\",Hogwarts\t,2023-02-03
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -99,8 +95,6 @@ $contactID,\"Red,Yellow\t\",Hogwarts\t,2023-02-03
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -111,8 +105,6 @@ $contactID,\"Red,Yellow\t\",Hogwarts\t,2023-02-03
    * Get the import's preview form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @param array $submittedValues
    *
    * @return \Civi\Test\FormWrapper
    */

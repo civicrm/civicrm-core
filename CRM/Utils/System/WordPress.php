@@ -1247,8 +1247,6 @@ class CRM_Utils_System_WordPress extends CRM_Utils_System_Base {
 
   /**
    * Append WP js to coreResourcesList.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function appendCoreResources(\Civi\Core\Event\GenericHookEvent $e) {
     $e->list[] = 'js/crm.wordpress.js';
@@ -1323,8 +1321,6 @@ class CRM_Utils_System_WordPress extends CRM_Utils_System_Base {
 
   /**
    * Send an HTTP Response base on PSR HTTP RespnseInterface response.
-   *
-   * @param \Psr\Http\Message\ResponseInterface $response
    */
   public function sendResponse(\Psr\Http\Message\ResponseInterface $response) {
     // use WordPress function status_header to ensure 404 response is sent
@@ -1336,9 +1332,6 @@ class CRM_Utils_System_WordPress extends CRM_Utils_System_Base {
 
   /**
    * Output JSON response to the client
-   *
-   * @param array $response
-   * @param int $httpResponseCode
    *
    * @return void
    */

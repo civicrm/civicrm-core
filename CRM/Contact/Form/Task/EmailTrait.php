@@ -115,8 +115,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Setter for isSearchContext.
-   *
-   * @param bool $isSearchContext
    */
   public function setIsSearchContext(bool $isSearchContext) {
     $this->isSearchContext = $isSearchContext;
@@ -552,8 +550,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
    *
    * This is called after the contacts have been retrieved so we don't need to re-retrieve.
    *
-   * @param array $emailIDs
-   *
    * @return string
    *   e.g. <a href='{$contactURL}'>Bob Smith</a>'
    */
@@ -579,8 +575,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Get any attachments.
-   *
-   * @param array $formValues
    *
    * @return array
    */
@@ -669,8 +663,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
    * It's mostly to help to ensure users don't get missing tokens
    * or unexpected output after the 5.43 upgrade until any
    * old templates have aged out.
-   *
-   * @param array $fields
    *
    * @return bool|string[]
    */

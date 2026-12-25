@@ -45,8 +45,6 @@ class CRM_Contribute_ContributionProductTokens extends CRM_Core_EntityTokens {
   }
 
   /**
-   * @param \Civi\Token\TokenRow $row
-   * @param string $field
    * @return string|int
    */
   protected function getFieldValue(TokenRow $row, string $field) {
@@ -81,8 +79,6 @@ class CRM_Contribute_ContributionProductTokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the fields required to prefetch the entity.
-   *
-   * @param \Civi\Token\Event\TokenValueEvent $e
    *
    * @return array
    * @throws \CRM_Core_Exception

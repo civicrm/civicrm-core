@@ -89,8 +89,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   /**
    * Create an import object.
    *
-   * @param array $fields
-   *
    * @return \Civi\Import\ActivityParser
    */
   protected function createImportObject(array $fields): ActivityParser {
@@ -107,9 +105,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
 
   /**
    * Run the importer.
-   *
-   * @param array $values
-   * @param int $expectedOutcome
    *
    * @return string The error message
    */
@@ -162,9 +157,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    * Test validation of various fields.
    *
    * @dataProvider activityImportValidationProvider
-   *
-   * @param array $input
-   * @param string $expectedError
    *
    * @throws \CRM_Core_Exception
    */
@@ -337,8 +329,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $mappings
-   *
    * @return array
    */
   protected function getMapperFromFieldMappings(array $mappings): array {
@@ -409,8 +399,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $submittedValues
-   *
    * @return int
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -448,8 +436,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -461,8 +447,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getMapFieldForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -473,8 +457,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    * Get the import's preview form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @param array $submittedValues
    *
    * @return \Civi\Test\FormWrapper
    */

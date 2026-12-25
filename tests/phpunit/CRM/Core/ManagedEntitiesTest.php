@@ -144,16 +144,12 @@ class CRM_Core_ManagedEntitiesTest extends CiviUnitTestCase {
 
   /**
    * Implements hook managed.
-   *
-   * @param array $entities
    */
   public function hookManaged(array &$entities): void {
     $entities = $this->managedEntities;
   }
 
   /**
-   * @param string $moduleName
-   * @param string $managedName
    * @return array|null
    * @throws CRM_Core_Exception
    */

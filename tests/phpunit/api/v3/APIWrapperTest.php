@@ -29,10 +29,6 @@ class api_v3_APIWrapperTest extends CiviUnitTestCase {
     CRM_Utils_Hook_UnitTests::singleton()->setHook('civicrm_apiWrappers', [$this, 'onApiWrappers']);
   }
 
-  /**
-   * @param $apiWrappers
-   * @param $apiRequest
-   */
   public function onApiWrappers(&$apiWrappers, $apiRequest) {
     $this->assertTrue(is_string($apiRequest['entity']) && !empty($apiRequest['entity']));
     $this->assertTrue(is_string($apiRequest['action']) && !empty($apiRequest['action']));

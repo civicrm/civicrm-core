@@ -2923,8 +2923,6 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
    *
    * Function was extracted but still in need of cleanup as the logic is unnecessarily convoluted.
    *
-   * @param int $actTypeId
-   * @param string $operation
    * @return bool
    */
   public static function isActionAllowedForActivityType(int $actTypeId, string $operation): bool {
@@ -3025,10 +3023,6 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
    *
    * @internal
    *
-   * @param int $activityID
-   * @param int|null $activityTypeID
-   * @param int|null $userID
-   *
    * @return bool
    */
   public static function isActivityRestoreAllowed(int $activityID, ?int $activityTypeID = NULL, ?int $userID = NULL): bool {
@@ -3042,9 +3036,6 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

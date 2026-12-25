@@ -116,8 +116,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Verify that attempt to create individual contact with only
    * first and last names succeeds
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    *
@@ -217,8 +215,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * Verify that preferred language can be set.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testAddCreateIndividualWithPreferredLanguage(int $version): void {
@@ -239,8 +235,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * Verify that sub-types are created successfully and not deleted by
    * subsequent updates.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -276,8 +270,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Verify that we can retrieve contacts of different sub types
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -415,8 +407,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * Verify create individual contact with only first and last names succeeds.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -436,8 +426,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * Display name & sort name should be set.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -455,8 +443,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test that name searches are case insensitive.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -536,8 +522,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Verify that attempt to create household contact with only
    * household name succeeds
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -555,8 +539,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * Verify that attempt to create organization contact with only
    * organization name succeeds.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -583,8 +565,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Check that permissions on API key are restricted (CRM-18112).
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    *
@@ -690,8 +670,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * variables specific to participant so it can be replicated into other entities
    * and / or moved to the automated test suite
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateWithCustom(int $version): void {
@@ -764,8 +742,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * CRM-14232 test preferred language set to site default if not passed.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    *
@@ -783,8 +759,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * CRM-14232 test preferred language returns setting if not passed.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -821,8 +795,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * CRM-14232 test preferred language returns setting if not passed where setting is NULL.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -978,8 +950,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * Note at time of writing the default is to return default. This should possibly be changed & test added.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    *
@@ -1046,8 +1016,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * I.e 'id' => array('IN' => array('3,4')).
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    *
@@ -1112,8 +1080,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test that sort works - new syntax.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -1153,7 +1119,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test sort and limit for chained relationship get.
    *
    * https://issues.civicrm.org/jira/browse/CRM-15983
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -1221,8 +1186,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test apostrophe works in get & create.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -1241,8 +1204,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test between accepts zero.
    *
    * In the past it incorrectly required !empty.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -1554,7 +1515,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test for direction when chaining relationships.
    *
    * https://issues.civicrm.org/jira/browse/CRM-16084
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -2031,8 +1991,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Verify successful update of household contact.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -2066,8 +2024,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * CRM-7645.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -2084,8 +2040,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test civicrm_contact_delete() with no contact ID.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactDeleteNoID(int $version): void {
@@ -2099,8 +2053,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test civicrm_contact_delete() with error.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactDeleteError(int $version): void {
@@ -2111,8 +2063,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test civicrm_contact_delete().
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2128,8 +2078,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test civicrm_contact_get() return only first name.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2152,8 +2100,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test civicrm_contact_get() return only first name & last name.
    *
    * Use comma separated string return with a space.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2185,8 +2131,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test civicrm_contact_get() return only first name & last name.
    *
    * Use comma separated string return without a space
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2224,8 +2168,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test civicrm_contact_get) with empty params.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -2236,8 +2178,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test civicrm_contact_get(,true) with no matches.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2313,8 +2253,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Ensure consistent return format for option group fields.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2462,9 +2400,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->assertSame('Howdy', $greeting['email_greeting_display']);
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelCustomizedEmailGreeting(string $label): void {
     \Civi\Api4\OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'email_greeting')
@@ -2629,8 +2564,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test creating multiple phones using chaining.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    * @throws \Exception
    */
@@ -2681,8 +2614,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Verify attempt to create individual with chained arrays and sequential.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2787,8 +2718,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Verify attempt to create individual with chained arrays and sequential.
    *
    * @see https://issues.civicrm.org/jira/browse/CRM-15815
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -2998,8 +2927,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test TrueFalse format - I couldn't come up with an easy way to get an error on Get.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -3015,8 +2942,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test TrueFalse format.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactCreateFormatIsSuccessFalse(int $version): void {
@@ -3031,8 +2956,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test long display names.
    *
    * @see https://issues.civicrm.org/jira/browse/CRM-21258
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3052,8 +2975,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test that we can set the sort name via the api or alter it via a hook.
    *
    * As of writing this is being fixed for Organization & Household but it makes sense to do for individuals too.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3091,8 +3012,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test Single Entity format.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -3106,8 +3025,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test Single Entity format.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3124,8 +3041,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test id only format.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -3141,8 +3056,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test id only format.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -3157,8 +3070,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test that permissions are respected when creating contacts.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3182,8 +3093,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test that delete with skip undelete respects permissions.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3212,8 +3121,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test update with check permissions set.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3379,12 +3286,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    *
    * @implements CRM_Utils_Hook::aclWhereClause
    *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   public function aclWhereNoBobH(string $type, array &$tables, array &$whereTables, int &$contactID, ?string &$where): void {
@@ -3462,8 +3363,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test the use of sql operators.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -3480,8 +3379,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * CRM-14743 - test api respects search operators.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3506,8 +3403,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * CRM-14743 - test api respects search operators.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -3676,8 +3571,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test that duplicates can be found even when phone type is specified.
-   *
-   * @param string $phoneKey
    *
    * @throws \CRM_Core_Exception
    * @dataProvider getPhoneStrings
@@ -3850,8 +3743,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * with data.
    *
    * @dataProvider  getBooleanDataProvider
-   *
-   * @param bool $isReverse
    *
    * @throws \CRM_Core_Exception
    */
@@ -4369,10 +4260,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->assertEquals($cid, $contact['id']);
   }
 
-  /**
-   * @param $groupID
-   * @param $contact
-   */
   protected function putGroupContactCacheInClearableState($groupID, $contact): void {
     // We need to force the situation where there is invalid data in the cache and it
     // is due to be cleared.
@@ -4387,8 +4274,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * CRM-21041 Test if 'communication style' is set to site default if not passed.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    * @throws \CRM_Core_Exception
@@ -4430,8 +4315,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Test that creating a contact with various contact greetings works.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGreetingsCreate(int $version): void {
@@ -4458,8 +4341,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Test that creating a contact with various contact greetings works.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -4499,8 +4380,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
    * Test that smarty variables are parsed if they exist in the greeting template.
    *
    * In this test we have both a Civi token & a Smarty token and we check both are processed.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -4775,12 +4654,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * CRM-14743 - test api respects search operators.
    *
-   * @param int $version
-   *
-   * @param $query
-   * @param $field
-   * @param $expected
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionAndPrivacyOption
    */
@@ -4796,8 +4669,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Do the merge on the 2 contacts.
-   *
-   * @param bool $isReverse
    *
    * @return array|int
    * @throws \CRM_Core_Exception

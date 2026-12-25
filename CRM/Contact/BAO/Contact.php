@@ -430,7 +430,6 @@ class CRM_Contact_BAO_Contact extends CRM_Contact_DAO_Contact {
    * - Organizations need organization_name
    * - Households need household_name
    *
-   * @param array $contact
    * @return bool
    */
   public static function hasName(array $contact): bool {
@@ -735,8 +734,6 @@ WHERE     civicrm_contact.id = " . CRM_Utils_Type::escape($id, 'Integer');
    *
    * Call this via the api, not directly.
    *
-   * @param \CRM_Contact_DAO_Contact $contact
-   *
    * @return bool
    * @throws \CRM_Core_Exception
    */
@@ -840,7 +837,6 @@ WHERE     civicrm_contact.id = " . CRM_Utils_Type::escape($id, 'Integer');
   /**
    * Get the CMS user id
    *
-   * @param int $contactId
    * @return int
    */
   private static function getUFId(int $contactId): int {
@@ -3337,7 +3333,6 @@ LEFT JOIN civicrm_address ON ( civicrm_address.contact_id = civicrm_contact.id )
 
   /**
    * Event fired after modifying any entity.
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post')]
   public static function on_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -3367,9 +3362,6 @@ LEFT JOIN civicrm_address ON ( civicrm_address.contact_id = civicrm_contact.id )
   /**
    * Get the template string for the given greeting.
    *
-   * @param string $greetingType
-   * @param CRM_Contact_DAO_Contact $contact
-   *
    * @return string
    */
   private static function getTemplateForGreeting(string $greetingType, CRM_Contact_DAO_Contact $contact): string {
@@ -3389,9 +3381,6 @@ LEFT JOIN civicrm_address ON ( civicrm_address.contact_id = civicrm_contact.id )
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
@@ -3436,8 +3425,6 @@ LEFT JOIN civicrm_address ON ( civicrm_address.contact_id = civicrm_contact.id )
   }
 
   /**
-   * @param array $dedupeParams
-   * @param array $contextParams
    * @return array
    * @throws CRM_Core_Exception
    */

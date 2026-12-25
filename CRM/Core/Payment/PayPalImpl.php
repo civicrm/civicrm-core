@@ -82,17 +82,12 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }
 
-  /**
-   * @param \GuzzleHttp\Client $guzzleClient
-   */
   public function setGuzzleClient(\GuzzleHttp\Client $guzzleClient) {
     $this->guzzleClient = $guzzleClient;
   }
 
   /**
    * Helper function to check which payment processor type is being used.
-   *
-   * @param $typeName
    *
    * @return bool
    * @throws \Civi\Payment\Exception\PaymentProcessorException
@@ -499,9 +494,6 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
 
   /**
    * Initialise.
-   *
-   * @param $args
-   * @param $method
    */
   public function initialize(&$args, $method) {
     $args['user'] = $this->_paymentProcessor['user_name'];

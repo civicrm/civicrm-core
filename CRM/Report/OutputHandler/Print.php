@@ -23,8 +23,6 @@ class CRM_Report_OutputHandler_Print extends OutputHandlerBase implements Output
    * The class member $form isn't set yet at this point since we don't
    * even know if we're in play yet, so the form is a parameter.
    *
-   * @param CRM_Report_Form $form
-   *
    * @return bool
    */
   public function isOutputHandlerFor(CRM_Report_Form $form):bool {

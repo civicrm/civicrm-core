@@ -249,8 +249,6 @@ class CRM_Contact_Page_View_UserDashBoardTest extends CiviUnitTestCase {
 
   /**
    * Run the user dashboard.
-   *
-   * @param int|null $contactID
    */
   protected function runUserDashboard(?int $contactID = NULL): void {
     $_REQUEST = ['reset' => 1, 'id' => $contactID ?? $this->contactID];

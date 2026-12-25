@@ -78,8 +78,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
   /**
    * Log a deprecated warning that there is a contribution with MembershipPayment records and missing LineItems
    *
-   * @param int $contributionID
-   *
    * @return void
    */
   private static function deprecatedWarning(int $contributionID) {
@@ -90,8 +88,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    * Given a Membership ID we should be able to get the latest Contribution ID from the LineItems
    * But we might not have LineItems, in which case we try to get it from the MembershipPayment record
    *   if that exists and log a deprecation warning
-   *
-   * @param int $membershipID
    *
    * @return ?int
    * @throws \CRM_Core_Exception
@@ -131,9 +127,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    * This is a helper function towards deprecating/removing MembershipPayment
    * It checks for memberships linked via MembershipPayment with missing LineItems
    *
-   * @param int $contributionID
-   * @param array $membershipIDsWithLineItems
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @internal
@@ -159,9 +152,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
 
   /**
    * Delete the records that are associated with this Membership Payment.
-   *
-   * @param int $membershipId
-   * @param bool $preserveContrib
    *
    * @return void
    * @throws \CRM_Core_Exception
@@ -225,9 +215,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

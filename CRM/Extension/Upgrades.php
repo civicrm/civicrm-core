@@ -65,8 +65,6 @@ class CRM_Extension_Upgrades {
   }
 
   /**
-   * @param \CRM_Queue_Queue $queue
-   *
    * @return \CRM_Queue_Queue
    */
   public static function fillQueue(CRM_Queue_Queue $queue): CRM_Queue_Queue {

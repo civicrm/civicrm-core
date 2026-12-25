@@ -74,7 +74,6 @@ class CRM_Utils_REST {
   /**
    * Log a PHP error and report it to the caller by error ID only.
    *
-   * @param Throwable $e
    * @return array
    */
   private static function phpError(Throwable $e): array {
@@ -115,8 +114,6 @@ class CRM_Utils_REST {
   }
 
   /**
-   * @param $result
-   *
    * @return string
    */
   public static function output(&$result) {

@@ -386,8 +386,6 @@ class CRM_Contribute_Form_Contribution_ThankYou extends CRM_Contribute_Form_Cont
   /**
    * Is the outcome of this contribution still pending.
    *
-   * @param array $params
-   *
    * @return bool
    */
   protected function isPendingOutcome(array $params): bool {

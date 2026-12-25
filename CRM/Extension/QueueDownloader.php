@@ -257,10 +257,6 @@ class CRM_Extension_QueueDownloader {
   /**
    * Create a CRM_Queue_Task that executes on this class.
    *
-   * @param string $title
-   * @param string $method
-   * @param array $args
-   *
    * @return \CRM_Queue_Task
    */
   protected function task(string $title, string $method, array $args = []): CRM_Queue_Task {

@@ -182,8 +182,6 @@ class CRM_Core_Payment_AuthorizeNetIPNTest extends CiviUnitTestCase {
 
   /**
    * Assertion for recurring status.
-   *
-   * @param string $status
    */
   public function assertRecurStatus(string $status): void {
     try {
@@ -529,8 +527,6 @@ class CRM_Core_Payment_AuthorizeNetIPNTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $params
-   *
    * @return array
    */
   public function getRecurSubsequentTransaction(array $params = []): array {

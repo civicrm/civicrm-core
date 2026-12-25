@@ -210,8 +210,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Set price field metadata.
-   *
-   * @param array $metadata
    */
   protected function setPriceFieldMetaData(array $metadata): void {
     $this->_values['fee'] = $this->_priceSet['fields'] = $metadata;
@@ -860,8 +858,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   }
 
   /**
-   * @param int $participantNum
-   *
    * @return float|null
    * @throws \CRM_Core_Exception
    */
@@ -874,8 +870,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get the line items submitted for a given participant.
-   *
-   * @param int $participantNum
    *
    * @return array
    * @throws \CRM_Core_Exception
@@ -894,8 +888,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * made to this - that hook is documented upstream as outdated and unused,
    * and nothing in core ever sets the fields it would need to react to.
    *
-   * @param int $participantNumber
-   *
    * @return string|null
    * @throws \CRM_Core_Exception
    */
@@ -912,10 +904,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     return $amountLevel;
   }
 
-  /**
-   * @param int $participantNum
-   * @param int $contactID
-   */
   protected function createCMSUser(int $participantNum, int $contactID): void {
     // create CMS user
     if ($this->getSubmittedParticipantValue('cms_create_account', $participantNum)) {
@@ -952,9 +940,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   }
 
   /**
-   * @param int|null $contactID
-   * @param int $participantNumber
-   *
    * @return int
    * @throws \CRM_Core_Exception
    */
@@ -1237,8 +1222,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    *
    * Exclude any options that have currently been selected, in a select, for the participant.
    *
-   * @param array $field
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -1267,8 +1250,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Is this option full?
    *
    * Excluding the current participant's saved options.
-   *
-   * @param array $option
    *
    * @return bool
    * @throws \CRM_Core_Exception
@@ -1869,8 +1850,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Note that we need to be careful extending this to AdditionalParticipant as it could get
    * values from Register inappropriately (e.g from a profile relating to the primary contact).
    *
-   * @param string $fieldName
-   *
    * @return mixed|null
    */
   public function getSubmittedValue(string $fieldName) {
@@ -1962,8 +1941,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * tags line items with via getAllSubmittedValues(), and what
    * controller->exportValues() expects as a page name.
    *
-   * @param int $participantNumber
-   *
    * @return string
    */
   private function getParticipantPageName(int $participantNumber): string {
@@ -1972,8 +1949,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get the status to register a participant with.
-   *
-   * @param int $participantNumber
    *
    * @return int
    * @throws \CRM_Core_Exception
@@ -2010,8 +1985,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * 'Registered'. If the payment fails they are not counted towards the
    * event's capacity.
    *
-   * @param int $participantNumber
-   *
    * @return int|null
    * @throws \CRM_Core_Exception
    */
@@ -2029,8 +2002,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Is this participant's registration being processed as pay-later.
-   *
-   * @param int $participantNumber
    *
    * @return bool
    */
@@ -2051,8 +2022,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * registration (back button etc), or when the caller otherwise submitted
    * an explicit participant_id for this slot.
    *
-   * @param int $participantNumber
-   *
    * @return int|null
    */
   protected function getExistingParticipantID(int $participantNumber): ?int {
@@ -2064,8 +2033,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * registered_by_id - set once the primary has been created, before any
    * additional participant is processed.
    *
-   * @param int $participantNumber
-   *
    * @return int|null
    */
   protected function getRegisteredByID(int $participantNumber): ?int {
@@ -2074,8 +2041,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get the role to register a participant with.
-   *
-   * @param int $participantNumber
    *
    * @return int
    */
@@ -2090,8 +2055,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    *
    * Priority is given to any submitted value, then to a value passed in the url,
    * then to the event default.
-   *
-   * @param int $participantNumber
    *
    * @return int|null
    */
@@ -2120,8 +2083,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * add it to the registration profile and let registrants fill it in
    * themselves - that submission takes precedence. Otherwise this falls
    * back to the same system-generated description for every participant.
-   *
-   * @param int $participantNumber
    *
    * @return string
    */
@@ -2244,8 +2205,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Send Mail to participants.
-   *
-   * @param $params
    *
    * @throws \CRM_Core_Exception
    */

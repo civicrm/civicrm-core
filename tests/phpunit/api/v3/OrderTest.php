@@ -118,10 +118,6 @@ class api_v3_OrderTest extends CiviUnitTestCase {
   /**
    * Add order.
    *
-   * @param bool $isPriceSet
-   * @param float $amount
-   * @param array $extraParams
-   *
    * @return array
    */
   public function addOrder(bool $isPriceSet, float $amount = 300.00, array $extraParams = []): array {

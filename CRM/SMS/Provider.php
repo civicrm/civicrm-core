@@ -250,8 +250,6 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
   }
 
   /**
-   * @param $phone
-   *
    * @return mixed|string
    */
   public function stripPhone($phone): string {
@@ -271,8 +269,6 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
   /**
    * Format phone number with % - this may no longer make sense as we
    * now compare with phone_numeric.
-   *
-   * @param string $phone
    *
    * @return string
    */
@@ -378,8 +374,6 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
   }
 
   /**
-   * @param $values
-   *
    * @return string
    */
   public function urlEncode($values) {

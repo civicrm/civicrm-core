@@ -311,8 +311,6 @@ class CRM_Core_Invoke {
   }
 
   /**
-   * @param array $item
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */

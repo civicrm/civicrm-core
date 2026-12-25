@@ -137,8 +137,6 @@ class MailingPreviewTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param int $contactID
-   *
    * @return string
    */
   private function getDisplayName(int $contactID): string {

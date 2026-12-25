@@ -114,8 +114,6 @@ class CRM_Utils_Array {
    * Index keys are preserved.
    * For recursive search, @see self::findAll
    *
-   * @param array $collection
-   * @param callable|array|string $predicate
    * @return array
    */
   public static function filter(array $collection, callable|array|string $predicate): array {
@@ -131,8 +129,6 @@ class CRM_Utils_Array {
   /**
    * Non-recursive search, returns the first array within $collection matching $predicate
    *
-   * @param array $collection
-   * @param callable|array|string $predicate
    * @return array|null
    */
   public static function find(array $collection, callable|array|string $predicate): ?array {
@@ -147,8 +143,6 @@ class CRM_Utils_Array {
   /**
    * Recursively searches through a given array for all matching arrays.
    *
-   * @param array $collection
-   * @param callable|array|string $predicate
    * @return array
    */
   public static function findAll(array $collection, callable|array|string $predicate): array {
@@ -169,9 +163,6 @@ class CRM_Utils_Array {
 
   /**
    * Recursively removes items from a given array that match the predicate
-   *
-   * @param array $collection
-   * @param callable|array|string $predicate
    */
   public static function removeRecursive(array &$collection, callable|array|string $predicate): void {
     foreach ($collection as $key => &$item) {
@@ -193,8 +184,6 @@ class CRM_Utils_Array {
   /**
    * Helper function to check if an item matches a predicate.
    *
-   * @param array $item
-   * @param callable|array|string $predicate
    * @return bool
    */
   private static function matchesPredicate(array $item, callable|array|string $predicate): bool {
@@ -1294,8 +1283,6 @@ class CRM_Utils_Array {
    *
    * Assert that the list genuinely contains *exactly* one item.
    *
-   * @param iterable $items
-   * @param string $recordTypeLabel
    * @return mixed
    *   The first (and only) item from the $items list.
    * @throws \CRM_Core_Exception
@@ -1459,8 +1446,6 @@ class CRM_Utils_Array {
   /**
    * Prepend string prefix to every key in an array
    *
-   * @param array $collection
-   * @param string $prefix
    * @return array
    */
   public static function prefixKeys(array $collection, string $prefix): array {
@@ -1473,9 +1458,6 @@ class CRM_Utils_Array {
 
   /**
    * Removes all items from an array whose keys have a given prefix, and returns them unprefixed.
-   *
-   * @param array $collection
-   * @param string $prefix
    */
   public static function filterByPrefix(array &$collection, string $prefix): array {
     $filtered = [];
@@ -1491,9 +1473,6 @@ class CRM_Utils_Array {
   /**
    * Changes array keys to meet the expectations of select2.js
    *
-   * @param array $options
-   * @param string $label
-   * @param string $id
    * @return array
    */
   public static function formatForSelect2(array $options, string $label = 'label', string $id = 'id'): array {

@@ -196,8 +196,6 @@ class StringVisitor {
   /**
    * Check whether an ancestor or descendant of $item has already been visited.
    *
-   * @param \DOMElement $item
-   * @param \SplObjectStorage $visited
    * @return bool
    */
   protected function hasVisitedRelative(\DOMElement $item, \SplObjectStorage $visited): bool {

@@ -85,9 +85,6 @@ class CRM_Core_DomainTokens extends AbstractTokenSubscriber {
    *
    * This function will be made protected soon...
    *
-   * @param int|null $domainID
-   * @param bool $html
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @internal

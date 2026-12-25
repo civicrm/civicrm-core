@@ -21,7 +21,6 @@ trait AutoServiceTrait {
   /**
    * Register the service in the container.
    *
-   * @param \Symfony\Component\DependencyInjection\ContainerBuilder $container
    * @internal
    */
   final public static function buildContainer(ContainerBuilder $container): void {

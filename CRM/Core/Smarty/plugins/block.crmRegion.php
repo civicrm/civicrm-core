@@ -12,8 +12,6 @@
  * @param CRM_Core_Smarty $smarty
  *   The Smarty object.
  *
- * @param $repeat
- *
  * @return string
  */
 function smarty_block_crmRegion($params, $content, &$smarty, &$repeat) {

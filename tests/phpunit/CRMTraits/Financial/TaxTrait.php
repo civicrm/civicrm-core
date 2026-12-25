@@ -18,9 +18,6 @@ trait CRMTraits_Financial_TaxTrait {
 
   /**
    * Create the financial account for tax.
-   *
-   * @param string $key
-   * @param array $params
    */
   public function createFinancialTaxAccount(string $key, array $params): void {
     $this->ids['FinancialAccount'][$key] = $this->callAPISuccess('FinancialAccount', 'create', array_merge([
@@ -37,10 +34,6 @@ trait CRMTraits_Financial_TaxTrait {
 
   /**
    * Create a financial type with related sales tax config.
-   *
-   * @param string $key
-   * @param array $financialTypeParams
-   * @param array $financialAccountParams
    *
    * @throws \CRM_Core_Exception
    */

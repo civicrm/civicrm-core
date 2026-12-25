@@ -135,9 +135,6 @@ trait CRM_Custom_Form_CustomDataTrait {
   /**
    * Add the given field to the form.
    *
-   * @param string $elementName
-   * @param array $field
-   *
    * @return mixed
    *
    * @throws \CRM_Core_Exception
@@ -250,8 +247,6 @@ trait CRM_Custom_Form_CustomDataTrait {
    * values array read from a different page (eg. another page's own export)
    * carries no such rules on the current form, so custom fields there need
    * their data type looked up directly instead.
-   *
-   * @param array $values
    *
    * @return array
    */

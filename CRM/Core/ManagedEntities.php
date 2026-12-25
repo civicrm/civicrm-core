@@ -44,7 +44,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Perform an asynchronous reconciliation when the transaction ends.
-   * @param array|null $modules
    */
   public static function scheduleReconciliation(?array $modules = NULL) {
     CRM_Core_Transaction::addCallback(
@@ -96,8 +95,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Force-revert a record back to its original state.
-   * @param string $entityType
-   * @param $entityId
    * @return bool
    */
   public function revert(string $entityType, $entityId): bool {
@@ -200,7 +197,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Examine the steps in the plan. Identify any steps that are likely to be extraneous/redundant.
    *
-   * @param array $plan
    * @return array
    *   Updated plan
    */
@@ -422,8 +418,6 @@ class CRM_Core_ManagedEntities {
    * Update an entity which (a) is believed to exist and which (b) ought to be
    * inactive.
    *
-   * @param array $item
-   *
    * @throws \CRM_Core_Exception
    */
   protected function disableEntity(array $item): void {
@@ -454,7 +448,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Remove a stale entity (if policy allows).
    *
-   * @param array $item
    * @throws CRM_Core_Exception
    */
   protected function removeStaleEntity(array $item) {
@@ -575,8 +568,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Is the module recognised (as an enabled or disabled extension in the system).
    *
-   * @param string $module
-   *
    * @return bool
    */
   protected function isModuleRecognised(string $module): bool {
@@ -586,8 +577,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Is the module enabled.
    *
-   * @param string $module
-   *
    * @return bool
    */
   protected function isModuleEnabled(string $module): bool {
@@ -596,8 +585,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Is the module disabled.
-   *
-   * @param string $module
    *
    * @return bool
    */
@@ -611,8 +598,6 @@ class CRM_Core_ManagedEntities {
    * Such a module cannot provide its declarations, so the absence of a
    * declaration must not be treated as a removal.
    *
-   * @param string $module
-   *
    * @return bool
    */
   protected function isModuleMissing(string $module): bool {
@@ -620,13 +605,6 @@ class CRM_Core_ManagedEntities {
     return $status === CRM_Extension_Manager::STATUS_INSTALLED_MISSING;
   }
 
-  /**
-   * @param string $moduleName
-   * @param string $managedEntityName
-   * @param string $actionName
-   * @param string $errorMessage
-   * @param Throwable|null $exception
-   */
   protected function onApiError(string $moduleName, string $managedEntityName, string $actionName, string $errorMessage, ?Throwable $exception = NULL): void {
     // During install/upgrade this problem might be due to an about-to-be-installed extension
     // So only log the error if it persists outside of upgrade mode
@@ -641,7 +619,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Determine if an entity supports APIv3-based activation/de-activation.
-   * @param string $entity_type
    *
    * @return bool
    * @throws \CRM_Core_Exception

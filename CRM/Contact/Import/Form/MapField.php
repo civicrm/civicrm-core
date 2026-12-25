@@ -353,8 +353,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    *
    * Combine group and field name to avoid conflict.
    *
-   * @param array $fields
-   *
    * @return array
    */
   public function formatCustomFieldName(array $fields): array {
@@ -385,8 +383,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    * Main submit function.
    *
    * Extracted to add testing & start refactoring.
-   *
-   * @param array $params
    *
    * @throws \CRM_Core_Exception
    */
@@ -465,8 +461,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    *
    * e.g ['first_name' => FALSE, 'email' => TRUE, 'street_address' => TRUE']
    *
-   * @param string $name
-   *
    * @return bool
    */
   private function isLocationTypeRequired(string $name): bool {
@@ -508,8 +502,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
   /**
    * Get the type of the related contact.
    *
-   * @param string $key
-   *
    * @return string
    */
   protected function getRelatedContactType(string $key): string {
@@ -522,8 +514,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Get the sub_type of the related contact.
-   *
-   * @param string $key
    *
    * @return string|null
    */

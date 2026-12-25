@@ -145,9 +145,6 @@ class CRM_Mailing_BAO_MailingTrackableURL extends CRM_Mailing_DAO_MailingTrackab
   }
 
   /**
-   * @param $url
-   * @param $mailing_id
-   *
    * @return int
    *   Url id of the given url and mail
    */

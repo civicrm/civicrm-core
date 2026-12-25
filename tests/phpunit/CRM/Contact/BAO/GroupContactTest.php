@@ -298,7 +298,6 @@ class CRM_Contact_BAO_GroupContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $groupID
    * @return int
    */
   private function getSubscriptionHistoryCount(int $groupID): int {

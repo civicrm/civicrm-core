@@ -28,9 +28,6 @@ class CRM_Import_Controller extends CRM_Core_Controller {
   /**
    * Class constructor.
    *
-   * @param string $title
-   * @param array $arguments
-   *
    * @throws \CRM_Core_Exception
    */
   public function __construct(string $title, array $arguments) {

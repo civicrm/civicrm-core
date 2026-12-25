@@ -23,8 +23,6 @@ class CRM_Utils_Zip {
   /**
    * Given a zip file which contains a single root directory, determine the root's name.
    *
-   * @param ZipArchive $zip
-   *
    * @return mixed
    *   FALSE if #root level items !=1; otherwise, the name of base dir
    */
@@ -55,8 +53,6 @@ class CRM_Utils_Zip {
 
   /**
    * Given a zip file, find all directory names in the root
-   *
-   * @param ZipArchive $zip
    *
    * @return array(string)
    *   no trailing /

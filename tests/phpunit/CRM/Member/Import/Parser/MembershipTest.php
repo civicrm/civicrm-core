@@ -135,9 +135,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Write a CSV file to the data directory, using ids only known at runtime.
-   *
-   * @param string $fileName
-   * @param string $content
    */
   private function writeCSV(string $fileName, string $content): void {
     $path = __DIR__ . '/data/' . $fileName;
@@ -342,8 +339,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Create an import object.
-   *
-   * @param array $fields
    *
    * @return \Civi\Import\MembershipParser
    */
@@ -586,8 +581,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $mappings
-   *
    * @return array
    */
   protected function getMapperFromFieldMappings(array $mappings): array {
@@ -601,8 +594,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   /**
    * Get the import's datasource form.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
@@ -615,8 +606,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception
    */
@@ -626,8 +615,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Get the import's preview form.
-   *
-   * @param array $submittedValues
    *
    * @return \Civi\Test\FormWrapper
    * @throws \CRM_Core_Exception

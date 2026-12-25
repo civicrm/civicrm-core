@@ -425,8 +425,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
    *
    * @dataProvider getThousandSeparators
    *
-   * @param string $thousandSeparator
-   *
    * @throws \CRM_Core_Exception
    */
   public function testRefundEmailReceipt(string $thousandSeparator): void {
@@ -645,9 +643,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
 
   /**
    * Function to assert db values
-   *
-   * @param array $payment
-   * @param array $expectedResult
    */
   public function checkPaymentResult(array $payment, array $expectedResult): void {
     $refreshedPayment = $this->callAPISuccessGetSingle('Payment', ['financial_trxn_id' => $payment['id']]);
@@ -1320,10 +1315,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
 
   /**
    * Create partial payment for contribution
-   *
-   * @param $contributionID
-   * @param $partialAmount
-   * @param $totalAmount
    */
   public function createPartialPaymentOnContribution($contributionID, $partialAmount, $totalAmount): void {
     //Create partial payment
@@ -1448,8 +1439,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
   /**
    * Add a location to our event.
    *
-   * @param int $eventID
-   *
    * @throws \CRM_Core_Exception
    */
   protected function addLocationToEvent(int $eventID): void {
@@ -1474,10 +1463,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
    * Check the created payment is valid.
    *
    * This is probably over-testing really since we are repetitively checking a basic function...
-   *
-   * @param int $paymentID
-   * @param int $contributionID
-   * @param int $amount
    */
   protected function checkPaymentIsValid(int $paymentID, int $contributionID, int $amount = 50): void {
     $payment = $this->callAPISuccess('Payment', 'getsingle', ['financial_trxn_id' => $paymentID]);

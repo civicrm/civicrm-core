@@ -161,8 +161,6 @@ class CRM_Event_Tokens extends CRM_Core_EntityTokens {
    *
    * Cache by event as it's l
    *
-   * @param int|null $eventID
-   *
    * @return array
    *
    * @throws \CRM_Core_Exception

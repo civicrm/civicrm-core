@@ -154,8 +154,6 @@ NETHERLANDS S', $rows[$this->ids['Contact']['collins']][0]);
   }
 
   /**
-   * @param array $submitValues
-   *
    * @return \CRM_Utils_PDF_Label
    */
   protected function submitFormGetPdf(array $submitValues): CRM_Utils_PDF_Label {
@@ -168,9 +166,6 @@ NETHERLANDS S', $rows[$this->ids['Contact']['collins']][0]);
 
   /**
    * Get the default address we expect for our test contact with the default string.
-   *
-   * @param string $identifier
-   * @param bool $isPrimary
    *
    * @return string
    */
@@ -242,8 +237,6 @@ NETHERLANDS';
 
   /**
    * Implement token values hook.
-   *
-   * @param array $details
    */
   public function hookTokenValues(array &$details): void {
     foreach ($details as $index => $detail) {
@@ -259,8 +252,6 @@ NETHERLANDS';
   }
 
   /**
-   * @param array $submitValues
-   *
    * @return array
    */
   public function submitForm(array $submitValues): array {

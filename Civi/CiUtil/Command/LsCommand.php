@@ -8,9 +8,6 @@ namespace Civi\CiUtil\Command;
  */
 class LsCommand {
 
-  /**
-   * @param $argv
-   */
   public static function main($argv) {
     $paths = $argv;
     array_shift($paths);

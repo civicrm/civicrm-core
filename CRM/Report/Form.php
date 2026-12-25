@@ -1538,8 +1538,6 @@ class CRM_Report_Form extends CRM_Core_Form {
    * The intent is to add a tab for developers to view the sql.
    *
    * Currently using dpm.
-   *
-   * @param string $sql
    */
   public function addToDeveloperTab(string $sql): void {
     if (!CRM_Core_Permission::check('view report sql')) {
@@ -2746,8 +2744,6 @@ class CRM_Report_Form extends CRM_Core_Form {
   }
 
   /**
-   * @param $value
-   *
    * @return mixed
    */
   protected function alterBoolean($value) {

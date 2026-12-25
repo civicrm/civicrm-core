@@ -70,8 +70,6 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
    *
    * Create the recurring contribution, contribution and run the dashboard.
    *
-   * @param array $recurParams
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -106,8 +104,6 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
   /**
    * Get the html assigned as actions.
    *
-   * @param int $recurID
-   *
    * @return string
    */
   protected function getActionHtml(int $recurID): string {
@@ -117,8 +113,6 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
 
   /**
    * Get the html assigned as actions.
-   *
-   * @param int $recurID
    *
    * @return string
    */

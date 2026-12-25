@@ -22,17 +22,11 @@ class CRM_Extension_Manager_Module extends CRM_Extension_Manager_Base {
    */
   protected $mapper;
 
-  /**
-   * @param CRM_Extension_Mapper $mapper
-   */
   public function __construct(CRM_Extension_Mapper $mapper) {
     parent::__construct(FALSE);
     $this->mapper = $mapper;
   }
 
-  /**
-   * @param CRM_Extension_Info $info
-   */
   public function onPreInstall(CRM_Extension_Info $info) {
     $this->registerClassloader($info);
     $this->callHook($info, 'preInstall');
@@ -44,9 +38,6 @@ class CRM_Extension_Manager_Module extends CRM_Extension_Manager_Base {
     \Civi\Core\ClassScanner::cache('index')->flush();
   }
 
-  /**
-   * @param CRM_Extension_Info $info
-   */
   public function onPostPostInstall(CRM_Extension_Info $info) {
     $this->callHook($info, 'postInstall');
   }
@@ -76,8 +67,6 @@ class CRM_Extension_Manager_Module extends CRM_Extension_Manager_Base {
   }
 
   /**
-   * @param CRM_Extension_Info $info
-   *
    * @return bool
    */
   public function onPreUninstall(CRM_Extension_Info $info) {
@@ -86,16 +75,10 @@ class CRM_Extension_Manager_Module extends CRM_Extension_Manager_Base {
     return TRUE;
   }
 
-  /**
-   * @param CRM_Extension_Info $info
-   */
   public function onPostUninstall(CRM_Extension_Info $info) {
     \Civi\Core\ClassScanner::cache('index')->flush();
   }
 
-  /**
-   * @param CRM_Extension_Info $info
-   */
   public function onPreDisable(CRM_Extension_Info $info) {
     $this->callHook($info, 'disable');
   }
@@ -104,9 +87,6 @@ class CRM_Extension_Manager_Module extends CRM_Extension_Manager_Base {
     \Civi\Core\ClassScanner::cache('index')->flush();
   }
 
-  /**
-   * @param CRM_Extension_Info $info
-   */
   public function onPreEnable(CRM_Extension_Info $info) {
     $this->registerClassloader($info);
     $this->callHook($info, 'enable');

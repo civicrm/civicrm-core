@@ -21,8 +21,6 @@ trait CRM_Core_TokenTrait {
   /**
    * Check if the token processor is active.
    *
-   * @param \Civi\Token\TokenProcessor $processor
-   *
    * @return bool
    */
   public function checkActive(TokenProcessor $processor) {

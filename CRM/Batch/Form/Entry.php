@@ -110,8 +110,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Set the contribution ID for the current row.
-   *
-   * @param int $currentRowContributionID
    */
   public function setCurrentRowContributionID(int $currentRowContributionID): void {
     $this->currentRowContributionID = $currentRowContributionID;
@@ -151,8 +149,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Set the membership id for the current row.
-   *
-   * @param int $currentRowMembershipID
    */
   public function setCurrentRowMembershipID(int $currentRowMembershipID): void {
     $this->currentRowMembershipID = $currentRowMembershipID;
@@ -943,8 +939,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    * The row uses odd field names such as financial_type rather than financial
    * type id. We standardise at this point.
    *
-   * @param array $row
-   *
    * @return array
    */
   private function standardiseRow(array $row): array {
@@ -1029,8 +1023,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Get the custom value parameters from the current row.
    *
-   * @param int $version
-   *
    * @return array
    */
   private function getCurrentRowCustomParams(int $version = 3): array {
@@ -1070,8 +1062,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -1088,8 +1078,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   }
 
   /**
-   * @param \CRM_Financial_BAO_Order $order
-   *
    * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

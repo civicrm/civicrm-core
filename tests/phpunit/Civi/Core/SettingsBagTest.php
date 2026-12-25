@@ -110,8 +110,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
    * A '0' is a usable DSN component, not a missing one.
    *
    * @dataProvider zeroComponentProvider
-   * @param string $password
-   * @param string $database
    */
   public function testInterpolateDsnAcceptsZero(string $password, string $database): void {
     $bag = $this->makeDsnBag($password, $database);
@@ -143,9 +141,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param string $password
-   * @param string $database
-   * @param string $username
    * @return \Civi\Core\SettingsBag
    */
   private function makeDsnBag(string $password, string $database, string $username = 'civicrm'): SettingsBag {
@@ -221,9 +216,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
    * being read back by DB::parseDSN(), which decodes with rawurldecode().
    *
    * @dataProvider dsnComponentProvider
-   * @param string $username
-   * @param string $password
-   * @param string $database
    */
   public function testInterpolateDsnRoundTrip(string $username, string $password, string $database): void {
     $parsed = \DB::parseDSN($this->makeDsnBag($password, $database, $username)->get('civicrm_db_dsn'));

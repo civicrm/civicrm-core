@@ -29,7 +29,6 @@ trait CRM_Core_DynamicFKAccessTrait {
    *
    * Enforce permissions on dynamic foreign keys for entities using this trait.
    *
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

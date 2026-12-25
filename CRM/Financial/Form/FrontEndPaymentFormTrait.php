@@ -96,9 +96,6 @@ trait CRM_Financial_Form_FrontEndPaymentFormTrait {
     return $this->get('payLaterLabel') ?? '';
   }
 
-  /**
-   * @param string $payLaterLabel
-   */
   public function setPayLaterLabel(string $payLaterLabel) {
     $this->set('payLaterLabel', $payLaterLabel);
     $this->payLaterLabel = $payLaterLabel;

@@ -162,10 +162,6 @@ class Finder {
   /**
    * @internal this query is part of a refactoring process.
    *
-   * @param array $params
-   * @param array $tableQueries
-   * @param int $threshold
-   *
    * @return string
    * @throws \Civi\Core\Exception\DBQueryException
    */
@@ -315,8 +311,6 @@ class Finder {
 
   /**
    * Sort queries by number of records for the table associated with them.
-   *
-   * @param array $tableQueries
    */
   public static function orderByTableCount(array &$tableQueries): void {
     uksort($tableQueries, [__CLASS__, 'isTableBigger']);

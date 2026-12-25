@@ -648,8 +648,6 @@ WHERE li.contribution_id = %1";
   /**
    * Get the tax rate for the given line item.
    *
-   * @param array $params
-   *
    * @return float
    */
   protected static function getTaxAmountForLineItem(array $params): float {
@@ -688,9 +686,6 @@ WHERE li.contribution_id = %1";
    * clauses being added. Additional filters joining on the participant
    * and membership tables just seem too non-performant.
    *
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
@@ -700,9 +695,6 @@ WHERE li.contribution_id = %1";
   }
 
   /**
-   * @param string $fieldName
-   * @param array $hookParams
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

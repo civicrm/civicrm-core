@@ -494,8 +494,6 @@ class CRM_Event_Form_ParticipantTest extends CiviUnitTestCase {
   /**
    * Initial test of submit function.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    *
    * @throws \Exception
@@ -543,8 +541,6 @@ United States',
   /**
    * Initial test of submit function.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    *
    * @throws \Exception
@@ -583,8 +579,6 @@ United States',
 
   /**
    * Test offline participant mail.
-   *
-   * @param string $thousandSeparator
    *
    * @dataProvider getThousandSeparators
    * @throws CRM_Core_Exception
@@ -668,11 +662,6 @@ London,',
   /**
    * Get prepared form object.
    *
-   * @param array $eventParams
-   * @param array $submittedValues
-   * @param bool $isQuickConfig
-   * @param string $mode
-   *
    * @return \Civi\Test\FormWrappers\EventFormParticipant
    *
    * @noinspection PhpDocMissingThrowsInspection
@@ -707,11 +696,6 @@ London,',
 
   /**
    * Submit the participant form.
-   *
-   * @param array $eventParams
-   * @param array $submittedValues
-   * @param bool $isQuickConfig
-   * @param string $mode
    *
    * @return \Civi\Test\FormWrappers\EventFormParticipant
    */
@@ -783,8 +767,6 @@ London,',
   /**
    * Get params for submit function.
    *
-   * @param int $paymentProcessorID
-   *
    * @return array
    */
   private function getSubmitParamsForCreditCardPayment(int $paymentProcessorID): array {
@@ -839,8 +821,6 @@ London,',
    * entered amount.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isQuickConfig
    */
   public function testSubmitPartialPayment(bool $isQuickConfig): void {
     $this->swapMessageTemplateForInput('event_offline_receipt', '', 'text');
@@ -862,8 +842,6 @@ London,',
    * Test submitting a partially paid event registration, recording a pending contribution.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isQuickConfig
    */
   public function testSubmitPendingPartiallyPaidAddPayment(bool $isQuickConfig): void {
     $message = $this->submitForm(['is_monetary' => 1, 'start_date' => '2023-02-15 15:00', 'end_date' => '2023-02-15 18:00'], [], $isQuickConfig)->getFirstMail();
@@ -882,8 +860,6 @@ London,',
    * This tests
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isQuickConfig
    */
   public function testSubmitPendingAddPayment(bool $isQuickConfig): void {
     $this->swapMessageTemplateForInput('event_offline_receipt', '', 'text');
@@ -1029,8 +1005,6 @@ London,',
 
   /**
    * Get the parameters for recording a contribution.
-   *
-   * @param string $participantStatus
    *
    * @return array
    */

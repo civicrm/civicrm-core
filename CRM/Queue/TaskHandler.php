@@ -43,9 +43,6 @@ class CRM_Queue_TaskHandler extends AutoService implements EventSubscriberInterf
 
   /**
    * Do a unit of work with one item from the queue.
-   *
-   * @param $item
-   * @param $queue
    */
   protected function runItem($item, \CRM_Queue_Queue $queue): void {
     $taskCtx = new \CRM_Queue_TaskContext();
@@ -60,7 +57,6 @@ class CRM_Queue_TaskHandler extends AutoService implements EventSubscriberInterf
   /**
    * Get detailed info about the item. This is used for debugging.
    *
-   * @param $item
    * @return array
    */
   protected function getItemDetails($item): array {

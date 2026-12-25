@@ -104,7 +104,6 @@ function search_kit_civicrm_entityTypes(array &$entityTypes): void {
 /**
  * Returns a SQL-safe table name for a display (for use with displays of type "entity")
  *
- * @param string $displayName
  * @return string
  */
 function _getSearchKitDisplayTableName(string $displayName): string {

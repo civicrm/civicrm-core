@@ -51,8 +51,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
   /**
    * Get the total for the invoice.
    *
-   * @param int $contributionID
-   *
    * @return float
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
@@ -70,8 +68,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the total income from the participant record.
-   *
-   * @param int $participantID
    *
    * @return int
    * @noinspection PhpDocMissingThrowsInspection
@@ -92,8 +88,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Check the relevant entity balances.
-   *
-   * @param float $amount
    */
   private function balanceCheck(float $amount): void {
     $this->assertEquals($amount, $this->contributionInvoice($this->ids['Contribution']['order']), "Invoice must a total of $amount");
@@ -485,9 +479,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
   /**
    * Validate the contribution against the expected amount and status.
    *
-   * @param string $amount
-   * @param string $status
-   *
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -584,10 +575,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int|null $participantFee
-   *
-   * @param array $priceSetParams
-   *
    * @return void
    */
   private function submitForm(?int $participantFee = NULL, array $priceSetParams = []): void {
@@ -1086,10 +1073,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Create one radio price field, with one value, on the PaidEvent price set.
-   *
-   * @param string $name
-   * @param string $label
-   * @param float $amount
    */
   private function createPriceField(string $name, string $label, float $amount): void {
     $priceField = $this->createTestEntity('PriceField', [
@@ -1150,8 +1133,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
   /**
    * Get the qty, line_total and id of the line item for a price field value.
    *
-   * @param int $priceFieldValueID
-   *
    * @return array
    */
   private function getLineItemForPriceFieldValue(int $priceFieldValueID): array {
@@ -1168,8 +1149,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
    * Asserting on the separate amounts rather than only on their sum makes a
    * missing reversal and a duplicated one distinguishable: both leave a sum that
    * a laxer assertion would accept.
-   *
-   * @param int $lineItemID
    *
    * @return float[]
    */
@@ -1188,8 +1167,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
   /**
    * Get the payment transaction amounts recorded against a contribution, ascending.
    *
-   * @param int $contributionID
-   *
    * @return float[]
    */
   private function getContributionPaymentAmounts(int $contributionID): array {
@@ -1206,8 +1183,6 @@ class CRM_Event_BAO_ChangeFeeSelectionTest extends CiviUnitTestCase {
 
   /**
    * Get the net financial item total per financial account for one line item.
-   *
-   * @param int $lineItemID
    *
    * @return array
    *   Financial account ID => net amount.

@@ -1063,9 +1063,6 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
   /**
    * @dataProvider getActivityDateData
    *
-   * @param $params
-   * @param $expected
-   *
    * @throws \CRM_Core_Exception
    */
   public function testActivityRelativeDateFilter($params, $expected): void {
@@ -1867,8 +1864,6 @@ $text
   /**
    * Get ActivityContact IDs keyed by "record_type_id:contact_id"
    *
-   * @param int $activityId
-   *
    * @return array
    */
   private function getActivityContactIds(int $activityId): array {
@@ -1886,9 +1881,6 @@ $text
    * and edit mode.
    *
    * @dataProvider targetAndAssigneeProvider
-   *
-   * @param array $do_first
-   * @param array $do_second
    *
    * @throws \CRM_Core_Exception
    */
@@ -1962,9 +1954,6 @@ $text
    * in as a scalar when there's only one of them.
    *
    * @dataProvider targetAndAssigneeProvider
-   *
-   * @param array $do_first
-   * @param array $do_second
    *
    * @throws \CRM_Core_Exception
    */
@@ -2591,8 +2580,6 @@ $text
   }
 
   /**
-   * @param $activityId
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2612,10 +2599,6 @@ $text
   }
 
   /**
-   * @param int $contactId
-   * @param bool $passPhoneTypeInContactDetails
-   * @param $contactDetails
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */

@@ -53,10 +53,6 @@ class CRM_Report_BAO_Hook {
     return $this->_queryObjects;
   }
 
-  /**
-   * @param $reportObj
-   * @param $logTables
-   */
   public function alterLogTables(&$reportObj, &$logTables) {
     foreach (self::getSearchQueryObjects() as $obj) {
       $obj->alterLogTables($reportObj, $logTables);

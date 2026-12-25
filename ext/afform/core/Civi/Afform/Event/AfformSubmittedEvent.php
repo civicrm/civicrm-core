@@ -40,7 +40,6 @@ class AfformSubmittedEvent extends AfformBaseEvent {
   /**
    * Records of one form entity as the 'civi.afform.submit' listeners left them, keyed by index.
    *
-   * @param string $entityName
    * @return array
    *   E.g. `[0 => ['fields' => [...], 'joins' => [...]]]`
    */

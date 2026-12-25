@@ -78,9 +78,6 @@ class CRM_Utils_PagerAToZ {
   /**
    * Return the all the dynamic characters.
    *
-   * @param $query
-   * @param $isDAO
-   *
    * @return array
    *   is an array of dynamic characters
    */

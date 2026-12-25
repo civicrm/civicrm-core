@@ -370,8 +370,6 @@ abstract class CRM_Utils_System_Base {
    * NOTE: on D7 / Backdrop / Standalone this function exits immediately
    *
    * @todo make the behaviours consistent?
-   *
-   * @param string $content
    */
   public function renderMaintenanceMessage(string $content): void {
     print $content;
@@ -986,7 +984,6 @@ abstract class CRM_Utils_System_Base {
    * Append to coreResourcesList.
    *
    * @internal
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function appendCoreResources(\Civi\Core\Event\GenericHookEvent $e) {
   }
@@ -995,7 +992,6 @@ abstract class CRM_Utils_System_Base {
    * Modify dynamic assets.
    *
    * @internal
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function alterAssetUrl(\Civi\Core\Event\GenericHookEvent $e) {
   }
@@ -1066,8 +1062,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Send an HTTP Response base on PSR HTTP RespnseInterface response.
-   *
-   * @param \Psr\Http\Message\ResponseInterface $response
    */
   public function sendResponse(\Psr\Http\Message\ResponseInterface $response) {
     http_response_code($response->getStatusCode());
@@ -1082,8 +1076,6 @@ abstract class CRM_Utils_System_Base {
    * Each Set-Cookie value is sent as its own header line via PHP, because a
    * cookie cannot be comma-folded and the D7/Backdrop header APIs fold
    * repeated headers into one line.
-   *
-   * @param \Psr\Http\Message\ResponseInterface $response
    */
   protected function sendResponseHeaders(\Psr\Http\Message\ResponseInterface $response): void {
     foreach ($response->getHeaders() as $name => $values) {
@@ -1100,9 +1092,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Output JSON response to the client
-   *
-   * @param array $response
-   * @param int $httpResponseCode
    *
    * @return void
    */
@@ -1299,9 +1288,6 @@ abstract class CRM_Utils_System_Base {
 
   /**
    * Get email field name from form values
-   *
-   * @param CRM_Core_Form $form
-   * @param array $fields
    *
    * @return string
    */

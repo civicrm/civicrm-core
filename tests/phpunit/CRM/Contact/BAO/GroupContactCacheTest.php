@@ -358,11 +358,6 @@ class CRM_Contact_BAO_GroupContactCacheTest extends CiviUnitTestCase {
     return [];
   }
 
-  /**
-   * @param array $deceased
-   * @param int $groupID
-   * @param string $cacheDate
-   */
   protected function assertCacheNotRefreshed(array $deceased, int $groupID, string $cacheDate): void {
     $this->assertCacheMatches(
       [$deceased[0], $deceased[1], $deceased[2]],
@@ -374,17 +369,12 @@ class CRM_Contact_BAO_GroupContactCacheTest extends CiviUnitTestCase {
 
   /**
    * Make the cache for the group stale, resetting it to before the timeout period.
-   *
-   * @param int $groupID
    */
   protected function makeCacheStale(int $groupID): void {
     CRM_Core_DAO::executeQuery('UPDATE civicrm_group SET cache_date = DATE_SUB(NOW(), INTERVAL 7 MINUTE) WHERE id = ' . $groupID);
     Civi::$statics['CRM_Contact_BAO_GroupContactCache']['is_refresh_init'] = FALSE;
   }
 
-  /**
-   * @param int $groupID
-   */
   protected function assertCacheRefreshed(int $groupID): void {
     $this->assertCacheMatches(
       [],
@@ -521,9 +511,6 @@ class CRM_Contact_BAO_GroupContactCacheTest extends CiviUnitTestCase {
 
   /**
    * Check if contact ids are fetched correctly.
-   *
-   * @param \CRM_Contact_BAO_Query $query
-   * @param string $groupWhereClause
    */
   public function assertContactIDsAreInCache(CRM_Contact_BAO_Query $query, string $groupWhereClause): void {
     $contactIds = explode(',', $query->searchQuery(0, 0, NULL,
@@ -553,8 +540,6 @@ class CRM_Contact_BAO_GroupContactCacheTest extends CiviUnitTestCase {
 
   /**
    * Creates two entities: a Group and a SavedSearch
-   *
-   * @param array $params
    *
    * @return CRM_Contact_BAO_Group
    */

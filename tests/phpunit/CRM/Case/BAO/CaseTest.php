@@ -132,10 +132,6 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
 
   /**
    * Asserts number of cases for given logged in user.
-   *
-   * @param $loggedInUser
-   * @param $caseId
-   * @param $caseCount
    */
   private function assertCasesOfUser($loggedInUser, $caseId, $caseCount) {
     $summary = CRM_Case_BAO_Case::getCasesSummary(FALSE);
@@ -847,8 +843,6 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
   /**
    * test getCaseActivityQuery
    * @dataProvider caseActivityQueryProvider
-   * @param array $input
-   * @param array $expected
    */
   public function testGetCaseActivityQuery(array $input, array $expected): void {
     $activity_type_map = array_flip(CRM_Activity_BAO_Activity::buildOptions('activity_type_id', 'validate'));

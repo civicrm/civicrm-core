@@ -394,7 +394,6 @@ class Civi {
   /**
    * Get the canonical entityProvider for a given entity type.
    *
-   * @param string $entityName
    * @return \Civi\Schema\EntityProvider
    * @api
    */
@@ -405,7 +404,6 @@ class Civi {
   /**
    * Get the canonical entityProvider for a given entity table.
    *
-   * @param string $tableName
    * @return \Civi\Schema\EntityProvider
    * @api
    */

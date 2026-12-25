@@ -184,8 +184,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * Set the contribution id that has been created or is being edited.
    *
    * @internal - not supported for outside core.
-   *
-   * @param int|null $contributionID
    */
   protected function setContributionID(?int $contributionID): void {
     $this->contributionID = $contributionID;
@@ -549,9 +547,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * whether they are 'expected' (due to assumptions about the payment processor type or the setting to collect billing
    * for pay later.
    *
-   * @param int $contactID
-   * @param string $email
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -585,8 +580,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * @todo this function still replicates code in several other places in the code.
    *
    * Also - the call to getProfileDefaults possibly covers the state_province & country already.
-   *
-   * @param $defaults
    *
    * @return array
    */

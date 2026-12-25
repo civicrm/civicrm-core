@@ -133,7 +133,6 @@ class CiviTestListenerPHPUnit7 implements \PHPUnit\Framework\TestListener {
   }
 
   /**
-   * @param \PHPUnit\Framework\Test $test
    * @return bool
    */
   protected function isCiviTest(\PHPUnit\Framework\Test $test) {
@@ -232,7 +231,6 @@ class CiviTestListenerPHPUnit7 implements \PHPUnit\Framework\TestListener {
   }
 
   /**
-   * @param $tests
    * @return array
    */
   protected function indexTestsByInterface($tests) {

@@ -80,9 +80,6 @@ trait Api3TestTrait {
 
   /**
    * Check that a deleted item has been deleted.
-   *
-   * @param $entity
-   * @param $id
    */
   public function assertAPIDeleted($entity, $id) {
     $this->callAPISuccess($entity, 'getcount', ['id' => $id], 0);
@@ -218,11 +215,6 @@ trait Api3TestTrait {
    * at the class level to 4, even for classes in the api test suite but explicitly marking those
    * that should remain at v3.
    *
-   * @param string $entity
-   * @param string $action
-   * @param array $params
-   * @param int|array|null $checkAgainst
-   *
    * @return array|int
    */
   public function callApiV3Success(string $entity, string $action, array $params = [], int|array|null $checkAgainst = NULL): array|int {
@@ -329,9 +321,6 @@ trait Api3TestTrait {
   /**
    * A stub for the API interface. This can be overriden by subclasses to change how the API is called.
    *
-   * @param string $entity
-   * @param string $action
-   * @param array $params
    * @return mixed
    * @throws \CRM_Core_Exception
    */

@@ -39,9 +39,6 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $reportClass
-   * @param array $inputParams
-   *
    * @return CRM_Report_Form
    * @throws \CRM_Core_Exception
    */
@@ -89,8 +86,6 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @param $csvFile
-   *
    * @return array
    */
   public function getArrayFromCsv($csvFile) {
@@ -139,8 +134,6 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @param $rows
-   *
    * @return string
    */
   public function flattenCsvArray($rows) {

@@ -328,8 +328,6 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
    * @todo: This is not a legacy function and the above is not a safe assumption.
    * External urls are allowed by CRM_Core_Resources and this needs to return the correct value.
    *
-   * @param $url
-   *
    * @return bool
    */
   public function formatResourceUrl(&$url) {
@@ -700,8 +698,6 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
 
   /**
    * Append any Standalone js to coreResourcesList.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function appendCoreResources(\Civi\Core\Event\GenericHookEvent $e) {
   }

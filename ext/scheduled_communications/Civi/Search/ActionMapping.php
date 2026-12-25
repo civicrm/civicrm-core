@@ -72,7 +72,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
   }
 
   /**
-   * @param array|null $entityValue
    * @return array
    */
   public function getStatusLabels(?array $entityValue): array {
@@ -92,7 +91,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
   }
 
   /**
-   * @param array|null $entityValue
    * @return array
    */
   public function getDateFields(?array $entityValue = NULL): array {
@@ -127,7 +125,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
   }
 
   /**
-   * @param $schedule
    * @return bool
    */
   public function resetOnTriggerDateChange($schedule): bool {

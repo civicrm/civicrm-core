@@ -73,8 +73,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   /**
    * Test getting a contribution page.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetBasicContributionPage(int $version): void {
@@ -235,10 +233,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
 
   /**
    * Transitional function to make it easier to move these tests to ConfirmTest class.
-   *
-   * @param array $submittedValues
-   * @param int|null $contributionPageID
-   * @param array $urlParameters
    *
    * @return void
    */
@@ -486,8 +480,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
 
   /**
    * Function to add additional price fields to price set.
-   *
-   * @param array $params
    */
   public function addPriceFields(array &$params): void {
     $priceSetID = $this->getPriceSetID();
@@ -631,9 +623,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   /**
    * Get params to use for a page a membership and contribution items
    *
-   * @param bool $isCardPayment
-   * @param string $membershipType
-   *
    * @return array
    */
   private function getSubmitParamsContributionPlusMembership(bool $isCardPayment = FALSE, string $membershipType = 'general'): array {
@@ -652,9 +641,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   /**
    * Get submit params for the membership line only.
    *
-   * @param bool $isCardPayment
-   * @param string $membershipType
-   *
    * @return array
    */
   protected function getSubmitParamsMembership(bool $isCardPayment = FALSE, string $membershipType = 'general'): array {
@@ -667,8 +653,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
 
   /**
    * Get suitable values for submitting the contribution form with a billing block.
-   *
-   * @param string $processorIdentifier
    *
    * @return array
    */

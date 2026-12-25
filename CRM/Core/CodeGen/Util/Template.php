@@ -45,10 +45,6 @@ class CRM_Core_CodeGen_Util_Template {
     return $buf;
   }
 
-  /**
-   * @param $key
-   * @param $value
-   */
   public function assign($key, $value) {
     $this->smarty->assign($key, $value);
   }

@@ -17,10 +17,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * AfformValidateEvent constructor.
-   *
-   * @param array $afform
-   * @param \Civi\Afform\FormDataModel $formDataModel
-   * @param \Civi\Api4\Action\Afform\Submit $apiRequest
    */
   public function __construct(array $afform, FormDataModel $formDataModel, Submit $apiRequest) {
     parent::__construct($afform, $formDataModel, $apiRequest);
@@ -43,8 +39,6 @@ class AfformValidateEvent extends AfformBaseEvent {
   /**
    * Add an error
    *
-   * @param string $errorMsg
-   *
    * @return void
    */
   public function addError(string $errorMsg): void {
@@ -53,8 +47,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * Replace all existing errors with the specified array
-   *
-   * @param array $errors
    *
    * @return void
    */

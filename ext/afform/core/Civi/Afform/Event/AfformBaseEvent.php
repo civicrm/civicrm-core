@@ -23,9 +23,6 @@ abstract class AfformBaseEvent extends GenericHookEvent {
 
   /**
    * AfformBaseEvent constructor.
-   * @param array $afform
-   * @param \Civi\Afform\FormDataModel $formDataModel
-   * @param \Civi\Api4\Generic\AbstractAction $apiRequest
    */
   public function __construct(array $afform, \Civi\Afform\FormDataModel $formDataModel, \Civi\Api4\Generic\AbstractAction $apiRequest) {
     $this->afform = $afform;

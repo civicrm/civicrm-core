@@ -17,9 +17,6 @@
 class CRM_Contribute_BAO_ContributionProduct extends CRM_Contribute_DAO_ContributionProduct {
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

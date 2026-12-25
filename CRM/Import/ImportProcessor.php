@@ -41,9 +41,6 @@ class CRM_Import_ImportProcessor {
     return $this->userJobID;
   }
 
-  /**
-   * @param int $userJobID
-   */
   public function setUserJobID(int $userJobID): void {
     $this->userJobID = $userJobID;
   }
@@ -92,9 +89,6 @@ class CRM_Import_ImportProcessor {
     return $this->formName;
   }
 
-  /**
-   * @param string $formName
-   */
   public function setFormName(string $formName) {
     $this->formName = $formName;
   }
@@ -115,9 +109,6 @@ class CRM_Import_ImportProcessor {
     return $this->validRelationships[$this->getContactType() . '_' . $this->getContactSubType()];
   }
 
-  /**
-   * @param array $validRelationships
-   */
   public function setValidRelationships(array $validRelationships) {
     $this->validRelationships[$this->getContactType() . '_' . $this->getContactSubType()] = $validRelationships;
   }
@@ -160,8 +151,6 @@ class CRM_Import_ImportProcessor {
    * We wrangle the label for custom fields to include the label since the
    * metadata  trait presents it in a more 'pure' form but the label is  appended for importing.
    *
-   * @param array $metadata
-   *
    * @throws \CRM_Core_Exception
    */
   public function setMetadata(array $metadata) {
@@ -183,9 +172,6 @@ class CRM_Import_ImportProcessor {
     return $this->mappingID;
   }
 
-  /**
-   * @param int $mappingID
-   */
   public function setMappingID(int $mappingID) {
     $this->mappingID = $mappingID;
   }
@@ -245,8 +231,6 @@ class CRM_Import_ImportProcessor {
    * We ensure that column numbers are set and that the fields are ordered by them.
    *
    * This would mean the fields could be loaded unsorted.
-   *
-   * @param array $mappingFields
    */
   public function setMappingFields(array $mappingFields) {
     $i = 0;
@@ -466,8 +450,6 @@ class CRM_Import_ImportProcessor {
   /**
    * Get the metadata for the field.
    *
-   * @param string $fieldName
-   *
    * @return array
    */
   protected function getFieldMetadata(string $fieldName): array {
@@ -478,8 +460,6 @@ class CRM_Import_ImportProcessor {
    * Is the field valid for this import.
    *
    * If not defined in metadata is is not valid.
-   *
-   * @param string $fieldName
    *
    * @return bool
    */
@@ -538,8 +518,6 @@ class CRM_Import_ImportProcessor {
 
   /**
    * Rekey the array by the column_number.
-   *
-   * @param array $mappingFields
    *
    * @return array
    */

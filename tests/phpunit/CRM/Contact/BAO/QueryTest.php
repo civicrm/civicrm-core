@@ -196,9 +196,6 @@ class CRM_Contact_BAO_QueryTest extends CiviUnitTestCase {
    *
    * @dataProvider dataProvider
    *
-   * @param array $formValues
-   * @param array $ids
-   *
    * @throws \CRM_Core_Exception
    */
   public function testSearch(array $formValues, array $ids): void {
@@ -1497,9 +1494,6 @@ civicrm_relationship.is_active = 1 AND
    *
    * @dataProvider relativeDateFilters
    *
-   * @param string $filter
-   * @param string $expectedWhere
-   *
    * @throws \CRM_Core_Exception
    */
   public function testRelativeDateFilters(string $filter, string $expectedWhere): void {
@@ -1641,9 +1635,6 @@ civicrm_relationship.is_active = 1 AND
    * Test that the privacy options operator is case-insensitive.
    *
    * @dataProvider privacyOperatorProvider
-   *
-   * @param string $operator
-   * @param string $expectedOperator
    */
   public function testPrivacyOperatorIsCaseInsensitive(string $operator, string $expectedOperator): void {
     $params = [

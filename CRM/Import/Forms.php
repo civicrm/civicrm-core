@@ -62,8 +62,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   }
 
   /**
-   * @param int $savedMappingID
-   *
    * @return CRM_Import_Forms
    */
   public function setSavedMappingID(int $savedMappingID): CRM_Import_Forms {
@@ -139,8 +137,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   /**
    * Get the submitted value, accessing it from whatever form in the flow it is
    * submitted on.
-   *
-   * @param string $fieldName
    *
    * @return mixed|null
    * @throws \CRM_Core_Exception
@@ -680,7 +676,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the url to download the relevant csv file.
-   * @param string $status
    *
    * @return string
    */
@@ -959,8 +954,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   }
 
   /**
-   * @param array $metaData
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

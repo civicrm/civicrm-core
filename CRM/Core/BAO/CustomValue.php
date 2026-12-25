@@ -223,9 +223,6 @@ class CRM_Core_BAO_CustomValue extends CRM_Core_DAO {
 
   /**
    * ACL clause for an APIv4 custom pseudo-entity (aka multi-record custom group).
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @return array
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

@@ -65,7 +65,6 @@ class EntityRepository {
   /**
    * Get the name of the entity a facade is based on.
    *
-   * @param string $entityName
    * @return string|null
    *   NULL if $entityName is not a facade.
    */
@@ -77,7 +76,6 @@ class EntityRepository {
   /**
    * Get the info declared by a facade itself, which overrides its parent's.
    *
-   * @param string $entityName
    * @return array
    *   e.g. ['where' => ['contact_type' => 'Individual'], 'title' => 'Individual', ...]
    */
@@ -187,8 +185,6 @@ class EntityRepository {
    *
    * Everything else (table, class, fields, paths, indices) comes from the parent entity.
    *
-   * @param array $facadeTypes
-   * @param array $entities
    * @return array
    * @throws \CRM_Core_Exception
    */

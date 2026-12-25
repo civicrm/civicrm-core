@@ -645,9 +645,6 @@ class CRM_Core_Menu {
   }
 
   /**
-   * @param $menu
-   * @param $path
-   *
    * @return array
    */
   public static function getReturnUrl(&$menu, $path) {
@@ -671,9 +668,6 @@ class CRM_Core_Menu {
   }
 
   /**
-   * @param $menu
-   * @param $path
-   *
    * @throws \CRM_Core_Exception
    */
   public static function fillComponentIds(&$menu, $path) {
@@ -808,8 +802,6 @@ class CRM_Core_Menu {
   }
 
   /**
-   * @param $pathArgs
-   *
    * @return mixed
    */
   public static function getArrayForPathArgs($pathArgs) {

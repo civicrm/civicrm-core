@@ -118,11 +118,6 @@ class AutoDefinition {
     return array_map('trim', $extraTags);
   }
 
-  /**
-   * @param \Symfony\Component\DependencyInjection\Definition $def
-   * @param \ReflectionClass $class
-   * @param array $docBlock
-   */
   protected static function applyTags(Definition $def, \ReflectionClass $class, array $docBlock): void {
     if (!empty($docBlock['internal'])) {
       $def->addTag('internal');
@@ -138,9 +133,6 @@ class AutoDefinition {
    * Find all `serviceTags` annotations that apply to a class -- either
    * directly or indirectly (via interface, trait, or parent-class).
    *
-   * @param \ReflectionClass $class
-   * @param array|null $docBlock
-   * @param bool $isTransitiveLookup
    * @return array|mixed
    */
   public static function findTags(\ReflectionClass $class, ?array $docBlock, bool $isTransitiveLookup) {
@@ -175,10 +167,6 @@ class AutoDefinition {
     return $result;
   }
 
-  /**
-   * @param \Symfony\Component\DependencyInjection\Definition $def
-   * @param \ReflectionClass $class
-   */
   protected static function applyConstructor(Definition $def, \ReflectionClass $class): void {
     if ($construct = $class->getConstructor()) {
       $constructAnno = ReflectionUtils::parseDocBlock($construct->getDocComment() ?? '');
@@ -190,9 +178,6 @@ class AutoDefinition {
 
   /**
    * Scan for any methods with `@inject`. They should be invoked via `$def->addMethodCall()`.
-   *
-   * @param \Symfony\Component\DependencyInjection\Definition $def
-   * @param \ReflectionClass $class
    */
   protected static function applyObjectMethods(Definition $def, \ReflectionClass $class): void {
     foreach ($class->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
@@ -212,8 +197,6 @@ class AutoDefinition {
    * Scan for any properties with `@inject`. They should be configured via `$def->setProperty()`
    * or via `injectPrivateProperty()`.
    *
-   * @param \Symfony\Component\DependencyInjection\Definition $def
-   * @param \ReflectionClass $class
    * @throws \Exception
    */
   protected static function applyObjectProperties(Definition $def, \ReflectionClass $class): void {

@@ -115,8 +115,6 @@ class ContactAutofillBasedOnCase {
   /**
    * Get the Case Role modes
    *
-   * @param string $contactType
-   * @param array $modes
    * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
@@ -136,7 +134,6 @@ class ContactAutofillBasedOnCase {
    * The case types and relationship types it reads don't change within a request
    * and are fetched once (see getCaseRolesByRelationshipName/getActiveRelationshipTypes).
    *
-   * @param string $contactType
    * @return array
    * @throws \CRM_Core_Exception
    */

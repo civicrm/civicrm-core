@@ -86,8 +86,6 @@ class CRM_Core_Payment_PayPalIPN {
   }
 
   /**
-   * @param array $input
-   *
    * @return void
    *
    * @throws \CRM_Core_Exception
@@ -230,8 +228,6 @@ class CRM_Core_Payment_PayPalIPN {
   }
 
   /**
-   * @param array $input
-   *
    * @return void
    * @throws \CRM_Core_Exception
    */
@@ -380,9 +376,6 @@ class CRM_Core_Payment_PayPalIPN {
 
   /**
    * Get PaymentProcessorID for PayPal
-   *
-   * @param array $input
-   * @param int|null $contributionRecurID
    *
    * @return int
    * @throws \CRM_Core_Exception

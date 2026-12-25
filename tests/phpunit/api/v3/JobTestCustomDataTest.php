@@ -132,8 +132,6 @@ class api_v3_JobTestCustomDataTest extends CiviUnitTestCase {
    *  - in safe mode NULL is not a conflict with any option but the other
    *   combos are a conflict.
    *
-   * @param array $dataSet
-   *
    */
   public function testBatchMergeCheckboxCustomFieldHandling(array $dataSet): void {
     $customFieldLabel = 'custom_' . $this->customStringCheckboxID;

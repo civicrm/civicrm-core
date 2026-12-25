@@ -64,9 +64,6 @@ class ContactDupeCheck extends AbstractBehavior {
   /**
    * Supervised & unsupervised rules are named by type, as they differ per site.
    *
-   * @param array $ruleGroup
-   * @param string $entityName
-   *
    * @return string
    */
   private static function getRuleName(array $ruleGroup, string $entityName): string {

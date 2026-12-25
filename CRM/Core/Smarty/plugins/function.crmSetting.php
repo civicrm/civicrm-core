@@ -19,9 +19,6 @@
 /**
  * Retrieve CiviCRM settings from the api for use in templates.
  *
- * @param $params
- * @param $smarty
- *
  * @return int|string|null
  */
 function smarty_function_crmSetting($params, &$smarty) {

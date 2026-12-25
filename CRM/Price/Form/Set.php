@@ -336,8 +336,6 @@ class CRM_Price_Form_Set extends CRM_Core_Form {
   /**
    * Get a title for the copy that no other price set has.
    *
-   * @param string $originalTitle
-   *
    * @return string
    */
   private function getCopyTitle(string $originalTitle): string {

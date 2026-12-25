@@ -375,7 +375,6 @@ SELECT acl.*
 
   /**
    * Event fired before an action is taken on an ACL record.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -435,8 +434,6 @@ SELECT acl.*
    * Returns NULL if CRM_ACL_BAO_Cache::build (effectively, CRM_ACL_BAO_ACL::getAllByContact)
    * returns no ACLs (active or not) for the contact.
    *
-   * @param int|null $contactID
-   * @param string $tableName
    * @return NULL|CRM_Core_DAO|object
    */
   private static function getOrderedActiveACLs(?int $contactID, string $tableName) {
@@ -513,8 +510,6 @@ SELECT g.*
   /**
    * Provides pseudoconstant list for `object_id` field.
    *
-   * @param string $fieldName
-   * @param array $params
    * @return array
    */
   public static function getObjectIdOptions(string $fieldName, array $params): array {

@@ -884,7 +884,6 @@ class CRM_Core_DAO extends DB_DataObject {
   /**
    * Set custom parameters to be saved by save().
    *
-   * @param array $customParams
    * @return static
    */
   public function setCustomParams(array $customParams): static {
@@ -1165,8 +1164,6 @@ class CRM_Core_DAO extends DB_DataObject {
    * If 'id' is supplied, an existing record will be updated
    * Otherwise a new record will be created.
    *
-   * @param array $record
-   *
    * @return static
    * @throws \CRM_Core_Exception
    */
@@ -1308,10 +1305,6 @@ class CRM_Core_DAO extends DB_DataObject {
   /**
    * Callback for `default_fallback` field values
    *
-   * @param array $record
-   * @param string $entityName
-   * @param string $fieldName
-   * @param array $field
    * @return mixed
    */
   public static function getDefaultFallbackValues(array $record, string $entityName, string $fieldName, array $field) {
@@ -2358,8 +2351,6 @@ SELECT contact_id
   }
 
   /**
-   * @param $string
-   *
    * @return string
    */
   public static function escapeString($string) {
@@ -2412,8 +2403,6 @@ SELECT contact_id
   }
 
   /**
-   * @param $string
-   *
    * @return string
    */
   public static function escapeWildCardString($string) {
@@ -3359,9 +3348,6 @@ SELECT contact_id
   /**
    * Format raw selectWhereClauses into SQL strings per field.
    *
-   * @param array $selectWhereClauses
-   * @param string $tableAlias
-   * @param array $fields
    * @return array
    */
   public static function formatSelectWhereClauses(array $selectWhereClauses, string $tableAlias, array $fields): array {
@@ -3397,8 +3383,6 @@ SELECT contact_id
   /**
    * ensure database name is 'safe', i.e. only contains word characters (includes underscores)
    * and dashes, and contains at least one [a-z] case insensitive.
-   *
-   * @param $database
    *
    * @return bool
    */

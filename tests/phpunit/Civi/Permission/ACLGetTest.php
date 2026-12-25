@@ -108,8 +108,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Function tests that an empty where hook returns no results.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetNoResultsHook(int $version): void {
@@ -129,8 +127,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    * Function tests that an empty where hook returns exactly 1 result with "view my contact".
    *
    * CRM-16512 caused contacts with Edit my contact to be able to view all records.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -155,8 +151,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Function tests that a user with "edit my contact" can edit themselves.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactEditHookWithEditMyContact(int $version): void {
@@ -179,8 +173,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Ensure contact permissions do not block contact-less location entities.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -215,8 +207,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Ensure contact permissions extend to related entities like email
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -303,8 +293,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Function tests all results are returned.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetAllResultsHook(int $version): void {
@@ -323,8 +311,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Function tests that deleted contacts are not returned.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -345,8 +331,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Test permissions limited by hook.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetHookLimitingHook(int $version): void {
@@ -366,8 +350,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Confirm that without check permissions we still get 2 contacts returned.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetHookLimitingHookDontCheck(int $version): void {
@@ -381,8 +363,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Check that id works as a filter.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -442,8 +422,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Check that pledge IS not returned.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetPledgeIDNotReturned(int $version): void {
@@ -487,8 +465,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Check that chaining doesn't bypass permissions
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetPledgeNotChainable(int $version): void {
@@ -527,9 +503,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * @dataProvider entities
    * confirm that without check permissions we still get 2 contacts returned
-   *
-   * @param string $entity
-   * @param int $apiVersion
    */
   public function testEntitiesGetHookLimitingHookNoCheck(string $entity, int $apiVersion): void {
     $this->_apiversion = $apiVersion;
@@ -549,9 +522,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * @dataProvider entities
    * confirm that without check permissions we still get 2 entities returned
-   *
-   * @param string $entity
-   * @param int $apiVersion
    */
   public function testEntitiesGetCoreACLLimitingHookNoCheck(string $entity, int $apiVersion): void {
     $this->_apiversion = $apiVersion;
@@ -572,9 +542,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * @dataProvider entities
    * confirm that with check permissions we don't get entities
-   *
-   * @param $entity
-   * @param $apiVersion
    */
   public function testEntitiesGetCoreACLLimitingCheck($entity, $apiVersion): void {
     $this->_apiversion = $apiVersion;
@@ -590,9 +557,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * @dataProvider entities
    * Function tests that an empty where hook returns no results
-   *
-   * @param string $entity
-   * @param int $apiVersion
    */
   public function testEntityGetNoResultsHook(string $entity, int $apiVersion): void {
     $this->_apiversion = $apiVersion;
@@ -621,8 +585,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Create 2 entities.
-   *
-   * @param string $entity
    */
   public function setUpEntities(string $entity): void {
     if ($entity === 'contribution') {
@@ -648,8 +610,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * Basic check that an un-permissioned call keeps working and permissioned call fails.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetActivityNoPermissions(int $version): void {
@@ -661,8 +621,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * View all activities is enough regardless of contact ACLs.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -680,8 +638,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * View all activities is required unless id is passed in.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetActivityViewAllContactsEnoughWithoutID(int $version): void {
@@ -692,8 +648,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Without view all activities contact level acls are used.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -710,8 +664,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Check the error message is not a permission error.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -740,8 +692,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    * (logically the same component limit should apply when they have access to view all too but....
    * adding test for 'how it is at the moment.)
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -766,8 +716,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Check that component related activity filtering works for CiviCase.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -800,8 +748,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    *
    * The activities api applies ACLs in a very limited circumstance, if id is passed in.
    * Otherwise it sticks with the blunt original permissions.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -872,8 +818,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * To leverage ACL permission to view an activity you must be able to see any of the contacts.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -895,8 +839,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    * Check that if the source contact is deleted but we can view the others we can see the activity.
    *
    * CRM-18409.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    * @throws \CRM_Core_Exception
@@ -922,8 +864,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    * Test get activities multiple ids with check permissions
    *
    * @see https://issues.civicrm.org/jira/browse/CRM-20441
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -951,8 +891,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    * Limit access to One contact
    *
    * @see https://issues.civicrm.org/jira/browse/CRM-20441
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
@@ -991,8 +929,6 @@ class ACLGetTest extends \CiviUnitTestCase {
    *
    * @see https://issues.civicrm.org/jira/browse/CRM-20441
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    * @dataProvider versionThreeAndFour
    */
@@ -1017,8 +953,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Get the contacts for the activity.
-   *
-   * @param $activity
    *
    * @return array
    */
@@ -1085,8 +1019,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testContactGetViaJoin(int $version): void {
@@ -1893,9 +1825,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Add a contact to a group, clearing the ACL cache so their new group-based ACLs apply.
-   *
-   * @param int $contactID
-   * @param int $groupID
    */
   private function addContactToGroup(int $contactID, int $groupID): void {
     GroupContact::create(FALSE)->setValues([
@@ -1907,8 +1836,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param array $permissions
-   *
    * @return int
    */
   private function createPermissionedUser(array $permissions): int {

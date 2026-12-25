@@ -73,8 +73,6 @@ class CRM_Core_BAO_StatusPreference extends CRM_Core_DAO_StatusPreference {
    * Callback for hook_civicrm_post().
    *
    * Clears the cached check results and preferences so the next check sees the change.
-   *
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(PostEvent $event): void {

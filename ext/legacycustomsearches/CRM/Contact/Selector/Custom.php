@@ -511,7 +511,6 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
    * Generate contact ID query.
    *
    * @param array $params
-   * @param $action
    * @param int $sortID
    * @param null $displayRelationshipType
    * @param string $queryOperator

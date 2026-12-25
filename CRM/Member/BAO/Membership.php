@@ -136,8 +136,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    *
    * @internal
    *
-   * @param array $params
-   *
    * @return array
    */
   public static function useFieldNames(array $params): array {
@@ -159,8 +157,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
 
   /**
    * Fill in dates, status and max_related before a membership is saved.
-   *
-   * @param \Civi\Core\Event\PreEvent $event
    *
    * @throws \CRM_Core_Exception
    */
@@ -195,8 +191,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
 
   /**
    * Remember the status and type of a membership being edited, after other pre hooks have run.
-   *
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre', priority: -200)]
   public static function _on_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
@@ -215,8 +209,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
 
   /**
    * Calculate missing dates and the status of a membership being saved.
-   *
-   * @param array $params
    *
    * @throws \CRM_Core_Exception
    */
@@ -286,8 +278,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   /**
    * Log and record activities after a membership is saved.
    *
-   * @param \Civi\Core\Event\PostEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
@@ -325,8 +315,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   /**
    * Add the line item, related memberships and recent item after other post
    * hooks, and after the membership's own post-commit callback is queued.
-   *
-   * @param \Civi\Core\Event\PostEvent $event
    *
    * @throws \CRM_Core_Exception
    */
@@ -468,9 +456,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    * Built from the membership type's own entry in the
    * 'default_membership_type_amount' price set - see
    * CRM_Price_BAO_PriceSet::getDefaultPriceSet().
-   *
-   * @param int $membershipTypeID
-   * @param int $membershipID
    *
    * @return array|null
    * @throws \CRM_Core_Exception
@@ -1305,8 +1290,6 @@ AND civicrm_membership.is_test = %2";
 
   /**
    * Get the contribution page id from the membership record.
-   *
-   * @param int $membershipID
    *
    * @return int
    *   contribution page id

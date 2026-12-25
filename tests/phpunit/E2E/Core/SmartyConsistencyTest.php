@@ -458,9 +458,6 @@ class SmartyConsistencyTest extends \CiviEndToEndTestCase {
    * Render a smarty template across several versions. All versions should yield
    * the same output.
    *
-   * @param string $template
-   * @param array $vars
-   * @param string $expect
    * @return void
    */
   protected function checkPortable(string $template, array $vars, string $expect): void {

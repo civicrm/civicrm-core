@@ -43,8 +43,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
   protected $enableBackgroundQueueOriginalValue;
 
   /**
-   * @param string $action
-   *
    * @return void
    * @throws \CRM_Core_Exception
    */
@@ -92,8 +90,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    * In this case primary contact and secondary contact both are identified by external identifier.
    *
    * @dataProvider getThousandSeparators
-   *
-   * @param string $thousandSeparator
    *
    * @throws \CRM_Core_Exception
    */
@@ -312,8 +308,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider getBooleanDataProvider
    *
-   * @param bool $isBackGroundProcessing
-   *
    * @throws \CRM_Core_Exception
    */
   public function testImportFromUserJobConfiguration(bool $isBackGroundProcessing): void {
@@ -343,8 +337,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $importMappings
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
@@ -393,8 +385,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    *  - default_value for each field.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isBackGroundProcessing
    *
    * @throws \CRM_Core_Exception
    */
@@ -971,9 +961,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $submittedValues
-   * @param array $importMappings
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -1083,8 +1070,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
 
   /**
    * Add a random extra option value
-   *
-   * @param string $optionGroup
    */
   protected function addRandomOption(string $optionGroup = 'payment_instrument'): void {
     $this->callAPISuccess('OptionValue', 'create', [
@@ -1100,8 +1085,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getDataSourceForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -1112,8 +1095,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
    * Get the import's mapField form.
    *
    * Defaults to contribution - other classes should override.
-   *
-   * @param array $submittedValues
    *
    * @return \Civi\Test\FormWrapper
    */
@@ -1126,8 +1107,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
    *
    * Defaults to contribution - other classes should override.
    *
-   * @param array $submittedValues
-   *
    * @return \Civi\Test\FormWrapper
    */
   protected function getPreviewForm(array $submittedValues): \Civi\Test\FormWrapper {
@@ -1135,10 +1114,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
   }
 
   /**
-   * @param array $submittedValues
-   * @param string $action
-   * @param array $entityConfiguration
-   *
    * @return \CRM_Import_DataSource_CSV
    * @throws \CRM_Core_Exception
    */
@@ -1157,8 +1132,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
   }
 
   /**
-   * @param array $mapping
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

@@ -199,9 +199,6 @@ class CRM_Case_Audit_Audit {
    */
 
   /**
-   * @param $a
-   * @param $b
-   *
    * @return int
    */
   public function compareActivities($a, $b) {

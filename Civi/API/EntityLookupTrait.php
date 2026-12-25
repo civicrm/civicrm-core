@@ -47,7 +47,6 @@ trait EntityLookupTrait {
   /**
    * Check if an entity can be looked up
    *
-   * @param string $nickname
    * @return bool
    */
   public function isDefined(string $nickname): bool {
@@ -57,7 +56,6 @@ trait EntityLookupTrait {
   /**
    * Retrieve entity definition (entityName string, identifier [keys/values])
    *
-   * @param string $nickname
    * @return array{entityName: string, identifier: array}|null
    */
   protected function getDefinition(string $nickname): ?array {

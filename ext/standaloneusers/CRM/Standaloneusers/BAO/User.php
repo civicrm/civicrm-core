@@ -49,7 +49,6 @@ class CRM_Standaloneusers_BAO_User extends CRM_Standaloneusers_DAO_User {
 
   /**
    * Event fired before an action is taken on a User record.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -76,7 +75,6 @@ class CRM_Standaloneusers_BAO_User extends CRM_Standaloneusers_DAO_User {
 
   /**
    * Event fired after an action is taken on a User record.
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {

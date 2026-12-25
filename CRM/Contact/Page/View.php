@@ -332,8 +332,6 @@ class CRM_Contact_Page_View extends CRM_Core_Page {
   }
 
   /**
-   * @param string $contactType
-   *
    * @return string
    */
   protected function getGroupOrganizationUrl(string $contactType): string {

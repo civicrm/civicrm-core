@@ -49,10 +49,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * An error occurred.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
    */
   public function addError(\PHPUnit\Framework\Test $test, \Throwable $t, float $time): void {
     $this
@@ -61,10 +57,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * A failure occurred.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \PHPUnit\Framework\AssertionFailedError $e
-   * @param float $time
    */
   public function addFailure(\PHPUnit\Framework\Test $test, \PHPUnit\Framework\AssertionFailedError $e, float $time): void {
     $this
@@ -105,10 +97,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * Incomplete test.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
    */
   public function addIncompleteTest(\PHPUnit\Framework\Test $test, \Throwable $t, float $time): void {
     $this
@@ -117,10 +105,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * Risky test.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
    *
    * @since  Method available since Release 4.0.0
    */
@@ -135,10 +119,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
   /**
    * Skipped test.
    *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
-   *
    * @since  Method available since Release 3.0.0
    */
   public function addSkippedTest(\PHPUnit\Framework\Test $test, \Throwable $t, float $time): void {
@@ -152,10 +132,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
   /**
    * Warning test.
    *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \PHPUnit\Framework\Warning $e
-   * @param float $time
-   *
    * @since  Method available since Release 3.0.0
    */
   public function addWarning(\PHPUnit\Framework\Test $test, \PHPUnit\Framework\Warning $e, float $time): void {
@@ -168,8 +144,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * A testsuite started.
-   *
-   * @param \PHPUnit\Framework\TestSuite $suite
    */
   public function startTestSuite(\PHPUnit\Framework\TestSuite $suite): void {
     $this->testSuiteLevel++;
@@ -177,8 +151,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * A testsuite ended.
-   *
-   * @param \PHPUnit\Framework\TestSuite $suite
    */
   public function endTestSuite(\PHPUnit\Framework\TestSuite $suite): void {
     $this->testSuiteLevel--;
@@ -190,8 +162,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * A test started.
-   *
-   * @param \PHPUnit\Framework\Test $test
    */
   public function startTest(\PHPUnit\Framework\Test $test): void {
     $this->testNumber++;
@@ -200,9 +170,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
 
   /**
    * A test ended.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param float $time
    */
   public function endTest(\PHPUnit\Framework\Test $test, float $time): void {
     if ($this->testSuccessful === TRUE) {
@@ -224,9 +191,6 @@ class TAP7 extends \PHPUnit\Util\Printer implements \PHPUnit\Framework\TestListe
     $this->testSuccessful = FALSE;
   }
 
-  /**
-   * @param \PHPUnit\Framework\Test $test
-   */
   private function writeDiagnostics(\PHPUnit\Framework\Test $test): void {
     if (!$test instanceof \PHPUnit\Framework\TestCase) {
       return;

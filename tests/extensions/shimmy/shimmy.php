@@ -82,9 +82,6 @@ function shimmy_civicrm_entityTypes(&$entityTypes) {
 /**
  * Assert that there is a service with a given name+type.
  *
- * @param string $class
- * @param string $expectServiceName
- * @param string $notServiceName
  * @throws \Exception
  */
 function _shimmy_assert_service_object(string $class, string $expectServiceName, string $notServiceName) {

@@ -43,8 +43,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
    *
    * Generates an html template for each angular-based dashlet.
    *
-   * @param $moduleName
-   * @param $module
    * @return array
    */
   public static function angularPartials($moduleName, $module): array {
@@ -94,9 +92,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
   /**
    * Enforce permission restrictions on Dashboards.
    *
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @return array
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
@@ -120,10 +115,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
 
   /**
    * Check dashlet permission for current user.
-   *
-   * @param array|null $permissions
-   * @param string|null $operator
-   * @param int|null $contactId
    *
    * @return bool
    *   true if user has permission to view dashlet

@@ -11,8 +11,6 @@ class DbUtilTest extends \CiviUnitTestCase {
   /**
    * Test parseSSL
    * @dataProvider queryStringProvider
-   * @param string $input
-   * @param array $expected
    */
   public function testParseSSL(string $input, array $expected) {
     $this->assertSame($expected, \Civi\Setup\DbUtil::parseSSL($input));
@@ -22,7 +20,6 @@ class DbUtilTest extends \CiviUnitTestCase {
    * A DSN which is not a well-formed URL should be reported as such.
    *
    * @dataProvider malformedDsnProvider
-   * @param string $dsn
    */
   public function testParseDsnRejectsMalformed(string $dsn) {
     $this->expectException(\InvalidArgumentException::class);
@@ -48,8 +45,6 @@ class DbUtilTest extends \CiviUnitTestCase {
 
   /**
    * @dataProvider serverProvider
-   * @param string $server
-   * @param string $expected
    */
   public function testEncodeServer(string $server, string $expected) {
     $this->assertSame($expected, \Civi\Setup\DbUtil::encodeServer($server));
@@ -73,10 +68,6 @@ class DbUtilTest extends \CiviUnitTestCase {
    * they agree on must also be readable by PEAR::DB at runtime.
    *
    * @dataProvider credentialProvider
-   * @param string $username
-   * @param string $password
-   * @param string $database
-   * @param string $server
    */
   public function testEncodeDsnRoundTrip(string $username, string $password, string $database, string $server = 'db.example.org:3306') {
     $db = [
@@ -121,8 +112,6 @@ class DbUtilTest extends \CiviUnitTestCase {
    * A well-formed DSN should survive parsing, including the socket notation.
    *
    * @dataProvider wellFormedDsnProvider
-   * @param string $dsn
-   * @param array $expected
    */
   public function testParseDsn(string $dsn, array $expected) {
     $this->assertSame($expected, \Civi\Setup\DbUtil::parseDsn($dsn));

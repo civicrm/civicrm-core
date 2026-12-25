@@ -37,8 +37,6 @@ interface DataSourceInterface {
    * This is function is called by the form object to get the DataSource's form snippet.
    *
    * It should add all fields necessary to get the data uploaded to the temporary table in the DB.
-   *
-   * @param \CRM_Import_Forms $form
    */
   public function buildQuickForm(\CRM_Import_Forms $form): void;
 
@@ -99,16 +97,12 @@ interface DataSourceInterface {
   public function getColumnHeaders(): array;
 
   /**
-   * @param int $limit
-   *
    * @return self
    */
   public function setLimit(int $limit): self;
 
   /**
    * Set the statuses to be retrieved.
-   *
-   * @param array $statuses
    *
    * @return self
    */
