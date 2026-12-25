@@ -39,19 +39,90 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
           'type' => $this->_docTypes[$docType],
         ],
       ];
-      $this->_testDocumentContent($formValues, $docType);
+      $returnContent = $this->renderDocument($formValues, $docType);
+      $this->assertStringContainsString('Hello Antonia D`souza', $returnContent);
+      $this->assertStringContainsString('Hello Anthony Collins', $returnContent);
+      $this->assertStringNotContainsString('{contact.', $returnContent);
     }
   }
 
   /**
-   *  Assert the content of document
+   * Tokens split across Word proofing/formatting runs are still replaced.
+   */
+  public function testPrintDocumentWithSplitTokenRuns(): void {
+    $formValues = [
+      'document_file' => [
+        'name' => __DIR__ . '/sample_documents/TemplateSplitRuns.docx',
+        'type' => $this->_docTypes['docx'],
+      ],
+    ];
+    $returnContent = $this->renderDocument($formValues, 'docx');
+    $this->assertStringContainsString('Hello Antonia D`souza,', $returnContent);
+    $this->assertStringContainsString('Hello Anthony Collins,', $returnContent);
+    $this->assertStringNotContainsString('{contact.', $returnContent);
+  }
+
+  /**
+   * Split tokens do not span visible breaks or inline objects.
+   */
+  public function testNormalizeDocumentTokenRunsBoundaries(): void {
+    $docxBoundaries = [
+      '<w:tab/>',
+      '<w:ptab w:relativeTo="margin" w:alignment="right" w:leader="none"/>',
+      '<w:br/>',
+      '<w:cr/>',
+      '<w:footnoteReference w:id="1"/>',
+    ];
+    foreach ($docxBoundaries as $boundary) {
+      $xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>'
+        . '<w:r><w:t>{contact.</w:t></w:r><w:r>' . $boundary . '</w:r><w:r><w:t>first_name}</w:t></w:r>'
+        . '</w:p></w:body></w:document>';
+      $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'docx');
+      $this->assertStringNotContainsString('{contact.first_name}', $result, $boundary);
+    }
+
+    $odtBoundaries = [
+      '<draw:frame/>',
+      '<text:tab/>',
+      '<text:line-break/>',
+      '<text:soft-page-break/>',
+    ];
+    foreach ($odtBoundaries as $boundary) {
+      $xml = '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"'
+        . ' xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"'
+        . ' xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0">'
+        . '<office:body><office:text><text:p>{contact.' . $boundary . 'first_name}</text:p></office:text></office:body>'
+        . '</office:document-content>';
+      $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'odt');
+      $this->assertStringNotContainsString('{contact.first_name}', $result, $boundary);
+    }
+  }
+
+  /**
+   * Multiple split tokens may share text nodes.
+   */
+  public function testNormalizeDocumentTokenRunsSharedNodes(): void {
+    $xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>'
+      . '<w:r><w:t>{a.x} {b.</w:t></w:r><w:r><w:t>y}</w:t></w:r>'
+      . '<w:r><w:t xml:space="preserve"> tail</w:t></w:r>'
+      . '</w:p></w:body></w:document>';
+    $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'docx');
+    $this->assertStringContainsString('{a.x} {b.y}', $result);
+    $this->assertStringContainsString('> tail</w:t>', $result);
+  }
+
+  /**
+   * Render the document content.
    *
    * @param array $formValues
    * @param string $type
    *
+   * @return string
+   *   The final document content with tags stripped.
+   *
    * @throws \CRM_Core_Exception
    */
-  public function _testDocumentContent(array $formValues, $type): void {
+  private function renderDocument(array $formValues, string $type): string {
     $html = [];
     /** @var CRM_Contact_Form_Task_PDF $form */
     $form = $this->getSearchFormObject('CRM_Contact_Form_Task_PDF', [], NULL, [
@@ -67,10 +138,7 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
 
     $fileName = pathinfo($formValues['document_file_path'], PATHINFO_FILENAME) . '.' . $type;
     $returnContent = CRM_Utils_PDF_Document::printDocuments($html, $fileName, $type, $zip, TRUE);
-    $returnContent = strip_tags($returnContent);
-
-    $this->assertTrue(!str_starts_with($returnContent, 'Hello Antonia D`souza'));
-    $this->assertTrue(!str_starts_with($returnContent, 'Hello Anthony Collins'));
+    return strip_tags($returnContent);
   }
 
 }
