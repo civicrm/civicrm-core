@@ -59,6 +59,9 @@ class TokenProcessor {
    *   - actionSchedule: DAO, the rule which triggered the mailing
    *     [for CRM_Core_BAO_ActionScheduler].
    *   - locale: string, the name of a locale (eg 'fr_CA') to use for {ts} strings in the view.
+   *   - tokenOverrides: array, token values to use directly, overriding those
+   *     evaluated by token providers, so examples can set specific values.
+   *     E.g. ['contact' => ['checksum' => 'cs=abc']]
    *   - schema: array, a list of fields that will be provided for each row.
    *     This is automatically populated with any general context
    *     keys, but you may need to add extra keys for token-row data.
@@ -352,7 +355,26 @@ class TokenProcessor {
   public function evaluate() {
     $event = new TokenValueEvent($this);
     $this->dispatcher->dispatch('civi.token.eval', $event);
+    $this->applyTokenOverrides();
     return $this;
+  }
+
+  /**
+   * Apply the token values supplied in the context, overriding evaluated values.
+   */
+  private function applyTokenOverrides(): void {
+    if (empty($this->context['tokenOverrides'])) {
+      return;
+    }
+    foreach ($this->getRows() as $row) {
+      foreach ($this->context['tokenOverrides'] as $entity => $fields) {
+        foreach ($fields as $field => $value) {
+          $row->format('text/plain')->tokens($entity, $field, $value);
+          // Drop any html value from a provider so fill() derives it from the override.
+          unset($this->rowValues[$row->tokenRow]['text/html'][$entity][$field]);
+        }
+      }
+    }
   }
 
   /**
