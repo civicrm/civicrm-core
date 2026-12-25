@@ -38,6 +38,30 @@ class CRM_Core_Config_MailerTest extends CiviUnitTestCase {
     parent::setUp();
   }
 
+  public function testSendTestWithReplacementMailer(): void {
+    $replacement = $this->createMock(Mail::class);
+    $replacement->expects($this->once())->method('send')->willThrowException(new Exception('Delivery failed'));
+    CRM_Utils_Hook::singleton()->setHook('civicrm_alterMailer', function (&$mailer, $driver, $params) use ($replacement) {
+      $this->assertSame('smtp', $driver);
+      $this->assertNotEmpty($params['localhost']);
+      $this->assertSame(30, $params['timeout']);
+      $mailer = $replacement;
+    });
+    $mailer = CRM_Utils_Mail::_createMailer('smtp', []);
+    $params = [
+      'from' => 'Sender <sender@example.org>',
+      'to' => 'Recipient <recipient@example.org>',
+      'toEmail' => 'recipient@example.org',
+      'subject' => 'Test for SMTP settings',
+      'text' => 'Test',
+    ];
+
+    $this->assertFalse(CRM_Utils_Mail::sendTest($mailer, $params));
+    $status = array_column(CRM_Core_Session::singleton()->getStatus(TRUE), NULL, 'title');
+    $this->assertStringContainsString('Delivery failed', $status['Mail Not Sent']['text']);
+    $this->assertStringNotContainsString('Your Sendmail path', $status['Mail Not Sent']['text']);
+  }
+
   public function testHookAlterMailer(): void {
     $test = $this;
     $mockMailer = new CRM_Utils_FakeObject([

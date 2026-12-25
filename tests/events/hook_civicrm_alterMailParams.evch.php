@@ -20,9 +20,10 @@ return new class() extends EventCheck implements HookInterface {
     // CRM_Utils_Mail::send() and by FlexMailer's DefaultSender.
     'abortMailSend' => ['type' => 'bool', 'for' => ['messageTemplate', 'singleEmail', 'flexmailer']],
 
-    // ## Envelope: singleEmail/messageTemplate
+    // ## Envelope: singleEmail/messageTemplate/testEmail
 
-    'from' => ['type' => 'string|NULL', 'for' => ['messageTemplate', 'singleEmail']],
+    'from' => ['type' => 'string|NULL', 'for' => ['messageTemplate', 'singleEmail', 'testEmail']],
+    'to' => ['type' => 'string', 'for' => 'testEmail'],
     'replyTo' => ['type' => 'string|NULL', 'for' => ['messageTemplate', 'singleEmail']],
     'returnPath' => ['type' => 'string|NULL', 'for' => ['messageTemplate', 'singleEmail']],
     'isEmailPdf' => ['type' => 'bool', 'for' => 'messageTemplate'],
@@ -48,7 +49,7 @@ return new class() extends EventCheck implements HookInterface {
 
     // ## Content
 
-    'subject' => ['for' => ['messageTemplate', 'singleEmail'], 'type' => 'string'],
+    'subject' => ['for' => ['messageTemplate', 'singleEmail', 'testEmail'], 'type' => 'string'],
     'text' => ['type' => 'string|NULL'],
     'html' => ['type' => 'string|NULL'],
 
@@ -113,7 +114,7 @@ return new class() extends EventCheck implements HookInterface {
     $msg = 'Non-conforming hook_civicrm_alterMailParams(..., $context)';
     $dump = print_r($params, 1);
 
-    $this->assertMatchesRegularExpression('/^(messageTemplate|civimail|singleEmail|flexmailer)$/',
+    $this->assertMatchesRegularExpression('/^(messageTemplate|civimail|singleEmail|testEmail|flexmailer)$/',
       $context, "$msg: Unrecognized context ($context)\n$dump");
 
     $contexts = [$context];

@@ -110,8 +110,10 @@ class CRM_Utils_MailTest extends CiviUnitTestCase {
       'preSendCallback' => ['CRM_Utils_MailTest', 'mailerError'],
     ]);
 
-    $this->assertFalse(CRM_Utils_Mail::send($params));
-    $this->assertSame('Unable to send email. Please report this message to the site administrator', CRM_Core_Session::singleton()->getStatus()[0]['text']);
+    $this->assertFalse(CRM_Utils_Mail::send($params, $errorMessage));
+    $this->assertStringContainsString('You shall not pass', $errorMessage);
+    $status = array_column(CRM_Core_Session::singleton()->getStatus(TRUE), NULL, 'title');
+    $this->assertSame('Unable to send email. Please report this message to the site administrator', $status['Mailing Error']['text']);
   }
 
   public function testEmptyText(): void {
@@ -190,6 +192,39 @@ class CRM_Utils_MailTest extends CiviUnitTestCase {
     $this->assertSame(60, substr_count($raw, $style));
     $this->assertLessThanOrEqual(998, max(array_map(fn($line) => strlen(rtrim($line, "\r")), explode("\n", $raw))));
     $mut->stop();
+  }
+
+  public function testErrorMessageForFilteredSmtpMailer(): void {
+    $mailer = CRM_Utils_Mail::_createMailer('smtp', []);
+    $message = CRM_Utils_Mail::errorMessage($mailer, new Exception('Connection refused'));
+    $this->assertStringContainsString('Your SMTP Server', $message);
+    $this->assertStringNotContainsString('Your Sendmail path', $message);
+  }
+
+  public function testSendTestReportsSendmailException(): void {
+    $delegate = $this->createMock(Mail::class);
+    $delegate->expects($this->once())->method('send')->willThrowException(new Exception('Failed to open sendmail'));
+    $mailer = new CRM_Utils_Mail_FilteredPearMailer('sendmail', [], $delegate);
+    $params = ['from' => 'Sender <sender@example.org>', 'toEmail' => 'recipient@example.org', 'text' => 'Test'];
+
+    $this->assertFalse(CRM_Utils_Mail::sendTest($mailer, $params));
+    $status = array_column(CRM_Core_Session::singleton()->getStatus(TRUE), NULL, 'title');
+    $this->assertSame('error', $status['Mail Not Sent']['type']);
+    $this->assertStringContainsString('Failed to open sendmail', $status['Mail Not Sent']['text']);
+    $this->assertStringContainsString('Your Sendmail path', $status['Mail Not Sent']['text']);
+    $this->assertStringNotContainsString('via SMTP', $status['Mail Not Sent']['text']);
+  }
+
+  public function testSendTestUsesProposedMailerWhenOutboundMailIsDisabled(): void {
+    Civi::settings()->set('mailing_backend', ['outBound_option' => CRM_Mailing_Config::OUTBOUND_OPTION_DISABLED]);
+    $mailer = CRM_Utils_Mail::_createMailer('mock', []);
+    $params = ['from' => 'Sender <sender@example.org>', 'toEmail' => 'recipient@example.org', 'text' => 'Test'];
+
+    $this->assertTrue(CRM_Utils_Mail::sendTest($mailer, $params));
+    $this->assertCount(1, $mailer->getDelegate()->sentMessages);
+    $status = CRM_Core_Session::singleton()->getStatus(TRUE);
+    $logOnly = defined('CIVICRM_MAIL_LOG') && !defined('CIVICRM_MAIL_LOG_AND_SEND');
+    $this->assertSame([$logOnly ? 'warning' : 'success'], array_column($status, 'type'));
   }
 
   /**
