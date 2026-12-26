@@ -189,4 +189,41 @@ class AbstractActionTest extends Api4TestBase {
     }
   }
 
+  /**
+   * The type of a param is read from its `@var` annotation. The native type is not reflected.
+   */
+  public function testParamTypeIsReadFromDocblock(): void {
+    $action = new class('Example', 'gogo') extends AbstractAction {
+
+      /**
+       * @var bool
+       */
+      protected $docblockType;
+
+      /**
+       * No annotation here.
+       */
+      protected ?bool $nativeType = NULL;
+
+      /**
+       * @var bool|null
+       */
+      protected ?bool $bothTypes = NULL;
+
+      public function _run(Result $result) {
+      }
+
+    };
+
+    $this->assertSame(['bool'], $action->getParamInfo('docblockType')['type']);
+    $this->assertSame(['bool'], $action->getParamInfo('bothTypes')['type']);
+    $this->assertArrayNotHasKey('type', $action->getParamInfo('nativeType'));
+
+    // The same goes for the rules that validate and cast the input.
+    $rules = $action->getParamRules();
+    $this->assertSame(['bool'], $rules['docblockType']['type']);
+    $this->assertSame(['bool'], $rules['bothTypes']['type']);
+    $this->assertArrayNotHasKey('type', $rules['nativeType']);
+  }
+
 }
