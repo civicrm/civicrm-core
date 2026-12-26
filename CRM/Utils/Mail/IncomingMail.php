@@ -54,16 +54,10 @@ class CRM_Utils_Mail_IncomingMail {
    */
   private $body;
 
-  /**
-   * @return string|null
-   */
   public function getBody(): ?string {
     return $this->body;
   }
 
-  /**
-   * @return array
-   */
   public function getAttachments(): array {
     return $this->attachments;
   }
@@ -74,37 +68,22 @@ class CRM_Utils_Mail_IncomingMail {
     return $this->action;
   }
 
-  /**
-   * @return int|null
-   */
   public function getQueueID(): ?int {
     return $this->queueID;
   }
 
-  /**
-   * @return int|null
-   */
   public function getJobID(): ?int {
     return $this->jobID;
   }
 
-  /**
-   * @return string|null
-   */
   public function getHash(): ?string {
     return $this->hash;
   }
 
-  /**
-   * @return ezcMailAddress
-   */
   public function getFrom(): ezcMailAddress {
     return $this->mail->from;
   }
 
-  /**
-   * @return string
-   */
   public function getSubject(): string {
     return (string) $this->mail->subject;
   }
@@ -117,8 +96,6 @@ class CRM_Utils_Mail_IncomingMail {
    * Is this a verp email.
    *
    * If the regex didn't find a match then no.
-   *
-   * @return bool
    */
   public function isVerp(): bool {
     return (bool) $this->action;
@@ -128,8 +105,6 @@ class CRM_Utils_Mail_IncomingMail {
    * Is this a bounce email.
    *
    * At the moment we are only able to detect verp bounces but maybe in the future...
-   *
-   * @return bool
    */
   public function isBounce() : bool {
     return $this->getAction() === 'b';

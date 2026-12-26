@@ -39,8 +39,6 @@ trait CRM_Contact_Form_ContactFormTrait {
    *
    * Override this for more complex retrieval as required by the form.
    *
-   * @return int|null
-   *
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */

@@ -86,9 +86,6 @@ trait CRM_Financial_Form_FrontEndPaymentFormTrait {
     $this->_mode = ($this->_action === CRM_Core_Action::PREVIEW) ? 'test' : 'live';
   }
 
-  /**
-   * @return string
-   */
   public function getPayLaterLabel(): string {
     if ($this->payLaterLabel) {
       return $this->payLaterLabel;
@@ -149,8 +146,6 @@ trait CRM_Financial_Form_FrontEndPaymentFormTrait {
 
   /**
    * Get the configured processors, including the pay later processor.
-   *
-   * @return array
    */
   protected function getProcessors(): array {
     $pps = [];
@@ -203,9 +198,6 @@ trait CRM_Financial_Form_FrontEndPaymentFormTrait {
     }
   }
 
-  /**
-   * @return bool
-   */
   public function isTest(): bool {
     return (bool) ($this->_action & CRM_Core_Action::PREVIEW);
   }

@@ -19,9 +19,6 @@ use CRM_Search_ExtensionUtil as E;
  */
 class Display {
 
-  /**
-   * @return array
-   */
   public static function getDisplayTypes(array $props, bool $onlyViewable = FALSE): array {
     try {
       if ($onlyViewable && !in_array('grouping', $props)) {
@@ -97,7 +94,6 @@ class Display {
 
   /**
    * Return settings for the crmSearchDisplay angular module.
-   * @return array
    */
   public static function getModuleSettings(): array {
     $viewableTypes = self::getDisplayTypes(['id', 'name'], TRUE);

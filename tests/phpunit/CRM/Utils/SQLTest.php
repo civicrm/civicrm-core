@@ -69,7 +69,6 @@ class CRM_Utils_SQLTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testIsSSLDSN
-   * @return array
    */
   public static function dsnProvider():array {
     return [

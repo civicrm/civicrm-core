@@ -1878,8 +1878,6 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
    *   'edit' or 'delete'. Other actions are not restricted.
    * @param int|null $userID
    *   Contact ID of the user, defaults to the logged in user.
-   *
-   * @return bool
    */
   public static function isActionAllowedForType(?string $activityTypeName, string $action, ?int $userID = NULL): bool {
     $allowed = self::getRestrictedActivityTypes()[$activityTypeName ?? ''][$action] ?? TRUE;
@@ -1901,8 +1899,6 @@ INNER JOIN  civicrm_option_group grp ON (grp.id = option_group_id AND grp.name =
    *   Values to update.
    * @param int|null $userID
    *   Contact ID of the user, defaults to the logged in user.
-   *
-   * @return bool
    */
   public static function isApiWriteAllowedForType(int $activityID, string $apiAction, array $values = [], ?int $userID = NULL): bool {
     $activityTypeID = CRM_Core_DAO::getFieldValue(__CLASS__, $activityID, 'activity_type_id', 'id', TRUE);

@@ -307,7 +307,6 @@ class CRM_Contribute_BAO_ContributionRecur extends CRM_Contribute_DAO_Contributi
    * @param array $params
    *   Recur contribution params
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    * @internal
    *
@@ -483,8 +482,6 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
    *   Parameters that should be overridden. Add unit tests if using parameters other than total_amount & financial_type_id.
    * @param bool $isFlattenLineItems
    *   Flatten line items by getting rid of extra price-set-id layer
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -1049,7 +1046,6 @@ LEFT  JOIN civicrm_line_item line  ON ( line.contribution_id = con.id AND line.e
    *
    * @internal
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public static function getRecurFromAddress(int $id): string {

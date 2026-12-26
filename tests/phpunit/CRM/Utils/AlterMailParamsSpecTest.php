@@ -18,9 +18,6 @@ class CRM_Utils_AlterMailParamsSpecTest extends CiviUnitTestCase {
     $this->useTransaction();
   }
 
-  /**
-   * @return array
-   */
   private function mailParams(): array {
     return [
       'from' => '"Test" <from@example.com>',

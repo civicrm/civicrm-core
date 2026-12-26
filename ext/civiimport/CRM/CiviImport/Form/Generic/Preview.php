@@ -25,8 +25,6 @@ class CRM_CiviImport_Form_Generic_Preview extends \CRM_CiviImport_Form_Preview {
 
   /**
    * Use the form name to create the tpl file name.
-   *
-   * @return string
    */
   public function getTemplateFileName(): string {
     return 'CRM/Import/Preview.tpl';

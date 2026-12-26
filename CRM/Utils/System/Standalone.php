@@ -140,7 +140,6 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
    *
    * @param int $userID
    * @param int $tokenTimeout Token validity in minutes (default 24 hours).
-   * @return bool
    */
   public function sendUserRegistrationEmail(int $userID, int $tokenTimeout = 1440): bool {
     if (!$this->isUserExtensionAvailable()) {
@@ -965,8 +964,6 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
    * Look up a Standalone role id by its name.
    *
    * @param string $role
-   *
-   * @return int|null
    */
   private function getUfRoleId($role): ?int {
     return \Civi\Api4\Role::get(FALSE)

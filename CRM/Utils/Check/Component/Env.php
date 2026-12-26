@@ -745,7 +745,6 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
    * This problem should generally be obvious after running web-based upgrader, but it's not obvious
    * in scripted+CLI upgrades.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1126,8 +1125,6 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
 
   /**
    * Let people know if they could improve performance by defining the exclude directory.
-   *
-   * @return array
    */
   public function checkExcludeDirectories(): array {
     $messages = [];
@@ -1145,8 +1142,6 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
 
   /**
    * Let people know if they could improve performance by defining the template compile check.
-   *
-   * @return array
    */
   public function checkTemplateCompileCheck(): array {
     $messages = [];
@@ -1271,8 +1266,6 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
    * Avoid issues with trailing slashes and mixed separators on windows.
    *
    * @param string $path
-   *
-   * @return string
    */
   private static function normalizePath($path): string {
     return rtrim(str_replace(DIRECTORY_SEPARATOR, '/', $path), '/');

@@ -632,7 +632,6 @@ class Container {
    * Determine which component will load ECMAScript Modules.
    *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-   * @return \object
    */
   public static function createEsmLoader($container): object {
     $name = \Civi::settings()->get('esm_loader');

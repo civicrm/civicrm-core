@@ -21,24 +21,17 @@ class CRM_Contribute_RecurTokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'ContributionRecur';
   }
 
-  /**
-   * @return array
-   */
   public function getCurrencyFieldName(): array {
     return ['currency'];
   }
 
   /**
    * Get tokens calculated from the recurring contribution's payment processor.
-   *
-   * @return array
    */
   protected function getBespokeTokens(): array {
     return [
@@ -105,8 +98,6 @@ class CRM_Contribute_RecurTokens extends CRM_Core_EntityTokens {
    * @param \Civi\Token\TokenRow $row
    * @param string $action
    *   cancel, billing or update.
-   *
-   * @return string
    */
   private function getSubscriptionUrl(TokenRow $row, string $action): string {
     $contributionRecurID = (int) $this->getFieldValue($row, 'id');
@@ -125,8 +116,6 @@ class CRM_Contribute_RecurTokens extends CRM_Core_EntityTokens {
 
   /**
    * Get fields which need to be returned to render another token.
-   *
-   * @return array
    */
   public function getDependencies(): array {
     return array_fill_keys(array_keys($this->getSubscriptionUrlActions()), 'payment_processor_id');

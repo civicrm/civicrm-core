@@ -22,8 +22,6 @@ class CRM_ACL_BAO_ACLEntityRole extends CRM_ACL_DAO_ACLEntityRole {
 
   /**
    * Whitelist of possible values for the entity_table field
-   *
-   * @return array
    */
   public static function entityTables(): array {
     return [

@@ -1497,8 +1497,6 @@ abstract class CRM_Core_Payment {
    *
    * @param array $result
    *   Array returned from doPayment().
-   *
-   * @return string|null
    */
   public function getPaymentStatusFromResult(array $result): ?string {
     if (!empty($result['payment_status'])) {
@@ -1919,8 +1917,6 @@ abstract class CRM_Core_Payment {
    * The exists to support historical event form logic where emails are sent
    * & the form postProcess hook is called before redirecting the browser where
    * the user is redirected.
-   *
-   * @return bool
    */
   public function supportsNoReturn(): bool {
     $billingMode = (int) $this->_paymentProcessor['billing_mode'];
@@ -1933,8 +1929,6 @@ abstract class CRM_Core_Payment {
    * The exists to support historical event form logic where emails are sent
    * & the form postProcess hook is called before redirecting the browser where
    * the user is redirected.
-   *
-   * @return bool
    */
   public function supportsNoReturnForRecurring(): bool {
     return $this->supportsNoReturn();

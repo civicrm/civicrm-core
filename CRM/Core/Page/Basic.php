@@ -368,8 +368,6 @@ abstract class CRM_Core_Page_Basic extends CRM_Core_Page {
    * @param string|null $sort
    * @param $action
    * @param array $links
-   *
-   * @return array
    */
   protected function getRows($sort, $action, array $links): array {
     $baoString = $this->getBAOName();
@@ -445,8 +443,6 @@ abstract class CRM_Core_Page_Basic extends CRM_Core_Page {
 
   /**
    * Get any properties that should always be present in each row (null if no value).
-   *
-   * @return array
    */
   protected function getExpectedRowProperties(): array {
     return [];

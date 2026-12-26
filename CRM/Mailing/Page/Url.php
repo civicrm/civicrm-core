@@ -98,7 +98,6 @@ class CRM_Mailing_Page_Url extends CRM_Core_Page {
    * click-through tracking. Then you don't have to take any untrusted inputs
    * and you can fix URL mistakes in realtime.
    *
-   * @return string
    * @link https://issues.civicrm.org/jira/browse/CRM-7103
    */
   protected function extractPassthroughParameters():string {

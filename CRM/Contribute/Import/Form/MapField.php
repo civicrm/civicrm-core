@@ -24,8 +24,6 @@ class CRM_Contribute_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     return 'contribution_import';
@@ -37,8 +35,6 @@ class CRM_Contribute_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
    * This applies to Contribution import as we put all contact fields in the metadata
    * but only present those used for a match in QuickForm - the civiimport extension has
    * more functionality to update and create.
-   *
-   * @return bool
    */
   protected function isFilterContactFields() : bool {
     return TRUE;
@@ -102,8 +98,6 @@ class CRM_Contribute_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
 
   /**
    * Get the mapping name per the civicrm_mapping_field.type_id option group.
-   *
-   * @return string
    */
   public function getMappingTypeName(): string {
     return 'Import Contribution';

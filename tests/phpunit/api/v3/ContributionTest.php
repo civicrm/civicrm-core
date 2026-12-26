@@ -623,9 +623,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @return array
-   */
   public static function createLocalizedContributionDataProvider(): array {
     return [
       [10, '.', ',', 'USD', TRUE],
@@ -1193,8 +1190,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * The refund financial transaction takes refund_trxn_id if passed in, even
    * when it is empty, falling back to trxn_id. The contribution keeps its
    * trxn_id unless a new one is passed in.
-   *
-   * @return array
    */
   public static function getRefundTrxnIDVariants(): array {
     return [
@@ -2151,8 +2146,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Completed renews, In Progress was never intended for contributions and
    * Partially paid is not valid for a repeat transaction.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public static function contributionStatusProvider(): array {
@@ -2651,8 +2644,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get dates for testing.
-   *
-   * @return array
    */
   public static function getScheduledDateData(): array {
     $result = [];
@@ -3975,8 +3966,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * @param array $params
    *   Params to overwrite with.
-   *
-   * @return array
    */
   protected function createReceiptableContributionPage(array $params = []): array {
     return $this->contributionPageCreate(array_merge([
@@ -4072,8 +4061,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * @param array $values
    * @param bool $latestOnly
    *   Only return the most recent match.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -4292,8 +4279,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get dates for testing.
-   *
-   * @return array
    */
   public static function getRepeatTransactionNextSchedData(): array {
     // Both these tests handle/test the case that next_sched_contribution_date is empty when Contribution.repeattransaction
@@ -4606,8 +4591,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Get the created membership ID.
-   *
-   * @return int
    */
   protected function getMembershipID(): int {
     return $this->ids['Membership']['default'];

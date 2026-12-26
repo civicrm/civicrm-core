@@ -335,8 +335,6 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
    * @param array $record
    *   Values being written, as passed to APIv3 or APIv4.
    * @param int|null $userID
-   *
-   * @return bool
    */
   private static function checkGroupWriteAccess(array $record, ?int $userID): bool {
     $groupNames = [];

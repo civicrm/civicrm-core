@@ -517,8 +517,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   /**
    * dataprovider for testIsDir
-   *
-   * @return array
    */
   public static function isDirProvider(): array {
     return [
@@ -541,8 +539,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   /**
    * dataprovider for testIsDirInvalidArgs
-   *
-   * @return array
    */
   public static function isDirInvalidArgsProvider(): array {
     return [
@@ -557,8 +553,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   /**
    * dataprovider for testIsDirWithOpenBasedir
-   *
-   * @return array
    */
   public static function isDirBasedirProvider(): array {
     return [
@@ -585,7 +579,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   /**
    * dataprovider for testMakeFilenameWithUnicode
-   * @return array
    */
   public static function makeFilenameWithUnicodeProvider(): array {
     return [
@@ -717,7 +710,6 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
 
   /**
    * Generate examples to test the safe file extension
-   * @return array
    */
   public static function safeFileExtensionExamples(): array {
     $cases = [

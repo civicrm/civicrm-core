@@ -1361,8 +1361,6 @@ WHERE     ct.id = cp.financial_type_id AND
    * @param int $priceSetID
    * @param array $field
    * @param int $id
-   *
-   * @return array
    */
   public static function getLine(&$params, &$lineItem, $priceSetID, $field, $id): array {
     $totalTax = 0;
@@ -1440,8 +1438,6 @@ WHERE     ct.id = cp.financial_type_id AND
 
   /**
    * Pseudoconstant options for the `extends` field
-   *
-   * @return array
    */
   public static function getExtendsOptions(): array {
     $enabledComponents = CRM_Core_Component::getEnabledComponents();
@@ -1479,8 +1475,6 @@ WHERE     ct.id = cp.financial_type_id AND
 
   /**
    * Whitelist of possible values for the entity_table field in PriceSetEntity
-   *
-   * @return array
    */
   public static function entityTables(): array {
     return [

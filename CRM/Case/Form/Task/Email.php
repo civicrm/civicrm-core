@@ -23,8 +23,6 @@ class CRM_Case_Form_Task_Email extends CRM_Case_Form_Task {
 
   /**
    * Getter for isSearchContext.
-   *
-   * @return bool
    */
   public function isSearchContext(): bool {
     return FALSE;
@@ -58,7 +56,6 @@ class CRM_Case_Form_Task_Email extends CRM_Case_Form_Task {
    *
    * The case handling should possibly be on the case form.....
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getSubject():string {
@@ -73,8 +70,6 @@ class CRM_Case_Form_Task_Email extends CRM_Case_Form_Task {
 
   /**
    * Get the result rows to email.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

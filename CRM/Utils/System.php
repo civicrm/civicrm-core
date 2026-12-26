@@ -1206,8 +1206,6 @@ class CRM_Utils_System {
 
   /**
    * Set the html header to direct robots not to index the page.
-   *
-   * @return void
    */
   public static function setNoRobotsFlag(): void {
     $region = CRM_Core_Region::instance('html-header', TRUE);

@@ -731,7 +731,6 @@ class QueueTest extends Api4TestBase {
   /**
    * Test that queue item permits updates to other fields, but not data.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testQueueItem(): void {

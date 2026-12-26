@@ -688,8 +688,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    * Get data to test validation on.
    *
    * Enough is email or any combo of first_name, last_name, custom field.
-   *
-   * @return array
    */
   public static function validateData(): array {
     return [
@@ -918,9 +916,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
     });
   }
 
-  /**
-   * @return array
-   */
   private function getRowErrorMapping(): array {
     return [
       ['name' => 'Contact.external_identifier'],

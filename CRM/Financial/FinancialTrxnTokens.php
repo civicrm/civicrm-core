@@ -19,16 +19,11 @@ class CRM_Financial_FinancialTrxnTokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'FinancialTrxn';
   }
 
-  /**
-   * @return array
-   */
   public function getCurrencyFieldName(): array {
     return ['currency'];
   }

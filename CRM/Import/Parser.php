@@ -73,10 +73,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    */
   private $availableCountries;
 
-  /**
-   *
-   * @return array
-   */
   public function getTrackingFields(): array {
     return [];
   }
@@ -87,8 +83,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get the relevant datasource object.
-   *
-   * @return \CRM_Import_DataSource|null
    */
   protected function getDataSourceObject(): ?CRM_Import_DataSource {
     $className = $this->getSubmittedValue('dataSource');
@@ -114,8 +108,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Has the import completed.
-   *
-   * @return bool
    *
    * @throws \CRM_Core_Exception
    */
@@ -163,8 +155,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get configured contact type.
-   *
-   * @return string
    */
   protected function getContactType(): string {
     return $this->getSubmittedValue('contactType') ?: $this->getContactTypeForEntity('Contact') ?? '';
@@ -172,8 +162,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get configured contact type.
-   *
-   * @return string|null
    */
   public function getContactSubType(): ?string {
     if (!$this->_contactSubType) {
@@ -200,8 +188,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get metadata for all importable fields in std getfields style format.
-   *
-   * @return array
    */
   public function getImportableFieldsMetadata(): array {
     return $this->importableFieldsMetadata;
@@ -263,8 +249,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Did the user specify duplicates should be skipped and not imported.
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   protected function isSkipDuplicates(): bool {
@@ -273,8 +257,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Is this a case where the user has opted to update existing contacts.
-   *
-   * @return bool
    */
   protected function isUpdateExisting(): bool {
     if (isset($this->getUserJob()['metadata']['entity_configuration'][$this->getBaseEntity()]['action'])) {
@@ -292,8 +274,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * Note we still need to check for external_identifier as it will hard-fail
    * if we duplicate.
-   *
-   * @return bool
    */
   protected function isIgnoreDuplicates(): bool {
     return ((int) $this->getSubmittedValue('onDuplicate')) === CRM_Import_Parser::DUPLICATE_NOCHECK;
@@ -301,8 +281,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Did the user specify duplicates should be filled with missing data.
-   *
-   * @return bool
    */
   protected function isFillDuplicates(): bool {
     return ((int) $this->getSubmittedValue('onDuplicate')) === CRM_Import_Parser::DUPLICATE_FILL;
@@ -344,8 +322,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get an array of available fields that support location types (e.g phone, street_address etc).
-   *
-   * @return array
    */
   public function getFieldsWhichSupportLocationTypes(): array {
     $values = [];
@@ -378,7 +354,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *   String to include in the exception (e.g '(Child of)' if we are validating
    *   a related contact.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function validateRequiredContactFields(string $contactType, array $params, bool $isPermitExistingMatchFields = TRUE, $prefixString = ''): void {
@@ -398,8 +373,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get the fields required for contact create.
-   *
-   * @return array
    */
   protected function getRequiredFieldsContactMatch(): array {
     return [['id', 'external_identifier']];
@@ -407,8 +380,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get the fields required for contact create.
-   *
-   * @return array
    */
   protected function getRequiredFieldsContactCreate(): array {
     return [
@@ -735,8 +706,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * @param string|array $requirement
    * @param array $params
-   *
-   * @return array
    */
   private function checkRequirement($requirement, array $params): array {
     $missing = [];
@@ -930,8 +899,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *   Only show fields for the type to import (not appropriate when looking up
    *   related contact fields).
    *
-   * @return array
-   *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -1099,8 +1066,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    * @param string|array|int $value
    * @param string $key
    * @param string $prefixString
-   *
-   * @return array
    */
   protected function getInvalidValues($value, string $key = '', string $prefixString = ''): array {
     $errors = [];
@@ -1163,8 +1128,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get the default country for the site.
-   *
-   * @return int
    */
   protected function getSiteDefaultCountry(): int {
     if ($this->siteDefaultCountry === NULL) {
@@ -1178,8 +1141,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * @param string $fieldName
    * @param string $importedValue
-   *
-   * @return bool
    */
   protected function isAmbiguous(string $fieldName, $importedValue): bool {
     return !empty($this->ambiguousOptions[$fieldName][$this->getComparisonValue($importedValue)]);
@@ -1221,8 +1182,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get metadata for all importable fields.
-   *
-   * @return array
    */
   public function getFieldsMetadata() : array {
     if (empty($this->importableFieldsMetadata)) {
@@ -1234,8 +1193,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Get a list of entities this import supports.
-   *
-   * @return array
    */
   public function getImportEntities() : array {
     return [
@@ -1252,7 +1209,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *   Field detail as would be saved in field_mapping table
    *   or as returned from getMappingFieldFromMapperInput
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getMappedFieldLabel(array $mappedField): string {
@@ -1293,8 +1249,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    * This is the same format as saved in civicrm_mapping_field except
    * that location_type_id = 'Primary' rather than empty where relevant.
    * Also 'im_provider_id' is mapped to the 'real' field name 'provider_id'
-   *
-   * @return array
    */
   protected function getFieldMappings(): array {
     $mappedFields = $this->getUserJob()['metadata']['import_mappings'] ?? [];
@@ -1412,8 +1366,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    * @param string|null $contactType
    *   If supplied the contact will be validated against this type.
    * @param int|null $contactID
-   *
-   * @return int|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -1568,7 +1520,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    * Otherwise return the merged to contact ID or throw an exception if none found.
    *
    * @param int $contactID
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getMergedToContactIfDeleted($contactID): int {

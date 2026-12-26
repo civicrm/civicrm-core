@@ -279,8 +279,6 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
 
   /**
    * Get all expected types.
-   *
-   * @return array
    */
   public function getExpectedContactTypes(): array {
     return [
@@ -445,8 +443,6 @@ class CRM_Contact_BAO_ContactType_ContactTypeTest extends CiviUnitTestCase {
 
   /**
    * Get subtypes for all main types.
-   *
-   * @return array
    */
   public function getExpectedAllSubtypes(): array {
     return array_merge(

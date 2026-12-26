@@ -260,8 +260,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
 
   /**
    * Get the statuses for Import Jobs.
-   *
-   * @return array
    */
   public static function getStatuses(): array {
     return [
@@ -310,8 +308,6 @@ class CRM_Core_BAO_UserJob extends CRM_Core_DAO_UserJob {
    *   -class
    *   -entity
    *   -url
-   *
-   * @return array
    */
   public static function getTypes(): array {
     $types = Civi::cache('metadata')->get('UserJobTypes');

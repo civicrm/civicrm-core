@@ -114,7 +114,6 @@ abstract class CRM_Core_Component_Info {
 
   /**
    * Name of the module-extension coupled with this component
-   * @return string
    */
   public function getExtensionName(): string {
     return CRM_Utils_String::convertStringToSnakeCase($this->name);

@@ -39,8 +39,6 @@ class CRM_Contact_Form_Task_PrintMailingLabelTest extends CiviUnitTestCase {
    *
    * This is currently also the setting default but that could change and the tests
    * are not testing that.
-   *
-   * @return string
    */
   protected function getDefaultMailingFormat(): string {
     return "{contact.addressee}\n{contact.street_address}\n{contact.supplemental_address_1}\n{contact.supplemental_address_2}\n{contact.supplemental_address_3}\n{contact.city}{, }{contact.state_province}{ }{contact.postal_code}\n{contact.country}";
@@ -190,9 +188,6 @@ NETHERLANDS';
     return '';
   }
 
-  /**
-   * @return array
-   */
   public function createTestAddresses(): array {
     $contactIDs = [
       $this->individualCreate([

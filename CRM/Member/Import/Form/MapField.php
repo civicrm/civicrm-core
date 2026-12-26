@@ -70,8 +70,6 @@ class CRM_Member_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
 
   /**
    * Get the mapping name per the civicrm_mapping_field.type_id option group.
-   *
-   * @return string
    */
   public function getMappingTypeName(): string {
     return 'Import Membership';
@@ -79,8 +77,6 @@ class CRM_Member_Import_Form_MapField extends CRM_CiviImport_Form_MapField {
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     return 'membership_import';

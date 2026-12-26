@@ -428,8 +428,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    *
    * @param string $label
    *  Generally either contribution or membership.
-   *
-   * @return string
    */
   protected function getPriceFieldLabel(string $label): string {
     return 'price_' . $this->ids['PriceField'][$label];
@@ -615,8 +613,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
 
   /**
    * Get the params for a basic simple submit.
-   *
-   * @return array
    */
   protected function getBasicSubmitParams(): array {
     return [

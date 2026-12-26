@@ -923,7 +923,6 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
 
   /**
    * dataprovider for testGetCaseActivityQuery
-   * @return array
    */
   public static function caseActivityQueryProvider(): array {
     return [

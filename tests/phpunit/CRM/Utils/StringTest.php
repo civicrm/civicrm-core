@@ -142,9 +142,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @return array
-   */
   public static function parsePrefixData(): array {
     $cases = [];
     $cases[] = ['administer CiviCRM', NULL, [NULL, 'administer CiviCRM']];
@@ -167,9 +164,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
     $this->assertEquals($expected, $actual);
   }
 
-  /**
-   * @return array
-   */
   public static function booleanDataProvider(): array {
     // array(0 => $input, 1 => $expectedOutput)
     $cases = [];
@@ -258,7 +252,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
   /**
    * Used for testNormalizeImageURL above
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @noinspection HttpUrlsUsage
    */
@@ -330,8 +323,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * Used for testSimpleParseUrl above
-   *
-   * @return array
    */
   public static function parseURLProvider(): array {
     return [
@@ -448,8 +439,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testConvertStringToSnakeCase
-   *
-   * @return array
    */
   public static function convertStringToSnakeCaseProvider(): array {
     return [
@@ -497,8 +486,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testConvertStringToCamel
-   *
-   * @return array
    */
   public static function convertStringToCamelProvider(): array {
     return [
@@ -549,8 +536,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testConvertStringToDash
-   *
-   * @return array
    */
   public static function convertStringToDashProvider(): array {
     return [

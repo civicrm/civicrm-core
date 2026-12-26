@@ -580,7 +580,6 @@ class CRM_Report_Form extends CRM_Core_Form {
 
   /**
    * Get the number of rows to show
-   * @return int
    */
   public function getRowCount(): int {
     return $this->_rowCount;
@@ -1189,8 +1188,6 @@ class CRM_Report_Form extends CRM_Core_Form {
    * Note you can implement hook_civicrm_alterReportVar('actions', ...)
    * which indirectly allows setting _outputMode if the user chooses
    * your action.
-   *
-   * @return string
    */
   public function getOutputMode():string {
     return $this->_outputMode;
@@ -1198,8 +1195,6 @@ class CRM_Report_Form extends CRM_Core_Form {
 
   /**
    * Getter for report header form field value
-   *
-   * @return string
    */
   public function getReportHeader():string {
     return $this->_formValues['report_header'] ?? '';
@@ -1207,8 +1202,6 @@ class CRM_Report_Form extends CRM_Core_Form {
 
   /**
    * Getter for report footer form field value
-   *
-   * @return string
    */
   public function getReportFooter():string {
     return $this->_formValues['report_footer'] ?? '';
@@ -1259,9 +1252,6 @@ class CRM_Report_Form extends CRM_Core_Form {
     return $this->_defaults;
   }
 
-  /**
-   * @return array
-   */
   protected function getFieldsToExcludeFromPurification(): array {
     return ['report_header', 'report_footer'];
   }
@@ -3347,8 +3337,6 @@ class CRM_Report_Form extends CRM_Core_Form {
    *
    * @param string $sql
    *   Query without LIMIT clause.
-   *
-   * @return int
    */
   protected function countRowsFound(string $sql): int {
     if (!$this->optimisedForOnlyFullGroupBy) {

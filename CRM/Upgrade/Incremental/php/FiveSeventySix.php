@@ -100,7 +100,6 @@ class CRM_Upgrade_Incremental_php_FiveSeventySix extends CRM_Upgrade_Incremental
    *
    * It would be nice to delete the message template but who knows there could be a gotcha.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function removeEventCartAssets(): bool {
@@ -129,7 +128,6 @@ class CRM_Upgrade_Incremental_php_FiveSeventySix extends CRM_Upgrade_Incremental
    *
    * It would be nice to delete the message template but who knows there could be a gotcha.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function migrateEventCartID(): bool {

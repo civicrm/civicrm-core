@@ -102,7 +102,6 @@ class CRM_Member_Form_Task_PDFLetter extends CRM_Member_Form_Task {
    * @param array $membershipIDs
    * @param $html_message
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @internal
    *
@@ -126,8 +125,6 @@ class CRM_Member_Form_Task_PDFLetter extends CRM_Member_Form_Task {
 
   /**
    * Get the token processor schema required to list any tokens for this task.
-   *
-   * @return array
    */
   public function getTokenSchema(): array {
     return ['membershipId', 'contactId'];

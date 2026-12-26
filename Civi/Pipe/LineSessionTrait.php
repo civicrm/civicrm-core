@@ -136,9 +136,6 @@ trait LineSessionTrait {
     }
   }
 
-  /**
-   * @return int
-   */
   public function getBufferSize(): int {
     return $this->bufferSize;
   }
@@ -152,9 +149,6 @@ trait LineSessionTrait {
     return $this;
   }
 
-  /**
-   * @return string|null
-   */
   public function getResponsePrefix(): ?string {
     return $this->responsePrefix;
   }

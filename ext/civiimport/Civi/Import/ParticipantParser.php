@@ -31,8 +31,6 @@ class ParticipantParser extends ImportParser {
    *  - name
    *  - id (generally the same as name)
    *  - label
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -58,8 +56,6 @@ class ParticipantParser extends ImportParser {
 
   /**
    * Get a list of entities this import supports.
-   *
-   * @return array
    */
   public function getImportEntities() : array {
     return [
@@ -167,7 +163,6 @@ class ParticipantParser extends ImportParser {
   /**
    * Set up field metadata.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function setFieldMetadata(): void {
@@ -227,8 +222,6 @@ class ParticipantParser extends ImportParser {
 
   /**
    * Get the required fields.
-   *
-   * @return array
    */
   public function getRequiredFields(): array {
     return [[$this->getRequiredFieldsForMatch(), $this->getRequiredFieldsForCreate()]];
@@ -236,8 +229,6 @@ class ParticipantParser extends ImportParser {
 
   /**
    * Get required fields to create a contribution.
-   *
-   * @return array
    */
   public function getRequiredFieldsForCreate(): array {
     return ['Participant.event_id', 'Participant.status_id'];
@@ -245,8 +236,6 @@ class ParticipantParser extends ImportParser {
 
   /**
    * Get required fields to match a contribution.
-   *
-   * @return array
    */
   public function getRequiredFieldsForMatch(): array {
     return [['Participant.id']];

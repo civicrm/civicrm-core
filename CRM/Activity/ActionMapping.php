@@ -101,7 +101,6 @@ class CRM_Activity_ActionMapping extends \Civi\ActionSchedule\MappingBase {
    *
    * @param array $defaultParams
    *
-   * @return \CRM_Utils_SQL_Select
    * @see RecipientBuilder
    */
   public function createQuery($schedule, $phase, $defaultParams): CRM_Utils_SQL_Select {

@@ -35,7 +35,6 @@ class CRM_Utils_System_Joomla extends CRM_Utils_System_Base {
 
   /**
    * @internal
-   * @return bool
    */
   public function isLoaded(): bool {
     return class_exists('\Joomla\CMS\Factory');

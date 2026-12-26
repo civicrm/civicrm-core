@@ -20,7 +20,6 @@ class CRM_Core_I18n_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Test tables to translate
-   * @return array
    */
   public static function translateTables(): array {
     $tables = [];

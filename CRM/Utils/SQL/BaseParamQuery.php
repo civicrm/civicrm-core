@@ -174,8 +174,6 @@ class CRM_Utils_SQL_BaseParamQuery implements ArrayAccess {
    * Has an offset been set.
    *
    * @param string $offset
-   *
-   * @return bool
    */
   public function offsetExists($offset): bool {
     return isset($this->params[$offset]);

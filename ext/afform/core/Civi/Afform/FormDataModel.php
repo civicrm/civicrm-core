@@ -367,7 +367,6 @@ class FormDataModel {
    *
    * @param string $fieldName
    * @param string[] $entityList
-   * @return array
    */
   public static function getSearchFieldEntityType($fieldName, $entityList): array {
     $prefix = strpos($fieldName, '.') ? explode('.', $fieldName)[0] : NULL;

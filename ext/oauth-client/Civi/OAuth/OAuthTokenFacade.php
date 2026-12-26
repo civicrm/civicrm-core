@@ -23,7 +23,6 @@ class OAuthTokenFacade {
    *   - cred: array, extra credentialing options to pass to the "token" URL
    *   (via getAccessToken($tokenOptions)), eg "username", "password", "code", "code_verifier"
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @see \League\OAuth2\Client\Provider\AbstractProvider::getAccessToken()
    */

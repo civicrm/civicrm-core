@@ -24,9 +24,6 @@ class StaticProvider extends AdhocProvider {
   protected $records;
   protected $fields;
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.resolve' => [

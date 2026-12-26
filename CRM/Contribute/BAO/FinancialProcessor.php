@@ -247,15 +247,11 @@ class CRM_Contribute_BAO_FinancialProcessor {
     }
   }
 
-  /**
-   * @return int|null
-   */
   private function getUpdatedAccountsReceivableAccount(): ?int {
     return $this->getAccountsReceivableAccount($this->getUpdatedContributionValue('financial_type_id'));
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function updateFinancialRecordsOnContributionCreate(): void {
@@ -376,8 +372,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * processor transaction awaiting completion) - in both cases nothing has actually
    * been paid yet, and the amount outstanding was booked to accounts receivable
    * rather than an asset account.
-   *
-   * @return bool
    */
   private function wasOriginalBalanceOwedToAccountsReceivable(): bool {
     return ($this->getOriginalContributionStatus() === 'Pending' && $this->getOriginalContribution()->is_pay_later)
@@ -392,8 +386,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * is_post_payment_create before this is ever called) - a direct
    * Contribution.create call that skips that is unsupported and would
    * create incorrect financial records, so warn and decline to act.
-   *
-   * @return bool
    */
   private function isSupportedContributionStatusChange(): bool {
     // Pending and In Progress both represent an unpaid contribution. Moving
@@ -413,8 +405,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * @param $financial_type_id
    * @param mixed $taxAmount
    * @param int $trxnID
-   *
-   * @return void
    */
   private function createTaxFinancialItem(array $itemParams, $financial_type_id, $taxAmount, int $trxnID): void {
     $itemParams['description'] = \Civi::settings()->get('tax_term');
@@ -463,9 +453,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return $trxn->id;
   }
 
-  /**
-   * @return bool
-   */
   private function isRecordAccountsReceivable(): bool {
     return Civi::settings()
       ->get('always_post_to_accounts_receivable') && $this->isCompletedTransaction();
@@ -480,9 +467,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return CRM_Financial_BAO_FinancialAccount::getFinancialAccountForFinancialTypeByRelationship($financialTypeID, 'Accounts Receivable Account is');
   }
 
-  /**
-   * @return float
-   */
   private function getUpdatedTaxAmount(): float {
     $taxAmount = 0.0;
     foreach ($this->getUpdatedLineItems() as $submittedLineItem) {
@@ -491,9 +475,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return $taxAmount;
   }
 
-  /**
-   * @return float
-   */
   private function getUpdatedTotalAmount(): float {
     $totalAmount = 0.0;
     foreach ($this->getUpdatedLineItems() as $submittedLineItem) {
@@ -508,8 +489,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * contribution object is loaded but not treated as the pre-change state)
    * so this can't be read off $this->getOriginalContribution()->total_amount
    * the way the isUpdate() path does.
-   *
-   * @return float
    */
   private function getOriginalTotalAmount(): float {
     $totalAmount = 0.0;
@@ -520,9 +499,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return $totalAmount;
   }
 
-  /**
-   * @return string|null
-   */
   public function getUpdatedAmountLevel(): ?string {
     // update line item with changed line total and other information. A resurrected
     // line counts here too, same as a changed one.
@@ -547,9 +523,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return $updateAmountLevel;
   }
 
-  /**
-   * @return bool
-   */
   private function isUnpaidAndNotPayLater(): bool {
     // Checking $this->getInputValue('is_pay_later') means we only pick this up if
     // is_pay_later has been passed in - this feels like a mistake but it
@@ -597,8 +570,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * Get the financial account for the item associated with the new transaction.
    *
    * @param int $default
-   *
-   * @return int
    */
   private function getFinancialAccountForStatusChangeTrxn($default): int {
     $relationshipType = [
@@ -622,7 +593,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * The payment_processor feels like an old brittle semi-supported value and configuring
    * appropriate payment types makes more sense.
    *
-   * @return int
    * @throws CRM_Core_Exception
    */
   private function getToFinancialAccount(): int {
@@ -729,7 +699,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @return array
    * @throws CRM_Core_Exception
    */
   private function getTrxnParams(): array {
@@ -910,8 +879,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
 
   /**
    * Does this contribution status update represent a refund.
-   *
-   * @return bool
    */
   private function isContributionUpdateARefund(): bool {
     if ('Completed' !== $this->getOriginalContributionStatus()) {
@@ -1002,8 +969,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    *
    * @param array $trxnParams
    *   Financial trxn params
-   *
-   * @return null|int
    */
   private function recordAlwaysAccountsReceivable($trxnParams): ?int {
     $params = $trxnParams;
@@ -1018,8 +983,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    *
    * Function is very complicated - is there a reason? It probably just dates
    * back to when the contribution objects were unreliably loaded.
-   *
-   * @return bool
    */
   private function isPaymentInstrumentChange(): bool {
     if (array_key_exists('payment_instrument_id', $this->inputValues)) {
@@ -1267,9 +1230,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     $this->createFinancialItem($params, $trxnId);
   }
 
-  /**
-   * @return bool
-   */
   private function isUpdate(): bool {
     return !empty($this->originalContribution);
   }
@@ -1404,9 +1364,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return $previousItem['financial_account_id'] !== $this->getRevenueAccountForType($newLineItem['financial_type_id']);
   }
 
-  /**
-   * @return int
-   */
   public function getContributionID(): int {
     return $this->getUpdatedContribution()->id;
   }

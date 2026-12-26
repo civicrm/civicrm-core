@@ -168,8 +168,6 @@ trait FormTrait {
    * it's hard to see how to do that.
    *
    * @param string $name
-   *
-   * @return mixed
    */
   protected function getValueSetOnForm($name): mixed {
     return $this->form->getValueSetOnForm($name);

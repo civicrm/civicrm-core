@@ -112,8 +112,6 @@ class CRM_Case_Form_CustomDataTest extends CiviCaseTestCase {
 
   /**
    * data provider for testChangeCustomDataFormattedDetails
-   *
-   * @return array
    */
   public static function customDataProvider(): array {
     return [

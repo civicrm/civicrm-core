@@ -32,8 +32,6 @@ class CRM_Event_Form_Task_Delete extends CRM_Event_Form_Task {
 
   /**
    * Build all the data structures needed to build the form.
-   *
-   * @return void
    */
   public function preProcess(): void {
 
@@ -46,9 +44,6 @@ class CRM_Event_Form_Task_Delete extends CRM_Event_Form_Task {
 
   /**
    * Build the form object.
-   *
-   *
-   * @return void
    */
   public function buildQuickForm(): void {
     foreach ($this->_participantIds as $participantId) {
@@ -69,7 +64,6 @@ class CRM_Event_Form_Task_Delete extends CRM_Event_Form_Task {
    * Process the form after the input has been submitted and validated.
    *
    *
-   * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */

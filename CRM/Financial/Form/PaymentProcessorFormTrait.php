@@ -11,7 +11,6 @@ trait CRM_Financial_Form_PaymentProcessorFormTrait {
   /**
    * Get the payment processors that are available on the form.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getAvailablePaymentProcessors(): array {
@@ -94,8 +93,6 @@ trait CRM_Financial_Form_PaymentProcessorFormTrait {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getPaymentProcessorID(): ?int {
     return isset($this->_paymentProcessor['id']) ? (int) $this->_paymentProcessor['id'] : NULL;

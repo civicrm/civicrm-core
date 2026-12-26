@@ -207,7 +207,6 @@ trait CRM_Core_Resources_CollectionTrait {
   /**
    * Get a list of all snippets in this collection.
    *
-   * @return iterable
    * @see CRM_Core_Resources_CollectionInterface::getAll()
    */
   public function getAll(): iterable {
@@ -384,8 +383,6 @@ trait CRM_Core_Resources_CollectionTrait {
   /**
    * Get a fully-formed/altered list of settings, including the results of
    * any callbacks/listeners.
-   *
-   * @return array
    */
   public function getSettings(): array {
     $s = &$this->findCreateSettingSnippet();
@@ -397,9 +394,6 @@ trait CRM_Core_Resources_CollectionTrait {
     return $result;
   }
 
-  /**
-   * @return array
-   */
   public function &findCreateSettingSnippet($options = []): array {
     $snippet = &$this->get('settings');
     if ($snippet !== NULL) {

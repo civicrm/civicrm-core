@@ -55,7 +55,6 @@ trait Api4TestTrait {
    * @param array|string|int $idOrFilters
    *   Either the entity id or filters like ['name' => 'foo']
    * @param array $select
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getTestRecord(string $entityName, array|string|int $idOrFilters, array $select = []): array {

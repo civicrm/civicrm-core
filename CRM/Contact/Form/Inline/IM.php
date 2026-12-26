@@ -84,8 +84,6 @@ class CRM_Contact_Form_Inline_IM extends CRM_Contact_Form_Inline {
 
   /**
    * Set defaults for the form.
-   *
-   * @return array
    */
   public function setDefaultValues(): array {
     return $this->setBlockDefaultValues($this->_ims, 'im', $this->_blockCount, CRM_Core_BAO_LocationType::getDefault()->id);

@@ -164,8 +164,6 @@ class CRM_Core_BAO_NavigationTest extends CiviUnitTestCase {
 
   /**
    * Get the id of the first report instance of the current domain.
-   *
-   * @return int
    */
   private function getFirstReportInstanceID(): int {
     return (int) CRM_Core_DAO::singleValueQuery('SELECT MIN(id) FROM civicrm_report_instance WHERE domain_id = %1', [1 => [CRM_Core_Config::domainID(), 'Positive']]);

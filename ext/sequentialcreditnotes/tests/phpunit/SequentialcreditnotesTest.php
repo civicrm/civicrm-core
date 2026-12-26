@@ -16,8 +16,6 @@ class SequentialcreditnotesTest extends \PHPUnit\Framework\TestCase implements H
   /**
    * Setup for headless test.
    *
-   * @return \Civi\Test\CiviEnvBuilder
-   *
    * @throws \CRM_Extension_Exception_ParseException
    */
   public function setUpHeadless(): \Civi\Test\CiviEnvBuilder {

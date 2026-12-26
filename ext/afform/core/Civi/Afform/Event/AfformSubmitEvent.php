@@ -67,7 +67,6 @@ class AfformSubmitEvent extends AfformBaseEvent {
 
   /**
    * Get records to be saved
-   * @return array
    */
   public function getRecords(): array {
     return $this->records;
@@ -84,8 +83,6 @@ class AfformSubmitEvent extends AfformBaseEvent {
 
   /**
    * Returns the array with the saved values.
-   *
-   * @return array
    */
   public function getSaved(): array {
     return $this->saved;

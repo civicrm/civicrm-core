@@ -522,9 +522,6 @@ class AuthenticatorTarget {
     return $this->set($args);
   }
 
-  /**
-   * @return bool
-   */
   public function hasPrincipal(): bool {
     return !empty($this->userId) || !empty($this->contactId);
   }

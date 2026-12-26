@@ -422,8 +422,6 @@ class CRM_Core_Payment_Realex extends CRM_Core_Payment {
    *
    * @param string $errorCode
    * @param string $errorMessage
-   *
-   * @return string
    */
   protected function getDisplayError($errorCode, $errorMessage): string {
     if ($errorCode === '101' || $errorCode === '102') {

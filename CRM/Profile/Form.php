@@ -264,8 +264,6 @@ class CRM_Profile_Form extends CRM_Core_Form {
    *
    * E.g clicking on 'New Organization' from the employer field
    * would create a link with the context = 'dialog' in the url.
-   *
-   * @return bool
    */
   public function isEntityReferenceContactCreateMode(): bool {
     return $this->_context === 'dialog';

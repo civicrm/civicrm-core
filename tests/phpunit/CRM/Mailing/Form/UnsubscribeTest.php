@@ -20,7 +20,6 @@ class CRM_Mailing_Form_UnsubscribeTest extends CiviUnitTestCase {
   /**
    * Submit the unsubscribe form.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testSubmit(): void {
@@ -39,7 +38,6 @@ class CRM_Mailing_Form_UnsubscribeTest extends CiviUnitTestCase {
    *
    * One group is a smarty group of all individuals.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function setupMailing(): void {

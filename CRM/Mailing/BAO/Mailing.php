@@ -755,8 +755,6 @@ ORDER BY   civicrm_email.is_bulkmail DESC
    *   Event Queue ID component of the generated message ID.
    * @param string $hash
    *   Hash component of the generated message ID.
-   *
-   * @return void
    */
   public static function addMessageIdHeader(&$headers, $prefix, $theVoid, $event_queue_id, $hash): void {
     $config = CRM_Core_Config::singleton();
@@ -2425,8 +2423,6 @@ ORDER BY civicrm_mailing.id DESC";
 
   /**
    * Pseudoconstant callback for `template_type` field.
-   *
-   * @return array
    */
   public static function getTemplateTypeNames(): array {
     $types = [];

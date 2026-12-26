@@ -144,7 +144,6 @@ class CRM_Upgrade_Incremental_php_FiveSixtySix extends CRM_Upgrade_Incremental_B
    * Move serialized contents of Survey.recontact_interval into OptionValue.filter
    *
    * @param \CRM_Queue_TaskContext $ctx
-   * @return bool
    */
   public static function migrateRecontactInterval($ctx): bool {
     if (!CRM_Core_BAO_SchemaHandler::checkIfFieldExists('civicrm_survey', 'recontact_interval')) {
@@ -171,7 +170,6 @@ class CRM_Upgrade_Incremental_php_FiveSixtySix extends CRM_Upgrade_Incremental_B
    * Convert `quicksearch_options` setting to use new APIv4 field names
    *
    * @param \CRM_Queue_TaskContext $ctx
-   * @return bool
    */
   public static function updateQuicksearchOptions($ctx): bool {
     $oldOpts = Civi::settings()->get('quicksearch_options');

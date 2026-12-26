@@ -34,9 +34,6 @@ class CRM_Import_ImportProcessor {
    */
   protected $userJobID;
 
-  /**
-   * @return int
-   */
   public function getUserJobID(): int {
     return $this->userJobID;
   }
@@ -85,9 +82,6 @@ class CRM_Import_ImportProcessor {
    */
   protected $formName;
 
-  /**
-   * @return string
-   */
   public function getFormName(): string {
     return $this->formName;
   }
@@ -99,9 +93,6 @@ class CRM_Import_ImportProcessor {
     $this->formName = $formName;
   }
 
-  /**
-   * @return array
-   */
   public function getValidRelationships(): array {
     if (!isset($this->validRelationships[$this->getContactType() . '_' . $this->getContactSubType()])) {
       //Relationship importables
@@ -124,8 +115,6 @@ class CRM_Import_ImportProcessor {
 
   /**
    * Get contact subtype for import.
-   *
-   * @return string
    */
   public function getContactSubType(): string {
     return $this->contactSubType ?? '';
@@ -147,9 +136,6 @@ class CRM_Import_ImportProcessor {
    */
   protected $mappingID;
 
-  /**
-   * @return array
-   */
   public function getMetadata(): array {
     return $this->metadata;
   }
@@ -176,9 +162,6 @@ class CRM_Import_ImportProcessor {
     $this->metadata = $metadata;
   }
 
-  /**
-   * @return int
-   */
   public function getMappingID(): int {
     return $this->mappingID;
   }
@@ -192,8 +175,6 @@ class CRM_Import_ImportProcessor {
 
   /**
    * Get the contact type for the import.
-   *
-   * @return string
    */
   public function getContactType(): string {
     return $this->contactType;
@@ -225,8 +206,6 @@ class CRM_Import_ImportProcessor {
 
   /**
    * Get Mapping Fields.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

@@ -18,8 +18,6 @@ class CRM_Financial_BAO_EntityFinancialTrxn extends CRM_Financial_DAO_EntityFina
 
   /**
    * Whitelist of possible values for the entity_table field
-   *
-   * @return array
    */
   public static function entityTables(): array {
     return [

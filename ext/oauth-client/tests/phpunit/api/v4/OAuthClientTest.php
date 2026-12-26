@@ -65,8 +65,6 @@ class api_v4_OAuthClientTest extends \PHPUnit\Framework\TestCase implements Head
   /**
    * We may provide general 'get' access to OAuthClient for several users, but the 'secret'
    * field specifically requires 'manage OAuth client'.
-   *
-   * @return void
    */
   public function testRestrictedSecret(): void {
     $random = CRM_Utils_String::createRandom(16, CRM_Utils_String::ALPHANUMERIC);

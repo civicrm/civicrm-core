@@ -211,7 +211,6 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    * @param bool $isSkipLineItem Creating a legacy MembershipPayment record creates a LineItem. If we already have a lineItem
    *   set this to TRUE to skip creating lineItems
    *
-   * @return void
    * @throws \CRM_Core_Exception
    * @internal
    */

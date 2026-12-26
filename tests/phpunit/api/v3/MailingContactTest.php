@@ -82,9 +82,6 @@ class api_v3_MailingContactTest extends CiviUnitTestCase {
     $this->assertEquals(CRM_Core_Session::getLoggedInContactID(), $result[$mailingID]['creator_id'], 3);
   }
 
-  /**
-   * @return array
-   */
   public function setupEventQueue(): array {
     $contactID = $this->individualCreate(['first_name' => 'Test']);
     $emailID = $this->callAPISuccessGetValue('Email', [

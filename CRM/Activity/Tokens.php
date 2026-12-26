@@ -26,8 +26,6 @@ class CRM_Activity_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Activity';

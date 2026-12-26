@@ -40,8 +40,6 @@ class CRM_Core_Payment_ElavonTest extends TestCase implements HeadlessInterface,
   /**
    * Setup used when HeadlessInterface is implemented.
    *
-   * @return \Civi\Test\CiviEnvBuilder
-   *
    * @throws \CRM_Extension_Exception_ParseException
    */
   public function setUpHeadless(): CiviEnvBuilder {
@@ -86,8 +84,6 @@ class CRM_Core_Payment_ElavonTest extends TestCase implements HeadlessInterface,
 
   /**
    * Get the payment parameters, keyed as the processor reads them.
-   *
-   * @return array
    */
   protected function getPaymentParams(): array {
     return [
@@ -166,8 +162,6 @@ class CRM_Core_Payment_ElavonTest extends TestCase implements HeadlessInterface,
 
   /**
    * Get the expected response from Elavon for a single payment.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentResponses(): array {
     return [
@@ -177,8 +171,6 @@ class CRM_Core_Payment_ElavonTest extends TestCase implements HeadlessInterface,
 
   /**
    * Get the expected request to Elavon.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentRequests(): array {
     return [

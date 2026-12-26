@@ -252,8 +252,6 @@ class CRM_Core_Payment_PayPalIPNTest extends CiviUnitTestCase {
 
   /**
    * Get IPN-style details for a second incoming transaction.
-   *
-   * @return array
    */
   public function getPaypalRecurSubsequentTransaction(array $params = []): array {
     return array_merge(
@@ -388,9 +386,6 @@ class CRM_Core_Payment_PayPalIPNTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @return array
-   */
   protected function createCustomField(): array {
     $customGroup = $this->customGroupCreate(['extends' => 'Contribution']);
     $fields = [

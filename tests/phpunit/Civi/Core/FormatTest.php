@@ -316,8 +316,6 @@ class FormatTest extends CiviUnitTestCase {
    *
    * Specifically, the RLM character may vary in ways that don't seem to affect functionality. So we accept
    * some variation.
-   *
-   * @return void
    */
   protected function assertL10nEquals(string $expected, string $actual): void {
     $message = sprintf("\nExpected hex: %s\n  Actual hex: %s\n", bin2hex($expected), bin2hex($actual));

@@ -366,8 +366,6 @@ SELECT contact_id
 
   /**
    * Get the token processor schema required to list any tokens for this task.
-   *
-   * @return array
    */
   protected function getTokenSchema(): array {
     return ['contactId'];
@@ -375,8 +373,6 @@ SELECT contact_id
 
   /**
    * Get the rows from the results.
-   *
-   * @return array
    */
   protected function getRows(): array {
     $rows = [];
@@ -388,8 +384,6 @@ SELECT contact_id
 
   /**
    * Get the relevant contact IDs.
-   *
-   * @return array
    */
   protected function getContactIDs(): array {
     if (!isset($this->_contactIds)) {

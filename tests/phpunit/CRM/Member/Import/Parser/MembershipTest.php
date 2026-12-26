@@ -365,8 +365,6 @@ class CRM_Member_Import_Parser_MembershipTest extends CiviUnitTestCase {
   /**
    * @param array $submittedValues
    * @param array $entityConfigurations
-   *
-   * @return int
    */
   protected function getUserJobID(array $submittedValues = [], $entityConfigurations = []): int {
     $queryFields = ['first_name'];

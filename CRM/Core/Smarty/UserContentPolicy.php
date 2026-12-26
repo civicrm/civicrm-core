@@ -179,7 +179,6 @@ class CRM_Core_Smarty_UserContentPolicy extends \Civi\Core\Service\AutoService {
    *
    * @param string $tag
    * @param \Smarty|\CRM_Core_Smarty $smarty
-   * @return void
    * @throws \Exception
    */
   public static function assertTagAllowed(string $tag, $smarty = NULL): void {

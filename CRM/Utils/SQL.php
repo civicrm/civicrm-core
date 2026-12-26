@@ -114,7 +114,6 @@ class CRM_Utils_SQL {
 
   /**
    * Get current sql_mode of the session
-   * @return array
    */
   public static function getSqlModes(): array {
     return explode(',', CRM_Core_DAO::singleValueQuery('SELECT @@sql_mode')) ?: [];
@@ -192,8 +191,6 @@ class CRM_Utils_SQL {
 
   /**
    * Is the database server MariaDB rather than MySQL?
-   *
-   * @return bool
    */
   public static function isMariaDB(): bool {
     return stripos(self::getDatabaseVersion(), 'mariadb') !== FALSE;

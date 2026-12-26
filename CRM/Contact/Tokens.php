@@ -25,8 +25,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Contact';
@@ -90,9 +88,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
     return in_array($this->getEntityIDField(), $processor->context['schema'], TRUE);
   }
 
-  /**
-   * @return string
-   */
   protected function getEntityIDField(): string {
     return 'contactId';
   }
@@ -104,8 +99,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
    * ie they are based on having a contact ID which they.
    * may or may not use, but they don't have other
    * entity IDs.)
-   *
-   * @return array
    */
   protected function getLegacyHookTokens(): array {
     $tokens = [];
@@ -380,7 +373,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
   /**
    * Get the metadata for the available fields.
    *
-   * @return array
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -784,8 +776,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the tokens defined by the legacy hook.
-   *
-   * @return array
    */
   protected function getHookTokens(): array {
     if (isset(Civi::$statics[__CLASS__]['hook_tokens'])) {

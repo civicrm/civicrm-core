@@ -27,9 +27,6 @@ use Civi;
  */
 trait BasicLoaderTrait {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       '&civi.esm.useModule' => 'onUseModule',

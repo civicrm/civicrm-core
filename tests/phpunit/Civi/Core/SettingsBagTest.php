@@ -25,7 +25,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testSetCastsBooleanWords.
-   * @return array
    */
   public static function booleanValueProvider(): array {
     return [
@@ -67,7 +66,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testApiSetWithBoolValidator.
-   * @return array
    */
   public static function validatedBooleanProvider(): array {
     return [
@@ -124,7 +122,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testInterpolateDsnAcceptsZero.
-   * @return array
    */
   public static function zeroComponentProvider(): array {
     return [
@@ -236,7 +233,6 @@ class SettingsBagTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testInterpolateDsnRoundTrip.
-   * @return array
    */
   public static function dsnComponentProvider(): array {
     return [

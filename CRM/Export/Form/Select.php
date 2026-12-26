@@ -428,8 +428,6 @@ FROM   {$this->_componentTable}
 
   /**
    * Get the name of the component.
-   *
-   * @return string
    */
   protected function getComponentName(): string {
     // CRM_Export_Controller_Standalone has this method
@@ -444,8 +442,6 @@ FROM   {$this->_componentTable}
 
   /**
    * Get the DAO name for the given export.
-   *
-   * @return string
    */
   protected function getDAOName(): string {
     switch ($this->getQueryMode()) {
@@ -477,8 +473,6 @@ FROM   {$this->_componentTable}
 
   /**
    * Get the entity short name for a given export.
-   *
-   * @return string
    */
   protected function getEntityShortName(): string {
     switch ($this->getQueryMode()) {

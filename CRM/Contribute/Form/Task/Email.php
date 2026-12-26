@@ -26,8 +26,6 @@ class CRM_Contribute_Form_Task_Email extends CRM_Contribute_Form_Task {
   /**
    * Get selected contribution IDs.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getContributionIDs(): array {
@@ -36,8 +34,6 @@ class CRM_Contribute_Form_Task_Email extends CRM_Contribute_Form_Task {
 
   /**
    * Get the result rows to email.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

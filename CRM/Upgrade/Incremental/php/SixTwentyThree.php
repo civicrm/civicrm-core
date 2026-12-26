@@ -153,8 +153,6 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
    * Keep the membership payment table in use on sites upgrading to 6.23.
    *
    * The setting now defaults to disabled, but extensions may still read the table, so only new installs start without it. Domains that set it explicitly are left alone.
-   *
-   * @return bool
    */
   public static function keepMembershipPaymentTableEnabled(): bool {
     $domainIDs = CRM_Core_DAO::executeQuery('SELECT id FROM civicrm_domain')->fetchMap('id', 'id');

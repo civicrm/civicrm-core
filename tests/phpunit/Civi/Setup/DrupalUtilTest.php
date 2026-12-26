@@ -20,7 +20,6 @@ class DrupalUtilTest extends \CiviUnitTestCase {
 
   /**
    * Data provider for testGuessSslParams
-   * @return array
    */
   public static function pdoParamsProvider():array {
     return [

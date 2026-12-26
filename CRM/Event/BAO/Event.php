@@ -654,8 +654,6 @@ $event_summary_limit
    *
    * @param int $id
    *   For which we want map info.
-   *
-   * @return array
    */
   public static function getMapInfo($id): array {
 

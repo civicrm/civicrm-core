@@ -110,9 +110,6 @@ class PipeSession {
     return $this;
   }
 
-  /**
-   * @return bool
-   */
   public function isTrusted(): bool {
     // If this gets called when the value is NULL, then you are doing it wrong.
     return $this->trusted;

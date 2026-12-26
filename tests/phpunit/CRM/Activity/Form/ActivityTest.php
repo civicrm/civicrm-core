@@ -394,8 +394,6 @@ ENDBODY;
 
   /**
    * Activities representing a message to many recipients cannot be edited or deleted.
-   *
-   * @return array
    */
   public static function mailingActivityTypes(): array {
     return [

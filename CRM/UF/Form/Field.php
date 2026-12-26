@@ -74,8 +74,6 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
 
   /**
    * Set variables up before form is built.
-   *
-   * @return void
    */
   public function preProcess(): void {
     $this->assign('fieldId', $this->getUFFieldID());
@@ -430,8 +428,6 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
    * Get the Field ID being acted on.
    *
    * @spi supported for external use.
-   *
-   * @return int|null
    */
   public function getUFFieldID(): ?int {
     if (!isset($this->_id)) {
@@ -475,8 +471,6 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
    * Get the Field ID being acted on.
    *
    * @spi supported for external use.
-   *
-   * @return int|null
    */
   public function getUFGroupID(): ?int {
     if (!isset($this->_gid)) {
@@ -996,9 +990,6 @@ class CRM_UF_Form_Field extends CRM_Core_Form {
     }
   }
 
-  /**
-   * @return array
-   */
   private function getLocationTypes(): array {
     $locationTypes = \Civi::entity('Address')->getOptions('location_type_id');
     $locationTypes = array_column($locationTypes, NULL, 'id');

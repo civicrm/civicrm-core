@@ -579,8 +579,6 @@ class CRM_Core_Session {
   /**
    * Get display name of the logged in user.
    *
-   * @return string
-   *
    * @throws CRM_Core_Exception
    */
   public function getLoggedInContactDisplayName(): string {

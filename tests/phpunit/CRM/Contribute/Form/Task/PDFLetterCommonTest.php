@@ -334,8 +334,6 @@ emo
 
   /**
    * Get all the tokens available to contributions.
-   *
-   * @return array
    */
   public function getAllContributionTokens(): array {
     return [

@@ -113,8 +113,6 @@ class CRM_Admin_Form_RelationshipType extends CRM_Admin_Form {
 
   /**
    * Get the next available relationship type weight.
-   *
-   * @return int
    */
   protected function getNextWeight(): int {
     if (!CRM_Core_BAO_SchemaHandler::checkIfFieldExists('civicrm_relationship_type', 'weight')) {

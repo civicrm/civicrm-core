@@ -902,9 +902,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     return $profileData;
   }
 
-  /**
-   * @return array
-   */
   public function createContactWithActivity(): array {
     $ufGroupID = $this->callAPISuccess('UFGroup', 'create', [
       'group_type' => 'Individual,Contact,Activity',

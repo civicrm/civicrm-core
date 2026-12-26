@@ -9,8 +9,6 @@ class Finder {
 
   /**
    * This function exists to provide legacy hook support for finding duplicates.
-   *
-   * @return void
    */
   #[CiviEventListener(event: 'hook_civicrm_findExistingDuplicates', priority: -150)]
   public static function findExistingDuplicates(GenericHookEvent $event): void {
@@ -329,8 +327,6 @@ class Finder {
    *   e.g civicrm_contact.first_name
    * @param string $b
    *   e.g civicrm_address.street_address
-   *
-   * @return int
    */
   public static function isTableBigger(string $a, string $b): int {
     $tableA = explode('.', $a)[0];

@@ -195,8 +195,6 @@ class CRM_Import_DataSource_CSV extends CRM_Import_DataSource {
 
   /**
    * Get default values for csv dataSource fields.
-   *
-   * @return array
    */
   public function getDefaultValues(): array {
     return [

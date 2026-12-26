@@ -175,8 +175,6 @@ abstract class CRM_Core_Task {
    *   Does the user have permission to edit the given contact. Required where
    *   permission to edit the user is required in conjunction with permission
    *   to do the task.
-   *
-   * @return array
    */
   protected static function getTasksFilteredByPermission(array $tasks, bool $hasEditContactPermission): array {
     foreach ($tasks as $index => $task) {
@@ -200,8 +198,6 @@ abstract class CRM_Core_Task {
    *   Does the user have permission to edit the given contact. Required where
    *   permission to edit the user is required in conjunction with permission
    *   to do the task.
-   *
-   * @return array
    */
   protected static function getTitlesFilteredByPermission(array $tasks, bool $hasEditContactPermission): array {
     $availableTasks = self::getTasksFilteredByPermission($tasks, $hasEditContactPermission);

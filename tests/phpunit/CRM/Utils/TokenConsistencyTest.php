@@ -93,8 +93,6 @@ class CRM_Utils_TokenConsistencyTest extends CiviUnitTestCase {
 
   /**
    * Get expected output from token parsing.
-   *
-   * @return string
    */
   protected function getExpectedCaseTokenOutput(): string {
     return 'case.id :' . $this->case['id'] . '
@@ -111,9 +109,6 @@ case.Custom_Group.Life_Cycle_Status :
 ';
   }
 
-  /**
-   * @return int
-   */
   protected function getContactID(): int {
     if (!isset($this->ids['Contact'][0])) {
       $this->ids['Contact'][0] = $this->individualCreate();
@@ -123,8 +118,6 @@ case.Custom_Group.Life_Cycle_Status :
 
   /**
    * Get the keys for the case tokens.
-   *
-   * @return array
    */
   public function getCaseTokenKeys(): array {
     $return = [];
@@ -157,8 +150,6 @@ case.Custom_Group.Life_Cycle_Status :
 
   /**
    * Get case ID.
-   *
-   * @return int
    */
   protected function getCaseID(): int {
     if (!isset($this->case)) {
@@ -469,8 +460,6 @@ Czech Republic
    * Get the contribution recur tokens keyed by the token.
    *
    * e.g {contribution_recur.id}
-   *
-   * @return array
    */
   protected function getContributionRecurTokens(): array {
     $return = [];
@@ -542,8 +531,6 @@ Czech Republic
 
   /**
    * Get contributionRecur ID.
-   *
-   * @return int
    */
   protected function getContributionRecurID(): int {
     if (!isset($this->contributionRecur)) {
@@ -585,8 +572,6 @@ Czech Republic
 
   /**
    * Get rendered output for contribution tokens.
-   *
-   * @return string
    */
   protected function getExpectedContributionRecurTokenOutPut(): string {
     return 'contribution_recur.id :' . $this->getContributionRecurID() . '
@@ -799,8 +784,6 @@ contribution_recur.update_url :' . $this->getExpectedSubscriptionUrl('civicrm/co
 
   /**
    * Get case ID.
-   *
-   * @return int
    */
   protected function getMembershipID(): int {
     if (!isset($this->ids['Membership'][0])) {
@@ -814,8 +797,6 @@ contribution_recur.update_url :' . $this->getExpectedSubscriptionUrl('civicrm/co
 
   /**
    * Get expected output from token parsing.
-   *
-   * @return string
    */
   protected function getExpectedParticipantTokenOutput(): string {
     return "participant.status_id :{$this->getParticipantStatusID('Attended')}
@@ -843,8 +824,6 @@ participant.must_wait :
 
   /**
    * Get expected output from token parsing.
-   *
-   * @return string
    */
   protected function getExpectedEventTokenOutput(): string {
     return 'event.id :' . $this->ids['Event'][0] . '
@@ -871,8 +850,6 @@ event.fee_label :Event fees
 
   /**
    * Get expected output from token parsing.
-   *
-   * @return string
    */
   protected function getExpectedMembershipTokenOutput(): string {
     return '
@@ -1312,8 +1289,6 @@ Attendees will need to install the [TeleFoo](http://telefoo.example.com) app.';
    * @param string $text
    * @param array $context
    * @param bool $isHtml
-   *
-   * @return string
    */
   protected function renderText(array $rowContext, string $text, array $context = [], $isHtml = TRUE): string {
     $context['schema'] ??= [];

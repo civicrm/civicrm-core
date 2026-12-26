@@ -95,8 +95,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
 
   /**
    * Get data to pass through submit function.
-   *
-   * @return array
    */
   public static function getSubmitData(): array {
     return [
@@ -149,7 +147,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    *   Values that would be submitted by the user.
    *   Some defaults are provided.
    *
-   * @return \CRM_Contact_Import_Form_MapField
    * @throws \CRM_Core_Exception
    */
   public function getMapFieldFormObject(array $submittedValues = []): CRM_Contact_Import_Form_MapField {
@@ -292,8 +289,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
 
   /**
    * Get data to use for default from column names.
-   *
-   * @return array
    */
   public function getHeaderMatchDataProvider(): array {
     return [

@@ -89,7 +89,6 @@ class CRM_Upgrade_Incremental_php_SixFive extends CRM_Upgrade_Incremental_Base {
    *
    * This feature is restructured as a core extension - which is primarily a code cleanup step.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function installLegacyProfiles(): bool {

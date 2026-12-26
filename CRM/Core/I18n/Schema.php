@@ -574,8 +574,6 @@ class CRM_Core_I18n_Schema {
    * localised fields and adds the relevant views.
    *
    * @param string $locale
-   *
-   * @return bool
    */
   protected static function alterTablesToSupportMultilingual($locale): bool {
     $dao = new CRM_Core_DAO();

@@ -136,8 +136,6 @@ class CRM_Financial_BAO_Order {
    *
    * If only one financial type id can be overridden at the line item level
    * then get it here, otherwise NULL.
-   *
-   * @return int|null
    */
   public function getOverridableFinancialTypeID(): ?int {
     return $this->overridableFinancialTypeID;
@@ -201,9 +199,6 @@ class CRM_Financial_BAO_Order {
    */
   protected $isPermitOverrideFinancialTypeForMultipleLines = FALSE;
 
-  /**
-   * @return bool
-   */
   public function isPermitOverrideFinancialTypeForMultipleLines(): bool {
     return $this->isPermitOverrideFinancialTypeForMultipleLines;
   }
@@ -222,9 +217,6 @@ class CRM_Financial_BAO_Order {
    */
   protected $lineItemCount;
 
-  /**
-   * @return int
-   */
   public function getLineItemCount(): int {
     if (!isset($this->lineItemCount)) {
       $this->lineItemCount = count($this->getPriceOptions()) || count($this->lineItems);
@@ -239,9 +231,6 @@ class CRM_Financial_BAO_Order {
     $this->lineItemCount = $lineItemCount;
   }
 
-  /**
-   * @return int|null
-   */
   public function getTemplateContributionID(): ?int {
     return $this->templateContributionID;
   }
@@ -253,9 +242,6 @@ class CRM_Financial_BAO_Order {
     $this->templateContributionID = $templateContributionID;
   }
 
-  /**
-   * @return int
-   */
   public function getDefaultFinancialTypeID(): int {
     return $this->defaultFinancialTypeID;
   }
@@ -328,8 +314,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get parameters for the entities bought as part of this order.
    *
-   * @return array
-   *
    * @internal core tested code only.
    *
    */
@@ -398,8 +382,6 @@ class CRM_Financial_BAO_Order {
    * Get form object.
    *
    * @internal use in tested core code only.
-   *
-   * @return \CRM_Core_Form|NULL
    */
   public function getForm(): ?CRM_Core_Form {
     return $this->form;
@@ -422,8 +404,6 @@ class CRM_Financial_BAO_Order {
    * The form could be potentially large & circular.
    *
    * We simply serialize the values needed to re-serialize the form.
-   *
-   * @return array
    */
   public function _serialize(): array {
     return [
@@ -549,8 +529,6 @@ class CRM_Financial_BAO_Order {
    *
    * @internal use in tested core code only.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   public function getPriceSetID(): int {
@@ -628,8 +606,6 @@ class CRM_Financial_BAO_Order {
    * Getter for price selection.
    *
    * @internal use in tested core code only.
-   *
-   * @return array
    */
   public function getPriceSelection(): array {
     return $this->priceSelection;
@@ -653,8 +629,6 @@ class CRM_Financial_BAO_Order {
    * is cast to an integer.
    *
    * @internal use in tested core code only.
-   *
-   * @return array
    */
   public function getPriceOptions():array {
     $priceOptions = [];
@@ -722,8 +696,6 @@ class CRM_Financial_BAO_Order {
    * Get the metadata for the fields in the price set.
    *
    * @internal use in tested core code only.
-   *
-   * @return array
    */
   public function getPriceFieldsMetadata(): array {
     if (empty($this->priceFieldMetadata)) {
@@ -803,7 +775,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the metadata for the fields in the price set.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @internal use in tested core code only.
    *
@@ -833,8 +804,6 @@ class CRM_Financial_BAO_Order {
    * @internal use in tested core code only.
    *
    * This may differ to the line items....
-   *
-   * @return int
    */
   public function getFinancialTypeID(): int {
     return (int) $this->getOverrideFinancialTypeID() ?: $this->getPriceSetMetadata()['financial_type_id'];
@@ -903,8 +872,6 @@ class CRM_Financial_BAO_Order {
    * Get the id of the price field to use when just an amount is provided.
    *
    * @throws \CRM_Core_Exception
-   *
-   * @return int
    */
   public function getDefaultPriceFieldID():int {
     if (!$this->defaultPriceField) {
@@ -920,8 +887,6 @@ class CRM_Financial_BAO_Order {
    * Get the id of the price field to use when just an amount is provided.
    *
    * @throws \CRM_Core_Exception
-   *
-   * @return int
    */
   public function getDefaultPriceFieldValueID():int {
     if (!$this->defaultPriceFieldValueID) {
@@ -954,8 +919,6 @@ class CRM_Financial_BAO_Order {
    * by code (getFilteredLineItems()) that needs to filter on it before
    * stripping it via stripIdentifier().
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getRawLineItems(): array {
@@ -982,7 +945,6 @@ class CRM_Financial_BAO_Order {
    * has a count value that is not 0 or NULL. In this case
    * the row value will be used for the participant.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public function isUseParticipantCount(): bool {
@@ -998,8 +960,6 @@ class CRM_Financial_BAO_Order {
 
   /**
    * Recalculate the line items.
-   *
-   * @return void
    *
    * @throws \CRM_Core_Exception
    */
@@ -1047,8 +1007,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get line items that specifically relate to participants.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getParticipantLineItems():array {
@@ -1068,8 +1026,6 @@ class CRM_Financial_BAO_Order {
    * @param int|string $identifier
    *   The key used for this form in setPriceSelectionFromUnfilteredMultiFormInput().
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getLineItemsForIdentifier($identifier): array {
@@ -1079,8 +1035,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the identifiers (form/participant keys) passed to
    * setPriceSelectionFromUnfilteredMultiFormInput(), if it was used.
-   *
-   * @return array
    */
   public function getIdentifiers(): array {
     return array_keys($this->multiFormPriceSelection);
@@ -1106,8 +1060,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get an array of all membership types included in the order.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getMembershipTypes(): array {
@@ -1120,8 +1072,6 @@ class CRM_Financial_BAO_Order {
 
   /**
    * Get an array of all membership types included in the order.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -1136,8 +1086,6 @@ class CRM_Financial_BAO_Order {
   }
 
   /**
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function calculateLineItems(): array {
@@ -1259,8 +1207,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the total amount for the order.
    *
-   * @return float
-   *
    * @throws \CRM_Core_Exception
    */
   public function getTotalTaxAmount() :float {
@@ -1273,8 +1219,6 @@ class CRM_Financial_BAO_Order {
 
   /**
    * Get the total amount for the order.
-   *
-   * @return float
    *
    * @throws \CRM_Core_Exception
    */
@@ -1289,8 +1233,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the non-deductible amount for the order, as configured on the
    * price field values selected.
-   *
-   * @return float
    *
    * @throws \CRM_Core_Exception
    */
@@ -1308,8 +1250,6 @@ class CRM_Financial_BAO_Order {
    *
    * @param int|string $identifier
    *
-   * @return float
-   *
    * @throws \CRM_Core_Exception
    */
   public function getTotalAmountForIdentifier($identifier): float {
@@ -1326,8 +1266,6 @@ class CRM_Financial_BAO_Order {
    *
    * @param int|string $identifier
    *
-   * @return float
-   *
    * @throws \CRM_Core_Exception
    */
   public function getTotalTaxAmountForIdentifier($identifier): float {
@@ -1341,7 +1279,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get Amount Level text.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getAmountLevel() : string {
@@ -1354,7 +1291,6 @@ class CRM_Financial_BAO_Order {
    *
    * @param int|string $identifier
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getAmountLevelForIdentifier($identifier): string {
@@ -1390,8 +1326,6 @@ class CRM_Financial_BAO_Order {
 
   /**
    * Get the total amount relating to memberships for the order.
-   *
-   * @return float
    *
    * @throws \CRM_Core_Exception
    */
@@ -1558,8 +1492,6 @@ class CRM_Financial_BAO_Order {
 
   /**
    * @param int|string $index
-   *
-   * @return string
    */
   public function getLineItemEntity($index):string {
     // @todo - ensure entity_table is set in setLineItem, go back to enotices here.
@@ -1572,8 +1504,6 @@ class CRM_Financial_BAO_Order {
    * Get the ordered line item.
    *
    * @param string|int $index
-   *
-   * @return array
    */
   public function getLineItem($index): array {
     return $this->lineItems[$index];
@@ -1657,8 +1587,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the line items from a template.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getLinesFromTemplateContribution(): array {
@@ -1674,8 +1602,6 @@ class CRM_Financial_BAO_Order {
 
   /**
    * Get the constructed line items formatted for the v3 Order api.
-   *
-   * @return array
    *
    * @internal core tested code only.
    *
@@ -1695,8 +1621,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Get the constructed line items formatted for the v3 Order api.
    *
-   * @return array
-   *
    * @internal core tested code only.
    *
    * @throws \CRM_Core_Exception
@@ -1713,7 +1637,6 @@ class CRM_Financial_BAO_Order {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1855,7 +1778,6 @@ class CRM_Financial_BAO_Order {
   /**
    * Calculate additional/automatic/required parameters for Contribution
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   private function calculateContributionValues(): void {
@@ -2064,7 +1986,6 @@ class CRM_Financial_BAO_Order {
   /**
    * This will create a ContributionRecur if (at least) frequency_unit is set in $this->contributionRecurValues
    *
-   * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2172,9 +2093,6 @@ class CRM_Financial_BAO_Order {
     ])->first()['id'];
   }
 
-  /**
-   * @return int|null
-   */
   public function getExistingContributionID(): ?int {
     return $this->existingContributionID;
   }
@@ -2188,9 +2106,6 @@ class CRM_Financial_BAO_Order {
     $this->existingContributionID = $existingContributionID;
   }
 
-  /**
-   * @return int|null
-   */
   public function getExistingContributionRecurID(): ?int {
     return $this->existingContributionRecurID;
   }

@@ -20,17 +20,12 @@
  */
 class CRM_Contribute_ActionMapping_ByType extends CRM_Contribute_ActionMapping {
 
-  /**
-   * @return string
-   */
   public function getName(): string {
     return 'contribtype';
   }
 
   /**
    * Get a printable label for this mapping type.
-   *
-   * @return string
    */
   public function getLabel(): string {
     return ts('Contribution Type');
@@ -104,7 +99,6 @@ class CRM_Contribute_ActionMapping_ByType extends CRM_Contribute_ActionMapping {
    *   See, e.g., RecipientBuilder::PHASE_RELATION_FIRST.
    * @param array $defaultParams
    *   Default parameters that should be included with query.
-   * @return \CRM_Utils_SQL_Select
    * @see RecipientBuilder
    * @throws CRM_Core_Exception
    */

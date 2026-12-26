@@ -149,7 +149,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
   /**
    * Get templates suitable for SelectWhere test.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function getReportTemplatesSupportingSelectWhere(): array {
@@ -388,8 +387,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * Get contribution templates that work with basic filter tests.
    *
    * These templates require minimal data config.
-   *
-   * @return array
    */
   public static function getMembershipReportTemplates(): array {
     return [['member/detail']];
@@ -397,8 +394,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
 
   /**
    * Get the membership and contribution reports to test.
-   *
-   * @return array
    */
   public static function getMembershipAndContributionReportTemplatesForGroupTests(): array {
     $templates = array_merge(self::getContributionReportTemplates(), self::getMembershipReportTemplates());
@@ -889,7 +884,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * This gives us a range of scenarios for testing contacts are included only
    * once whenever they are hard-added or in the criteria.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public function setUpPopulatedSmartGroup(): int {
@@ -931,8 +925,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    *
    * This gives us a range of scenarios for testing contacts are included only once
    * whenever they are hard-added or in the criteria.
-   *
-   * @return int
    */
   public function setUpPopulatedGroup(): int {
     $individual1ID = $this->individualCreate();
@@ -961,8 +953,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function setUpIntersectingGroups(): array {

@@ -50,8 +50,6 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
   /**
    * Data provider for testOpeningForms().
    * TODO: Add more forms!
-   *
-   * @return array
    */
   public static function formList(): array {
     return [

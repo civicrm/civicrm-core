@@ -37,8 +37,6 @@ class ContributionParser extends ImportParser {
    *  - label
    *
    *  e.g. ['activity_import' => ['id' => 'activity_import', 'label' => ts('Activity Import'), 'name' => 'activity_import']]
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -73,8 +71,6 @@ class ContributionParser extends ImportParser {
 
   /**
    * Get required fields to create a contribution.
-   *
-   * @return array
    */
   public function getRequiredFieldsForCreate(): array {
     return ['Contribution.financial_type_id', 'Contribution.total_amount'];
@@ -82,8 +78,6 @@ class ContributionParser extends ImportParser {
 
   /**
    * Get required fields to match a contribution.
-   *
-   * @return array
    */
   public function getRequiredFieldsForMatch(): array {
     return [['Contribution.id'], ['Contribution.invoice_id'], ['Contribution.trxn_id']];
@@ -223,7 +217,6 @@ class ContributionParser extends ImportParser {
   /**
    * Get a list of entities this import supports.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getImportEntities() : array {
@@ -485,8 +478,6 @@ class ContributionParser extends ImportParser {
    * Get the status to record.
    *
    * @param int|null|string $code
-   *
-   * @return string
    */
   protected function getStatus($code): string {
     $errorMapping = [
@@ -622,7 +613,6 @@ class ContributionParser extends ImportParser {
    *   Field detail as would be saved in field_mapping table
    *   or as returned from getMappingFieldFromMapperInput
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getMappedFieldLabel(array $mappedField): string {

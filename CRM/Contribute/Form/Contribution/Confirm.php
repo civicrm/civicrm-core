@@ -55,9 +55,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    */
   private ?int $onBehalfOrganizationID = NULL;
 
-  /**
-   * @return int|null
-   */
   private function getSelectedProductID(): ?int {
     $selectedProductID = $this->getSubmittedValue('selectProduct') ?: NULL;
     if ($selectedProductID === 'no_thanks') {
@@ -66,15 +63,11 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
     return $selectedProductID;
   }
 
-  /**
-   * @return mixed|null
-   */
   private function getSelectedProductOption(): mixed {
     return $this->getSubmittedValue('options_' . $this->getSelectedProductID());
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function processPaymentOnExistingContribution(): array {
@@ -116,7 +109,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public function isRecordPaymentOnly(): bool {
@@ -132,9 +124,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
     return $membershipSource;
   }
 
-  /**
-   * @return int|null
-   */
   private function getPaymentInstrumentID(): ?int {
     if (!empty($this->_paymentProcessor)) {
       return $this->_paymentProcessor['payment_instrument_id'];
@@ -171,8 +160,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
   /**
    * Get the contact id that the form is being submitted for.
-   *
-   * @return int|null
    */
   public function getContactID(): ?int {
     if (isset($this->_contactID)) {
@@ -182,7 +169,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getSource(): string {
@@ -192,7 +178,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
   /**
    * Get the title of the personal campaign page or else of the contribution page.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getPageTitle(): string {
@@ -244,8 +229,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * Once `processOnBehalfOrganization()` has resolved the organization -
    * matched by dedupe or newly created - that is the answer. This covers
    * anonymous and unpermissioned submitters, who get no dropdown at all.
-   *
-   * @return int|null
    */
   protected function getOnBehalfID(): ?int {
     if (empty($this->_values['onbehalf_profile_id'])) {
@@ -262,9 +245,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
     return $this->getSubmittedValue('onbehalfof_id');
   }
 
-  /**
-   * @return array|null
-   */
   public function getSubmittedPcpValues(): ?array {
     $pcp = $this->getPcpID() ? [
       'pcp_made_through_id' => $this->getPcpID(),
@@ -275,9 +255,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
     return $pcp;
   }
 
-  /**
-   * @return int
-   */
   public function getPaymentProcessorID(): int {
     $submittedValue = $this->getSubmittedValue('payment_processor_id');
     if (is_numeric($submittedValue)) {
@@ -290,8 +267,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
   /**
    * Get the (dedupe) contact from the params submitted in the form.
-   *
-   * @return int|null
    */
   private function getDedupeContact(): ?int {
     $submittedValues = $this->getSubmittedValues();
@@ -339,7 +314,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    *  The parameters set in this function should be those 'promised' in
    *  https://docs.civicrm.org/dev/en/latest/extensions/payment-processors/paymentclass/#core-parameters
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getBasePaymentParams(): array {
@@ -1640,8 +1614,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * Function used to se pcp related defaults / params.
    *
    * @param array $params
-   *
-   * @return array
    */
   private function processPcp($params): array {
     $params['pcp_made_through_id'] = $this->getPcpID();
@@ -2007,8 +1979,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * @todo - this is confusing - does isSeparateMembershipPayment need to
    * check both conditions, making this redundant, or are there 2 legit
    * variations here?
-   *
-   * @return bool
    */
   protected function isSeparateMembershipTransaction(): bool {
     return $this->isSeparateMembershipPayment() && $this->isFormSupportsNonMembershipContributions();
@@ -2090,8 +2060,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getContributionID(): ?int {
     return $this->_ccid ?: $this->_contributionID;
@@ -2403,8 +2371,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
   /**
    * Return True/False if we have a membership selected on the contribution page
-   *
-   * @return bool
    */
   private function isMembershipSelected(): bool {
     return !empty($this->getMembershipLineItems());
@@ -2752,8 +2718,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * be split to a secondary contribution.
    *
    * @api Supported for external use.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

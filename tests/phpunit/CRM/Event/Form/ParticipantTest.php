@@ -1002,8 +1002,6 @@ London,',
 
   /**
    * Get the price field id that has been created for the test.
-   *
-   * @return int
    */
   protected function getPriceFieldID(): int {
     return (int) reset($this->ids['PriceField']);
@@ -1011,8 +1009,6 @@ London,',
 
   /**
    * Get the array key for the configured price field.
-   *
-   * @return string
    */
   protected function getPriceFieldKey(): string {
     return 'price_' . $this->getPriceFieldID();
@@ -1020,8 +1016,6 @@ London,',
 
   /**
    * Get the price field value id that has been created for the test.
-   *
-   * @return int
    */
   protected function getPriceFieldValueID(): int {
     return (int) $this->ids['PriceFieldValue']['PaidEvent_standard'];
@@ -1156,8 +1150,6 @@ London,',
 
   /**
    * Get created contact ID.
-   *
-   * @return int
    */
   protected function getContactID(): int {
     if (empty($this->ids['Contact']['event'])) {

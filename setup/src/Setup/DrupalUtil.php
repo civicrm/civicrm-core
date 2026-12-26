@@ -97,7 +97,6 @@ class DrupalUtil {
    *
    * @param string $name
    *   The modern (PHP 8.4+) short constant name, e.g. 'ATTR_SSL_CA'.
-   * @return int
    */
   public static function pdoMysqlConstant(string $name): int {
     return defined('Pdo\Mysql::' . $name)

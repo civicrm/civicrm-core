@@ -2167,7 +2167,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    *   {@see \CRM_Contact_Import_Parser_Contact::getMappingFieldFromMapperInput}
    * @param array $submittedValues
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2212,7 +2211,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2277,8 +2275,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    *
    * @param array $contactValues
    * @param string|int $defaultLocationType
-   *
-   * @return array
    */
   protected function getFieldMappingFromInput(array $contactValues, $defaultLocationType = 'Primary'): array {
     $mapper = [];
@@ -2410,7 +2406,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    * @param array $params
    *   Optional extra parameters to set.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function setUpBaseContact(array $params = []): array {
@@ -2588,7 +2583,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   /**
    * Get the contacts we imported (Susie Jones & family).
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getImportedContacts(): array {

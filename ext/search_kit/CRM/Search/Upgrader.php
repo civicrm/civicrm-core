@@ -8,7 +8,6 @@ class CRM_Search_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Upgrade 1001 - normalize search display column keys
-   * @return bool
    */
   public function upgrade_1001(): bool {
     // If you upgrade direct from 5.35 to 5.40+ then upgrade_1001 which is
@@ -55,7 +54,6 @@ class CRM_Search_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Upgrade 1002 - embellish search display link data
-   * @return bool
    */
   public function upgrade_1002(): bool {
     $this->ctx->log->info('Applying update 1002 - embellish search display link data.');
@@ -81,7 +79,6 @@ class CRM_Search_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Upgrade 1003 - update APIv4 join syntax in saved searches
-   * @return bool
    */
   public function upgrade_1003(): bool {
     $this->ctx->log->info('Applying 1003 - update APIv4 join syntax in saved searches.');
@@ -104,7 +101,6 @@ class CRM_Search_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Upgrade 1005 - add acl_bypass column.
-   * @return bool
    */
   public function upgrade_1005(): bool {
     $this->ctx->log->info('Applying update 1005 - add acl_bypass column.');
@@ -114,7 +110,6 @@ class CRM_Search_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Upgrade 1006 - add image column type
-   * @return bool
    */
   public function upgrade_1006(): bool {
     $this->ctx->log->info('Applying update 1006 - add image column type.');
@@ -140,7 +135,6 @@ class CRM_Search_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Add SearchSegment table
-   * @return bool
    */
   public function upgrade_1007(): bool {
     $this->ctx->log->info('Applying update 1007 - add SearchSegment table.');
@@ -164,8 +158,6 @@ ENGINE=InnoDB ROW_FORMAT=DYNAMIC";
 
   /**
    * Make SearchDisplay.acl_bypass required (NOT NULL).
-   *
-   * @return bool
    */
   public function upgrade_1008(): bool {
     $this->ctx->log->info('Applying update 1008 - make acl_bypass required.');

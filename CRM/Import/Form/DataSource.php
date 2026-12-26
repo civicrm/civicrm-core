@@ -60,8 +60,6 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
    * Get the import entity (translated).
    *
    * Used for template layer text.
-   *
-   * @return string
    */
   protected function getTranslatedEntity(): string {
     return (string) CoreUtil::getInfoItem($this->getBaseEntity(), 'title');
@@ -70,7 +68,6 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
   /**
    * Get the mapping ID that is being loaded.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getSavedMappingID(): ?int {
@@ -81,8 +78,6 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
    * Get the import entity plural (translated).
    *
    * Used for template layer text.
-   *
-   * @return string
    */
   protected function getTranslatedEntities(): string {
     return (string) CoreUtil::getInfoItem($this->getBaseEntity(), 'title_plural');
@@ -159,15 +154,12 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
 
   /**
    * Get an error message to assign to the template.
-   *
-   * @return string
    */
   protected function getErrorMessage(): string {
     return '';
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function addMappingSelector(): void {
@@ -240,7 +232,6 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
    * We need to create and UserJob at this point as the relevant values
    * go beyond the first DataSource screen.
    *
-   * @return array
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */

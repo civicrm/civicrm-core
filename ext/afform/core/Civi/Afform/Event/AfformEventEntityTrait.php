@@ -32,7 +32,6 @@ trait AfformEventEntityTrait {
 
   /**
    * Get the entity type associated with this event
-   * @return string|null
    */
   public function getEntityType(): ?string {
     return $this->entityType;
@@ -40,7 +39,6 @@ trait AfformEventEntityTrait {
 
   /**
    * Get the entity name associated with this event
-   * @return string
    */
   public function getEntityName(): string {
     return $this->entityName;
@@ -61,9 +59,6 @@ trait AfformEventEntityTrait {
     return $this->getFormDataModel()->getSecureApi4($this->entityName);
   }
 
-  /**
-   * @return string
-   */
   protected function getIdFieldName(): string {
     $apiEntity = $this->entityType ?: ($this->getFormDataModel()->getEntity($this->entityName)['type'] ?? NULL);
     return $apiEntity ? CoreUtil::getIdFieldName($apiEntity) : 'id';

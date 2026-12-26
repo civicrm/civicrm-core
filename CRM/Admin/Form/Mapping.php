@@ -20,9 +20,6 @@
  */
 class CRM_Admin_Form_Mapping extends CRM_Admin_Form {
 
-  /**
-   * @return string
-   */
   public function getDefaultEntity(): string {
     return 'Mapping';
   }

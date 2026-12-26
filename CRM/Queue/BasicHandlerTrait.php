@@ -35,7 +35,6 @@ trait CRM_Queue_BasicHandlerTrait {
    * Get a nice title for the item.
    *
    * @param \CRM_Queue_DAO_QueueItem $item
-   * @return string
    * @api
    */
   protected function getItemTitle($item): string {

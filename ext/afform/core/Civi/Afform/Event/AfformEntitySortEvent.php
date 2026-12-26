@@ -69,9 +69,6 @@ class AfformEntitySortEvent extends AfformBaseEvent {
     }
   }
 
-  /**
-   * @return array
-   */
   public function getEntityValues(): array {
     return $this->entityValues;
   }

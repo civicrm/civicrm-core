@@ -19,9 +19,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class AdhocProvider implements EventSubscriberInterface, ProviderInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     // Using a high priority allows adhoc implementations
     // to override standard implementations -- which is

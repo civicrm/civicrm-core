@@ -132,9 +132,6 @@ class CryptoJwt extends AutoService {
     }
   }
 
-  /**
-   * @return CryptoRegistry
-   */
   protected function getRegistry(): CryptoRegistry {
     if ($this->registry === NULL) {
       $this->registry = \Civi::service('crypto.registry');

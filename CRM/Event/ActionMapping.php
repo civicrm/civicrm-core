@@ -62,7 +62,6 @@ abstract class CRM_Event_ActionMapping extends \Civi\ActionSchedule\MappingBase 
    *
    * @param array $entityValue
    *   An array of event ids
-   * @return bool
    */
   public function checkAccess(array $entityValue): bool {
     if (!$entityValue) {
@@ -131,7 +130,6 @@ abstract class CRM_Event_ActionMapping extends \Civi\ActionSchedule\MappingBase 
    *   See, e.g., RecipientBuilder::PHASE_RELATION_FIRST.
    * @param array $defaultParams
    *
-   * @return \CRM_Utils_SQL_Select
    * @see RecipientBuilder
    */
   public function createQuery($schedule, $phase, $defaultParams): CRM_Utils_SQL_Select {

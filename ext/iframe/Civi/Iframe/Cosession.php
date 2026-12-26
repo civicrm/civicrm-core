@@ -203,9 +203,6 @@ class Cosession extends AutoService {
     return $claims['sessionId'];
   }
 
-  /**
-   * @return string
-   */
   protected function createSessionId(): string {
     return \CRM_Utils_String::createRandom(32, \CRM_Utils_String::ALPHANUMERIC);
   }
