@@ -354,7 +354,6 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance {
 
   /**
    * Pseudoconstant callback for the `grouprole` field
-   * @return array
    */
   public static function getGrouproleOptions(): array {
     return (array) CRM_Core_Config::singleton()->userSystem->getRoleNames();

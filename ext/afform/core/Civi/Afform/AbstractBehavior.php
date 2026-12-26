@@ -32,8 +32,6 @@ abstract class AbstractBehavior extends AutoService implements BehaviorInterface
 
   /**
    * Optional description of the behavior
-   *
-   * @return string|null
    */
   public static function getDescription():? string {
     return NULL;
@@ -41,8 +39,6 @@ abstract class AbstractBehavior extends AutoService implements BehaviorInterface
 
   /**
    * Optional template for configuring the behavior in the AfformGuiEditor
-   *
-   * @return string|null
    */
   public static function getTemplate(): ?string {
     return NULL;
@@ -50,8 +46,6 @@ abstract class AbstractBehavior extends AutoService implements BehaviorInterface
 
   /**
    * Default mode. If set then mode will not be de-selectable.
-   *
-   * @return string|null
    */
   public static function getDefaultMode(): ?string {
     return NULL;
@@ -59,7 +53,6 @@ abstract class AbstractBehavior extends AutoService implements BehaviorInterface
 
   /**
    * Dashed name, name of entity attribute for selected mode
-   * @return string
    */
   public static function getKey():string {
     $behaviorName = substr(static::class, strrpos(static::class, '\\') + 1);

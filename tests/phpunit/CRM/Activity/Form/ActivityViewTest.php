@@ -179,8 +179,6 @@ class CRM_Activity_Form_ActivityViewTest extends CiviUnitTestCase {
    * unix vs windows, and also on unix it seems to even work differently in
    * tests than when run normally! So we strip all chr(10) and chr(13) when
    * comparing the result.
-   *
-   * @return array
    */
   public static function activityTypesProvider(): array {
     $data = [
@@ -487,7 +485,6 @@ ENDDETAILS,
 
   /**
    * data provider for testNewlinesLookRight() for case activities
-   * @return array
    */
   public static function caseActivityTypesProvider(): array {
     // We want the same set as non-case, but the url is different, and expected results might change.

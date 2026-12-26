@@ -307,8 +307,6 @@ class CRM_Event_Form_ManageEvent_Registration extends CRM_Event_Form_ManageEvent
    * inheriting the primary's own choice, or being explicitly blank. Both are
    * given explicit values here rather than relying on the blank/placeholder
    * option, which has no consistent meaning at save time.
-   *
-   * @return array
    */
   private static function getAdditionalProfileExtraOptions(): array {
     return [

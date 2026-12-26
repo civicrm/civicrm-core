@@ -43,8 +43,6 @@ class CRM_Queue_BAO_QueueItem extends CRM_Queue_DAO_QueueItem {
 
   /**
    * Ensure that the `civicrm_queue_item` table is up-to-date.
-   *
-   * @return bool
    */
   public static function updateTable(): bool {
     CRM_Upgrade_Incremental_Base::addColumn(NULL, 'civicrm_queue_item', 'run_count',

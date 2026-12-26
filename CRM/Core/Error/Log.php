@@ -29,9 +29,6 @@ class CRM_Core_Error_Log extends \Psr\Log\AbstractLogger {
     $this->map = self::getMap();
   }
 
-  /**
-   * @return array
-   */
   public static function getMap():array {
     return [
       \Psr\Log\LogLevel::DEBUG => PEAR_LOG_DEBUG,

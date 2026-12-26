@@ -25,8 +25,6 @@ class CRM_Event_Form_EventFees {
    * This function sets the default values for the form in edit/view mode.
    *
    * @param \CRM_Event_Form_Participant $form
-   *
-   * @return array
    */
   public static function setDefaultValues($form): array {
     $defaults = [];

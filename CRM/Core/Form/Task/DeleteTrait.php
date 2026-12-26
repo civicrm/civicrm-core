@@ -105,14 +105,11 @@ trait CRM_Core_Form_Task_DeleteTrait {
    * Delete a single record by ID.
    *
    * @param int|array $id
-   * @return bool
    */
   abstract protected function deleteRecord($id): bool;
 
   /**
    * Get IDs of records to delete.
-   *
-   * @return array
    */
   abstract protected function getIDs(): array;
 

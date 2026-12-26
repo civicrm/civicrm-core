@@ -86,8 +86,6 @@ class CRM_Financial_Form_Payment extends CRM_Core_Form {
 
   /**
    * Get currency
-   *
-   * @return string
    */
   public function getCurrency(): string {
     return (string) $this->currency;

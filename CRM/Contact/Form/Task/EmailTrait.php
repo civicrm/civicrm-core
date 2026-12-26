@@ -106,8 +106,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Getter for isSearchContext.
-   *
-   * @return bool
    */
   public function isSearchContext(): bool {
     return $this->isSearchContext;
@@ -333,8 +331,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
   /**
    * Set relevant default values.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function setDefaultValues(): array {
@@ -480,7 +476,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
   /**
    * Get the emails from the added element.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getEmails(): array {
@@ -595,8 +590,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Get the subject for the message.
-   *
-   * @return string
    */
   protected function getSubject():string {
     return (string) $this->getSubmittedValue('subject');
@@ -607,8 +600,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
    *
    * @param array $formValues
    * @param int $activityId
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */
@@ -698,8 +689,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Get selected contribution IDs.
-   *
-   * @return array
    */
   protected function getContributionIDs(): array {
     return [];
@@ -707,8 +696,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Get case ID - if any.
-   *
-   * @return int|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -720,9 +707,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
     return NULL;
   }
 
-  /**
-   * @return array
-   */
   protected function getFromEmails(): array {
     $fromEmailValues = CRM_Core_BAO_Email::getFromEmail();
 
@@ -976,7 +960,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
   /**
    * Get the url to redirect the user's browser to.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getRedirectUrl(): string {
@@ -1002,8 +985,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
 
   /**
    * Get the result rows to email.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -1044,8 +1025,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
    *
    * This has historically been done for contributions & makes sense if
    * no entity specific tokens are in use.
-   *
-   * @return bool
    */
   protected function isGroupByContact(): bool {
     return TRUE;
@@ -1054,7 +1033,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
   /**
    * Get the tokens in the submitted message.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getMessageTokens(): array {
@@ -1062,7 +1040,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1071,7 +1048,6 @@ trait CRM_Contact_Form_Task_EmailTrait {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

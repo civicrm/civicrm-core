@@ -93,7 +93,6 @@ class CRM_Upgrade_Incremental_php_FiveSixtyOne extends CRM_Upgrade_Incremental_B
    * duplicates are somehow in there, then we should cleanly remove them rather than let the upgrade fail.
    *
    * @param \CRM_Queue_TaskContext $ctx
-   * @return bool
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public static function dedupeCache($ctx): bool {
@@ -113,7 +112,6 @@ class CRM_Upgrade_Incremental_php_FiveSixtyOne extends CRM_Upgrade_Incremental_B
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    * @noinspection PhpUnused
    */

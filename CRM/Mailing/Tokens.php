@@ -26,8 +26,6 @@ class CRM_Mailing_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Mailing';
@@ -35,8 +33,6 @@ class CRM_Mailing_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get bespoke mailing tokens.
-   *
-   * @return array
    */
   protected function getBespokeTokens(): array {
     return [
@@ -69,8 +65,6 @@ class CRM_Mailing_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get fields which need to be returned to render another token.
-   *
-   * @return array
    */
   protected function getDependencies(): array {
     return $this->getDeprecatedTokens();

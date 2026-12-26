@@ -102,8 +102,6 @@ trait CRM_Custom_Form_CustomDataTrait {
    * Get the instances of the given field in $_POST to determine how many to add to the form.
    *
    * @param int $id
-   *
-   * @return array
    */
   private function getInstancesOfField($id): array {
     $instances = [];
@@ -185,8 +183,6 @@ trait CRM_Custom_Form_CustomDataTrait {
    *   Pass this explicitly on a form where the relevant custom fields were
    *   not submitted on the form's own page - e.g. one of several
    *   participants on an event registration wizard.
-   *
-   * @return array
    */
   protected function getSubmittedCustomFields(int $version = 4, ?string $entity = NULL, ?array $values = NULL): array {
     $fields = [];

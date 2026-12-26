@@ -55,7 +55,6 @@ class SiteEmailLegacyOptionValueAdapter {
 
   /**
    * @param array $apiRequest
-   * @return bool
    */
   private function isApi3FromEmailOptionValueRequest($apiRequest): bool {
     // In api3, 'create' also means 'update'; this supports both.
@@ -157,7 +156,6 @@ class SiteEmailLegacyOptionValueAdapter {
 
   /**
    * @param \Civi\Api4\Generic\AbstractAction $apiRequest
-   * @return bool
    */
   private function isApi4FromEmailOptionValueRequest($apiRequest): bool {
     $supportedActions = ['create', 'get', 'update', 'delete'];

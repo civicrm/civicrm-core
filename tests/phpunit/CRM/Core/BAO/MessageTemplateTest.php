@@ -92,8 +92,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Data provider for locale configurations to test.
-   *
-   * @return array
    */
   public static function getLocaleConfigurations(): array {
     $yesPartials = ['partial_locales' => TRUE, 'uiLanguages' => ['en_US']];
@@ -941,7 +939,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Get the contents of the case activity text template, from when the test was written.
-   * @return string
    */
   public function getActivityCaseSubject(): string {
     return '{if !empty($idHash)}[case #{$idHash}]{/if} {$activitySubject}';
@@ -949,7 +946,6 @@ class CRM_Core_BAO_MessageTemplateTest extends CiviUnitTestCase {
 
   /**
    * Get the contents of the case activity text template, from when the test was written.
-   * @return string
    */
   public function getActivityCaseText(): string {
     return '===========================================================
@@ -1412,8 +1408,6 @@ emo
    *
    * This is keyed by all the available tokens and fills
    * them with sample data.
-   *
-   * @return array
    */
   protected function getDomainTokenData(): array {
     return [
@@ -1541,7 +1535,6 @@ emo
    *
    * Note it will render additional custom fields if they exist.
    *
-   * @return array
    * @noinspection PhpDocMissingThrowsInspection
    */
   public function getOldContactTokens(): array {

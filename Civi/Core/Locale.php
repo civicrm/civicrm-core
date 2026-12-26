@@ -134,7 +134,6 @@ class Locale {
    * @param string|null $locale
    *   The name of a locale that one wishes to use.
    *   The name may be NULL to use the current/active locale.
-   * @return \Civi\Core\Locale
    */
   public static function resolve(?string $locale): Locale {
     return $locale === NULL ? static::detect() : static::negotiate($locale);
@@ -142,8 +141,6 @@ class Locale {
 
   /**
    * Determine the current locale based on global properties.
-   *
-   * @return \Civi\Core\Locale
    */
   public static function detect(): Locale {
     // If anyone has ever called `setLocale()` (*which they should, ideally*), then we already have an object...

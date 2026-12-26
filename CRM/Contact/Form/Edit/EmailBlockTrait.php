@@ -42,7 +42,6 @@ trait CRM_Contact_Form_Edit_EmailBlockTrait {
    *    This is used by the Event form which should not silently default to the email
    *    address(es) of the contact who created the Event.
    *    See https://lab.civicrm.org/dev/core/-/issues/6127
-   * @return \Civi\Api4\Generic\Result
    * @throws CRM_Core_Exception
    */
   public function getExistingEmails($nonContact = FALSE) : Result {
@@ -64,8 +63,6 @@ trait CRM_Contact_Form_Edit_EmailBlockTrait {
 
   /**
    * Return the value from civicrm_loc_block to get emails for.
-   *
-   * @return int|null
    */
   public function getLocationBlockID(): ?int {
     return NULL;
@@ -95,7 +92,6 @@ trait CRM_Contact_Form_Edit_EmailBlockTrait {
    *
    * This reflects historical form requirements.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getExistingEmailsReIndexed(): array {

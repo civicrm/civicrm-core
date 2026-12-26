@@ -1286,7 +1286,6 @@ WHERE {$whereClause}";
    * @param int|null $id
    * @param bool|int|null $isReserved
    * @param int|null $userID
-   * @return bool
    */
   public static function checkReservedGroupPermission(?int $id = NULL, $isReserved = NULL, ?int $userID = NULL): bool {
     $wasReserved = $id ? (bool) self::getDbVal('is_reserved', $id) : FALSE;
@@ -1507,7 +1506,6 @@ WHERE {$whereClause}";
    * Validation callback for group_multiple_parents setting.
    *
    * @param mixed $value
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function validateGroupMultipleParents($value): bool {

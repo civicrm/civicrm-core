@@ -13,8 +13,6 @@ class Iframe extends AutoService {
 
   /**
    * Is there a driver that supports IFRAMEs for this environment?
-   *
-   * @return bool
    */
   public function isSupported(): bool {
     return in_array(CIVICRM_UF, ['WordPress', 'Standalone'], TRUE) || class_exists($this->getTemplate());

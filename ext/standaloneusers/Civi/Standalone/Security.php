@@ -142,7 +142,6 @@ class Security extends Civi\Core\Service\AutoService {
    *   Note: In loadUser() for standard user-accounts, the "password" property is not used.
    *   However, when connecting to some distributed user-databases (e.g. LDAP without
    *   a service-account), the password may help to locate the user's own metadata.
-   * @return array|null
    */
   public function loadUser(array $cred): ?array {
     $user = NULL;
@@ -173,7 +172,6 @@ class Security extends Civi\Core\Service\AutoService {
 
   /**
    * Check whether a password matches a hashed version.
-   * @return bool
    */
   protected function checkHashedPassword(string $plaintextPassword, string $storedHashedPassword): bool {
 

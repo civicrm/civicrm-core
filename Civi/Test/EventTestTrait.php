@@ -44,8 +44,6 @@ trait EventTestTrait {
    *
    * @param string $identifier
    *   Index for storing event ID in ids array.
-   *
-   * @return array
    */
   protected function eventCreatePaid(array $eventParameters = [], array $priceSetParameters = [], string $identifier = 'PaidEvent'): array {
     $eventParameters = array_merge($this->getEventExampleData(), $eventParameters);
@@ -106,8 +104,6 @@ trait EventTestTrait {
    *
    * @param string $identifier
    *   Index for storing event ID in ids array.
-   *
-   * @return array
    */
   protected function eventCreateUnpaid(array $eventParameters = [], string $identifier = 'event'): array {
     $eventParameters = array_merge($this->getEventExampleData(), $eventParameters);
@@ -198,8 +194,6 @@ trait EventTestTrait {
    * @param array $params
    *   Name-value pair for an event.
    * @param string $identifier
-   *
-   * @return array
    */
   public function eventCreate(array $params = [], string $identifier = 'event'): array {
     try {

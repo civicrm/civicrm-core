@@ -319,8 +319,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * assimilate other steps from 'setUp()'. The method is reserved while we look
    * for the right split. However, when we're a little further along on that, this
    * should be made overrideable.
-   *
-   * @return \Civi\Test\CiviEnvBuilder
    */
   final public static function buildEnvironment(): \Civi\Test\CiviEnvBuilder {
     // Ideally: return Civi\Test::headless();
@@ -484,8 +482,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * @param string $tableName
    * @param int $id
    *   The row's id in the XML file.
-   *
-   * @return int
    */
   protected function getXMLDataSetID(string $tableName, int $id): int {
     return $this->xmlDataSetIDs[$tableName][$id];
@@ -525,7 +521,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Start tracking cleanup on the given entities.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function startTrackingEntities(): void {
@@ -535,7 +530,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function assertEntityCleanup(): void {
@@ -1055,8 +1049,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create a sample batch.
-   *
-   * @return int
    */
   public function batchCreate(): int {
     $params = $this->_params;
@@ -1103,8 +1095,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    *
    * @param int $tagID
    *   ID of the tag to be deleted.
-   *
-   * @return int
    */
   public function tagDelete(int $tagID): int {
     $result = $this->callAPISuccess('Tag', 'delete', [
@@ -2356,8 +2346,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get the logged in user record.
-   *
-   * @return int|null
    */
   public function getLoggedInUser(): ?int {
     return CRM_Core_Session::getLoggedInContactID();
@@ -3364,8 +3352,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get possible thousand separators.
-   *
-   * @return array
    */
   public static function getThousandSeparators(): array {
     return [['.'], [',']];
@@ -3373,8 +3359,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get the boolean options as a provider.
-   *
-   * @return array
    */
   public static function getBooleanDataProvider(): array {
     return [[TRUE], [FALSE]];
@@ -3433,8 +3417,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Format money as it would be input.
    *
    * @param string $amount
-   *
-   * @return string
    */
   protected function formatMoneyInput($amount): string {
     return CRM_Utils_Money::format($amount, NULL, '%a');
@@ -3543,8 +3525,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get parameters to set up a multi-line participant order.
-   *
-   * @return array
    */
   protected function getParticipantOrderParams($version = 4): array {
     $this->eventCreatePaid();
@@ -4050,7 +4030,6 @@ WHERE a1.is_primary = 0
   /**
    * Get an array of tables with rows - useful for diagnosing cleanup issues.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getTablesWithData(): array {
@@ -4227,8 +4206,6 @@ else {
 
     /**
      * Override to run the test and assert its state.
-     *
-     * @return mixed
      *
      * @throws \Throwable
      */

@@ -29,9 +29,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
 
   use SavedSearchInspectorTrait;
 
-  /**
-   * @return string
-   */
   public function getName(): string {
     return 'saved_search';
   }
@@ -55,10 +52,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
       ->setRequired(TRUE);
   }
 
-  /**
-   *
-   * @return array
-   */
   public function getValueLabels(): array {
     return SavedSearch::get(FALSE)
       ->addSelect('id', 'name', 'label')
@@ -144,7 +137,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
    *
    * @param array $defaultParams
    *
-   * @return \CRM_Utils_SQL_Select
    * @see RecipientBuilder
    */
   public function createQuery($schedule, $phase, $defaultParams): \CRM_Utils_SQL_Select {

@@ -199,7 +199,6 @@ class CRM_Core_DAO_AllCoreTables {
    *
    * @param string $name
    * @param bool $legacyV3
-   * @return string
    */
   public static function convertEntityNameToCamel(string $name, $legacyV3 = FALSE): string {
     // This map only applies to APIv3

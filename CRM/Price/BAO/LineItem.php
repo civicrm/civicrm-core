@@ -670,8 +670,6 @@ WHERE li.contribution_id = %1";
 
   /**
    * Whitelist of possible values for the entity_table field
-   *
-   * @return array
    */
   public static function entityTables(): array {
     return [

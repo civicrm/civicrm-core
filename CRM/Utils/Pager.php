@@ -288,37 +288,22 @@ class CRM_Utils_Pager {
     return [$offset, $this->_perPage];
   }
 
-  /**
-   * @return int
-   */
   public function getCurrentPageID(): int {
     return $this->_currentPage;
   }
 
-  /**
-   * @return int
-   */
   public function numPages(): int {
     return $this->_totalPages;
   }
 
-  /**
-   * @return int
-   */
   public function numItems(): int {
     return $this->_totalItems;
   }
 
-  /**
-   * @return bool
-   */
   public function isFirstPage(): bool {
     return $this->_currentPage < 2;
   }
 
-  /**
-   * @return bool
-   */
   public function isLastPage(): bool {
     return $this->_currentPage == $this->_totalPages || $this->_totalPages == 0;
   }

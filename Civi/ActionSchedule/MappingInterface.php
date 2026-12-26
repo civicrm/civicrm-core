@@ -32,7 +32,6 @@ interface MappingInterface extends SpecProviderInterface {
    * Unique name of this mapping type.
    *
    * Should return a "machine_name" style string (should be the same as `getId()`).
-   * @return string
    */
   public function getName(): string;
 
@@ -45,7 +44,6 @@ interface MappingInterface extends SpecProviderInterface {
 
   /**
    * Main entity name e.g. `Activity`
-   * @return string
    */
   public function getEntityName(): string;
 
@@ -73,14 +71,11 @@ interface MappingInterface extends SpecProviderInterface {
    *
    * @param array|null $entityValue
    *   Selected value(s) of the `entity_value` field.
-   * @return array
    */
   public function getDateFields(?array $entityValue = NULL): array;
 
   /**
    * Get the option list for `limit_to` (non-associative format)
-   *
-   * @return array
    */
   public static function getLimitToOptions(): array;
 
@@ -132,7 +127,6 @@ interface MappingInterface extends SpecProviderInterface {
    *   See, e.g., RecipientBuilder::PHASE_RELATION_FIRST.
    * @param array $defaultParams
    *   Default parameters that should be included with query.
-   * @return \CRM_Utils_SQL_Select
    * @see RecipientBuilder
    */
   public function createQuery($schedule, $phase, $defaultParams): \CRM_Utils_SQL_Select;
@@ -140,8 +134,6 @@ interface MappingInterface extends SpecProviderInterface {
   /**
    * Determine whether a schedule based on this mapping should
    * reset the reminder state if the trigger date changes.
-   *
-   * @return bool
    *
    * @param \CRM_Core_DAO_ActionSchedule $schedule
    */

@@ -230,16 +230,11 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Is the price set quick config.
-   *
-   * @return bool
    */
   public function isQuickConfig(): bool {
     return $this->getPriceSetID() && CRM_Price_BAO_PriceSet::isQuickConfig($this->getPriceSetID());
   }
 
-  /**
-   * @return bool
-   */
   protected function isEmailReceipt(): bool {
     return (bool) $this->getContributionPageValue('is_email_receipt');
   }
@@ -284,8 +279,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * Is the form being submitted in test mode.
    *
    * @api this function is supported for external use.
-   *
-   * @return bool
    */
   public function isTest(): bool {
     return (bool) ($this->getAction() & CRM_Core_Action::PREVIEW);
@@ -304,7 +297,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getPriceSetID(): ?int {
@@ -343,8 +335,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int
    */
   public function getContributionPageID(): int {
     if (!$this->_id) {
@@ -632,8 +622,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * @api Supported for external use.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getLineItems(): array {
@@ -657,8 +645,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * @internal
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getMainContributionLineItems(): array {
@@ -677,7 +663,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   }
 
   /**
-   * @return int|null
    * @throws CRM_Core_Exception
    */
   public function getPledgeID(): ?int {
@@ -698,7 +683,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   }
 
   /**
-   * @return array
    * @throws CRM_Core_Exception
    */
   protected function getMembershipTypes(): array {
@@ -711,7 +695,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   /**
    * Get the tope level financial_type_id.
    *
-   * @return int
    * @throws CRM_Core_Exception
    */
   protected function getFinancialTypeID(): int {
@@ -775,8 +758,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * @internal
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getMembershipLineItems(): array {
@@ -828,8 +809,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return array
    */
   public function getPriceFieldMetaData(): array {
     if (!empty($this->_values['fee'])) {
@@ -1326,8 +1305,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * If there is a separate membership contribution this is the 'other one'. Otherwise there
    * is only one.
    *
-   * @return float
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getMainContributionAmount(): float {
@@ -1341,8 +1318,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Get the campaign ID.
-   *
-   * @return ?int
    *
    * @api This function will not change in a minor release and is supported for
    *  use outside of core. This annotation / external support for properties
@@ -1363,8 +1338,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * If there is a separate membership contribution this is the 'other one'. Otherwise there
    * is only one.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */
@@ -1417,8 +1390,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * is loaded into values in ContributionBase::preProcess (called by this).
    *
    * @internal function is public to support validate but is for core use only.
-   *
-   * @return bool
    */
   public function isFormSupportsNonMembershipContributions(): bool {
     return (bool) ($this->_values['amount_block_is_active'] ?? FALSE);
@@ -1472,8 +1443,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Is a (non-quick-config) membership price set in use.
-   *
-   * @return bool
    */
   protected function isMembershipPriceSet(): bool {
     if ($this->_useForMember === NULL) {
@@ -1493,8 +1462,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    * Get the form context.
    *
    * This is important for passing to the buildAmount hook as CiviDiscount checks it.
-   *
-   * @return string
    */
   public function getFormContext(): string {
     return $this->order->isMembershipPriceSet() ? 'membership' : 'contribution';
@@ -1507,8 +1474,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * It could be a quick config price set or a standard price set that extends
    * CiviMember.
-   *
-   * @return bool
    */
   protected function isShowMembershipBlock(): bool {
     return CRM_Core_Component::isEnabled('CiviMember') && $this->getMembershipBlock();
@@ -1516,8 +1481,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Is the contribution page configured for 2 payments, one being membership & one not.
-   *
-   * @return bool
    */
   protected function isSeparateMembershipPayment(): bool {
     return $this->getMembershipBlock() && $this->getMembershipBlock()['is_separate_payment'];
@@ -1543,8 +1506,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Get the id of an existing contribution the submitter is attempting to pay.
-   *
-   * @return int|null
    */
   protected function getExistingContributionID(): ?int {
     return $this->_ccid ?: CRM_Utils_Request::retrieve('ccid', 'Positive', $this);
@@ -1617,9 +1578,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
     return array_fill_keys($fieldNames, $this->_name);
   }
 
-  /**
-   * @return array
-   */
   protected function getExistingContributionLineItems(): array {
     $lineItems = CRM_Price_BAO_LineItem::getLineItemsByContributionID($this->getExistingContributionID());
     foreach (array_keys($lineItems) as $id) {
@@ -1630,8 +1588,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Get the PCP ID being contributed to.
-   *
-   * @return int|null
    */
   protected function getPcpID(): ?int {
     if ($this->_pcpId === NULL) {
@@ -1730,7 +1686,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * These values are used in the separate payments section.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function assignTotalAmounts(): void {
@@ -1747,7 +1702,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
    *
    * Rather historic - might have unneeded stuff
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function getCurrency(): string {
@@ -1778,7 +1732,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   }
 
   /**
-   * @return array
    * @throws CRM_Core_Exception
    */
   protected function getMembershipType($membershipTypeID): array {
@@ -1786,7 +1739,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   }
 
   /**
-   * @return array
    * @throws CRM_Core_Exception
    */
   protected function getFirstSelectedMembershipType(): array {
@@ -1800,8 +1752,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Get the membership type IDs available in the price set.
-   *
-   * @return array
    */
   protected function getAvailableMembershipTypeIDs(): array {
     $membershipTypeIDs = [];

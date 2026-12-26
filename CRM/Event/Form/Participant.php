@@ -189,8 +189,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getEventID(): ?int {
     if (!$this->_eventId) {
@@ -208,8 +206,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * Get the form context.
    *
    * This is important for passing to the buildAmount hook as CiviDiscount checks it.
-   *
-   * @return string
    */
   public function getFormContext(): string {
     return 'event';
@@ -318,7 +314,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * This function sets the default values for the form in edit/view mode
    * the default values are retrieved from the database
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function setDefaultValues(): array {
@@ -645,8 +640,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
 
   /**
    * Add local and global form rules.
-   *
-   * @return void
    */
   public function addRules(): void {
     $this->addFormRule(['CRM_Event_Form_Participant', 'formRule'], $this);
@@ -1048,8 +1041,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return array
    */
   public function getPriceFieldMetaData(): array {
     return $this->order->getPriceFieldsMetadata();
@@ -1057,8 +1048,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
 
   /**
    * Get the emails available for the from address.
-   *
-   * @return array
    */
   protected function getAvailableFromEmails(): array {
     return CRM_Event_BAO_Event::getFromEmailIds($this->getEventID());
@@ -1162,7 +1151,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    *    'Record Contribution' in EventFees.tpl, which route to the Add Payment form instead.
    * 2) _paymentID is the contribution id.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function isPaymentOnExistingContribution(): bool {
@@ -1170,7 +1158,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public function isReplaceLineItems(): bool {
@@ -1178,7 +1165,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   }
 
   /**
-   * @return null|int
    * @throws \CRM_Core_Exception
    */
   protected function getExistingContributionID(): ?int {
@@ -1221,7 +1207,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * contribution still requires payment the user is instead offered a link to the
    * Add Payment form (see 'Record Contribution' in EventFees.tpl).
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   protected function getContributionIDRequiringPayment(): ?int {
@@ -1235,8 +1220,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
 
   /**
    * Get id of participant being edited.
-   *
-   * @return int|null
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -1295,8 +1278,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
 
   /**
    * Get the discount ID.
-   *
-   * @return int|null
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -1363,8 +1344,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Get the Price Set ID in use.
    *
-   * @return int|null
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -1387,8 +1366,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
 
   /**
    * Is the price set quick config.
-   *
-   * @return bool
    */
   public function isQuickConfig(): bool {
     return $this->getPriceSetID() && CRM_Price_BAO_PriceSet::isQuickConfig($this->getPriceSetID());
@@ -1406,8 +1383,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * This is much cleaner but the trap to be
    * aware of is that the fields must be added to the quick form. It does require
    * a bit of UI testing to do this. For now, adding comment...
-   *
-   * @return bool
    */
   protected function isOverloadFeesMode(): bool {
     return (bool) ($_GET['eventId'] ?? NULL);
@@ -1417,8 +1392,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * Is the form being submitted in test mode.
    *
    * @api this function is supported for external use.
-   *
-   * @return bool
    */
   public function isTest(): bool {
     return $this->_mode === 'test';
@@ -1480,7 +1453,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Get the order object, if the event is paid.
    *
-   * @return \CRM_Financial_BAO_Order|null
    * @throws \CRM_Core_Exception
    */
   protected function getOrder(): ?CRM_Financial_BAO_Order {
@@ -1526,7 +1498,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    *
    * @api Supported for external used.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getLineItems(): array {
@@ -1536,7 +1507,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Get the order total.
    *
-   * @return float|null
    * @throws \CRM_Core_Exception
    */
   private function getOrderTotal(): ?float {
@@ -1546,7 +1516,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Get the order amount level.
    *
-   * @return string|null
    * @throws \CRM_Core_Exception
    */
   private function getOrderAmountLevel(): ?string {
@@ -1616,8 +1585,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    * If the amount in 'Record Contribution' is then less than the order total it is understood that
    * the intent is to create a contribution for the full amount but to record a payment against it
    * for less than that amount.
-   *
-   * @return bool
    */
   public function isRecordContributionBeingUsedToRecordAPartialPayment(): bool {
     $submittedParticipantStatus = CRM_Core_PseudoConstant::getName('CRM_Event_BAO_Participant', 'status_id', $this->getSubmittedValue('status_id'));
@@ -1642,7 +1609,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Get the values for the Contribution creation.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getContributionValues(): array {
@@ -1733,7 +1699,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function doPayment(): array {
@@ -1770,7 +1735,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
    *   - participantID
    *   - contributionID
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function sendEmail(array $modelProps): bool {

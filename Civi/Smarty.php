@@ -216,7 +216,6 @@ class Smarty {
   /**
    * @param null|string|array $pluginsDirectories
    *
-   * @return void
    * @throws \Smarty\Exception
    */
   public function addPluginsDir($pluginsDirectories): void {

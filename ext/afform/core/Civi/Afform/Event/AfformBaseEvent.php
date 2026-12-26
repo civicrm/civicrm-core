@@ -37,9 +37,6 @@ abstract class AfformBaseEvent extends GenericHookEvent {
     return $this->afform;
   }
 
-  /**
-   * @return \Civi\Afform\FormDataModel
-   */
   public function getFormDataModel(): \Civi\Afform\FormDataModel {
     return $this->formDataModel;
   }

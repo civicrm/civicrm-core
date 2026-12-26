@@ -246,8 +246,6 @@ trait CRM_Upgrade_Incremental_php_TimezoneRevertTrait {
    * Preference will be given to ENV['CIVICRM_TZ_SKEW'] or the current user's TZ.
    *
    * An explict value of `IGNORE` will opt-out of skew correction.
-   *
-   * @return string
    */
   protected static function pickSkewTz(): string {
     $skewTz = getenv('CIVICRM_TZ_SKEW');
@@ -282,7 +280,6 @@ trait CRM_Upgrade_Incremental_php_TimezoneRevertTrait {
 
   /**
    * Check if civicrm_event start_date is a timestamp.
-   * @return bool
    */
   private static function areEventsUsingTimestamp(): bool {
     $dao = CRM_Core_DAO::executeQuery("SHOW COLUMNS FROM civicrm_event LIKE 'start_date'");
@@ -294,7 +291,6 @@ trait CRM_Upgrade_Incremental_php_TimezoneRevertTrait {
 
   /**
    * Are there any events in the system?
-   * @return bool
    */
   private static function areThereAnyCiviEvents(): bool {
     return (bool) CRM_Core_DAO::singleValueQuery('SELECT COUNT(id) FROM civicrm_event');

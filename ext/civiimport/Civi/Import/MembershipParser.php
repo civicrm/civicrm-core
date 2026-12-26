@@ -39,8 +39,6 @@ class MembershipParser extends ImportParser {
    *  - label
    *
    *  e.g. ['activity_import' => ['id' => 'activity_import', 'label' => ts('Activity Import'), 'name' => 'activity_import']]
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -57,8 +55,6 @@ class MembershipParser extends ImportParser {
 
   /**
    * Get a list of entities this import supports.
-   *
-   * @return array
    */
   public function getImportEntities() : array {
     return [
@@ -129,8 +125,6 @@ class MembershipParser extends ImportParser {
 
   /**
    * Get the required fields.
-   *
-   * @return array
    */
   public function getRequiredFields(): array {
     return [[$this->getRequiredFieldsForMatch(), $this->getRequiredFieldsForCreate()]];
@@ -138,8 +132,6 @@ class MembershipParser extends ImportParser {
 
   /**
    * Get required fields to create a membership.
-   *
-   * @return array
    */
   public function getRequiredFieldsForCreate(): array {
     return ['membership_type_id'];
@@ -147,8 +139,6 @@ class MembershipParser extends ImportParser {
 
   /**
    * Get required fields to match a membership.
-   *
-   * @return array
    */
   public function getRequiredFieldsForMatch(): array {
     return [['id']];

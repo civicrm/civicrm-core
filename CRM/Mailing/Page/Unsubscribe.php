@@ -41,7 +41,6 @@ class CRM_Mailing_Page_Unsubscribe extends CRM_Core_Page {
    * Post-condition: Unsubscribed
    *
    * @link https://datatracker.ietf.org/doc/html/rfc8058
-   * @return void
    */
   public function handleOneClick(): void {
     $jobId = CRM_Utils_Request::retrieve('jid', 'Integer');

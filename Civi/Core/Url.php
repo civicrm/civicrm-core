@@ -421,9 +421,6 @@ final class Url implements \JsonSerializable {
     return $this;
   }
 
-  /**
-   * @return bool|null
-   */
   public function getCacheCode(): ?bool {
     return $this->cacheCode;
   }
@@ -463,9 +460,6 @@ final class Url implements \JsonSerializable {
     return $this;
   }
 
-  /**
-   * @return bool
-   */
   public function getHtmlEscape(): bool {
     return $this->htmlEscape;
   }
@@ -481,9 +475,6 @@ final class Url implements \JsonSerializable {
     return $this;
   }
 
-  /**
-   * @return bool|null
-   */
   public function getSsl(): ?bool {
     return $this->ssl;
   }
@@ -540,9 +531,6 @@ final class Url implements \JsonSerializable {
     return $this;
   }
 
-  /**
-   * @return callable|null
-   */
   public function getVarsCallback(): ?callable {
     return $this->varsCallback;
   }
@@ -610,8 +598,6 @@ final class Url implements \JsonSerializable {
 
   /**
    * Render the final URL as a string.
-   *
-   * @return string
    */
   public function __toString(): string {
     $userSystem = \CRM_Core_Config::singleton()->userSystem;

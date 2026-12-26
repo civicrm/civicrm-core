@@ -39,8 +39,6 @@ trait Api3TestTrait {
    *
    * @param bool|int|float $value
    *   The value as APIv4 returns it.
-   *
-   * @return bool|int|float|string
    */
   protected function apiValue(bool|int|float $value): bool|int|float|string {
     if ($this->_apiversion === 4) {
@@ -143,7 +141,6 @@ trait Api3TestTrait {
    * @param array $params
    * @param string $expectedErrorMessage
    *   Error.
-   * @return array
    */
   public function callAPIFailure($entity, $action, $params = [], $expectedErrorMessage = NULL): array {
     if (is_array($params)) {
@@ -303,8 +300,6 @@ trait Api3TestTrait {
    * @param array $params
    * @param string|null $type
    *   Only 'integer' is supported
-   *
-   * @return mixed
    */
   public function callAPISuccessGetValue(string $entity, array $params, ?string $type = NULL): mixed {
     $params += [

@@ -50,15 +50,11 @@ abstract class CRM_Core_Controller_Task extends CRM_Core_Controller {
 
   /**
    * Get the name used to construct the class.
-   *
-   * @return string
    */
   abstract public function getEntity():string;
 
   /**
    * Get the available tasks for the entity.
-   *
-   * @return array
    */
   abstract public function getAvailableTasks():array;
 

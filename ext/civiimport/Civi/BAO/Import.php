@@ -54,8 +54,6 @@ class Import extends CRM_Core_DAO {
    * In general, call this function from any code that runs late enough in the boot
    * order that caches/ class loading is available in case it diverges once again
    * from the lower level function.
-   *
-   * @return array
    */
   public static function getImportTables(): array {
     return _civiimport_civicrm_get_import_tables();
@@ -65,8 +63,6 @@ class Import extends CRM_Core_DAO {
    * Over-ride the parent to prevent a NULL return.
    *
    * Metadata otherwise handled in `table()`, `writeRecord` and `ImportSpecProvider`
-   *
-   * @return array
    */
   public static function &fields(): array {
     $result = [];
@@ -76,7 +72,6 @@ class Import extends CRM_Core_DAO {
   /**
    * Override variant of metadata function used in DAO->insert().
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function table(): array {
@@ -255,8 +250,6 @@ class Import extends CRM_Core_DAO {
    *
    * Since these tables are dropped during import & the API will
    * not see them as entities if they don't exist this should be safe.
-   *
-   * @return bool
    */
   public static function tableHasBeenAdded(): bool {
     return TRUE;

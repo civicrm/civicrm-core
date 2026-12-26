@@ -171,8 +171,6 @@ class CRM_Utils_Schema {
    *
    * @param array|null $field
    *   Field array as returned from EntityMetadataInterface::getField()
-   *
-   * @return string|null
    */
   public static function getDataType(?array $field): ?string {
     if (isset($field['data_type'])) {

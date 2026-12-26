@@ -1652,7 +1652,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    *
    * @param $context
    * @param array $params
-   * @return array
    */
   public static function getExtendsEntityColumnValueOptions($context, $params): array {
     $props = $params['values'] ?? [];
@@ -2033,7 +2032,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
    * @param int $fieldID
    * @param string $table
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @internal do not call this from outside core code - the signature is expected to change multiple times.
    *

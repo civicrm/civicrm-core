@@ -92,8 +92,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    *
    * @param int|string $paymentInstrumentID
    *
-   * @return array
-   *
    * @internal
    */
   public static function getPaymentInstrumentFields($paymentInstrumentID): array {
@@ -736,8 +734,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   /**
    * Note: Invoice IDs are generated all over the place.
    *   This function was added to consolidate that so we have one place where the IDs are generated
-   *
-   * @return string
    */
   public static function generateInvoiceID(): string {
     try {
@@ -1213,7 +1209,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
    * @param int $contributionID
    * @param int $recurringContributionID
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected static function isEmailReceipt(?bool $isEmailReceipt, int $contributionID, $recurringContributionID): bool {
@@ -2054,9 +2049,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
     ];
   }
 
-  /**
-   * @return int|null
-   */
   public static function getDefaultPaymentInstrumentID(): ?int {
     return key(CRM_Core_OptionGroup::values('payment_instrument',
       FALSE, FALSE, FALSE, 'AND is_default = 1')

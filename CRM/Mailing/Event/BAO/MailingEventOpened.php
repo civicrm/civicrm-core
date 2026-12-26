@@ -23,8 +23,6 @@ class CRM_Mailing_Event_BAO_MailingEventOpened extends CRM_Mailing_Event_DAO_Mai
    *   The Queue Event ID of the recipient.
    * @param string|null $dateTime
    *   When did the Open Event happen
-   *
-   * @return bool
    */
   public static function open($queue_id, $dateTime = NULL): bool {
     // First make sure there's a matching queue event.

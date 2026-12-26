@@ -38,8 +38,6 @@ abstract class CRM_Report_Form_Mailing_Base extends CRM_Report_Form {
 
   /**
    * Get standard column definition for civicrm_mailing table.
-   *
-   * @return array
    */
   protected function getMailingColumns(): array {
     return [
@@ -96,8 +94,6 @@ abstract class CRM_Report_Form_Mailing_Base extends CRM_Report_Form {
    * Get standard column definition for civicrm_contact table in mailing reports.
    *
    * @param array $options
-   *
-   * @return array
    */
   protected function getContactColumns($options = []): array {
     return [

@@ -213,8 +213,6 @@ class CRM_Event_Form_Registration_RegisterTest extends CiviUnitTestCase {
    * Test that current event is valid or not.
    *
    * @dataProvider eventDataProvider
-   *
-   * @return void
    */
   public function testValidEvent(string $fieldName, array $formValues, string $expectedMessage, string $dateFormat): void {
     $event = $this->eventCreateUnpaid();

@@ -237,8 +237,6 @@ class CRM_Core_I18n {
    * Get the options available for format locale.
    *
    * Note the pseudoconstant can't be used as the key is the name not the value.
-   *
-   * @return array
    */
   public static function getFormatLocales(): array {
     $values = CRM_Core_OptionValue::getValues(['name' => 'languages'], $optionValues, 'label', TRUE);

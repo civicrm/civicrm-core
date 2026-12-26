@@ -185,8 +185,6 @@ class CRM_Contribute_Form_ContributionRecur extends CRM_Core_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int
    */
   public function getContributionRecurID(): int {
     if (!isset($this->contributionRecurID)) {

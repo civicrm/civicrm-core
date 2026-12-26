@@ -155,8 +155,6 @@ class TokenRow {
    * @param string|array $tokenEntity
    * @param string|array $tokenField
    * @param string|array|\DateTime|\Brick\Money\Money $tokenValue
-   *
-   * @return TokenRow
    */
   public function tokens($tokenEntity, $tokenField = NULL, $tokenValue = NULL): TokenRow {
     if (is_array($tokenEntity)) {
@@ -373,8 +371,6 @@ class TokenRowContext implements \ArrayAccess, \IteratorAggregate, \Countable {
    * Does offset exist.
    *
    * @param mixed $offset
-   *
-   * @return bool
    */
   public function offsetExists($offset): bool {
     return isset($this->tokenProcessor->rowContexts[$this->tokenRow][$offset])
@@ -431,8 +427,6 @@ class TokenRowContext implements \ArrayAccess, \IteratorAggregate, \Countable {
 
   /**
    * Count.
-   *
-   * @return int
    */
   public function count(): int {
     return count($this->createMergedArray());

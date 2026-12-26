@@ -761,7 +761,6 @@ class CRM_Core_Error extends PEAR_ErrorStack {
    *   TRUE if we should try to display content of function arguments (which could be sensitive); FALSE to display only the type of each function argument.
    * @param int $maxArgLen
    *   Maximum number of characters to show from each argument string.
-   * @return CRM_Core_Error_Formatter
    */
   public static function formatter(string $format, bool $showArgs = TRUE, int $maxArgLen = 80): CRM_Core_Error_Formatter {
     return (new CRM_Core_Error_Formatter($format, $showArgs, $maxArgLen));
@@ -827,8 +826,6 @@ class CRM_Core_Error extends PEAR_ErrorStack {
 
   /**
    * Create a random identifier for an error.
-   *
-   * @return string
    */
   public static function createErrorId(): string {
     return rtrim(chunk_split(CRM_Utils_String::createRandom(12, CRM_Utils_String::ALPHANUMERIC), 4, '-'), '-');

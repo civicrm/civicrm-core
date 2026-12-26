@@ -22,8 +22,6 @@ class CRM_Contact_Import_Form_DataSource extends CRM_Import_Form_DataSource {
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     return 'contact_import';
@@ -76,8 +74,6 @@ class CRM_Contact_Import_Form_DataSource extends CRM_Import_Form_DataSource {
 
   /**
    * Return a descriptive name for the page, used in wizard header
-   *
-   * @return string
    */
   public function getTitle(): string {
     return ts('Choose Data Source');

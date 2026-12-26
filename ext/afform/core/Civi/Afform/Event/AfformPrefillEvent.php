@@ -36,9 +36,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
     $this->records =& $records;
   }
 
-  /**
-   * @return array
-   */
   public function getRecords(): array {
     return $this->records;
   }

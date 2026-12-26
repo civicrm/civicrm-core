@@ -90,8 +90,6 @@ trait CRMTraits_Contribute_RecurFormsTrait {
 
   /**
    * Get a contribution page id.
-   *
-   * @return int
    */
   public function getContributionPageID(): int {
     if (!isset($this->ids['ContributionPage'][0])) {

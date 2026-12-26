@@ -365,7 +365,6 @@ class CRM_Contact_Selector_Custom extends CRM_Contact_Selector {
   /**
    * @param string|CRM_Utils_Sort|null $sort
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function buildPrevNextCache($sort): string {

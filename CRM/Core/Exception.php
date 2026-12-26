@@ -110,8 +110,6 @@ class CRM_Core_Exception extends PEAR_Exception {
 
   /**
    * Get a message suitable to be presented to the user.
-   *
-   * @return string
    */
   public function getUserMessage(): string {
     return $this->getMessage();

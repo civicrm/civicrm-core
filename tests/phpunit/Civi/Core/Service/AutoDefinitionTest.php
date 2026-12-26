@@ -133,9 +133,6 @@ class AutoDefinitionTest extends \CiviUnitTestCase {
          */
         private $log;
 
-        /**
-         * @return \Psr\Log\LoggerInterface|null
-         */
         public function getLog(): ?\Psr\Log\LoggerInterface {
           return $this->log;
         }

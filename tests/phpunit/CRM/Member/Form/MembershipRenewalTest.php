@@ -833,8 +833,6 @@ class CRM_Member_Form_MembershipRenewalTest extends CiviUnitTestCase {
 
   /**
    * Get some re-usable parameters for the submit function.
-   *
-   * @return array
    */
   protected function getBaseSubmitParams(): array {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');

@@ -27,8 +27,6 @@ class Drupal7 implements AlgorithmInterface {
 
   /**
    * Checks if a password matches the stored value
-   *
-   * @return bool
    */
   public function checkPassword(string $plaintext, string $storedPassword): bool {
     return hash_equals($storedPassword, $this->_d7_password_crypt('sha512', $plaintext, $storedPassword));

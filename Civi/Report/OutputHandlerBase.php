@@ -25,8 +25,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
 
   /**
    * Getter for $form
-   *
-   * @return \CRM_Report_Form
    */
   public function getForm():\CRM_Report_Form {
     return $this->form;
@@ -58,8 +56,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
   /**
    * Return the download filename. This should be the "clean" name, not
    * a munged temporary filename.
-   *
-   * @return string
    */
   public function getFileName():string {
     return '';
@@ -67,8 +63,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
 
   /**
    * Return the html body of the email.
-   *
-   * @return string
    */
   public function getMailBody():string {
     return '';
@@ -76,8 +70,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
 
   /**
    * Return the report contents as a string.
-   *
-   * @return string
    */
   public function getOutputString():string {
     return '';
@@ -91,8 +83,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
 
   /**
    * Mime type of the attachment.
-   *
-   * @return string
    */
   public function getMimeType():string {
     return 'text/html';
@@ -104,8 +94,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
    * The default of '' means charset is not specified in the mimepart,
    * which is normal for binary attachments, but for text attachments you
    * should specify something like 'utf-8'.
-   *
-   * @return string
    */
   public function getCharset():string {
     return '';
@@ -114,8 +102,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
   /**
    * Hide/show various elements in the output, but generally for a handler
    * this is always set to TRUE.
-   *
-   * @return bool
    */
   public function isPrintOnly():bool {
     return TRUE;
@@ -124,8 +110,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
   /**
    * Use a pager, but for a handler this would be FALSE since paging
    * is a UI element.
-   *
-   * @return bool
    */
   public function isAddPaging():bool {
     return FALSE;
@@ -136,8 +120,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
    * this is always set to TRUE, but for example for 'print' it's displayed
    * on the site so it can be relative.
    * @todo Couldn't it just always be absolute?
-   *
-   * @return bool
    */
   public function isAbsoluteUrl():bool {
     return TRUE;

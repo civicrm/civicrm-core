@@ -82,8 +82,6 @@ class CRM_Contact_Form_Inline_OpenID extends CRM_Contact_Form_Inline {
 
   /**
    * Set defaults for the form.
-   *
-   * @return array
    */
   public function setDefaultValues(): array {
     return $this->setBlockDefaultValues($this->_openids, 'openid', $this->_blockCount, CRM_Core_BAO_LocationType::getDefault()->id);

@@ -186,8 +186,6 @@ class CRM_Core_Payment_AuthorizeNetIPN {
   /**
    * Get amount.
    *
-   * @return string
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getAmount(): string {
@@ -197,7 +195,6 @@ class CRM_Core_Payment_AuthorizeNetIPN {
   /**
    * Was the transaction successful.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private function isSuccess(): bool {
@@ -266,8 +263,6 @@ INNER JOIN civicrm_contribution co ON co.contribution_recur_id = cr.id
   /**
    * Get the payment processor id.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getPaymentProcessorID(): int {
@@ -303,8 +298,6 @@ INNER JOIN civicrm_contribution co ON co.contribution_recur_id = cr.id
    * This is the value stored in civicrm_contribution_recur.processor_id,
    * sometimes called subscription_id.
    *
-   * @return string
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getRecurProcessorID(): string {
@@ -313,8 +306,6 @@ INNER JOIN civicrm_contribution co ON co.contribution_recur_id = cr.id
 
   /**
    * Get the contribution ID to be updated.
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */
@@ -354,7 +345,6 @@ INNER JOIN civicrm_contribution co ON co.contribution_recur_id = cr.id
   /**
    * Get the id of the recurring contribution.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getContributionRecurID(): int {
@@ -364,7 +354,6 @@ INNER JOIN civicrm_contribution co ON co.contribution_recur_id = cr.id
 
   /**
    *
-   * @return \CRM_Contribute_BAO_ContributionRecur
    * @throws \CRM_Core_Exception
    */
   private function getContributionRecur(): CRM_Contribute_BAO_ContributionRecur {

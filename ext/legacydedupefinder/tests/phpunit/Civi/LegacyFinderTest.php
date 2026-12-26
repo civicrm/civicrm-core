@@ -36,8 +36,6 @@ class LegacyFinderTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
    *
    * @link https://github.com/civicrm/org.civicrm.testapalooza/blob/master/civi-test.md
    *
-   * @return \Civi\Test\CiviEnvBuilder
-   *
    * @throws \CRM_Extension_Exception_ParseException
    */
   public function setUpHeadless(): CiviEnvBuilder {
@@ -51,7 +49,6 @@ class LegacyFinderTest extends \PHPUnit\Framework\TestCase implements HeadlessIn
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function tearDown(): void {

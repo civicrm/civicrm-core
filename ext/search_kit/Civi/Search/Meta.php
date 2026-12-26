@@ -31,7 +31,6 @@ class Meta {
    *
    * @param string $apiEntity
    * @param array $apiParams
-   * @return array
    */
   public static function getCalcFields($apiEntity, $apiParams): array {
     $api = \Civi\API\Request::create($apiEntity, 'get', $apiParams + ['checkPermissions' => FALSE]);
@@ -134,7 +133,6 @@ class Meta {
   /**
    * @param array $column
    * @param array{fields: array, expr: SqlExpression, dataType: string} $expr
-   * @return array
    */
   public static function formatFieldSpec(array $column, array $expr): array {
     [$name, $suffix] = self::createSqlName($column['key'], $column['name'] ?? NULL);

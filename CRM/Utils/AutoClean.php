@@ -82,7 +82,6 @@ class CRM_Utils_AutoClean {
    *
    * @param array $newSettings
    *   List of new settings (key-value pairs).
-   * @return \CRM_Utils_AutoClean
    */
   public static function swapSettings(array $newSettings): CRM_Utils_AutoClean {
     // Overwrite the `civicrm_setting` and (later on) rewrite the original values to `civicrm_setting`.
@@ -166,8 +165,6 @@ class CRM_Utils_AutoClean {
    * Explicitly apply the cleanup.
    *
    * Use this if you want to do the cleanup work immediately.
-   *
-   * @return void
    */
   public function cleanup(): void {
     if ($this->isDone) {

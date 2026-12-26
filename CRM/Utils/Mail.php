@@ -189,7 +189,6 @@ class CRM_Utils_Mail {
    * system-configurations that depend on particular quirks in the drivers.
    *
    * @internal
-   * @return string
    */
   public static function pickDefaultEol(): string {
     $mailer = \Civi::service('pear_mail');

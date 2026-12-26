@@ -229,9 +229,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
     return static::entities(static::toBeSkipped_delete(TRUE));
   }
 
-  /**
-   * @return array
-   */
   public static function entitiesGetfields(): array {
     return static::entities(static::toBeSkipped_getfields(TRUE));
   }
@@ -1593,9 +1590,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @return array
-   */
   public function getEntitiesSupportingCustomFields(): array {
     $entities = self::custom_data_entities_get();
     $returnEntities = [];
@@ -1608,8 +1602,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
   /**
    * @param string $entityName
    * @param int $count
-   *
-   * @return array
    */
   private function getMockableBAOObjects($entityName, $count = 2): array {
     $baoString = _civicrm_api3_get_BAO($entityName);

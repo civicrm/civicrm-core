@@ -98,7 +98,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Get the contribution id for the current row.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public function getCurrentRowContributionID(): int {
@@ -133,8 +132,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Get the contact ID for the current row.
-   *
-   * @return int
    */
   public function getCurrentRowContactID(): int {
     return $this->currentRow['contact_id'];
@@ -142,8 +139,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Get the membership type ID for the current row.
-   *
-   * @return int
    */
   public function getCurrentRowMembershipTypeID(): int {
     return $this->currentRow['membership_type_id'];
@@ -551,8 +546,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
    * @param array $params
    *   Associated array of submitted values.
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   private function processContribution(array &$params): bool {
@@ -929,7 +922,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getFromEmailAddress(): string {
@@ -978,8 +970,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Is the current row a renewal.
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   private function currentRowIsRenew(): bool {
@@ -1011,7 +1001,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   /**
    * Get the params as related to the membership entity.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private function getCurrentRowMembershipParams(): array {
@@ -1048,8 +1037,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
   }
 
   /**
-   * @return int
-   *
    * @api supported for external Use.
    *
    * @throws \CRM_Core_Exception

@@ -28,7 +28,6 @@ class CRM_Event_Form_Task_Email extends CRM_Event_Form_Task {
    * This has historically been done for contributions & makes sense if
    * no entity specific tokens are in use.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function isGroupByContact(): bool {

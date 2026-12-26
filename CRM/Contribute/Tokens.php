@@ -23,9 +23,6 @@ use Civi\Token\TokenRow;
  */
 class CRM_Contribute_Tokens extends CRM_Core_EntityTokens {
 
-  /**
-   * @return string
-   */
   protected function getEntityAlias(): string {
     return 'contrib_';
   }
@@ -35,8 +32,6 @@ class CRM_Contribute_Tokens extends CRM_Core_EntityTokens {
    *
    * In practice this IS just ucfirst($this->GetEntityName)
    * but declaring it seems more legible.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Contribution';
@@ -104,8 +99,6 @@ class CRM_Contribute_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get fields which need to be returned to render another token.
-   *
-   * @return array
    */
   public function getDependencies(): array {
     return ['address_id.display' => 'address_id.id'];

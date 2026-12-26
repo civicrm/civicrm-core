@@ -109,8 +109,6 @@ class MembershipTypesTest extends BaseTestClass {
   /**
    * Set up a membership scenario where the user can access one type but not the other.
    *
-   * @return \Civi\Api4\Generic\Result
-   *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */

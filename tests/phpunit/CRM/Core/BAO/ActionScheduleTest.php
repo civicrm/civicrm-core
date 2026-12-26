@@ -906,8 +906,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
   /**
    * Get mailer examples.
-   *
-   * @return array
    */
   public static function mailerExamples(): array {
     $cases = [];
@@ -2955,7 +2953,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
    * @param array $emailParams
    * @param array $membershipOverrides
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

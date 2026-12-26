@@ -79,8 +79,6 @@ class CRM_Core_BAO_File extends CRM_Core_DAO_File {
 
   /**
    * @param int $fileID
-   *
-   * @return array
    */
   public static function path($fileID): array {
     $fileDAO = new CRM_Core_DAO_File();
@@ -917,8 +915,6 @@ HEREDOC;
    * List of entities that can have file attachments.
    *
    * TODO: Make this extensible.
-   *
-   * @return array
    */
   public static function getEntityTables(): array {
     return [

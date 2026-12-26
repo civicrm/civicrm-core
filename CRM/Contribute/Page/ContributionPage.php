@@ -96,8 +96,6 @@ class CRM_Contribute_Page_ContributionPage extends CRM_Core_Page {
 
   /**
    * Get the configure action links for this page.
-   *
-   * @return array
    */
   public function configureActionLinks(): array {
     // check if variable _actionsLinks is populated

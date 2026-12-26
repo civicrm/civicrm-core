@@ -102,8 +102,6 @@ class CRM_Core_Payment_EwayTest extends TestCase implements HeadlessInterface, H
 
   /**
    * Get the payment parameters, keyed as the processor reads them.
-   *
-   * @return array
    */
   protected function getPaymentParams(): array {
     return [
@@ -179,8 +177,6 @@ class CRM_Core_Payment_EwayTest extends TestCase implements HeadlessInterface, H
 
   /**
    * Get the expected response from eWAY for a single payment.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentResponses(): array {
     return [
@@ -190,8 +186,6 @@ class CRM_Core_Payment_EwayTest extends TestCase implements HeadlessInterface, H
 
   /**
    * Get the expected request to eWAY.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentRequests(): array {
     return [
@@ -201,8 +195,6 @@ class CRM_Core_Payment_EwayTest extends TestCase implements HeadlessInterface, H
 
   /**
    * Get the expected response from eWAY for a single payment.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentErrorResponses(): array {
     return [

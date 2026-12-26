@@ -50,8 +50,6 @@ trait DataSourceTrait {
 
   /**
    * Get the ID of the user job being acted on.
-   *
-   * @return int|null
    */
   public function getUserJobID(): ?int {
     return $this->userJobID;
@@ -68,8 +66,6 @@ trait DataSourceTrait {
 
   /**
    * Determine if the current user has access to this data source.
-   *
-   * @return bool
    */
   public function checkPermission(): bool {
     $info = $this->getInfo();
@@ -147,7 +143,6 @@ trait DataSourceTrait {
    * This is presented to the user in the MapField screen so
    * that can see what fields they are mapping.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getColumnHeaders(): array {
@@ -158,8 +153,6 @@ trait DataSourceTrait {
    * Get User Job.
    *
    * API call to retrieve the userJob row.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

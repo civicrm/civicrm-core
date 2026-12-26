@@ -101,8 +101,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Get any required template updates.
-   *
-   * @return array
    */
   public function getTemplatesToUpdate(): array {
     $templates = $this->getTemplateUpdates();
@@ -356,8 +354,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * at the time this runs was the version shipped with core when it was last changed.
    *
    * This cannot be used before 5.26, as workflow_name was only added in 5.26.
-   *
-   * @return array
    */
   public static function getUneditedTemplates(): array {
     $templates = [];

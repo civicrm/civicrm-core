@@ -4,8 +4,6 @@ trait CRM_CiviImport_Form_Generic_GenericTrait {
 
   /**
    * Get the base entity for the import.
-   *
-   * @return string
    */
   protected function getBaseEntity(): string {
     if (!$this->isStandalone()) {
@@ -26,8 +24,6 @@ trait CRM_CiviImport_Form_Generic_GenericTrait {
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     if ($this->getUserJobID()) {

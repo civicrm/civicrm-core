@@ -283,7 +283,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
    * @param array $criteria
    *   Field => value to identify the payment instrument option value.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   private function getPaymentInstrumentFinancialAccountID(array $criteria): int {

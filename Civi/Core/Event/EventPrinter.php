@@ -14,7 +14,6 @@ class EventPrinter {
    * Prepare a name to identify a callable element.
    *
    * @param mixed $callback
-   * @return string
    */
   public static function formatName($callback): string {
     $normalizeNamespace = function($symbol) {

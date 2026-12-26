@@ -26,8 +26,6 @@ class DBQueryException extends \CRM_Core_Exception {
 
   /**
    * Get a message suitable to be presented to the user.
-   *
-   * @return string
    */
   public function getUserMessage(): string {
     return ts('Invalid Query') . ' ' . $this->getDBErrorMessage() . $this->getErrorCodeSpecificMessage();
@@ -42,8 +40,6 @@ class DBQueryException extends \CRM_Core_Exception {
    * However, for missing fields and syntax errors the error message gives
    * useful clues we should pass on. We can add to this / tweak over time - if
    * we care to.
-   *
-   * @return bool
    */
   private function isErrorMessageUserSafe(): bool {
     $errors = [
@@ -57,16 +53,10 @@ class DBQueryException extends \CRM_Core_Exception {
     return $errors[$this->getSQLErrorCode()] ?? FALSE;
   }
 
-  /**
-   * @return int
-   */
   protected function getPEARErrorCode(): int {
     return $this->getDBError()->getCode();
   }
 
-  /**
-   * @return \DB_Error
-   */
   protected function getDBError(): \DB_Error {
     return $this->getErrorData()['exception'];
   }
@@ -75,8 +65,6 @@ class DBQueryException extends \CRM_Core_Exception {
    * Get the mysql error code.
    *
    * @see https://mariadb.com/kb/en/mariadb-error-codes/
-   *
-   * @return int
    */
   public function getSQLErrorCode(): int {
     $dbErrorMessage = $this->getUserInfo();
@@ -87,8 +75,6 @@ class DBQueryException extends \CRM_Core_Exception {
 
   /**
    * Get the PEAR data intended to be use useful to the user.
-   *
-   * @return string
    */
   public function getUserInfo(): string {
     return $this->getCause()->getUserInfo();
@@ -96,8 +82,6 @@ class DBQueryException extends \CRM_Core_Exception {
 
   /**
    * Get the attempted sql.
-   *
-   * @return string
    */
   public function getSQL(): string {
     $dbErrorMessage = $this->getUserInfo();
@@ -108,8 +92,6 @@ class DBQueryException extends \CRM_Core_Exception {
 
   /**
    * Get the attempted sql.
-   *
-   * @return string
    */
   public function getDebugInfo(): string {
     return $this->getDBError()->getUserInfo();
@@ -117,8 +99,6 @@ class DBQueryException extends \CRM_Core_Exception {
 
   /**
    * Get additional user-safe error message information.
-   *
-   * @return string
    */
   private function getErrorCodeSpecificMessage(): string {
     $matches = [];
@@ -133,8 +113,6 @@ class DBQueryException extends \CRM_Core_Exception {
 
   /**
    * Get the DB error code converted to a test code.
-   *
-   * @return string
    */
   public function getDBErrorMessage(): string {
     return \DB::errorMessage($this->getPEARErrorCode());

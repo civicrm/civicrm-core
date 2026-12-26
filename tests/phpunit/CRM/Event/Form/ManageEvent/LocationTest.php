@@ -185,8 +185,6 @@ class CRM_Event_Form_ManageEvent_LocationTest extends CiviUnitTestCase {
 
   /**
    * Get the values to submit for the form.
-   *
-   * @return array
    */
   protected function getFormValues(): array {
     return [

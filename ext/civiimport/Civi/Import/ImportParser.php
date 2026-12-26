@@ -375,8 +375,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   /**
    * Get all dedupe rules.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getAllDedupeRules(): array {
@@ -487,8 +485,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the required fields.
-   *
-   * @return array
    */
   protected function getRequiredFields(): array {
     return [[$this->getRequiredFieldsForMatch(), $this->getRequiredFieldsForCreate()]];
@@ -556,8 +552,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    * @param array|null $dedupeRules
    *   Dedupe rules to apply (will default to unsupervised rule)
    *
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getContactID(array $contactParams, ?int $contactID, string $entity, ?array $dedupeRules = NULL): ?int {
@@ -601,8 +595,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
    * @param array $params
    * @param int|null|array $dedupeRuleNames
    * @param string $entity
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

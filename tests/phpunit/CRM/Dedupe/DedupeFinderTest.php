@@ -90,7 +90,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
   /**
    * Test the ability of the Dedupe Query Optimizer to join queries appropriately.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testFinderQueryOptimizer(): void {
@@ -150,7 +149,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
   /**
    * Test the ability of the Dedupe Query Optimizer to join queries appropriately.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testFinderQueryOptimizerLookup(): void {
@@ -189,7 +187,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
   /**
    * Test the Dedupe Query Optimizer when there are 2 tables to join and the second has more than one criteria.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testFinderQueryOptimizerCombineSecondTable(): void {
@@ -247,7 +244,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
    * passing through this logic. When the logic changes the test can check the more efficient
    * queries are generated.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testFinderQueryOptimizerFirstRuleChangesLaterQueries(): void {
@@ -314,8 +310,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
    * Test that the sql works when the query can be optimised to include 2 tables.
    *
    * We are looking for no-sql-error here.
-   *
-   * @return void
    */
   public function testCrossTableOptimized(): void {
     $this->createRuleGroup();
@@ -676,8 +670,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
    *
    * @param string $used
    *   Supervised or Unsupervised.
-   *
-   * @return int
    */
   private function getReservedRuleGroupID(string $used): int {
     return DedupeRuleGroup::get(FALSE)
@@ -767,9 +759,6 @@ class CRM_Dedupe_DedupeFinderTest extends CiviUnitTestCase {
     $this->assertCount(7, $this->ids['Contact'], 'Check for number of contacts.');
   }
 
-  /**
-   * @return array
-   */
   public function getCustomFieldParams(): array {
     $params = [];
     foreach ($this->ids['CustomField'] as $key => $field_id) {

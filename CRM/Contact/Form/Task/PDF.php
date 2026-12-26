@@ -148,8 +148,6 @@ class CRM_Contact_Form_Task_PDF extends CRM_Contact_Form_Task {
    * It needs fixing to support standalone & some url fixes
    *
    * similar to https://github.com/civicrm/civicrm-core/pull/21688
-   *
-   * @return array
    */
   protected function getRows(): array {
     $rows = [];

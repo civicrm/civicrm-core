@@ -42,8 +42,6 @@ class ReportInstanceTest extends TestCase implements HeadlessInterface, HookInte
    *
    * @link https://github.com/civicrm/org.civicrm.testapalooza/blob/master/civi-test.md
    *
-   * @return \Civi\Test\CiviEnvBuilder
-   *
    * @throws \CRM_Extension_Exception_ParseException
    */
   public function setUpHeadless(): CiviEnvBuilder {
@@ -54,8 +52,6 @@ class ReportInstanceTest extends TestCase implements HeadlessInterface, HookInte
 
   /**
    * Test that configured permissions are applied when retrieving a report instance.
-   *
-   * @return void
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

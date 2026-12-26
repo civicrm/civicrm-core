@@ -1175,8 +1175,6 @@ WHERE  civicrm_participant.id = {$participantId}
    * @param int|null $statusID
    *   Restrict to the specified status ID.
    *
-   * @return array
-   *
    * @throws \Civi\Core\Exception\DBQueryException
    * @internal not supported to be called from outside of core.
    */
@@ -2011,8 +2009,6 @@ WHERE    civicrm_participant.contact_id = {$contactID} AND
 
   /**
    * Default_callback for status_id field.
-   *
-   * @return int
    */
   public static function getDefaultStatusID(): int {
     return (int) CRM_Core_PseudoConstant::getKey('CRM_Event_BAO_Participant', 'status_id', 'Registered');
@@ -2196,7 +2192,6 @@ WHERE    civicrm_participant.contact_id = {$contactID} AND
    *
    * @internal do not call from outside core code.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public static function getParticipantRoleClause(): string {

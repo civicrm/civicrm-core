@@ -29,7 +29,6 @@ class Admin {
   /**
    * Returns clientside data needed for the `crmSearchAdmin` Angular module.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function getAdminSettings(): array {
@@ -60,7 +59,6 @@ class Admin {
    * Note: All dynamic data returned by this function MUST be derived from the `metadata` cache (or Civi::$statics).
    * Flushing that one cache must be sufficient to make this function return fresh data.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public static function getAdminMetadata(): array {
@@ -594,8 +592,6 @@ class Admin {
    * @param string $alias
    * @param array ...$entities
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
    */
@@ -632,8 +628,6 @@ class Admin {
    * Get all sql functions that can be used in SearchKit.
    *
    * Includes the generic "Arithmetic" pseudo-function.
-   *
-   * @return array
    */
   private static function getSqlFunctions():array {
     $functions = CoreUtil::getSqlFunctions();

@@ -342,8 +342,6 @@ class CRM_Event_Page_EventInfo extends CRM_Core_Page {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getEventID(): int {
     if (!isset($this->_id)) {
@@ -376,8 +374,6 @@ class CRM_Event_Page_EventInfo extends CRM_Core_Page {
   /**
    * Get the price set ID for the event.
    *
-   * @return int|null
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -399,7 +395,6 @@ class CRM_Event_Page_EventInfo extends CRM_Core_Page {
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public function isAlreadyRegistered(): bool {

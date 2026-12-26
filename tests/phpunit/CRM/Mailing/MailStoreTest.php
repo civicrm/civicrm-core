@@ -69,7 +69,6 @@ class CRM_Mailing_MailStoreTest extends \CiviUnitTestCase {
    * Create a "MailSettings" record for maildir store.
    * @param array $values
    *   Some values to set
-   * @return array
    */
   private function createMaildirSettings($values = []):array {
     mkdir($this->workDir);

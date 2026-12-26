@@ -64,8 +64,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * Get all errors that have been set by other callers
-   *
-   * @return array
    */
   public function getErrors(): array {
     return $this->errors;

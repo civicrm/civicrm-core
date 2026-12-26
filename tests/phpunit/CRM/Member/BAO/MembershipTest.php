@@ -847,9 +847,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
     ], $values[$generalTypeID]);
   }
 
-  /**
-   * @return array
-   */
   protected function setupMembership(): array {
     $contactId = $this->individualCreate();
 

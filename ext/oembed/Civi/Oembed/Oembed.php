@@ -57,7 +57,6 @@ class Oembed extends AutoService {
    * @param array $query
    * @param array $options
    *   Ex: ['maxwidth' => '102']
-   * @return string
    */
   public function createLinkTags(string $path, array $query = [], array $options = []): string {
     $oembed = static::create($path, $query);

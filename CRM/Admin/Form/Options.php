@@ -169,9 +169,6 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
     return $defaults;
   }
 
-  /**
-   * @return string
-   */
   public function getOptionGroupName() : string {
     return $this->_gName;
   }
@@ -552,8 +549,6 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
 
   /**
    * Is the option group one of our greetings.
-   *
-   * @return bool
    */
   protected function isGreetingOptionGroup(): bool {
     return in_array($this->getOptionGroupName(), ['email_greeting', 'postal_greeting', 'addressee'], TRUE);
@@ -561,7 +556,6 @@ class CRM_Admin_Form_Options extends CRM_Admin_Form {
 
   /**
    * Override
-   * @return array
    */
   protected function getFieldsToExcludeFromPurification(): array {
     return [];

@@ -21,9 +21,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class PermissionCheck implements EventSubscriberInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.authorize' => [

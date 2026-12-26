@@ -51,17 +51,12 @@ trait CRM_Admin_Form_SettingTrait {
    */
   private $fixedValues = [];
 
-  /**
-   * @return array
-   */
   public function getMandatoryValues(): array {
     return $this->fixedValues;
   }
 
   /**
    * Get the metadata relating to the settings on the form, ordered by the keys in $this->_settings.
-   *
-   * @return array
    */
   protected function getSettingsMetaData(): array {
     if (empty($this->settingsMetadata)) {

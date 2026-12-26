@@ -48,9 +48,6 @@ class DebugSubscriber implements EventSubscriberInterface {
     }
   }
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.prepare' => ['onApiPrepare', 999],

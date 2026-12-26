@@ -527,8 +527,6 @@ class CRM_Activity_Form_Activity extends CRM_Contact_Form_Task {
    * To make life simpler for smarty we ensure they are set to null
    * rather than unset. This is done at the last minute when $this
    * is converted to an array to be assigned to the form.
-   *
-   * @return array
    */
   public function getOptionalQuickFormElements(): array {
     return array_merge(['separation', 'tag'], $this->optionalQuickFormElements);

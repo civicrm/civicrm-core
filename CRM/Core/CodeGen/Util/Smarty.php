@@ -43,7 +43,6 @@ class CRM_Core_CodeGen_Util_Smarty {
   /**
    * Create a Smarty instance.
    *
-   * @return \Civi\Smarty
    * @throws \SmartyException
    */
   public function createSmarty(): Smarty {

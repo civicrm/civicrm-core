@@ -219,8 +219,6 @@ class CRM_Contact_Form_Relationship extends CRM_Core_Form {
 
   /**
    * @api supported for use from outside core.
-   *
-   * @return int|null
    */
   public function getRelationshipID(): ?int {
     return $this->_relationshipId;

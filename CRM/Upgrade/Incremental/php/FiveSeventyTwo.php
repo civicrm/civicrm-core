@@ -47,8 +47,6 @@ class CRM_Upgrade_Incremental_php_FiveSeventyTwo extends CRM_Upgrade_Incremental
    * Remove unwanted dbLocale suffixes from values in civicrm_mailing_group.entity_table.
    *
    * @see https://github.com/civicrm/civicrm-core/pull/29366
-   *
-   * @return bool
    */
   public static function fixMailingGroupEntityTable(): bool {
     $updateQuery = 'UPDATE civicrm_mailing_group SET entity_table = "civicrm_mailing" WHERE entity_table LIKE "civicrm_mailing_%"';

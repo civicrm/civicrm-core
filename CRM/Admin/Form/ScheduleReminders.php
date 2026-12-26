@@ -34,8 +34,6 @@ class CRM_Admin_Form_ScheduleReminders extends CRM_Admin_Form {
    *
    * Meanwhile we can skip permission checks in the form layer, because that logic is implemented here,
    * specifically in `\CRM_Event_ActionMapping::checkAccess()`.
-   *
-   * @return array
    */
   protected function retrieveValues(): array {
     $this->_values = [];
@@ -48,16 +46,10 @@ class CRM_Admin_Form_ScheduleReminders extends CRM_Admin_Form {
     return $this->_values;
   }
 
-  /**
-   * @return string
-   */
   public function getDefaultEntity(): string {
     return 'ActionSchedule';
   }
 
-  /**
-   * @return array
-   */
   protected function getFieldsToExcludeFromPurification(): array {
     return ['body_html', 'html_message'];
   }
@@ -421,8 +413,6 @@ class CRM_Admin_Form_ScheduleReminders extends CRM_Admin_Form {
    *
    * Narrowed to the selected mapping's entity when it has tokens of its own. 'actionMapping' is deliberately not
    * passed: CRM_Core_EntityTokens::checkActive() treats any mapping as activating every entity's tokens.
-   *
-   * @return array
    */
   public function listTokens(): array {
     $schema = ['activityId', 'participantId', 'membershipId', 'contactId', 'eventId', 'contributionId'];

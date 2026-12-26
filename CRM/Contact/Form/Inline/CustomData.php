@@ -101,8 +101,6 @@ class CRM_Contact_Form_Inline_CustomData extends CRM_Contact_Form_Inline {
 
   /**
    * Set defaults for the form.
-   *
-   * @return array
    */
   public function setDefaultValues(): array {
     $defaults = [];

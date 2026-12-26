@@ -284,8 +284,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Add the mapper hierarchical select field to the form.
-   *
-   * @return array
    */
   protected function addMapper(): array {
     $defaults = [];
@@ -428,8 +426,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Get default values for the mapping.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

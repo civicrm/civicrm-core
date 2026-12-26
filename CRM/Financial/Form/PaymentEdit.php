@@ -43,8 +43,6 @@ class CRM_Financial_Form_PaymentEdit extends CRM_Core_Form {
 
   /**
    * Get the related contribution id.
-   *
-   * @return int
    */
   public function getContributionID(): int {
     return $this->_contributionID;

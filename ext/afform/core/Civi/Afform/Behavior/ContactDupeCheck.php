@@ -40,8 +40,6 @@ class ContactDupeCheck extends AbstractBehavior {
 
   /**
    * Field names watched for each rule, keyed by the mode names above.
-   *
-   * @return array
    */
   public static function getRuleFields(): array {
     $ruleFields = [];

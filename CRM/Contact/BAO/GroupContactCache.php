@@ -25,8 +25,6 @@ class CRM_Contact_BAO_GroupContactCache extends CRM_Contact_DAO_GroupContactCach
 
   /**
    * Get a list of caching modes.
-   *
-   * @return array
    */
   public static function getModes(): array {
     return [
@@ -101,8 +99,6 @@ AND (
    *
    * @param int $groupID
    *   The group ID.
-   *
-   * @return bool
    */
   public static function shouldGroupBeRefreshed($groupID): bool {
     $query = self::groupRefreshedClause('g.id = %1');
@@ -365,7 +361,6 @@ WHERE  id IN ( $groupIDs )
    * @param bool $force
    *   deprecated parameter = Should we force a search through.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function load(object|int $group, bool $force = FALSE): bool {
@@ -505,8 +500,6 @@ ORDER BY   gc.contact_id, g.children
    *
    * Ie if the smartgroup cache timeout is 5 minutes ago then the cache is invalid if it was
    * refreshed 6 minutes ago, but not if it was refreshed 4 minutes ago.
-   *
-   * @return string
    */
   public static function getCacheInvalidDateTime(): string {
     return date('YmdHis', strtotime("-" . self::smartGroupCacheTimeout() . " Minutes"));
@@ -795,7 +788,6 @@ ORDER BY   gc.contact_id, g.children
    * @param int|null $savedSearchID
    * @param int[]|null $children
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected static function insertGroupContactsIntoTempTable(string $tempTableName, int $groupID, ?int $savedSearchID, ?array $children): void {

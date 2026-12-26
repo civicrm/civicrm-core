@@ -171,7 +171,6 @@ class CRM_Activity_Form_SearchTest extends CiviUnitTestCase {
 
   /**
    * dataprovider for testTaskController
-   * @return array
    */
   public static function taskControllerProvider(): array {
     return [

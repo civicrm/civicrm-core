@@ -115,8 +115,6 @@ class CRM_Utils_ReCAPTCHA {
 
   /**
    * Check the standard conditions for adding a ReCAPTCHA to the form
-   *
-   * @return bool
    */
   private static function checkStandardConditionsForEnableReCAPTCHA(): bool {
     if (!CRM_Core_Session::getLoggedInContactID()) {

@@ -30,9 +30,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    */
   protected $isValidateFinancialsOnPostAssert = FALSE;
 
-  /**
-   * @return array
-   */
   public static function dataProvider(): array {
     return [
       [
@@ -93,9 +90,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
     $this->assertSame(2, $pager->_response['numPages'], 'Pages in Pager');
   }
 
-  /**
-   * @return array
-   */
   public static function postalCodeDataProvider(): array {
     return [
       [

@@ -721,9 +721,6 @@ class PropertyBag implements \ArrayAccess {
     return $this->set('billingCountry', $label, $munged);
   }
 
-  /**
-   * @return int
-   */
   public function getContactID($label = 'default'): int {
     return $this->get('contactID', $label);
   }
@@ -916,8 +913,6 @@ class PropertyBag implements \ArrayAccess {
    * Getter for isBackOffice.
    *
    * @param string $label
-   *
-   * @return bool|null
    */
   public function getIsBackOffice($label = 'default'):bool {
     // @todo should this return FALSE instead of exception to keep current situation?
@@ -939,8 +934,6 @@ class PropertyBag implements \ArrayAccess {
    * Getter for isRecur.
    *
    * @param string $label
-   *
-   * @return bool
    */
   public function getIsRecur($label = 'default'):bool {
     if (!$this->has('isRecur')) {

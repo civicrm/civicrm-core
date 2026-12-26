@@ -213,9 +213,6 @@ class CheckoutSession {
     return $this;
   }
 
-  /**
-   * @return string
-   */
   public function getStatus(): string {
     return $this->status;
   }
@@ -240,9 +237,6 @@ class CheckoutSession {
     return $this;
   }
 
-  /**
-   * @return string
-   */
   public function getSuccessUrl(): string {
     return $this->urls['success'] ?? '';
   }
@@ -257,9 +251,6 @@ class CheckoutSession {
     return $this;
   }
 
-  /**
-   * @return string
-   */
   public function getFailUrl(): string {
     return $this->urls['fail'] ?? $this->urls['cancel'] ?? '';
   }
@@ -274,9 +265,6 @@ class CheckoutSession {
     return $this;
   }
 
-  /**
-   * @return string
-   */
   public function getCancelUrl(): string {
     return $this->urls['cancel'] ?? $this->urls['fail'] ?? '';
   }
@@ -291,9 +279,6 @@ class CheckoutSession {
     return $this;
   }
 
-  /**
-   * @return string
-   */
   public function getPendingUrl(): string {
     return $this->urls[self::STATUS_PENDING] ?? '';
   }
@@ -330,9 +315,6 @@ class CheckoutSession {
     return $this->title;
   }
 
-  /**
-   * @return string
-   */
   public function getLandingUrl(): string {
     return (string) \Civi::url('civicrm/checkout/continue')
       ->setQuery(['session' => $this->tokenise()])
@@ -351,9 +333,6 @@ class CheckoutSession {
     return $this;
   }
 
-  /**
-   * @return array
-   */
   public function getResponseItems(): array {
     $responseItems = $this->responseItems;
 
@@ -368,9 +347,6 @@ class CheckoutSession {
     return $responseItems;
   }
 
-  /**
-   * @return array
-   */
   public function toArray(): array {
     return [
       'contribution_id' => $this->contributionId,
@@ -383,9 +359,6 @@ class CheckoutSession {
     ];
   }
 
-  /**
-   * @return string
-   */
   public function tokenise(): string {
     // 20 minutes
     $expires = \CRM_Utils_Time::time() + (20 * 60);

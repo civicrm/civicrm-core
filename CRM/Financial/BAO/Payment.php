@@ -48,8 +48,6 @@ class CRM_Financial_BAO_Payment {
    * @param bool $disableActionsOnCompleteOrder Disble membership, participant processing when the payment completes the order
    *   Note this is only set by Payment.Create in APIv4 and should not be used elsewhere and is likely to change.
    *
-   * @return \CRM_Financial_DAO_FinancialTrxn
-   *
    * @throws \CRM_Core_Exception
    */
   public static function create(array $params, $disableActionsOnCompleteOrder = FALSE): CRM_Financial_DAO_FinancialTrxn {
@@ -89,7 +87,6 @@ class CRM_Financial_BAO_Payment {
    * @param array $params
    * @param bool $disableActionsOnCompleteOrder
    *
-   * @return \CRM_Financial_DAO_FinancialTrxn
    * @throws \CRM_Core_Exception
    */
   private static function completePayment(array $params, $disableActionsOnCompleteOrder): CRM_Financial_DAO_FinancialTrxn {

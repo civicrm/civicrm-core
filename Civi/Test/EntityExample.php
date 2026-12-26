@@ -26,8 +26,6 @@ abstract class EntityExample implements ExampleDataInterface {
 
   /**
    * Get the name of the example.
-   *
-   * @return string
    */
   protected function getExampleName(): string {
     return $this->exName;

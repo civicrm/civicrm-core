@@ -487,7 +487,6 @@ class CRM_Contact_BAO_SavedSearch extends CRM_Contact_DAO_SavedSearch {
    *
    * @param array $record The record in which the permission is to be checked.
    * @param int $userID The user ID to check permissions against.
-   * @return void
    * @throws CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

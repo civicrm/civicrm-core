@@ -254,8 +254,6 @@ class CRM_Utils_PDF_Utils {
    * Allow setting some dompdf options.
    *
    * We don't support all the available dompdf options.
-   *
-   * @return \Dompdf\Options
    */
   private static function getDompdfOptions(): Options {
     $options = new Options();

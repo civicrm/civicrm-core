@@ -352,8 +352,6 @@ class CRM_Contribute_Form_ContributionPage extends CRM_Core_Form {
   /**
    * Get the price set ID for the event.
    *
-   * @return int|null
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -367,8 +365,6 @@ class CRM_Contribute_Form_ContributionPage extends CRM_Core_Form {
 
   /**
    * Get the membership Block ID, if any, attached to the contribution page.
-   *
-   * @return int|null
    */
   public function getMembershipBlockID(): ?int {
     return MembershipBlock::get(FALSE)
@@ -379,8 +375,6 @@ class CRM_Contribute_Form_ContributionPage extends CRM_Core_Form {
 
   /**
    * Get the price set ID for the contribution page.
-   *
-   * @return int|null
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties

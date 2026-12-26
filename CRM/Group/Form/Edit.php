@@ -404,8 +404,6 @@ WHERE  title = %1
 
   /**
    * Does the user have permissions allowing them to create groups with option_type set to mailing?
-   *
-   * @return bool
    */
   protected function isPermitMailingGroupAccess(): bool {
     return CRM_Core_Permission::check('access CiviMail') || (CRM_Mailing_Info::workflowEnabled() && CRM_Core_Permission::check('create mailings'));

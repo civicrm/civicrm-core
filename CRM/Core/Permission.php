@@ -527,8 +527,6 @@ class CRM_Core_Permission {
    * @param array|mixed $args
    * @param string $op
    * @param int|null $contactId
-   *
-   * @return bool
    */
   public static function checkMenu($args, string $op = 'and', ?int $contactId = NULL): bool {
     if (!is_array($args)) {
@@ -643,7 +641,6 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @return array
    * @throws RuntimeException
    */
   protected static function assembleBasicPermissions(): array {
@@ -2037,8 +2034,6 @@ class CRM_Core_Permission {
 
   /**
    * Get permissions for components.
-   *
-   * @return array
    */
   protected static function getComponentPermissions(): array {
     $permissions = [];
@@ -2060,8 +2055,6 @@ class CRM_Core_Permission {
 
   /**
    * Get permissions for core functionality and for that of core components.
-   *
-   * @return array
    */
   protected static function getCoreAndComponentPermissions(): array {
     $permissions = self::getCorePermissions();

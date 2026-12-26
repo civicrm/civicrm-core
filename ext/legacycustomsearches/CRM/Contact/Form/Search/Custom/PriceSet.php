@@ -266,9 +266,6 @@ contact_a.display_name   as display_name";
     );
   }
 
-  /**
-   * @return string
-   */
   public function from(): string {
     $this->buildACLClause('contact_a');
     $from = "
