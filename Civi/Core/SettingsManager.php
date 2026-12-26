@@ -237,7 +237,7 @@ class SettingsManager {
     }
 
     if (!isset($this->bagsByDomain[$domainId])) {
-      $this->bagsByDomain[$domainId] = new SettingsBag($domainId, NULL);
+      $this->bagsByDomain[$domainId] = new SettingsBag($domainId, NULL, $this);
       if ($this->bootPhase !== self::BOOT_PHASE_EARLY) {
         $this->bagsByDomain[$domainId]->loadValues();
       }
@@ -274,7 +274,7 @@ class SettingsManager {
 
     $key = "$domainId:$contactId";
     if (!isset($this->bagsByContact[$key])) {
-      $this->bagsByContact[$key] = new SettingsBag($domainId, $contactId);
+      $this->bagsByContact[$key] = new SettingsBag($domainId, $contactId, $this);
       if ($this->bootPhase !== self::BOOT_PHASE_EARLY) {
         $this->bagsByContact[$key]->loadValues();
       }
@@ -283,6 +283,22 @@ class SettingsManager {
         ->loadMandatory($this->getMandatory('contact'));
     }
     return $this->bagsByContact[$key];
+  }
+
+  /**
+   * Copy the new value of a global setting to every domain that is already loaded.
+   *
+   * @internal
+   * @param string $name
+   *   The simple name of the setting.
+   * @param mixed $value
+   *   The value, as stored in the database.
+   */
+  public function syncGlobalValue(string $name, $value): void {
+    foreach ($this->bagsByDomain as $bag) {
+      /** @var SettingsBag $bag */
+      $bag->setLoadedValue($name, $value);
+    }
   }
 
   /**
