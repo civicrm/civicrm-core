@@ -72,8 +72,6 @@ class CRM_Member_Page_RecurringContributionsTest extends CiviUnitTestCase {
   /**
    * Create a membership with a recurring contribution linked by its line item.
    *
-   * @param array $recurValues
-   *
    * @return int[]
    *   Membership ID and recurring contribution ID.
    */

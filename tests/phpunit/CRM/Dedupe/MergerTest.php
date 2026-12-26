@@ -330,8 +330,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    * focus is on ensuring they match.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isReverse
    */
   public function testGetMatchesExcludeDeleted(bool $isReverse): void {
     $this->setupMatchData();
@@ -357,8 +355,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    * focus is on ensuring they match.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isReverse
    */
   public function testGetMatchesModifiedDate(bool $isReverse): void {
     $this->setupMatchData();
@@ -1238,8 +1234,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
   /**
    * Get the APIv4 details of a custom field.
    *
-   * @param int $customFieldID
-   *
    * @return array
    *   - name: the field name, prefixed by the group name for a single-record group
    *   - group_name
@@ -1355,9 +1349,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    * Creates a custom field on the provided custom group with the given field
    * label.
    *
-   * @param string $fieldLabel
-   * @param array $createGroup
-   *
    * @return array
    *   Data for the created custom field record
    * @throws \CRM_Core_Exception
@@ -1441,8 +1432,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    *
    * There is also a check against an automated list but having both seems to
    * add extra stability to me. They do not change often.
-   *
-   * @param string $customTable
    */
   public function getStaticCIDRefs(string $customTable) {
     return [
@@ -1826,9 +1815,6 @@ WHERE
    * so it can be joined in SearchKit. This is obviously
    * artificial but is intended to mimic the pseudo-joins
    * extensions might use to leverage search kit.
-   *
-   * @param string $className
-   * @param array $links
    *
    * @noinspection PhpUnusedParameterInspection
    */

@@ -227,8 +227,6 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
    * & there is resistance to adding apis for 'convenience' so just adding a
    * hacky function to get past the impasse.
    *
-   * @param int $expectedCount
-   *
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -243,8 +241,6 @@ class CRM_Utils_Mail_EmailProcessorTest extends CiviUnitTestCase {
    *
    * The bounces are addressed to b.2.1.aaaaaaaaaaaaaaaz, so point them at the
    * job and event queue set up by setUpMailing().
-   *
-   * @param string $fileName
    */
   private function addBounceToMailDirectory(string $fileName): void {
     $jobID = $this->eventQueue['values'][$this->eventQueue['id']]['job_id'];

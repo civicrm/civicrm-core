@@ -271,9 +271,6 @@ trait ContactTestTrait {
   /**
    * Add a Group.
    *
-   * @param array $params
-   * @param string $identifier
-   *
    * @return int
    *   groupId of created group
    */

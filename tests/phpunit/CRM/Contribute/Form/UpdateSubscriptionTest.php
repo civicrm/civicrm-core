@@ -65,8 +65,6 @@ class CRM_Contribute_Form_UpdateSubscriptionTest extends CiviUnitTestCase {
   /**
    * Test an amount entered in the site's money format is saved on the recurring & template contributions.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    */
   public function testUpdateAmount(string $thousandSeparator): void {

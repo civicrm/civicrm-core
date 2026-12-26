@@ -32,9 +32,6 @@ class CRM_Admin_Form_Preferences_AddressTest extends CiviUnitTestCase {
     $this->assertContains('Populate counties', $statusTitles);
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelCounty(string $label): void {
     OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'address_options')

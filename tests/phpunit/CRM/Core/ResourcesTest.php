@@ -433,9 +433,6 @@ class CRM_Core_ResourcesTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $url
-   * @param string $expected
-   *
    * @dataProvider urlForCacheCodeProvider
    */
   public function testAddingCacheCode(string $url, string $expected): void {

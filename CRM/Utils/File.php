@@ -1183,7 +1183,6 @@ HTACCESS;
    * possible security issue.
    * It should either return FALSE, or the value returned from is_dir().
    *
-   * @param string|null $dir
    * @return bool|null
    *   In php8 the return value from is_dir() is always bool but in php7 it can be null.
    */

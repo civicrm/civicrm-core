@@ -169,9 +169,6 @@ class CRM_Utils_Array {
 
   /**
    * Recursively removes items from a given array that match the predicate
-   *
-   * @param array $collection
-   * @param callable|array|string $predicate
    */
   public static function removeRecursive(array &$collection, callable|array|string $predicate): void {
     foreach ($collection as $key => &$item) {
@@ -1294,8 +1291,6 @@ class CRM_Utils_Array {
    *
    * Assert that the list genuinely contains *exactly* one item.
    *
-   * @param iterable $items
-   * @param string $recordTypeLabel
    * @return mixed
    *   The first (and only) item from the $items list.
    * @throws \CRM_Core_Exception
@@ -1473,9 +1468,6 @@ class CRM_Utils_Array {
 
   /**
    * Removes all items from an array whose keys have a given prefix, and returns them unprefixed.
-   *
-   * @param array $collection
-   * @param string $prefix
    */
   public static function filterByPrefix(array &$collection, string $prefix): array {
     $filtered = [];

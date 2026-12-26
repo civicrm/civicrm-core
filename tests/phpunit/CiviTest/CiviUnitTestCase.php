@@ -494,8 +494,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Get the ids given to the rows of a table loaded by loadXMLDataSet().
    *
-   * @param string $tableName
-   *
    * @return int[]
    *   The new ids, keyed by the ids in the XML file.
    */
@@ -505,8 +503,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get the foreign key columns of a table, and the tables they reference.
-   *
-   * @param string $tableName
    *
    * @return array
    *   e.g. ['contact_id' => 'civicrm_contact']
@@ -676,9 +672,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
     parent::tearDown();
   }
 
-  /**
-   * @param string $setting
-   */
   protected function revertSetting(string $setting): void {
     if (isset($this->originalSettings[$setting])) {
       \Civi::settings()->set($setting, $this->originalSettings[$setting]);
@@ -760,9 +753,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    */
 
   /**
-   * @param array $params
-   * @param string $identifier
-   *
    * @return int
    */
   public function membershipTypeCreate(array $params = [], string $identifier = 'test'): int {
@@ -865,8 +855,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Delete the given membership status, deleting any memberships of the status first.
-   *
-   * @param int $membershipStatusID
    *
    * @throws \CRM_Core_Exception
    */
@@ -1015,8 +1003,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Create Payment Processor.
    *
-   * @param array $processorParams
-   *
    * @return \CRM_Core_Payment_Dummy
    *   Instance of Dummy Payment Processor
    *
@@ -1034,9 +1020,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create contribution page.
-   *
-   * @param array $contributionPageValues
-   * @param string $identifier
    *
    * @return array
    *   Array of contribution page
@@ -1068,8 +1051,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create Tag.
-   *
-   * @param array $params
    *
    * @return array
    *   result of created tag
@@ -1116,8 +1097,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Add entity(s) to the tag
    *
-   * @param array $params
-   *
    * @return true
    */
   public function entityTagAdd(array $params): bool {
@@ -1159,8 +1138,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Delete pledge.
-   *
-   * @param int $pledgeID
    */
   public function pledgeDelete(int $pledgeID): void {
     $this->callAPISuccess('Pledge', 'delete', [
@@ -1210,9 +1187,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Each pair is returned once, however many line items link it. Recurring
    * templates are left out.
    *
-   * @param int|null $membershipID
-   * @param int|null $contributionID
-   *
    * @return array[]
    *   Each with membership_id and contribution_id.
    */
@@ -1239,9 +1213,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Get the one membership and contribution linked by line item.
    *
-   * @param int|null $membershipID
-   * @param int|null $contributionID
-   *
    * @return array
    *   With membership_id and contribution_id.
    */
@@ -1253,8 +1224,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Delete contribution.
-   *
-   * @param int $contributionID
    *
    * @return array|int
    */
@@ -1281,8 +1250,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Delete participant.
-   *
-   * @param int $participantID
    *
    * @return array|int
    */
@@ -1364,8 +1331,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Add a Location Type.
    *
-   * @param array $params
-   *
    * @return int
    *   location id of created location
    */
@@ -1385,8 +1350,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Delete a Location Type.
-   *
-   * @param int $locationTypeID
    */
   public function locationTypeDelete(int $locationTypeID): void {
     $locationType = new CRM_Core_DAO_LocationType();
@@ -1423,8 +1386,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Delete a Mapping
-   *
-   * @param int $mappingID
    */
   public function mappingDelete(int $mappingID): void {
     $mapping = new CRM_Core_DAO_Mapping();
@@ -1859,9 +1820,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Quick clean by emptying tables created for the test.
    *
-   * @param array $tablesToTruncate
-   * @param bool $dropCustomValueTables
-   *
    * @noinspection PhpDocMissingThrowsInspection
    * @noinspection PhpUnhandledExceptionInspection
    */
@@ -2209,8 +2167,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Temporarily replace the singleton extension with a different one.
-   *
-   * @param \CRM_Extension_System $system
    */
   public function setExtensionSystem(CRM_Extension_System $system) {
     if ($this->origExtensionSystem == NULL) {
@@ -2274,8 +2230,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * 'pick-me-disabled', 'is_active' => 0, 'name' => 'pick-me-disabled'));
    *   $this->_permissionedGroup = $this->groupCreate(array('title' =>
    * 'pick-me-active', 'is_active' => 1, 'name' => 'pick-me-active'));
-   *
-   * @param bool $isProfile
    *
    * @throws \Civi\Core\Exception\DBQueryException
    */
@@ -2404,9 +2358,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * There is another function to this effect on the PaypalPro test but it appears to be silently failing
    * & the best protection against that is the functions this class affords
    *
-   * @param array $params
-   * @param string $identifier
-   *
    * @return int $result['id'] payment processor id
    */
   public function paymentProcessorCreate(array $params = [], string $identifier = 'test'): int {
@@ -2436,8 +2387,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Get the rendered contents from a form.
-   *
-   * @param string $formName
    *
    * @return false|string
    */
@@ -2606,9 +2555,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Assert the attachment exists.
-   *
-   * @param bool $exists
-   * @param array $apiResult
    */
   protected function assertAttachmentExistence(bool $exists, array $apiResult): void {
     $this->assertIsNumeric($apiResult['id']);
@@ -2623,12 +2569,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Create a price set for an event.
-   *
-   * @param float $feeTotal
-   * @param float $minAmt
-   * @param string $type
-   *
-   * @param array $options
    *
    * @return int
    *   Price Set ID.
@@ -2706,10 +2646,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   /**
    * Replace the template with a test-oriented template designed to show all the variables.
    *
-   * @param string $templateName
-   * @param string $input
-   * @param string $type
-   *
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -2778,8 +2714,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Set the permissions to the supplied array.
-   *
-   * @param array $permissions
    */
   protected function setPermissions(array $permissions): void {
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
@@ -2939,8 +2873,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Enable Tax and Invoicing
-   *
-   * @param array $params
    */
   protected function enableTaxAndInvoicing(array $params = []): void {
     // Enable component contribute setting
@@ -3124,9 +3056,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * @implements CRM_Utils_Hook::selectWhereClause
-   *
-   * @param string $entity
-   * @param array $clauses
    */
   public function selectWhereClauseHook(string $entity, array &$clauses): void {
     if ($entity === 'Event') {
@@ -3389,8 +3318,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    *
    * It is now preferred to use the locale instead. This test disables partial_locales
    * in order to test our legacy method.
-   *
-   * @param string $thousandSeparator
    */
   protected function setCurrencySeparators(string $thousandSeparator): void {
     Civi::settings()->set('partial_locales', FALSE);
@@ -3413,8 +3340,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Sets the decimal separator.
    *
    * If you use this function also set the thousand separator setMonetaryDecimalPoint
-   *
-   * @param string $decimalPoint
    */
   protected function setMonetaryDecimalPoint(string $decimalPoint): void {
     Civi::settings()->set('monetaryDecimalPoint', $decimalPoint);
@@ -3422,8 +3347,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
 
   /**
    * Sets the default currency.
-   *
-   * @param string $currency
    */
   protected function setDefaultCurrency(string $currency): void {
     Civi::settings()->set('defaultCurrency', $currency);
@@ -3968,9 +3891,6 @@ WHERE a1.is_primary = 0
 
   /**
    * Ensure the specified mysql mode/s are activated.
-   *
-   * @param array $modes
-   *
    * @noinspection PhpDocMissingThrowsInspection*/
   protected function ensureMySQLMode(array $modes): void {
     $currentModes = array_fill_keys(CRM_Utils_SQL::getSqlModes(), 1);

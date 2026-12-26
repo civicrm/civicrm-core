@@ -47,8 +47,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
   }
 
   /**
-   * @param int $limit
-   *
    * @return CRM_Import_DataSource
    */
   public function setLimit(int $limit): DataSourceInterface {
@@ -143,8 +141,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
   private $row;
 
   /**
-   * @param array $statuses
-   *
    * @return self
    */
   public function setStatuses(array $statuses): DataSourceInterface {
@@ -339,8 +335,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
    *   could be cases where it still clashes but time didn't tell in this case)
    * 2) the show fields query used to get the column names excluded the
    *   administrative fields, relying on this convention.
-   *
-   * @param string $tableName
    *
    * @throws \CRM_Core_Exception
    */

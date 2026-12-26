@@ -119,10 +119,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Replace a token with the new preferred option.
-   *
-   * @param string $workflowName
-   * @param string $old
-   * @param string $new
    */
   public function replaceTokenInTemplate(string $workflowName, string $old, string $new): void {
     $oldToken = '{' . $old . '}';
@@ -138,9 +134,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Replace a token with the new preferred option in non-workflow templates.
-   *
-   * @param string $old
-   * @param string $new
    */
   public function replaceTokenInMessageTemplates(string $old, string $new): void {
     $oldToken = '{' . $old . '}';
@@ -156,9 +149,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Replace a token with the new preferred option.
-   *
-   * @param string $old
-   * @param string $new
    */
   public function replaceTokenInActionSchedule(string $old, string $new): void {
     $oldToken = '{' . $old . '}';
@@ -173,9 +163,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Replace a token with the new preferred option in a print label.
-   *
-   * @param string $old
-   * @param string $new
    */
   public function replaceTokenInPrintLabel(string $old, string $new): void {
     $oldToken = '{' . $old . '}';
@@ -188,9 +175,6 @@ class CRM_Upgrade_Incremental_MessageTemplates {
 
   /**
    * Replace a token with the new preferred option in a print label.
-   *
-   * @param string $old
-   * @param string $new
    *
    * @throws \CRM_Core_Exception
    */

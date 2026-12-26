@@ -628,8 +628,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    *
    * @dataProvider getBooleanDataProvider
    *
-   * @param bool $includeHouseHold
-   *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\UnableToProcessCsv
    */
@@ -665,8 +663,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    * This is to ensure that dev/core#2272 remains fixed.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $includeHouseHold
    *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\UnableToProcessCsv
@@ -1314,9 +1310,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    *
    * @dataProvider getReasonsNotToMail
    *
-   * @param array $reason
-   * @param array $addressReason
-   *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\UnableToProcessCsv
    */
@@ -1440,8 +1433,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Ensure component is enabled.
-   *
-   * @param int $exportMode
    */
   public function ensureComponentIsEnabled(int $exportMode): void {
     if ($exportMode === CRM_Export_Form_Select::CASE_EXPORT) {
@@ -1453,9 +1444,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    * Test our export all field metadata retrieval.
    *
    * @dataProvider additionalFieldsDataProvider
-   *
-   * @param int $exportMode
-   * @param array $expected
    */
   public function testAdditionalReturnProperties(int $exportMode, array $expected): void {
     $this->ensureComponentIsEnabled($exportMode);
@@ -1468,9 +1456,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    * Test our export all field metadata retrieval.
    *
    * @dataProvider allFieldsDataProvider
-   *
-   * @param int $exportMode
-   * @param array $expected
    */
   public function testDefaultReturnProperties(int $exportMode, array $expected): void {
     $this->ensureComponentIsEnabled($exportMode);
@@ -1877,10 +1862,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Test the column definition when 'all' fields defined.
-   *
-   * @param int $exportMode
-   * @param array $expected
-   * @param array $expectedHeaders
    *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\Exception
@@ -2974,10 +2955,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Assert that the received array matches the expected, ignoring time sensitive fields.
-   *
-   * @param array $expected
-   * @param array $row
-   * @param array $alternatives
    */
   protected function assertExpectedOutput(array $expected, array $row, array $alternatives = []): void {
     $variableFields = ['Created Date', 'Modified Date', 'Contact Hash'];

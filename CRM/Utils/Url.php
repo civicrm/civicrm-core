@@ -28,8 +28,6 @@ class CRM_Utils_Url {
   /**
    * Unparse url back to a string.
    *
-   * @param \Psr\Http\Message\UriInterface $parsed
-   *
    * @return string
    */
   public static function unparseUrl(UriInterface $parsed) {

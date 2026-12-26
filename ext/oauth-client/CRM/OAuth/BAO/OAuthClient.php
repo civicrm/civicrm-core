@@ -51,9 +51,6 @@ class CRM_OAuth_BAO_OAuthClient extends CRM_OAuth_DAO_OAuthClient {
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

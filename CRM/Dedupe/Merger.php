@@ -623,8 +623,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *
    * It was deprecated in code (via deprecation notices if people altered it) in Mar 2019 but in docs only in Apri 2020.
    *
-   * @param array $cidRefs
-   *
    * @throws \CRM_Core_Exception
    */
   protected static function filterRowBasedCustomDataFromCustomTables(array &$cidRefs) {
@@ -1925,9 +1923,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * It's possible there may be more than one set of merge results cached, with different cache keys.
    * Once we have merged a pair these should all go (even from a different merge search) as they
    * can only be merged once.
-   *
-   * @param int $contactID1
-   * @param int $contactID2
    */
   protected static function deletePairFromPrevNextCache(int $contactID1, int $contactID2) {
     CRM_Core_DAO::executeQuery("
@@ -2443,8 +2438,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Release contact locks so another process can alter them if it wants.
-   *
-   * @param array $locks
    */
   protected static function releaseLocks(array $locks) {
     /** @var Civi\Core\Lock\LockInterface $lock */

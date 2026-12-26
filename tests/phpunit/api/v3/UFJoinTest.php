@@ -32,8 +32,6 @@ class api_v3_UFJoinTest extends CiviUnitTestCase {
   /**
    * Create/update uf join
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateUFJoin(int $version): void {
@@ -76,8 +74,6 @@ class api_v3_UFJoinTest extends CiviUnitTestCase {
   /**
    * Ensure we can create a survey join which is less common than event or contribution
    * joins.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */

@@ -1231,8 +1231,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * These elements are assigned as empty (null) variables if
    * there is no real field - allowing smarty to use them without
    * notices.
-   *
-   * @param string $elementName
    */
   public function addOptionalQuickFormElement(string $elementName): void {
     $this->optionalQuickFormElements[] = $elementName;
@@ -1460,10 +1458,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
   }
 
   /**
-   * @param string $name
-   * @param string $title
-   * @param array $attributes
-   * @param bool $required
    * @return HTML_QuickForm_element
    */
   public function addToggle(string $name, string $title, array $attributes = [], bool $required = FALSE) {
@@ -2194,11 +2188,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    *
    * Note: filters should be defined by implementing `autocompleteFilters()`.
    *
-   * @param string $name
-   * @param string $label
-   * @param array $props
-   * @param bool $required
-   *
    * @return HTML_QuickForm_element
    */
   public function addAutocomplete(string $name, string $label = '', array $props = [], bool $required = FALSE) {
@@ -2604,7 +2593,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
 
   /**
    * Sets page title based on entity and action.
-   * @param string|null $entityLabel
    * @throws CRM_Core_Exception
    */
   public function setPageTitle(?string $entityLabel = NULL): void {
@@ -2945,8 +2933,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    *
    * Fields with money or number formats are converted from localised formats
    * before returning.
-   *
-   * @param string $fieldName
    *
    * @return mixed|null
    *

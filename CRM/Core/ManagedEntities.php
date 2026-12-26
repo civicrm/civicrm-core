@@ -44,7 +44,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Perform an asynchronous reconciliation when the transaction ends.
-   * @param array|null $modules
    */
   public static function scheduleReconciliation(?array $modules = NULL) {
     CRM_Core_Transaction::addCallback(
@@ -200,7 +199,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Examine the steps in the plan. Identify any steps that are likely to be extraneous/redundant.
    *
-   * @param array $plan
    * @return array
    *   Updated plan
    */
@@ -422,8 +420,6 @@ class CRM_Core_ManagedEntities {
    * Update an entity which (a) is believed to exist and which (b) ought to be
    * inactive.
    *
-   * @param array $item
-   *
    * @throws \CRM_Core_Exception
    */
   protected function disableEntity(array $item): void {
@@ -454,7 +450,6 @@ class CRM_Core_ManagedEntities {
   /**
    * Remove a stale entity (if policy allows).
    *
-   * @param array $item
    * @throws CRM_Core_Exception
    */
   protected function removeStaleEntity(array $item) {
@@ -620,13 +615,6 @@ class CRM_Core_ManagedEntities {
     return $status === CRM_Extension_Manager::STATUS_INSTALLED_MISSING;
   }
 
-  /**
-   * @param string $moduleName
-   * @param string $managedEntityName
-   * @param string $actionName
-   * @param string $errorMessage
-   * @param Throwable|null $exception
-   */
   protected function onApiError(string $moduleName, string $managedEntityName, string $actionName, string $errorMessage, ?Throwable $exception = NULL): void {
     // During install/upgrade this problem might be due to an about-to-be-installed extension
     // So only log the error if it persists outside of upgrade mode

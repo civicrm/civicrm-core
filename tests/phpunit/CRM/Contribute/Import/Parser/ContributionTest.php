@@ -93,8 +93,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider getThousandSeparators
    *
-   * @param string $thousandSeparator
-   *
    * @throws \CRM_Core_Exception
    */
   public function testImportParserWithSoftCreditsByExternalIdentifier(string $thousandSeparator): void {
@@ -312,8 +310,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider getBooleanDataProvider
    *
-   * @param bool $isBackGroundProcessing
-   *
    * @throws \CRM_Core_Exception
    */
   public function testImportFromUserJobConfiguration(bool $isBackGroundProcessing): void {
@@ -393,8 +389,6 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
    *  - default_value for each field.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isBackGroundProcessing
    *
    * @throws \CRM_Core_Exception
    */
@@ -1083,8 +1077,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
 
   /**
    * Add a random extra option value
-   *
-   * @param string $optionGroup
    */
   protected function addRandomOption(string $optionGroup = 'payment_instrument'): void {
     $this->callAPISuccess('OptionValue', 'create', [
@@ -1157,8 +1149,6 @@ $contributionID,,\"\",3,99,2008-09-20,Donation,Only Contribution ID OK,valid
   }
 
   /**
-   * @param array $mapping
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

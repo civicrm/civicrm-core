@@ -847,8 +847,6 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
   /**
    * test getCaseActivityQuery
    * @dataProvider caseActivityQueryProvider
-   * @param array $input
-   * @param array $expected
    */
   public function testGetCaseActivityQuery(array $input, array $expected): void {
     $activity_type_map = array_flip(CRM_Activity_BAO_Activity::buildOptions('activity_type_id', 'validate'));

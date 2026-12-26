@@ -445,7 +445,6 @@ class CRM_Utils_System {
   /**
    * Perform any current conversions/migrations on the extern URL.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see CRM_Utils_Hook::alterExternUrl
    */
   public static function migrateExternUrl(\Civi\Core\Event\GenericHookEvent $e) {
@@ -1926,7 +1925,6 @@ class CRM_Utils_System {
 
   /**
    * Return an HTTP Response with appropriate content and status code set.
-   * @param \Psr\Http\Message\ResponseInterface $response
    */
   public static function sendResponse(\Psr\Http\Message\ResponseInterface $response) {
     $config = CRM_Core_Config::singleton()->userSystem->sendResponse($response);

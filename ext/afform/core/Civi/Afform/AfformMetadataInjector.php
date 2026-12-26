@@ -120,9 +120,6 @@ class AfformMetadataInjector {
   /**
    * Merge a field's definition with whatever's already in the markup
    *
-   * @param \DOMElement $afField
-   * @param array $fieldInfo
-   * @param array $entities
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
    */

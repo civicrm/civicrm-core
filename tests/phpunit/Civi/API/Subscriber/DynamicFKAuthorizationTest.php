@@ -188,10 +188,6 @@ class DynamicFKAuthorizationTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param string $entity
-   * @param string $action
-   * @param array $params
-   *
    * @dataProvider okDataProvider
    */
   public function testOk(string $entity, string $action, array $params): void {

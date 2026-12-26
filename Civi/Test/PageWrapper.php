@@ -37,10 +37,6 @@ class PageWrapper {
    */
   private string $output;
 
-  /**
-   * @param string $class
-   * @param array $urlParameters
-   */
   public function __construct(string $class, array $urlParameters = []) {
     $_GET = $urlParameters;
     $this->page = new $class();

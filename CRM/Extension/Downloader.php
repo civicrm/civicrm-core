@@ -63,9 +63,6 @@ class CRM_Extension_Downloader {
     return $this->guzzleClient ?? CRM_Utils_Http::getGuzzleClient();
   }
 
-  /**
-   * @param \GuzzleHttp\Client $guzzleClient
-   */
   public function setGuzzleClient(\GuzzleHttp\Client $guzzleClient) {
     $this->guzzleClient = $guzzleClient;
   }

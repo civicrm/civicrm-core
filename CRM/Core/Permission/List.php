@@ -28,7 +28,6 @@ class CRM_Core_Permission_List {
   /**
    * Enumerate concrete permissions that originate in CiviCRM (core or extension).
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::permissionList
    */
   #[CiviEventListener(event: 'hook_civicrm_permissionList', priority: 950)]
@@ -50,7 +49,6 @@ class CRM_Core_Permission_List {
    * Enumerate permissions that originate in the CMS (core or module/plugin),
    * excluding any Civi permissions.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::permissionList
    */
   #[CiviEventListener(event: 'hook_civicrm_permissionList', priority: 925)]
@@ -85,7 +83,6 @@ class CRM_Core_Permission_List {
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::permissionList
    */
   #[CiviEventListener(event: 'hook_civicrm_permissionList', priority: 975)]

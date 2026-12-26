@@ -22,10 +22,6 @@ class CRM_Report_Form_PagerTest extends CiviReportTestCase {
   /**
    * Run a report with a small page size and return the report and its pager.
    *
-   * @param string $reportClass
-   * @param int $page
-   * @param array $inputParams
-   *
    * @return array
    *   [CRM_Report_Form $report, CRM_Utils_Pager $pager]
    */

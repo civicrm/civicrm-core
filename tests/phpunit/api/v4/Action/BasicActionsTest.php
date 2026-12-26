@@ -42,8 +42,6 @@ class BasicActionsTest extends Api4TestBase implements HookInterface, Transactio
 
   /**
    * Listens for civi.api4.entityTypes event to manually add this nonstandard entity
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function on_civi_api4_entityTypes(GenericHookEvent $e): void {
     $e->entities['MockBasicEntity'] = MockBasicEntity::getInfo();
@@ -51,8 +49,6 @@ class BasicActionsTest extends Api4TestBase implements HookInterface, Transactio
 
   /**
    * Counts MockBasicEntity::getFields calls so tests can assert caching.
-   *
-   * @param \Civi\API\Event\PrepareEvent $event
    */
   public function on_civi_api_prepare(PrepareEvent $event): void {
     $request = $event->getApiRequest();

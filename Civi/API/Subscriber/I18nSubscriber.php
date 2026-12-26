@@ -70,8 +70,6 @@ class I18nSubscriber implements EventSubscriberInterface {
   /**
    * Reset language to the default, whether the request succeeded or failed.
    *
-   * @param \Civi\API\Event\Event $event
-   *
    * @throws \CRM_Core_Exception
    */
   public function onApiRespond(\Civi\API\Event\Event $event) {

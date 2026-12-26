@@ -78,7 +78,6 @@ class CiviGenericProvider extends \League\OAuth2\Client\Provider\GenericProvider
    *
    * Eg. https://oauth.service.com/token
    *
-   * @param array $params
    * @return string
    */
   public function getBaseAccessTokenUrl(array $params) {
@@ -109,7 +108,6 @@ class CiviGenericProvider extends \League\OAuth2\Client\Provider\GenericProvider
   /**
    * Requests resource owner details.
    *
-   * @param \League\OAuth2\Client\Token\AccessToken $token
    * @return mixed
    */
   protected function fetchResourceOwnerDetails(AccessToken $token) {

@@ -64,8 +64,6 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance {
    *
    * Does any related work like creating navigation, adding to dashboard etc.
    *
-   * @param array $params
-   *
    * @return CRM_Report_DAO_ReportInstance
    */
   public static function create(array $params) {
@@ -168,8 +166,6 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance {
   /**
    * Event fired prior to modifying a ReportInstance.
    *
-   * @param \Civi\Core\Event\PreEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -211,8 +207,6 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance {
 
   /**
    * Check if the logged in user is the owner.
-   *
-   * @param int $instance_id
    *
    * @return TRUE if contact owns the report, FALSE if not
    */
@@ -273,10 +267,6 @@ class CRM_Report_BAO_ReportInstance extends CRM_Report_DAO_ReportInstance {
    * Note that we just check all the individual found permissions & then use the
    * 'OK' ones as a filter. The volume should be low enough for this to be OK
    * and the table holds exactly one permission for each instance.
-   *
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    *
    * @inheritDoc
    */

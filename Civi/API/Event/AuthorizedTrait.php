@@ -37,7 +37,6 @@ trait AuthorizedTrait {
   /**
    * Change the authorization status.
    *
-   * @param bool|null $authorized
    * @return static
    */
   public function setAuthorized(?bool $authorized) {

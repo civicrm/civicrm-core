@@ -649,8 +649,6 @@ AND    (TABLE_NAME LIKE 'log_civicrm_%' $nonStandardTableNameString )
   /**
    * Get the columns of a table that MySQL sets to CURRENT_TIMESTAMP on update.
    *
-   * @param string $table
-   *
    * @return string[]
    */
   private function getAutoUpdatedColumns(string $table): array {
@@ -813,8 +811,6 @@ WHERE  table_schema IN ('{$this->db}', '{$civiDB}')";
 
   /**
    * Create a log table with schema mirroring the given table’s structure and seeding it with the given table’s contents.
-   *
-   * @param string $table
    */
   private function createLogTableFor(string $table): void {
     try {

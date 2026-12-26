@@ -343,8 +343,6 @@ class CRM_Core_Payment_Dummy extends CRM_Core_Payment {
    * proceed. Note the form layer will only call this after calling
    * $processor->supports('cancelRecurring');
    *
-   * @param \Civi\Payment\PropertyBag $propertyBag
-   *
    * @return array
    *
    * @throws \Civi\Payment\Exception\PaymentProcessorException

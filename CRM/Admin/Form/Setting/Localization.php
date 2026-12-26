@@ -389,7 +389,6 @@ class CRM_Admin_Form_Setting_Localization extends CRM_Admin_Form_Generic {
 
   /**
    * Metadata callback for settings that should be conditionally added to the form depending on multilingual env.
-   * @param array $setting
    */
   public static function toggleMultilingualDependentSettings(array &$setting): void {
     $settingToggles = [

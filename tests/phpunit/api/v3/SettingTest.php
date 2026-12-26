@@ -76,8 +76,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
   /**
    * Set additional settings into metadata (implements hook)
-   *
-   * @param array $metaDataFolders
    */
   public function setExtensionMetadata(array &$metaDataFolders): void {
     global $civicrm_root;
@@ -85,8 +83,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetFields(int $version): void {
@@ -102,8 +98,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   /**
    * Let's check it's loading from cache by meddling with the cache
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetFieldsCaching(int $version): void {
@@ -117,8 +111,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetFieldsFilters(int $version): void {
@@ -146,8 +138,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
    * Note: api_v3_SettingTest::testOnChange and CRM_Core_BAO_SettingTest::testOnChange
    * are very similar, but they exercise different code paths. The first uses the API
    * and setItems [plural]; the second uses setItem [singular].
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -212,8 +202,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateSetting(int $version): void {
@@ -230,8 +218,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateInvalidSettings(int $version): void {
@@ -245,8 +231,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
   /**
    * Check invalid settings rejected -
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -265,8 +249,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateInvalidBooleanSettings(int $version): void {
@@ -303,8 +285,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateSettingMultipleDomains(int $version): void {
@@ -350,8 +330,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetSetting(int $version): void {
@@ -373,8 +351,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   /**
    * Check that setting defined in extension can be retrieved.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetExtensionSetting(int $version): void {
@@ -392,8 +368,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   /**
    * Setting api should set & fetch settings stored in config as well as those in settings table
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetConfigSetting(int $version): void {
@@ -407,8 +381,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
   /**
    * Setting api should set & fetch settings stored in config as well as those in settings table
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -435,8 +407,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   /**
    * Use getValue against a config setting.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetValueConfigSetting(int $version): void {
@@ -450,8 +420,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetValue(int $version): void {
@@ -482,8 +450,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
   /**
    * Function tests reverting a specific parameter.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -577,8 +543,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
   /**
    * Test to set isProductionEnvironment
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */

@@ -171,9 +171,6 @@ class RequiredActionParameterTest extends Api4TestBase {
        */
       protected $array;
 
-      /**
-       * @param \Civi\Api4\Generic\Result $result
-       */
       public function _run(Result $result) {
       }
 
@@ -193,9 +190,6 @@ class RequiredActionParameterTest extends Api4TestBase {
        */
       protected $bool;
 
-      /**
-       * @param \Civi\Api4\Generic\Result $result
-       */
       public function _run(Result $result) {
       }
 
@@ -215,9 +209,6 @@ class RequiredActionParameterTest extends Api4TestBase {
        */
       protected $float;
 
-      /**
-       * @param \Civi\Api4\Generic\Result $result
-       */
       public function _run(Result $result) {
       }
 
@@ -237,9 +228,6 @@ class RequiredActionParameterTest extends Api4TestBase {
        */
       protected $int;
 
-      /**
-       * @param \Civi\Api4\Generic\Result $result
-       */
       public function _run(Result $result) {
       }
 
@@ -259,9 +247,6 @@ class RequiredActionParameterTest extends Api4TestBase {
        */
       protected $string;
 
-      /**
-       * @param \Civi\Api4\Generic\Result $result
-       */
       public function _run(Result $result) {
       }
 

@@ -79,9 +79,6 @@ class CRM_Utils_Recent {
 
   /**
    * Create function used by the API - supplies defaults
-   *
-   * @param array $params
-   * @param Civi\Api4\Generic\AbstractAction $action
    */
   public static function create(array $params, Civi\Api4\Generic\AbstractAction $action) {
     if ($action->getCheckPermissions()) {
@@ -273,7 +270,6 @@ class CRM_Utils_Recent {
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    */
   public static function on_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
     if ($event->id && CRM_Core_Session::getLoggedInContactID()) {
@@ -299,7 +295,6 @@ class CRM_Utils_Recent {
 
   /**
    * Remove items from the array that match given props
-   * @param array $props
    */
   private static function removeItems(array $props) {
     self::initialize();

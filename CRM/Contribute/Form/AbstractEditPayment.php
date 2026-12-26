@@ -184,8 +184,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * Set the contribution id that has been created or is being edited.
    *
    * @internal - not supported for outside core.
-   *
-   * @param int|null $contributionID
    */
   protected function setContributionID(?int $contributionID): void {
     $this->contributionID = $contributionID;
@@ -548,9 +546,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * Note that this function works based on the presence or otherwise of billing fields & can be called regardless of
    * whether they are 'expected' (due to assumptions about the payment processor type or the setting to collect billing
    * for pay later.
-   *
-   * @param int $contactID
-   * @param string $email
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException

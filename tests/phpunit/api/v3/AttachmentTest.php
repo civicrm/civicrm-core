@@ -494,9 +494,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $getParams
-   * @param array $expectedNames
-   *
    * @dataProvider okGetProvider
    */
   public function testGet(array $getParams, array $expectedNames): void {

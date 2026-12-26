@@ -72,7 +72,6 @@ class WhitelistSubscriber implements EventSubscriberInterface {
    * Determine which, if any, whitelist rules apply this request.
    * Reject unauthorized requests.
    *
-   * @param \Civi\API\Event\AuthorizeEvent $event
    * @throws \CRM_Core_Exception
    */
   public function onApiAuthorize(AuthorizeEvent $event) {
@@ -91,7 +90,6 @@ class WhitelistSubscriber implements EventSubscriberInterface {
 
   /**
    * Apply any filtering rules based on the chosen whitelist rule.
-   * @param \Civi\API\Event\RespondEvent $event
    */
   public function onApiRespond(RespondEvent $event) {
     $id = $event->getRequestId();

@@ -44,8 +44,6 @@ class SmartyTest extends \PHPUnit\Framework\Assert {
   /**
    * Render a template with the system-under-test.
    *
-   * @param \object $cv
-   * @param string $name
    * @return string
    */
   protected function renderExample(object $cv, string $name) {

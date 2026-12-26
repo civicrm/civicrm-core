@@ -130,7 +130,6 @@ class CRM_Queue_Service {
    * - If there is a stored queue, use its spec.
    * - If there is no stored queue, and if we have enough information, then create queue.
    *
-   * @param array $queueSpec
    * @return array
    *   Updated queueSpec.
    * @throws \CRM_Core_Exception
@@ -232,7 +231,6 @@ class CRM_Queue_Service {
   /**
    * Assert that the queueSpec is well-formed.
    *
-   * @param array $queueSpec
    * @throws \CRM_Core_Exception
    */
   public function validateQueueSpec(array $queueSpec): void {

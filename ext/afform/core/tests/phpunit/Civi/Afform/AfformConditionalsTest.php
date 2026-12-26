@@ -30,8 +30,6 @@ class AfformConditionalsTest extends \PHPUnit\Framework\TestCase implements Head
       /**
        * Take a conditional expression as text, parse it and then evaluate it and
        * return the result
-       * @param string $expression
-       * @param array $entityValues
        */
       public function processConditional(string $expression, array $entityValues) {
         $this->_entityValues = $entityValues;

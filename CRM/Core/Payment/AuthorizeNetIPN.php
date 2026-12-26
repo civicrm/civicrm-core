@@ -232,10 +232,6 @@ class CRM_Core_Payment_AuthorizeNetIPN {
   /**
    * Get the recurring contribution object.
    *
-   * @param string $processorID
-   * @param int $contactID
-   * @param int $contributionID
-   *
    * @return \CRM_Core_DAO|\DB_Error|object
    * @throws \CRM_Core_Exception
    */

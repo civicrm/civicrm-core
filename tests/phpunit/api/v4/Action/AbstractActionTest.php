@@ -65,33 +65,21 @@ class AbstractActionTest extends Api4TestBase {
        */
       protected $magicBoolOrArray;
 
-      /**
-       * @param bool $simpleBool
-       */
       public function setSimpleBool(bool $simpleBool) {
         $this->simpleBool = $simpleBool;
         return $this;
       }
 
-      /**
-       * @param float $simpleFloat
-       */
       public function setSimpleFloat(float $simpleFloat) {
         $this->simpleFloat = $simpleFloat;
         return $this;
       }
 
-      /**
-       * @param int $simpleInt
-       */
       public function setSimpleInt(int $simpleInt) {
         $this->simpleInt = $simpleInt;
         return $this;
       }
 
-      /**
-       * @param \Civi\Api4\Generic\Result $result
-       */
       public function _run(Result $result) {
       }
 

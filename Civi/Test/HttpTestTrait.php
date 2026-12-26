@@ -225,8 +225,6 @@ trait HttpTestTrait {
    * Given that an HTTP request has yielded a failed response, format a blurb
    * to summarize the details of the request+response.
    *
-   * @param \Psr\Http\Message\ResponseInterface $response
-   *
    * @return false|string
    */
   protected function formatFailure(\Psr\Http\Message\ResponseInterface $response) {

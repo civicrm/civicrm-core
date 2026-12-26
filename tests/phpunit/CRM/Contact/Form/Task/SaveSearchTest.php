@@ -34,9 +34,6 @@ class CRM_Contact_Form_Task_SaveSearchTest extends CiviUnitTestCase {
     $this->assertNotEmpty($offeredTypes);
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelAccessControl(string $label): void {
     OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'group_type')

@@ -110,7 +110,6 @@ class CRM_Queue_Queue_Memory extends CRM_Queue_Queue {
   }
 
   /**
-   * @param string $name
    * @return int|float|null
    * @see \CRM_Queue_Queue::getStatistic()
    */

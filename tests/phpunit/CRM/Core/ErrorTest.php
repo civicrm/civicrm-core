@@ -108,8 +108,6 @@ class CRM_Core_ErrorTest extends CiviUnitTestCase {
    * Test the contents of the exception thrown for invalid sql.
    *
    * @dataProvider getErrorSQL
-   *
-   * @param array $testData
    */
   public function testDBError(array $testData): void {
     try {

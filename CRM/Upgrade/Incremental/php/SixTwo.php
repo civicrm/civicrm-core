@@ -272,8 +272,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $entity
-   *
    * @return \CRM_Core_DAO|object
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
@@ -309,8 +307,6 @@ class CRM_Upgrade_Incremental_php_SixTwo extends CRM_Upgrade_Incremental_Base {
   }
 
   /**
-   * @param string $entity
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */

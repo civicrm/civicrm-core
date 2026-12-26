@@ -136,10 +136,6 @@ class CRM_Utils_Mail_IncomingMail {
   }
 
   /**
-   * @param \ezcMail $mail
-   * @param string $emailDomain
-   * @param string $emailLocalPart
-   *
    * @throws \ezcBasePropertyNotFoundException
    * @throws \CRM_Core_Exception
    */

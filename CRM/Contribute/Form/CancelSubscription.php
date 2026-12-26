@@ -264,8 +264,6 @@ class CRM_Contribute_Form_CancelSubscription extends CRM_Contribute_Form_Contrib
   /**
    * @todo Extracted from postProcess, further cleanup required and move to ContributionRecur BAO?
    *
-   * @param bool $isNotify
-   *
    * @return array
    * @throws \CRM_Core_Exception
    */

@@ -46,8 +46,6 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
 
   /**
    * Listens for civi.api4.entityTypes event to manually add this nonstandard entity
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function on_civi_api4_entityTypes(GenericHookEvent $e): void {
     $e->entities['MockBasicEntity'] = MockBasicEntity::getInfo();

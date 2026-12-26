@@ -201,9 +201,6 @@ class CRM_Core_BAO_CustomGroupTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $inputEntity
-   * @param string $inputSubtype
-   * @param ?string $expected
    * @dataProvider validateSubtypeProvider
    */
   public function testValidateSubTypeByEntity(string $inputEntity, string $inputSubtype, ?string $expected): void {
@@ -692,9 +689,6 @@ class CRM_Core_BAO_CustomGroupTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $extends
-   * @param string $name
-   * @param bool $isAllowed
    * @dataProvider getGroupNames
    */
   public function testAllowedGroupNames(string $extends, string $name, bool $isAllowed) {

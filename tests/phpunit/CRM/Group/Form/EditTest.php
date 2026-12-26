@@ -52,10 +52,6 @@ class CRM_Group_Form_EditTest extends CiviUnitTestCase {
     $this->assertEquals(CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Group', 'group_type', 'Mailing List'), $form->getTemplateVariable('hideMailingList'));
   }
 
-  /**
-   * @param string $name
-   * @param string $label
-   */
   private function relabelGroupType(string $name, string $label): void {
     OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'group_type')

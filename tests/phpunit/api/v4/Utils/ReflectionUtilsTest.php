@@ -188,8 +188,6 @@ This is the base class.';
 
   /**
    * @dataProvider docBlockExamples
-   * @param string $input
-   * @param array $expected
    */
   public function testParseDocBlock(string $input, array $expected) {
     $this->assertEquals($expected, ReflectionUtils::parseDocBlock($input));

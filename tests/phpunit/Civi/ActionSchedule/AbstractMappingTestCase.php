@@ -267,10 +267,6 @@ abstract class AbstractMappingTestCase extends \CiviUnitTestCase {
    *
    * @dataProvider createTestCases
    *
-   * @param string $targetDate
-   * @param string $setupFuncs
-   * @param array $expectMessages
-   *
    * @throws \Exception
    */
   public function testDefault(string $targetDate, string $setupFuncs, array $expectMessages) {

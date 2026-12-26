@@ -240,9 +240,6 @@ class CRM_Core_BAO_FinancialTrxnTest extends CiviUnitTestCase {
   /**
    * Get a calculated value (e.g. paid_amount, balance_amount) for a contribution.
    *
-   * @param int $contributionID
-   * @param string $field
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */

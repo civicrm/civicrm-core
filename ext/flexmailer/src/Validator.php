@@ -51,7 +51,6 @@ class Validator {
 
   /**
    * FlexMailer constructor.
-   * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface|null $dispatcher
    */
   public function __construct(?EventDispatcherInterface $dispatcher = NULL) {
     $this->dispatcher = $dispatcher ?: \Civi::service('dispatcher');

@@ -12,9 +12,6 @@ class EventFormOnline extends FormWrapper {
   /**
    * Add another form to process.
    *
-   * @param string $formName
-   * @param array $formValues
-   *
    * @return $this
    */
   public function addSubsequentForm(string $formName, array $formValues = []): FormWrapper {

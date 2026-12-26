@@ -237,9 +237,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Assert every financial transaction for the contribution has the check number.
    *
-   * @param int $contributionID
-   * @param string $checkNumber
-   *
    * @throws \CRM_Core_Exception
    */
   private function assertFinancialTrxnCheckNumbers(int $contributionID, string $checkNumber): void {
@@ -595,12 +592,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * @dataProvider createLocalizedContributionDataProvider
    * @group locale
-   *
-   * @param float|int|string $totalAmount
-   * @param string $decimalPoint
-   * @param string $thousandSeparator
-   * @param string $currency
-   * @param bool $expectedResult
    */
   public function testCreateLocalizedContribution(float|int|string $totalAmount, string $decimalPoint, string $thousandSeparator, string $currency, bool $expectedResult): void {
     $this->setDefaultCurrency($currency);
@@ -895,8 +886,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Assert the contribution has one line item, for the contribution itself.
-   *
-   * @param int $contributionID
    *
    * @throws \CRM_Core_Exception
    */
@@ -1359,9 +1348,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Function tests that financial records are added when Financial Type is Changed.
    *
    * @dataProvider getFeeVariants
-   *
-   * @param array $feeParams
-   * @param array $expectedReversalTrxnValues
    *
    * @throws \CRM_Core_Exception
    */
@@ -2113,8 +2099,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider contributionStatusProvider
    *
-   * @param string $contributionStatus
-   *
    * @throws \CRM_Core_Exception
    */
   public function testRepeatTransactionMembershipRenewContributionNotCompleted(string $contributionStatus): void {
@@ -2620,8 +2604,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * The status should be set to 'in progress' and the next scheduled payment date calculated.
    *
    * @dataProvider getScheduledDateData
-   *
-   * @param array $dataSet
    *
    * @throws \Exception
    *
@@ -3295,10 +3277,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Create an order for a participant in a paid event with confirmation emails.
    *
-   * @param int $contactID
-   * @param string $source
-   * @param string $participantStatus
-   *
    * @return int
    *
    * @throws \CRM_Core_Exception
@@ -3367,11 +3345,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Check correct financial transaction entries were created for the change in
    * payment instrument.
    *
-   * @param int $contributionID
-   * @param int $originalInstrumentID
-   * @param int $newInstrumentID
-   * @param int $amount
-   *
    * @throws \CRM_Core_Exception
    */
   public function checkFinancialTrxnPaymentInstrumentChange(int $contributionID, int $originalInstrumentID, int $newInstrumentID, int $amount = 100): void {
@@ -3422,11 +3395,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Check financial transaction.
-   *
-   * @param array $contribution
-   * @param string $context
-   * @param int|null $instrumentId
-   * @param array $extraParams
    *
    * @todo break this down into sensible functions - most calls to it only use a few lines out of the big if.
    *
@@ -4052,8 +4020,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Get the financial items for the contribution.
    *
-   * @param int $contributionID
-   *
    * @return array
    *   Array of associated financial items.
    *
@@ -4197,10 +4163,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   /**
    * Implement post hook.
    *
-   * @param string $op
-   * @param string $objectName
-   * @param int|null $objectId
-   *
    * @throws \CRM_Core_Exception
    */
   public function civicrmPostContributionCustom(string $op, string $objectName, ?int $objectId): void {
@@ -4229,8 +4191,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
    * Test repeatTransaction with installments and next_sched_contribution_date
    *
    * @dataProvider getRepeatTransactionNextSchedData
-   *
-   * @param array $dataSet
    *
    * @throws \CRM_Core_Exception
    */
@@ -4525,8 +4485,6 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Set the membership to have expired yesterday.
-   *
-   * @param int $membershipID
    *
    * @throws \CRM_Core_Exception
    */

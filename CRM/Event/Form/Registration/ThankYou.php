@@ -270,8 +270,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   /**
    * Get a PCP Block value.
    *
-   * @param string $value
-   *
    * @return mixed|null
    * @throws \CRM_Core_Exception
    * @todo - this should probably be on a trait & made public like similar getValue functions.

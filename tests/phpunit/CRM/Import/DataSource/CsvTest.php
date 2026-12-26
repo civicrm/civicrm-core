@@ -28,8 +28,6 @@ class CRM_Import_DataSource_CsvTest extends CiviUnitTestCase {
   /**
    * Test the to csv function.
    *
-   * @param array $fileData
-   *
    * @dataProvider getCsvFiles
    *
    * @throws \CRM_Core_Exception
@@ -96,9 +94,6 @@ class CRM_Import_DataSource_CsvTest extends CiviUnitTestCase {
    * Test the trim function.
    *
    * @dataProvider trimDataProvider
-   *
-   * @param string $input
-   * @param string $expected
    */
   public function testTrim(string $input, string $expected): void {
     $this->assertSame($expected, CRM_Import_DataSource_CSV::trimNonBreakingSpaces($input));

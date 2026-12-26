@@ -332,7 +332,6 @@ class QueueTest extends Api4TestBase {
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see CRM_Utils_Hook::queueRun()
    */
   public function onHookQueueRun(GenericHookEvent $e): void {

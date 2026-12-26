@@ -700,8 +700,6 @@ class CRM_Utils_System_Standalone extends CRM_Utils_System_Base {
 
   /**
    * Append any Standalone js to coreResourcesList.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function appendCoreResources(\Civi\Core\Event\GenericHookEvent $e) {
   }

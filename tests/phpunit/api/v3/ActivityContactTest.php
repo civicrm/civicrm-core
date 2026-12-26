@@ -39,8 +39,6 @@ class api_v3_ActivityContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateActivityContact(int $version): void {
@@ -57,8 +55,6 @@ class api_v3_ActivityContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testDeleteActivityContact(int $version): void {

@@ -242,10 +242,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
    * @see https://issues.civicrm.org/jira/browse/CRM-20821
    * @see https://issues.civicrm.org/jira/browse/CRM-14283
    *
-   * @param string $imageURL
-   * @param bool $forceHttps
-   * @param string $expected
-   *
    * @dataProvider simplifyURLProvider
    */
   public function testSimplifyURL(string $imageURL, bool $forceHttps, string $expected): void {
@@ -316,9 +312,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $url
-   * @param array $expected
-   *
    * @dataProvider parseURLProvider
    */
   public function testSimpleParseUrl(string $url, array $expected): void {
@@ -390,9 +383,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * Test output of purifyHTML
-   *
-   * @param string $testString
-   * @param string $expectedString
    *
    * @dataProvider purifyHTMLProvider
    */

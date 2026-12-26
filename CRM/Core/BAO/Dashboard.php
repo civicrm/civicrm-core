@@ -121,10 +121,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
   /**
    * Check dashlet permission for current user.
    *
-   * @param array|null $permissions
-   * @param string|null $operator
-   * @param int|null $contactId
-   *
    * @return bool
    *   true if user has permission to view dashlet
    */

@@ -122,11 +122,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
   /**
    * @dataProvider postalCodeDataProvider
    *
-   * @param string $reportClass
-   * @param array $inputParams
-   * @param string $dataSet
-   * @param string $expectedOutputCsvFile
-   *
    * @throws \CRM_Core_Exception
    */
   public function testPostalCodeSearchReportOutput(string $reportClass, array $inputParams, string $dataSet, string $expectedOutputCsvFile): void {

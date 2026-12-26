@@ -76,7 +76,6 @@ class MockPublicFormBrowserTest extends Civi\Test\MinkBase {
   }
 
   /**
-   * @param int $contactId
    * @return string
    * @throws \CRM_Core_Exception
    */

@@ -298,8 +298,6 @@ class FormatTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider localeMoneyTestCases
-   *
-   * @param array $testData
    */
   public function testMoneyAndNumbers(array $testData): void {
     $this->assertL10nEquals($testData['money'], Civi::format()->money($testData['amount'], $testData['currency'], $testData['locale']));

@@ -360,8 +360,6 @@ SELECT  id, html_type
 
   /**
    * Set price field metadata.
-   *
-   * @param array $metadata
    */
   protected function setPriceFieldMetaData(array $metadata): void {
     $this->_values['fee'] = $this->_priceSet['fields'] = $metadata;

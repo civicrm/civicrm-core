@@ -148,8 +148,6 @@ class CRM_Core_Payment_ElavonTest extends TestCase implements HeadlessInterface,
   /**
    * Add a mock handler to the paypal Pro processor for testing.
    *
-   * @param int|null $id
-   *
    * @throws \CRM_Core_Exception
    */
   protected function setupMockHandler(?int $id = NULL): void {

@@ -351,7 +351,6 @@ class CRM_Admin_Form_ScheduleReminders extends CRM_Admin_Form {
   /**
    * Add or update message templates (for both email & sms, according to mode)
    *
-   * @param array $params
    * @throws CRM_Core_Exception
    */
   private static function saveMessageTemplates(array &$params): void {

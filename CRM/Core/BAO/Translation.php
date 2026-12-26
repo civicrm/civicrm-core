@@ -93,8 +93,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
 
   /**
    * When manipulating strings via the `Translation` entity (APIv4), ensure that the references are well-formed.
-   *
-   * @param \Civi\Api4\Event\ValidateValuesEvent $e
    */
   #[CiviEventListener(event: 'civi.api4.validate::{self}')]
   public static function self_civi_api4_validate(\Civi\Api4\Event\ValidateValuesEvent $e) {
@@ -153,8 +151,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
    * Callback for hook_civicrm_post().
    *
    * Flush out cached values.
-   *
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event): void {
@@ -232,7 +228,6 @@ class CRM_Core_BAO_Translation extends CRM_Core_DAO_Translation {
   }
 
   /**
-   * @param \Civi\Api4\Generic\AbstractAction $apiRequest
    * @return array
    *   [
    *     'fields' => translated fields, keyed by entity_id . entity_field,

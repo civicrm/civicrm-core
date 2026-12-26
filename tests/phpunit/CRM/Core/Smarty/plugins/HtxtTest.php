@@ -38,9 +38,6 @@ class CRM_Core_Smarty_plugins_HtxtTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider supportedCases
-   * @param string $expected
-   * @param string $input
-   * @param array $vars
    */
   public function testSupported(string $expected, string $input, array $vars): void {
     $smarty = CRM_Core_Smarty::singleton();
@@ -56,7 +53,6 @@ class CRM_Core_Smarty_plugins_HtxtTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider unsupportedCases
-   * @param string $input
    */
   public function testUnsupported(string $input): void {
     try {

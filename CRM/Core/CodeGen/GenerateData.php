@@ -1181,10 +1181,6 @@ class CRM_Core_CodeGen_GenerateData {
   /**
    * Helper function to add a contact to a group with subscription history.
    *
-   * @param int $contactId
-   * @param int $groupId
-   * @param string $status
-   *
    * @throws \CRM_Core_Exception
    */
   private function addContactToGroup(int $contactId, int $groupId, string $status = 'Added'): void {

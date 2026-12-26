@@ -108,9 +108,6 @@ class CRM_Extension_Manager_SubmoduleTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @param string $name
-   */
   public static function logHook(string $name) {
     global $_test_extension_manager_submodule_log;
     $_test_extension_manager_submodule_log[] = $name;

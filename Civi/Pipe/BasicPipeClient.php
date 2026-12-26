@@ -138,7 +138,6 @@ class BasicPipeClient {
   }
 
   /**
-   * @param int $bufferSize
    * @return $this
    */
   public function setBufferSize(int $bufferSize) {

@@ -105,9 +105,6 @@ class CRM_Core_TokenSmartyTest extends CiviUnitTestCase {
   /**
    * Test smarty rendered dates using the setting short name.
    *
-   * @param string $format
-   * @param string $expected
-   *
    * @dataProvider getDateFormats
    */
   public function testSmartySettingDates(string $format, string $expected = ''): void {

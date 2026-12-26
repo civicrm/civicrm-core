@@ -85,8 +85,6 @@ class CRM_Upgrade_Incremental_php_FiveSixtySix extends CRM_Upgrade_Incremental_B
   /**
    * Add fields to civicrm_mail_settings to allow more flexibility for email to activity
    *
-   * @param \CRM_Queue_TaskContext $ctx
-   *
    * @return bool
    */
   public static function addMailSettingsFields(CRM_Queue_TaskContext $ctx) {

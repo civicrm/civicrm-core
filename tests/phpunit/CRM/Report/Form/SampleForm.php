@@ -34,7 +34,6 @@ class CRM_Report_Form_SampleForm extends CRM_Report_Form_Contribute_Summary {
 
   /**
    * This just allows setting outputMode directly for testing.
-   * @param string $outputMode
    */
   public function setOutputModeForTesting(string $outputMode) {
     $this->_outputMode = $outputMode;

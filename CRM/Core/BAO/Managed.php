@@ -30,7 +30,6 @@ class CRM_Core_BAO_Managed extends CRM_Core_DAO_Managed {
    *  - It doesn't allow omitting `$params['version']`
    * TODO: Consider making a 2.0 version of the extension mixin using this code, for consistent strictness.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @implements CRM_Utils_Hook::managed
    */
   #[CiviEventListener(event: 'hook_civicrm_managed')]
@@ -50,7 +49,6 @@ class CRM_Core_BAO_Managed extends CRM_Core_DAO_Managed {
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post')]
   public static function on_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -78,7 +76,6 @@ class CRM_Core_BAO_Managed extends CRM_Core_DAO_Managed {
   }
 
   /**
-   * @param string $entityName
    * @return bool
    */
   public static function isApi4ManagedType(string $entityName) {

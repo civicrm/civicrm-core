@@ -57,8 +57,6 @@ class CRM_Upgrade_Incremental_php_FiveFiftyFour extends CRM_Upgrade_Incremental_
   }
 
   /**
-   * @param \CRM_Queue_TaskContext $ctx
-   *
    * @return bool
    */
   public static function alterDedupeRuleGroupName(CRM_Queue_TaskContext $ctx) {
@@ -68,7 +66,6 @@ class CRM_Upgrade_Incremental_php_FiveFiftyFour extends CRM_Upgrade_Incremental_
   }
 
   /**
-   * @param CRM_Queue_TaskContext $ctx
    * @return bool
    */
   public static function installElavonPaymentProcessorExtension(CRM_Queue_TaskContext $ctx) {

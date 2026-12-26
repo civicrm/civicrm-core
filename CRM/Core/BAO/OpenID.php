@@ -25,7 +25,6 @@ class CRM_Core_BAO_OpenID extends CRM_Core_DAO_OpenID {
 
   /**
    * Event fired before modifying an OpenID.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {

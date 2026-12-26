@@ -87,8 +87,6 @@ class PublicMethods {
   /**
    * Simple test; send/receive a fragment of data.
    *
-   * @param \Civi\Pipe\PipeSession $session
-   * @param array $request
    * @return array
    */
   public function echo(PipeSession $session, array $request) {

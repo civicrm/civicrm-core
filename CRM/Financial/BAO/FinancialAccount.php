@@ -57,7 +57,6 @@ class CRM_Financial_BAO_FinancialAccount extends CRM_Financial_DAO_FinancialAcco
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -113,7 +112,6 @@ class CRM_Financial_BAO_FinancialAccount extends CRM_Financial_DAO_FinancialAcco
   /**
    * Describe the financial types, payment methods, etc. a financial account is assigned to.
    *
-   * @param int $financialAccountID
    * @return string[]
    *   e.g. ['Financial Type: Member Dues, Donation', 'Payment Instrument: Check']
    */
@@ -145,7 +143,6 @@ class CRM_Financial_BAO_FinancialAccount extends CRM_Financial_DAO_FinancialAcco
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -216,10 +213,6 @@ WHERE cft.id = %1
    * account per financial type and is unreliable.
    * @todo Not sure what the above comment means, and the function uses the
    * PseudoConstant twice. Three times if you count the for loop.
-   *
-   * @param int $financialTypeID
-   *
-   * @param string $relationshipType
    *
    * @return int
    */

@@ -290,7 +290,6 @@ FROM civicrm_action_schedule cas
   }
 
   /**
-   * @param \Civi\Core\Event\PreEvent $event
    * @implements hook_civicrm_pre
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]

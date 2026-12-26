@@ -128,8 +128,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * Test api to get rows from reports.
    *
    * @dataProvider getReportTemplatesSupportingSelectWhere
-   *
-   * @param string $reportID
    */
   public function testReportTemplateSelectWhere(string $reportID): void {
     $this->hookClass->setHook('civicrm_selectWhereClause', [$this, 'hookSelectWhere']);
@@ -183,10 +181,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
     return $allTemplates;
   }
 
-  /**
-   * @param string $entity
-   * @param array $clauses
-   */
   public function hookSelectWhere(string $entity, array &$clauses): void {
     // Restrict access to cases by type
     if ($entity === 'Contact') {
@@ -253,8 +247,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * Test api to get rows from reports.
    *
    * @dataProvider getReportTemplates
-   *
-   * @param string $reportID
    */
   public function testReportTemplateGetRowsAllReports(string $reportID): void {
     if (str_starts_with($reportID, 'logging')) {
@@ -286,8 +278,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
 
   /**
    * Remove one log table from the logging spec.
-   *
-   * @param array $logTableSpec
    */
   public function alterLogTablesRemoveCustom(array &$logTableSpec): void {
     unset($logTableSpec['civicrm_value_second_one']);
@@ -316,8 +306,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * Test get statistics.
    *
    * @dataProvider getReportTemplates
-   *
-   * @param string $reportID
    *
    */
   public function testReportTemplateGetStatisticsAllReports(string $reportID): void {
@@ -552,8 +540,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * Test the group filter works on the contribution summary.
    *
    * @dataProvider getMembershipAndContributionReportTemplatesForGroupTests
-   *
-   * @param string $template
    *
    * @throws \CRM_Core_Exception
    */
@@ -1763,12 +1749,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    *
    * @implements hook_aclGroups
    *
-   * @param string $type
-   * @param int $contactID
-   * @param string $tableName
-   * @param array $allGroups
-   * @param array $ids
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   public function aclGroupOnly(string $type, int $contactID, string $tableName, array $allGroups, array &$ids): void {
@@ -1779,12 +1759,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
 
   /**
    * Implements hook to limit to contacts only in the aclGroup
-   *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int|null $contactID
-   * @param string|null $where
    *
    * @noinspection PhpUnusedParameterInspection
    */

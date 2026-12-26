@@ -11,8 +11,6 @@ class DrupalUtilTest extends \CiviUnitTestCase {
   /**
    * Test guessSslParams
    * @dataProvider pdoParamsProvider
-   * @param array $input
-   * @param array $expected
    */
   public function testGuessSslParams(array $input, array $expected) {
     $this->assertSame($expected, \Civi\Setup\DrupalUtil::guessSslParams($input));

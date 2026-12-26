@@ -16,8 +16,6 @@
 class CRM_Contact_BAO_DashboardContact extends CRM_Contact_DAO_DashboardContact {
 
   /**
-   * @param array $record
-   *
    * @return CRM_Contact_DAO_DashboardContact
    * @throws \CRM_Core_Exception
    */
@@ -27,7 +25,6 @@ class CRM_Contact_BAO_DashboardContact extends CRM_Contact_DAO_DashboardContact 
   }
 
   /**
-   * @param array $record
    * @return CRM_Contact_DAO_DashboardContact
    * @throws CRM_Core_Exception
    */
@@ -39,7 +36,6 @@ class CRM_Contact_BAO_DashboardContact extends CRM_Contact_DAO_DashboardContact 
   /**
    * Ensure that the current user has permission to create/edit/delete a DashboardContact record
    *
-   * @param array $record
    * @throws CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

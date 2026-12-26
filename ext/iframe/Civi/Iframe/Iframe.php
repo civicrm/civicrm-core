@@ -34,8 +34,6 @@ class Iframe extends AutoService {
    * Generate physical URLs for `iframe://` links
    * (per `civi.url.render.iframe`).
    *
-   * @param \Civi\Core\Url $url
-   * @param string|null $result
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: '&civi.url.render.iframe')]

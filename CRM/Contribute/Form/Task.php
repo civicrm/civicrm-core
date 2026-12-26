@@ -64,8 +64,6 @@ class CRM_Contribute_Form_Task extends CRM_Core_Form_Task {
 
   /**
    * Sets contribution Ids for unit test.
-   *
-   * @param array $contributionIds
    */
   public function setContributionIds(array $contributionIds): void {
     $this->ids = $contributionIds;

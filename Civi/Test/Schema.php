@@ -166,7 +166,6 @@ class Schema {
   /**
    * When calling "mysql" subprocess, it helps to put DB credentials into "my.cnf"-style file.
    *
-   * @param array $dsn
    * @return string
    *   Path to the new "my.cnf" file.
    */

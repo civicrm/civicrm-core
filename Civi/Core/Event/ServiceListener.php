@@ -81,7 +81,6 @@ class ServiceListener {
   }
 
   /**
-   * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    * @return static
    */
   public function setContainer(\Symfony\Component\DependencyInjection\ContainerInterface $container) {

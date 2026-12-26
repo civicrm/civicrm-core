@@ -23,8 +23,6 @@ class CRM_Core_FormTest extends CiviUnitTestCase {
    * on the screen, but which are hidden when using popup forms.
    * So no assertions required.
    *
-   * @param string $url
-   *
    * @dataProvider formList
    * @throws \CRM_Core_Exception
    */
