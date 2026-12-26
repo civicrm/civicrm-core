@@ -50,7 +50,7 @@ class CaseLinksProvider {
       $values = $request->getValues();
       // These are the most common ways case_id might come through a SK query
       if (array_key_exists('case_id', $values) || array_key_exists('Activity_CaseActivity_Case_01.id', $values)) {
-        $caseId = $values['case_id'] ?? $values['Activity_CaseActivity_Case_01.id'];
+        $caseId = $values['case_id'] ?? $values['Activity_CaseActivity_Case_01.id'] ?? NULL;
       }
       // If case id not present in query, look it up.
       elseif ($activityId) {
