@@ -13,6 +13,7 @@ use Civi\API\Request;
 use Civi\Api4\Group;
 use Civi\Api4\Query\Api4SelectQuery;
 use Civi\Api4\Query\SqlExpression;
+use Civi\Api4\Query\SqlField;
 use Civi\Api4\Query\SqlFunction;
 use Civi\Api4\SavedSearch;
 
@@ -565,9 +566,125 @@ ORDER BY   gc.contact_id, g.children
     $query->forceSelectId = FALSE;
     // A nullable contact reference (e.g. employer_id) yields no member for rows where it is empty
     $query->getQuery()->having("$idField IS NOT NULL AND $idField $excludeClause");
+    // Exclude deleted contacts unless the search explicitly filters on that
+    $idExpr = SqlExpression::convert($apiParams['select'][0], TRUE);
+    $aggregateInput = self::getAggregateInput($idExpr);
+    $idExpr = $aggregateInput ?? $idExpr;
+    if (!self::isFilteredByContactIsDeleted($idExpr->getFields(), $apiParams)) {
+      $notDeletedClause = 'NOT IN (SELECT `id` FROM `civicrm_contact` WHERE `is_deleted` = 1)';
+      // Filter before grouping, otherwise a deleted contact could stand for a row that also has active ones
+      if ($aggregateInput || $idExpr instanceof SqlField) {
+        $idSql = $idExpr->render($query);
+        $query->getQuery()->where("($idSql IS NULL OR $idSql $notDeletedClause)");
+      }
+      // Other expressions may contain aggregates, which are not allowed in a WHERE clause
+      else {
+        $query->getQuery()->having("$idField $notDeletedClause");
+      }
+    }
     $sql = $query->getSql();
     // Place sql in a nested sub-query, otherwise HAVING is impossible on any field other than contact_id
     return "SELECT $addSelect, `$idField` AS contact_id FROM ($sql) api_query";
+  }
+
+  /**
+   * Get the expression an aggregate function chooses its value from, e.g. `id` for `MIN(id)`.
+   *
+   * The aggregate may be nested in other functions, provided they get no other fields, e.g. `COALESCE(MIN(id), 0)`.
+   *
+   * @param \Civi\Api4\Query\SqlExpression $expr
+   *
+   * @return \Civi\Api4\Query\SqlExpression|null
+   *
+   * @internal
+   */
+  private static function getAggregateInput(SqlExpression $expr): ?SqlExpression {
+    if (!$expr instanceof SqlFunction) {
+      return NULL;
+    }
+    if ($expr::getCategory() === SqlFunction::CATEGORY_AGGREGATE) {
+      return $expr->getArgs()[0]['expr'][0];
+    }
+    foreach ($expr->getArgs() as $arg) {
+      foreach ($arg['expr'] as $nestedExpr) {
+        $input = self::getAggregateInput($nestedExpr);
+        if ($input?->getFields() && !array_diff($expr->getFields(), $input->getFields())) {
+          return $input;
+        }
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Does an api search filter on whether the group's contacts are deleted, in its WHERE, HAVING or a join's ON clause?
+   *
+   * Filters on the `is_deleted` field of any other contact or entity in the search do not count.
+   *
+   * @param string[] $contactIdFields
+   *   Fields the group's contact IDs are taken from.
+   * @param array $apiParams
+   *
+   * @return bool
+   *
+   * @internal
+   */
+  private static function isFilteredByContactIsDeleted(array $contactIdFields, array $apiParams): bool {
+    $selectedFields = $contactIdFields;
+    // Both sides of a join are the same contact, e.g. `contact_id = Email_Contact_01.id`
+    // Repeat until no more are found, as joins may be chained in any order
+    do {
+      $fieldCount = count($contactIdFields);
+      foreach ($apiParams['join'] ?? [] as $join) {
+        foreach ($join as $condition) {
+          if (is_array($condition) && count($condition) > 2 && $condition[1] === '=') {
+            $sides = [$condition[0], $condition[2]];
+            if (array_intersect($contactIdFields, $sides)) {
+              $contactIdFields = array_unique(array_merge($contactIdFields, $sides));
+            }
+          }
+        }
+      }
+    } while (count($contactIdFields) > $fieldCount);
+    $isDeletedFields = [];
+    foreach ($contactIdFields as $field) {
+      $isDeletedFields[] = preg_match('/^(.+\.)?id$/', $field) ? substr($field, 0, -2) . 'is_deleted' : "$field.is_deleted";
+    }
+    $isFiltered = function (array $clauses, array $fieldNames) use (&$isFiltered): bool {
+      foreach ($clauses as $clause) {
+        $isGroup = in_array($clause[0], ['AND', 'OR', 'NOT'], TRUE);
+        // NOT may contain a single clause instead of an array of them
+        if ($isGroup && is_string($clause[1][0] ?? NULL)) {
+          $clause[1] = [$clause[1]];
+        }
+        if ($isGroup ? $isFiltered($clause[1], $fieldNames) : in_array($clause[0], $fieldNames, TRUE)) {
+          return TRUE;
+        }
+      }
+      return FALSE;
+    };
+    // The HAVING clause refers to columns by their alias
+    $isDeletedAliases = [];
+    foreach ($apiParams['select'] as $column) {
+      $expr = SqlExpression::convert($column, TRUE);
+      if (array_intersect($isDeletedFields, $expr->getFields())) {
+        $isDeletedAliases[] = $expr->getAlias();
+      }
+    }
+    if ($isFiltered($apiParams['where'] ?? [], $isDeletedFields) || $isFiltered($apiParams['having'] ?? [], $isDeletedAliases)) {
+      return TRUE;
+    }
+    foreach ($apiParams['join'] ?? [] as $join) {
+      $side = $join[1] ?? 'LEFT';
+      $isInner = is_string($side) ? $side === 'INNER' : (bool) $side;
+      $alias = explode(' AS ', $join[0])[1] ?? $join[0];
+      // The ON clause of an optional join does not restrict the rows, only which contact is joined to them
+      $isSelectedFromJoin = !array_filter($selectedFields, fn($field) => !str_starts_with($field, "$alias."));
+      if (($isInner || ($side === 'LEFT' && $isSelectedFromJoin)) && $isFiltered(array_filter($join, 'is_array'), $isDeletedFields)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   /**
