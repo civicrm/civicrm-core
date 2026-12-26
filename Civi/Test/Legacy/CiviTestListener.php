@@ -225,7 +225,6 @@ class CiviTestListener extends \PHPUnit_Framework_BaseTestListener {
   }
 
   /**
-   * @param $tests
    * @return array
    */
   protected function indexTestsByInterface($tests) {

@@ -172,10 +172,6 @@ class CRM_Utils_Migrate_ImportExportTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $expectCustomGroup
-   * @param $expectCustomField
-   * @param $inputXmlFilePath
-   *
    * @throws CRM_Core_Exception
    * @dataProvider basicXmlTestCases
    */

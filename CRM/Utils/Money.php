@@ -315,7 +315,6 @@ class CRM_Utils_Money {
    * Format money for display (just numeric part) according to the current locale with rounding based on the
    * default currency for the site.
    *
-   * @param $amount
    * @return mixed
    */
   public static function formatLocaleNumericRoundedForDefaultCurrency($amount) {

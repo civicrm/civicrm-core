@@ -1696,8 +1696,6 @@ WHERE  ce.loc_block_id = $locBlockId";
   }
 
   /**
-   * @param $values
-   *
    * @return bool
    */
   public static function validRegistrationDate(&$values) {
@@ -1730,8 +1728,6 @@ WHERE  ce.loc_block_id = $locBlockId";
    */
 
   /**
-   * @param $values
-   *
    * @return bool
    */
   public static function showHideRegistrationLink($values) {

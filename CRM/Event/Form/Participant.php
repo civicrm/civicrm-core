@@ -1067,10 +1067,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Extracted code relating to paid events.
    *
-   * @param $params
-   *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function preparePaidEventProcessing($params): array {

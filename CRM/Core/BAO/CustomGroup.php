@@ -1306,8 +1306,6 @@ class CRM_Core_BAO_CustomGroup extends CRM_Core_DAO_CustomGroup {
   }
 
   /**
-   * @param $group
-   *
    * @throws \Exception
    */
   public static function createTable($group) {

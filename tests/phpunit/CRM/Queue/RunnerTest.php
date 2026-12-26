@@ -272,9 +272,6 @@ class CRM_Queue_RunnerTest extends CiviUnitTestCase {
   protected static $_recordedValues;
 
   /**
-   * @param $taskCtx
-   * @param $value
-   *
    * @return bool
    */
   public static function _recordValue($taskCtx, $value) {
@@ -283,8 +280,6 @@ class CRM_Queue_RunnerTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $taskCtx
-   *
    * @return bool
    */
   public static function _returnFalse($taskCtx) {
@@ -292,28 +287,17 @@ class CRM_Queue_RunnerTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $taskCtx
-   * @param $value
-   *
    * @throws Exception
    */
   public static function _throwException($taskCtx, $value) {
     throw new Exception("Manufactured error: $value");
   }
 
-  /**
-   * @param $taskCtx
-   * @param $value
-   */
   public static function _throwError($taskCtx, $value) {
     throw new TypeError("Manufactured error: $value");
   }
 
   /**
-   * @param $taskCtx
-   * @param $low
-   * @param $high
-   *
    * @return bool
    */
   public static function _enqueueNumbers($taskCtx, $low, $high) {

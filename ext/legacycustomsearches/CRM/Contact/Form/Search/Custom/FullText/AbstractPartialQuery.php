@@ -86,10 +86,6 @@ abstract class CRM_Contact_Form_Search_Custom_FullText_AbstractPartialQuery {
     return TRUE;
   }
 
-  /**
-   * @param $tables
-   * @param $extends
-   */
   public function fillCustomInfo(&$tables, $extends) {
     $sql = "
 SELECT     cg.table_name, cf.column_name

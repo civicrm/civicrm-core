@@ -338,9 +338,6 @@ class CRM_Utils_String {
   }
 
   /**
-   * @param $str
-   * @param $stringRules
-   *
    * @return mixed
    */
   public static function redaction($str, $stringRules) {
@@ -530,8 +527,6 @@ class CRM_Utils_String {
   }
 
   /**
-   * @param $string
-   *
    * @return array
    */
   public static function &makeArray($string) {

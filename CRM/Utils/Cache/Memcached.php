@@ -192,8 +192,6 @@ class CRM_Utils_Cache_Memcached implements CRM_Utils_Cache_Interface {
   }
 
   /**
-   * @param $key
-   *
    * @return mixed
    */
   public function delete($key) {
@@ -207,8 +205,6 @@ class CRM_Utils_Cache_Memcached implements CRM_Utils_Cache_Interface {
   }
 
   /**
-   * @param $key
-   *
    * @return mixed|string
    */
   public function cleanKey($key) {

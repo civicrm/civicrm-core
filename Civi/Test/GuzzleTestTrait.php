@@ -100,9 +100,6 @@ trait GuzzleTestTrait {
     $this->mockHandler = $mockHandler;
   }
 
-  /**
-   * @param $responses
-   */
   protected function createMockHandler($responses) {
     $mocks = [];
     foreach ($responses as $response) {
@@ -111,9 +108,6 @@ trait GuzzleTestTrait {
     $this->setMockHandler(new MockHandler($mocks));
   }
 
-  /**
-   * @param $files
-   */
   protected function createMockHandlerForFiles($files) {
     $body = [];
     foreach ($files as $file) {

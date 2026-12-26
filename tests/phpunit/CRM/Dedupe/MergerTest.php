@@ -908,9 +908,6 @@ class CRM_Dedupe_MergerTest extends CiviUnitTestCase {
    *
    * @dataProvider createdDateMergeCases
    *
-   * @param $keepContactKey
-   * @param $duplicateContactKey
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

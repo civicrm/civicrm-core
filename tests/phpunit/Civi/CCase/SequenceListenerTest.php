@@ -139,7 +139,6 @@ class SequenceListenerTest extends \CiviCaseTestCase {
   }
 
   /**
-   * @param $caseTypes
    * @see \CRM_Utils_Hook::caseTypes
    */
   public function hook_caseTypes(&$caseTypes) {
@@ -165,8 +164,6 @@ class SequenceListenerTest extends \CiviCaseTestCase {
   /**
    * Get a value from an array. This is syntactic-sugar to work-around PHP 5.3's limited syntax.
    *
-   * @param $array
-   * @param $key
    * @return mixed
    */
   public static function ag($array, $key) {

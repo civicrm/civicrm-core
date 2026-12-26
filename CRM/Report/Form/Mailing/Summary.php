@@ -561,9 +561,6 @@ class CRM_Report_Form_Mailing_Summary extends CRM_Report_Form {
     return $errors;
   }
 
-  /**
-   * @param $rows
-   */
   public function buildChart(&$rows) {
     if (empty($rows)) {
       return;

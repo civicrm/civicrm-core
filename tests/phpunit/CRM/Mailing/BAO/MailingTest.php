@@ -55,10 +55,6 @@ class CRM_Mailing_BAO_MailingTest extends CiviUnitTestCase {
   /**
    * Helper function to create a mailing include/exclude group.
    *
-   * @param $mailingID
-   * @param $groupID
-   * @param string $type
-   *
    * @return array|int
    */
   private function createMailingGroup($mailingID, $groupID, string $type = 'Include') {

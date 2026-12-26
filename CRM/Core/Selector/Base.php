@@ -134,9 +134,6 @@ class CRM_Core_Selector_Base {
     return NULL;
   }
 
-  /**
-   * @param $key
-   */
   public function setKey($key) {
     $this->_key = $key;
   }

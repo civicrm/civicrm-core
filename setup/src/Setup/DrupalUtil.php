@@ -13,8 +13,6 @@ class DrupalUtil {
   }
 
   /**
-   * @param $cmsPath
-   *
    * @return string
    */
   public static function getDrupalSiteDir($cmsPath) {

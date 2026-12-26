@@ -1494,11 +1494,6 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
     $this->buildBlock($name);
   }
 
-  /**
-   * @param $name
-   *
-   * @return void
-   */
   private function buildBlock(string $name): void {
     if ($name === 'TagsAndGroups') {
       CRM_Core_Error::deprecatedWarning('unused?');

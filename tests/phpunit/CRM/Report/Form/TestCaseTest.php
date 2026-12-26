@@ -132,10 +132,6 @@ class CRM_Report_Form_TestCaseTest extends CiviReportTestCase {
 
   /**
    * @dataProvider dataProvider
-   * @param $reportClass
-   * @param $inputParams
-   * @param $dataSet
-   * @param $expectedOutputCsvFile
    * @throws \Exception
    */
   public function testReportOutput($reportClass, $inputParams, $dataSet, $expectedOutputCsvFile): void {
@@ -151,11 +147,6 @@ class CRM_Report_Form_TestCaseTest extends CiviReportTestCase {
 
   /**
    * @dataProvider badDataProvider
-   *
-   * @param $reportClass
-   * @param $inputParams
-   * @param $dataSet
-   * @param $expectedOutputCsvFile
    *
    * @throws \CRM_Core_Exception
    */

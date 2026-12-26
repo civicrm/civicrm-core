@@ -60,8 +60,6 @@ class CRM_Member_StatusOverrideTypes {
    * For now, only "NO" type means that the membership
    * status is not overridden.
    *
-   * @param $overrideType
-   *
    * @return bool
    */
   public static function isOverridden($overrideType) {

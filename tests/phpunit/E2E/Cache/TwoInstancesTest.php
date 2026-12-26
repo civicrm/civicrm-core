@@ -162,8 +162,6 @@ class E2E_Cache_TwoInstancesTest extends CiviEndToEndTestCase {
   }
 
   /**
-   * @param $cacheA
-   * @param $cacheB
    * @return array
    */
   protected function createTwoCaches($cacheA, $cacheB) {

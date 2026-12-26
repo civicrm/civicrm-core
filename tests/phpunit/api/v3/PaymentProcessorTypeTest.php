@@ -124,8 +124,6 @@ class api_v3_PaymentProcessorTypeTest extends CiviUnitTestCase {
    *
    * @dataProvider versionThreeAndFour
    *
-   * @param $version
-   *
    * @throws \CRM_Core_Exception
    */
   public function testPaymentProcessorTypeDelete($version) {

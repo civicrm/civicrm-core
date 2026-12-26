@@ -536,9 +536,6 @@ class CRM_Core_Selector_Controller {
     return $this->_print;
   }
 
-  /**
-   * @param $value
-   */
   public function setDynamicAction($value) {
     $this->_dynamicAction = $value;
   }

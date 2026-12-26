@@ -23,8 +23,6 @@ class CRM_Core_BAO_UFMatch extends CRM_Core_DAO_UFMatch {
   /**
    * Create UF Match, Note that this function is here in it's simplest form @ the moment
    *
-   * @param $params
-   *
    * @return \CRM_Core_DAO_UFMatch
    */
   public static function create($params) {

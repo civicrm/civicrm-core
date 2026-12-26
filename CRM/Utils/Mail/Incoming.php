@@ -21,9 +21,6 @@ class CRM_Utils_Mail_Incoming {
     EMAILPROCESSOR_IGNORE = 3;
 
   /**
-   * @param $mail
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMail($mail, &$attachments) {
@@ -41,9 +38,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @throws Exception
    */
   public static function formatMailPart($part, &$attachments) {
@@ -80,9 +74,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @throws Exception
    */
   public static function formatMailMultipart($part, &$attachments) {
@@ -114,9 +105,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailMultipartMixed($part, &$attachments) {
@@ -128,9 +116,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailMultipartRelated($part, &$attachments) {
@@ -146,9 +131,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailMultipartDigest($part, &$attachments) {
@@ -162,9 +144,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailRfc822Digest($part, &$attachments) {
@@ -177,9 +156,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailMultipartAlternative($part, &$attachments) {
@@ -193,9 +169,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailText($part, &$attachments) {
@@ -204,9 +177,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return string
    */
   public static function formatMailMultipartReport($part, &$attachments) {
@@ -220,8 +190,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   *
    * @return string
    */
   public static function formatMailDeliveryStatus($part) {
@@ -233,8 +201,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   *
    * @return string
    */
   public static function formatUnrecognisedPart($part) {
@@ -243,9 +209,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $part
-   * @param $attachments
-   *
    * @return null
    */
   public static function formatMailFile($part, &$attachments) {
@@ -260,8 +223,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $addresses
-   *
    * @return string
    */
   public static function formatAddresses($addresses) {
@@ -273,8 +234,6 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @param $address
-   *
    * @return string
    */
   public static function formatAddress($address) {

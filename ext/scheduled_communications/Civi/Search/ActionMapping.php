@@ -126,10 +126,6 @@ class ActionMapping extends \Civi\ActionSchedule\MappingBase {
     ];
   }
 
-  /**
-   * @param $schedule
-   * @return bool
-   */
   public function resetOnTriggerDateChange($schedule): bool {
     return FALSE;
   }

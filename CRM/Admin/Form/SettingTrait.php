@@ -95,9 +95,6 @@ trait CRM_Admin_Form_SettingTrait {
     return $setValues;
   }
 
-  /**
-   * @param $params
-   */
   protected function filterParamsSetByMetadata(&$params) {
     foreach ($this->getSettingsToSetByMetadata($params) as $setting => $settingGroup) {
       //@todo array_diff this
@@ -107,9 +104,6 @@ trait CRM_Admin_Form_SettingTrait {
 
   /**
    * Get the metadata for a particular field.
-   *
-   * @param $setting
-   * @return mixed
    */
   protected function getSettingMetadata($setting): array {
     return $this->getSettingsMetaData()[$setting];
@@ -120,8 +114,6 @@ trait CRM_Admin_Form_SettingTrait {
    *
    * e.g get 'serialize' key, if exists, for a field.
    *
-   * @param $setting
-   * @param $item
    * @return mixed
    */
   protected function getSettingMetadataItem($setting, $item) {
@@ -455,8 +447,6 @@ HTML;
   /**
    * Display options in correct order on the form
    *
-   * @param $setting
-   * @param $options
    * @return array
    */
   public static function reorderSortableOptions($setting, $options) {

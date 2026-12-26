@@ -96,9 +96,6 @@ class CRM_Core_ManagedEntities {
 
   /**
    * Force-revert a record back to its original state.
-   * @param string $entityType
-   * @param $entityId
-   * @return bool
    */
   public function revert(string $entityType, $entityId): bool {
     $mgd = new \CRM_Core_DAO_Managed();

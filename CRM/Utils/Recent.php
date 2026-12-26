@@ -258,8 +258,6 @@ class CRM_Utils_Recent {
   }
 
   /**
-   * @param $entityType
-   * @param $entityId
    * @return string|null
    */
   private static function getIcon($entityType, $entityId) {

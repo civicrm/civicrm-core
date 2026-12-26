@@ -299,8 +299,6 @@ class api_v3_ReportTemplateTest extends CiviUnitTestCase {
    * Checking for lack of fatal error at the moment.
    *
    * @dataProvider getReportTemplates
-   *
-   * @param $reportID
    */
   public function testReportTemplateGetRowsAllReportsACL($reportID): void {
     if (str_starts_with($reportID, 'logging')) {

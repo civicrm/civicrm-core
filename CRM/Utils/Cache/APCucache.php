@@ -96,8 +96,6 @@ class CRM_Utils_Cache_APCucache implements CRM_Utils_Cache_Interface {
   }
 
   /**
-   * @param $key
-   *
    * @return bool|string[]
    */
   public function delete($key) {

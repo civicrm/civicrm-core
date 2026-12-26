@@ -2245,8 +2245,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   /**
    * Send Mail to participants.
    *
-   * @param $params
-   *
    * @throws \CRM_Core_Exception
    */
   private function sendMails($params) {

@@ -478,10 +478,6 @@ class CRM_Contribute_Form_AdditionalPaymentTest extends CiviUnitTestCase {
     $this->callAPISuccessGetSingle('Membership', ['id' => $this->ids['Membership']['order'], 'status_id' => 'Fresh']);
   }
 
-  /**
-   * @param $membershipStatusName
-   *
-   */
   private function renameNewMembershipStatus($membershipStatusName): void {
     $params = [
       'name' => 'New',

@@ -50,10 +50,6 @@ class CRM_Afform_UtilTest extends \PHPUnit\Framework\TestCase implements Headles
   }
 
   /**
-   * @param $inputFileName
-   * @param $toFormat
-   * @param $expected
-   *
    * @dataProvider getNameExamples
    * @throws \Exception
    */

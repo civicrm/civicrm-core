@@ -70,12 +70,6 @@ class GenericHookEventTest extends \CiviUnitTestCase {
    * Fire a hook. This stub follows the same coding convention as
    * CRM_Utils_Hook::*(). This ensures that the coding convention is valid.
    *
-   * @param $roString
-   * @param $rwString
-   * @param $roArray
-   * @param $rwArray
-   * @param $plainObj
-   * @param $refObj
    * @return mixed
    */
   public function hookStub($roString, &$rwString, $roArray, &$rwArray, $plainObj, &$refObj) {

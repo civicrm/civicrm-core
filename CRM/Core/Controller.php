@@ -669,10 +669,6 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
     return CRM_Utils_System::getContentTemplate($this->_print);
   }
 
-  /**
-   * @param $uploadDir
-   * @param $uploadNames
-   */
   public function addUploadAction($uploadDir, $uploadNames) {
     if (empty($uploadDir)) {
       $config = CRM_Core_Config::singleton();
@@ -698,9 +694,6 @@ class CRM_Core_Controller extends HTML_QuickForm_Controller {
     $this->addAction('upload', $action);
   }
 
-  /**
-   * @param $parent
-   */
   public function setParent($parent) {
     $this->_parent = $parent;
   }

@@ -69,11 +69,6 @@ class PathsTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param $varName
-   * @param $varType
-   * @param $varValue
-   * @param $inputExpr
-   * @param $expectValue
    * @dataProvider getExamples
    */
   public function testExamples($varName, $varType, $varValue, $inputExpr, $expectValue) {

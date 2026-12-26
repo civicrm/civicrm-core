@@ -22,8 +22,6 @@
  *   - name: the field name
  *   - title: the field title
  *
- * @param $smarty
- *
  * @return string
  */
 function smarty_function_copyIcon($params, &$smarty) {

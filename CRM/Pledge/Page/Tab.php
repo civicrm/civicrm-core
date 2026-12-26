@@ -138,8 +138,6 @@ class CRM_Pledge_Page_Tab extends CRM_Core_Page {
 
   /**
    * Get context.
-   *
-   * @param $form
    */
   public static function setContext(&$form) {
     $context = CRM_Utils_Request::retrieve('context', 'Alphanumeric', $form, FALSE, 'search');

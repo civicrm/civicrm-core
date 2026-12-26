@@ -91,8 +91,6 @@ class CRM_Core_Controller_Simple extends CRM_Core_Controller {
 
   /**
    * Set parent.
-   *
-   * @param $parent
    */
   public function setParent($parent) {
     $this->_parent = $parent;

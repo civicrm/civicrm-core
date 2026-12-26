@@ -990,7 +990,6 @@ class CRM_Utils_Date {
    * For view purposes we historically use the setting that most closely matches the data
    * in the format from our settings, as opposed to the setting configured for the field.
    *
-   * @param $format
    * @return mixed
    */
   public static function pickBestSmartyFormat($format) {
@@ -1695,10 +1694,6 @@ class CRM_Utils_Date {
   }
 
   /**
-   * @param $date
-   * @param string $separator
-   * @param int $monthPlacement
-   *
    * @internal
    *
    * @return float|int|mixed|string

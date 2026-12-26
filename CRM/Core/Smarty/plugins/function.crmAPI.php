@@ -17,8 +17,6 @@
  */
 
 /**
- * @param $params
- * @param $smarty
  * @return string|void
  */
 function smarty_function_crmAPI($params, &$smarty) {

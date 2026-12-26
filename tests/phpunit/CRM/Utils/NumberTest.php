@@ -60,9 +60,6 @@ class CRM_Utils_NumberTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $value
-   * @param $precision
-   * @param $expectedValue
    * @dataProvider truncDecimalCases
    */
   public function testCreateTruncatedDecimal($value, $precision, $expectedValue) {
@@ -80,8 +77,6 @@ class CRM_Utils_NumberTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $size
-   * @param $expectedValue
    * @dataProvider sizeCases
    */
   public function testFormatUnitSize($size, $expectedValue) {

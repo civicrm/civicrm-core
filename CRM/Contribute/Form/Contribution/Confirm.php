@@ -365,9 +365,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
   /**
    * Previously shared code.
-   *
-   * @param $params
-   * @param $contribution
    */
   private function handlePledge($params, $contribution): void {
     $pledgeID = $this->getPledgeID();

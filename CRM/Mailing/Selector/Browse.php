@@ -501,9 +501,6 @@ LEFT JOIN  civicrm_contact scheduledContact ON ( $mailing.scheduled_id = schedul
     return ts('CiviMail Mailings');
   }
 
-  /**
-   * @param $parent
-   */
   public function setParent($parent) {
     $this->_parent = $parent;
   }

@@ -179,8 +179,6 @@ class CRM_Contact_Form_Search_Custom extends CRM_Contact_Form_Search {
   }
 
   /**
-   * @param $components
-   *
    * @return bool
    */
   public function isPermissioned($components) {

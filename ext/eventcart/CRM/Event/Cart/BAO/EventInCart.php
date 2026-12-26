@@ -16,8 +16,6 @@ class CRM_Event_Cart_BAO_EventInCart extends CRM_Event_Cart_DAO_EventInCart impl
 
   /**
    * Add participant to cart.
-   *
-   * @param $participant
    */
   public function add_participant($participant) {
     $this->participants[$participant->id] = $participant;
@@ -145,8 +143,6 @@ class CRM_Event_Cart_BAO_EventInCart extends CRM_Event_Cart_DAO_EventInCart impl
   }
 
   /**
-   * @param $participant
-   *
    * @return mixed
    */
   public static function part_key($participant) {

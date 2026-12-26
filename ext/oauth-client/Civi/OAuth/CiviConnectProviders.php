@@ -81,10 +81,6 @@ class CiviConnectProviders extends AutoService {
    * - There's an affinity for live<=>live and testing<=>sandbox.
    * - Or, if you've got local override, then that's generally preferred.
    *
-   * @param array $context
-   * @param array $available
-   * @param $default
-   *
    * @see \CRM_Utils_Hook::initiators()
    */
   #[CiviEventListener(event: '&hook_civicrm_initiators::PaymentProcessor', priority: -1000)]

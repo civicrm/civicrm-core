@@ -66,7 +66,6 @@ class Coder {
    *
    * This unescapes everything that angular expects to be unescaped.
    *
-   * @param $matches
    * @return string
    */
   protected function cleanupAttribute($matches) {
