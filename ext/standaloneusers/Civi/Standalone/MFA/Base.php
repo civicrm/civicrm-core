@@ -46,7 +46,7 @@ class Base {
   /**
    * Does the class exist on the system.
    */
-  public static function classIsMFA(string $shortClassName): ?string {
+  public static function classIsMFA(string $shortClassName): bool {
     $mfaClass = "Civi\\Standalone\\MFA\\$shortClassName";
     return (is_subclass_of($mfaClass, 'Civi\\Standalone\\MFA\\MFAInterface') && class_exists($mfaClass));
   }

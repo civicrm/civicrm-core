@@ -39,7 +39,7 @@
  */
 function smarty_modifier_crmDate($dateString, ?string $dateFormat = NULL, bool $onlyTime = FALSE): string {
   if ($dateFormat === 'Timestamp') {
-    return strtotime($dateString);
+    return (string) strtotime($dateString);
   }
   if ($dateString) {
     $configuredFormats = [
