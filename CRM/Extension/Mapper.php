@@ -100,9 +100,10 @@ class CRM_Extension_Mapper {
    *
    * @param string $clazz
    *   Extension class name.
-   *
+   *   Ex: 'org_example_mymodule'
    * @return string
    *   name of extension key
+   *   Ex: 'org.example.mymodule'
    */
   public function classToKey($clazz) {
     return str_replace('_', '.', $clazz);
@@ -123,12 +124,11 @@ class CRM_Extension_Mapper {
   /**
    * Given the string, returns true or false if it's an extension key.
    *
-   *
    * @param string $key
    *   A string which might be an extension key.
-   *
+   *   Ex: 'org.example.mymodule'
    * @return bool
-   *   true if given string is an extension name
+   *   true if given string is a well-formed extension key.
    */
   public function isExtensionKey($key) {
     // check if the string is an extension name or the class
@@ -177,27 +177,26 @@ class CRM_Extension_Mapper {
   /**
    * Given the key, provides extension's class name.
    *
-   *
    * @param string $key
    *   Extension key.
-   *
+   *   Ex: 'org.example.mymodule'
    * @return string
    *   name of extension's main class
+   *   Ex: 'org_example_mymodule'
    */
   public function keyToClass($key) {
     return str_replace('.', '_', $key);
   }
 
   /**
-   * Given the key, provides the path to file containing
-   * extension's main class.
-   *
+   * Given the key, provides the path to the extension's main file.
    *
    * @param string $key
    *   Extension key.
-   *
+   *   Ex: 'org.example.mymodule'
    * @return string
-   *   path to file containing extension's main class
+   *   path to file containing extension's main PHP file
+   *   Ex: '/var/www/ext/mymodule/mymodule.php'
    */
   public function keyToPath($key) {
     $file = NULL;
@@ -221,48 +220,29 @@ class CRM_Extension_Mapper {
    *
    * @param string $key
    *   Extension key.
+   *   Ex: 'org.example.mymodule'
    * @param string|null $moduleFile
    *   civicrm_extension.file of the active module, or NULL.
-   *
+   *   Ex: 'mymodule'
    * @return string
+   *   Ex: '/var/www/ext/mymodule/mymodule.php'
    */
   private function resolvePath(string $key, ?string $moduleFile): string {
-    if ($moduleFile !== NULL && !isset($this->infos[$key]) && self::isValidFileName($moduleFile)) {
-      try {
-        $path = $this->mainFilePath($key, $moduleFile);
-        if (is_file($path)) {
-          return $path;
-        }
-      }
-      catch (CRM_Extension_Exception_MissingException $e) {
-        // keyToInfo() below loads the DB fallback info, then this is rethrown.
-      }
+    $prefix = $this->container->getPath($key) . DIRECTORY_SEPARATOR;
+    if (!self::isValidFileName($moduleFile) || !is_file("{$prefix}{$moduleFile}.php")) {
+      $moduleFile = $this->keyToInfo($key)->file;
     }
-
-    $info = $this->keyToInfo($key);
-    if ($info->file !== '' && $info->file !== NULL && !self::isValidFileName($info->file)) {
+    if (!self::isValidFileName($moduleFile)) {
       throw new CRM_Extension_Exception("Invalid file name in extension ({$key})");
     }
-    return $this->mainFilePath($key, (string) $info->file);
+    return "{$prefix}{$moduleFile}.php";
   }
 
   /**
-   * @param string $key
-   *   Extension key.
-   * @param string $file
-   *   Main file name without ".php", already validated.
-   *
-   * @return string
-   */
-  private function mainFilePath(string $key, string $file): string {
-    return $this->container->getPath($key) . DIRECTORY_SEPARATOR . $file . '.php';
-  }
-
-  /**
-   * Whether an extension's <file> is a plain file name (no path parts).
+   * Whether an extension's <file> is a plain, non-empty file name (no path parts).
    *
    * @param mixed $file
-   *
+   *   Ex: 'mymodule'
    * @return bool
    */
   private static function isValidFileName($file): bool {
@@ -554,6 +534,11 @@ class CRM_Extension_Mapper {
   }
 
   /**
+   * Get a list of all info.xml metadata, regardless of extension-status.
+   * It includes installed, uninstalled, installed-missing, etc.
+   *
+   * This is a heavy operation. Use only for infrequent tasks (such as system-flushes).
+   *
    * @return CRM_Extension_Info[]
    *   Ex: $result['org.civicrm.foobar'] = new CRM_Extension_Info(...).
    *   Note: This only returns well-formed/available info's.
@@ -561,7 +546,12 @@ class CRM_Extension_Mapper {
    * @throws \Exception
    */
   public function getAllInfos() {
-    foreach ($this->container->getKeys() as $key) {
+    $keys = array_unique(array_merge(
+      array_column($this->getActiveModuleFiles(), 'fullName'),
+      $this->container->getKeys(),
+    ));
+
+    foreach ($keys as $key) {
       try {
         $this->keyToInfo($key);
       }
