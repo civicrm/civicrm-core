@@ -228,39 +228,14 @@ class CRM_Extension_Mapper {
    *   Ex: '/var/www/ext/mymodule/mymodule.php'
    */
   private function resolvePath(string $key, ?string $moduleFile): string {
-    // Attempt 1 - Fast way, if we already have $moduleFile from DB.
-    if ($moduleFile !== NULL && !isset($this->infos[$key]) && self::isValidFileName($moduleFile)) {
-      try {
-        $path = $this->mainFilePath($key, $moduleFile);
-        if (is_file($path)) {
-          return $path;
-        }
-      }
-      catch (CRM_Extension_Exception_MissingException $e) {
-        // keyToInfo() below loads the DB fallback info, then this is rethrown.
-      }
+    $prefix = $this->container->getPath($key) . DIRECTORY_SEPARATOR;
+    if (!self::isValidFileName($moduleFile) || !is_file("{$prefix}{$moduleFile}.php")) {
+      $moduleFile = $this->keyToInfo($key)->file;
     }
-
-    // Attempt 2 -- Slow way, if we need to lookup $moduleFile in info.xml
-    $info = $this->keyToInfo($key);
-    if ($info->file !== '' && $info->file !== NULL && !self::isValidFileName($info->file)) {
+    if (!self::isValidFileName($moduleFile)) {
       throw new CRM_Extension_Exception("Invalid file name in extension ({$key})");
     }
-    return $this->mainFilePath($key, (string) $info->file);
-  }
-
-  /**
-   * @param string $key
-   *   Extension key.
-   *   Ex: 'org.example.mymodule'
-   * @param string $file
-   *   Main file name without ".php", already validated.
-   *   Ex: 'mymodule'
-   * @return string
-   *   Ex: '/var/www/ext/mymodule/mymodule.php'
-   */
-  private function mainFilePath(string $key, string $file): string {
-    return $this->container->getPath($key) . DIRECTORY_SEPARATOR . $file . '.php';
+    return "{$prefix}{$moduleFile}.php";
   }
 
   /**
