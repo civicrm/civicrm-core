@@ -116,9 +116,6 @@ class CRM_Event_BAO_ParticipantPayment extends CRM_Event_DAO_ParticipantPayment 
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

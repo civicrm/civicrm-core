@@ -151,9 +151,6 @@ class CRM_Badge_BAO_Badge {
     return $formattedRow;
   }
 
-  /**
-   * @param array $formattedRow
-   */
   public function generateLabel(array $formattedRow): void {
     switch ($formattedRow['labelFormat']) {
       case 'A6 Badge Portrait 150x106':

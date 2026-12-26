@@ -119,8 +119,6 @@ class CRM_Contribute_Page_Tab extends CRM_Core_Page {
    * These are the links to present to a logged in user wishing
    * to service their own
    *
-   * @param int $recurID
-   *
    * @return array|array[]
    * @throws \CRM_Core_Exception
    */

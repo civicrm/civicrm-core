@@ -76,8 +76,6 @@ trait CRM_Contact_Form_Edit_EmailBlockTrait {
    *
    * @api supported for use from outside of core.
    *
-   * @param string $value
-   *
    * @return mixed|null
    */
   public function getLocationBlockValue(string $value) {

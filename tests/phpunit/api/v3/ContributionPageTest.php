@@ -73,8 +73,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   /**
    * Test getting a contribution page.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetBasicContributionPage(int $version): void {
@@ -235,10 +233,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
 
   /**
    * Transitional function to make it easier to move these tests to ConfirmTest class.
-   *
-   * @param array $submittedValues
-   * @param int|null $contributionPageID
-   * @param array $urlParameters
    *
    * @return void
    */
@@ -486,8 +480,6 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
 
   /**
    * Function to add additional price fields to price set.
-   *
-   * @param array $params
    */
   public function addPriceFields(array &$params): void {
     $priceSetID = $this->getPriceSetID();

@@ -96,8 +96,6 @@ class api_v3_LineItemTest extends CiviUnitTestCase {
    *
    * https://github.com/civicrm/civicrm-core/pull/20342
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateLineItemZero(int $version): void {

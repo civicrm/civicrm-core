@@ -43,7 +43,6 @@ class CRM_Core_BAO_File extends CRM_Core_DAO_File {
 
   /**
    * Event fired before an action is taken on a File record.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -890,9 +889,6 @@ HEREDOC;
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

@@ -32,8 +32,6 @@ function contributioncancelactions_civicrm_post($op, $objectName, $objectId, $ob
 /**
  * Find and cancel any pending participant records.
  *
- * @param int $contributionID
- *
  * @throws CRM_Core_Exception
  */
 function contributioncancelactions_cancel_related_pending_participant_records(int $contributionID): void {
@@ -57,8 +55,6 @@ function contributioncancelactions_cancel_related_pending_participant_records(in
 
 /**
  * Find and cancel any pending memberships.
- *
- * @param int $contributionID
  *
  * @throws CRM_Core_Exception
  * @throws CRM_Core_Exception

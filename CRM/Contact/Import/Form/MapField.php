@@ -386,8 +386,6 @@ class CRM_Contact_Import_Form_MapField extends CRM_Import_Form_MapField {
    *
    * Extracted to add testing & start refactoring.
    *
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
   public function submit(array $params): void {

@@ -48,7 +48,6 @@ class CRM_Contribute_BAO_Product extends CRM_Contribute_DAO_Product {
 
   /**
    * Event fired before modifying a Product.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {

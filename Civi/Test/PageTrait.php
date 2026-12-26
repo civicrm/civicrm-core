@@ -24,8 +24,6 @@ trait PageTrait {
 
   /**
    * Assert that the page output contains the given string.
-   *
-   * @param string $string
    */
   protected function assertOutputContainsString(string $string): void {
     $this->assertStringContainsString($string, $this->page->getOutput());
@@ -54,8 +52,6 @@ trait PageTrait {
 
   /**
    * Assert that the page set a status message containing the given string.
-   *
-   * @param string $string
    */
   protected function assertPageStatusContainsString(string $string): void {
     $statusText = implode("\n", array_column($this->page->getStatusMessages(), 'text'));
@@ -64,8 +60,6 @@ trait PageTrait {
 
   /**
    * Assert that the page output does not contain the given string.
-   *
-   * @param string $string
    */
   protected function assertOutputNotContainsString(string $string): void {
     $this->assertStringNotContainsString($string, $this->page->getOutput());

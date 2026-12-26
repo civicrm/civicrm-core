@@ -60,8 +60,6 @@ class CheckPolicyEvent extends \Civi\Core\Event\GenericHookEvent {
    * is an error in it, then you may set a rejection message. This will can
    * provide more detailed debug information. However, it will preclude other
    * listeners from accepting the credential.
-   *
-   * @param string $message
    */
   public function reject(string $message): void {
     $this->rejection = $message;

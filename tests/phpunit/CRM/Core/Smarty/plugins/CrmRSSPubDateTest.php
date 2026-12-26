@@ -32,8 +32,6 @@ class CRM_Core_Smarty_plugins_CrmRSSPubDateTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider dateList
-   * @param string $input
-   * @param string $expected
    */
   public function testRSSPubDate(string $input, string $expected): void {
     $smarty = CRM_Core_Smarty::singleton();

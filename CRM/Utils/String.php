@@ -995,8 +995,6 @@ class CRM_Utils_String {
    * It might be a smarty token OR a CiviCRM token. In both cases the
    * absence of a '{' indicates no token is present.
    *
-   * @param string $string
-   *
    * @return bool
    */
   public static function stringContainsTokens(string $string) {

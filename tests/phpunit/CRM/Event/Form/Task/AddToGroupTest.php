@@ -76,9 +76,6 @@ class CRM_Event_Form_Task_AddToGroupTest extends CiviUnitTestCase {
       ->execute());
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelMailingList(string $label): void {
     OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'group_type')

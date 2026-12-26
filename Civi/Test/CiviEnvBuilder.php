@@ -72,7 +72,6 @@ class CiviEnvBuilder {
    * If enabled, then we will reinitialize the environment before and/or after
    * the test. Use this if you have a sloppy test that fails to clean up after itself.
    *
-   * @param bool $useOnce
    * @return $this
    */
   public function useOnce(bool $useOnce = TRUE) {

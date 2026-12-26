@@ -316,8 +316,6 @@ class CRM_Utils_DateTest extends CiviUnitTestCase {
    * by adding an array to the dataProvider.
    *
    * @dataProvider relativeDateProvider
-   * @param array $input
-   * @param array $expected
    */
   public function testRelativeToAbsoluteGeneral(array $input, array $expected): void {
     if (isset($input['fiscalYearStart'])) {

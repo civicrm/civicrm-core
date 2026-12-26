@@ -55,8 +55,6 @@ function _authx_uf() {
  * For parameter-based authentication, this option will hide parameters.
  * This is mostly a precaution, hedging against the possibility that some routes
  * make broad use of $_GET or $_PARAMS.
- *
- * @param array $keys
  */
 function _authx_redact(array $keys) {
   foreach ($keys as $key) {

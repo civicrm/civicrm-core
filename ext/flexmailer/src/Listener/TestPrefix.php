@@ -23,8 +23,6 @@ class TestPrefix extends AutoService {
 
   /**
    * For any test mailings, the "Subject:" should have a prefix.
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive() || !$e->getJob()->is_test) {

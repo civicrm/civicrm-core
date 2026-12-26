@@ -25,8 +25,6 @@ class CRM_Financial_BAO_Currency extends CRM_Financial_DAO_Currency {
 
   /**
    * Provide default SearchDisplay for Currency autocompletes
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   #[CiviEventListener(event: 'civi.search.defaultDisplay')]
   public static function on_civi_search_defaultDisplay(GenericHookEvent $e) {

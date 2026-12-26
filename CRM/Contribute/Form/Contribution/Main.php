@@ -1973,8 +1973,6 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
   }
 
   /**
-   * @param string $value
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */

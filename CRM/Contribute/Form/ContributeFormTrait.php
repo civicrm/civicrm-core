@@ -18,8 +18,6 @@ trait CRM_Contribute_Form_ContributeFormTrait {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -79,8 +77,6 @@ trait CRM_Contribute_Form_ContributeFormTrait {
    *
    * All values returned in apiv4 format. Escaping may be required.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    * @noinspection PhpUnhandledExceptionInspection
    *
@@ -109,8 +105,6 @@ trait CRM_Contribute_Form_ContributeFormTrait {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @param string $fieldName
    *
    * @return mixed
    * @throws \CRM_Core_Exception

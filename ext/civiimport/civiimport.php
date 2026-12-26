@@ -177,10 +177,6 @@ function civiimport_civicrm_alterTemplateFile($formName, $form, $type, &$templat
 /**
  * Implements search tasks hook to add the `validate` and `import` actions.
  *
- * @param array $tasks
- * @param bool $checkPermissions
- * @param int|null $userId
- *
  * @noinspection PhpUnused
  */
 function civiimport_civicrm_searchKitTasks(array &$tasks, bool $checkPermissions, ?int $userId) {
@@ -214,7 +210,6 @@ function civiimport_civicrm_searchKitTasks(array &$tasks, bool $checkPermissions
 /**
  * Load the angular app for our form.
  *
- * @param string $formName
  * @param CRM_Contribute_Import_Form_MapField $form
  *
  * @throws \CRM_Core_Exception

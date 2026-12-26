@@ -57,10 +57,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * An error occurred.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
    */
   public function addError(\PHPUnit\Framework\Test $test, \Throwable $t, float $time): void {
     $this
@@ -69,10 +65,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * A failure occurred.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \PHPUnit\Framework\AssertionFailedError $e
-   * @param float $time
    */
   public function addFailure(\PHPUnit\Framework\Test $test, \PHPUnit\Framework\AssertionFailedError $e, float $time): void {
     $this
@@ -113,10 +105,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * Incomplete test.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
    */
   public function addIncompleteTest(\PHPUnit\Framework\Test $test, \Throwable $t, float $time): void {
     $this
@@ -125,10 +113,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * Risky test.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
    *
    * @since  Method available since Release 4.0.0
    */
@@ -143,10 +127,6 @@ class TAP9 extends Printer implements ResultPrinter {
   /**
    * Skipped test.
    *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \Throwable $t
-   * @param float $time
-   *
    * @since  Method available since Release 3.0.0
    */
   public function addSkippedTest(\PHPUnit\Framework\Test $test, \Throwable $t, float $time): void {
@@ -160,10 +140,6 @@ class TAP9 extends Printer implements ResultPrinter {
   /**
    * Warning test.
    *
-   * @param \PHPUnit\Framework\Test $test
-   * @param \PHPUnit\Framework\Warning $e
-   * @param float $time
-   *
    * @since  Method available since Release 3.0.0
    */
   public function addWarning(\PHPUnit\Framework\Test $test, \PHPUnit\Framework\Warning $e, float $time): void {
@@ -176,8 +152,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * A testsuite started.
-   *
-   * @param \PHPUnit\Framework\TestSuite $suite
    */
   public function startTestSuite(\PHPUnit\Framework\TestSuite $suite): void {
     $this->testSuiteLevel++;
@@ -185,8 +159,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * A testsuite ended.
-   *
-   * @param \PHPUnit\Framework\TestSuite $suite
    */
   public function endTestSuite(\PHPUnit\Framework\TestSuite $suite): void {
     $this->testSuiteLevel--;
@@ -198,8 +170,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * A test started.
-   *
-   * @param \PHPUnit\Framework\Test $test
    */
   public function startTest(\PHPUnit\Framework\Test $test): void {
     $this->testNumber++;
@@ -208,9 +178,6 @@ class TAP9 extends Printer implements ResultPrinter {
 
   /**
    * A test ended.
-   *
-   * @param \PHPUnit\Framework\Test $test
-   * @param float $time
    */
   public function endTest(\PHPUnit\Framework\Test $test, float $time): void {
     if ($this->testSuccessful === TRUE) {
@@ -232,9 +199,6 @@ class TAP9 extends Printer implements ResultPrinter {
     $this->testSuccessful = FALSE;
   }
 
-  /**
-   * @param \PHPUnit\Framework\Test $test
-   */
   private function writeDiagnostics(\PHPUnit\Framework\Test $test): void {
     if (!$test instanceof \PHPUnit\Framework\TestCase) {
       return;

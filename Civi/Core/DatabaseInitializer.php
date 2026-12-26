@@ -22,7 +22,6 @@ class DatabaseInitializer {
   /**
    * Flush system to build the menu and MySQL triggers
    *
-   * @param \Civi\Core\Event\SystemInstallEvent $event
    * @throws \CRM_Core_Exception
    */
   public static function initialize(SystemInstallEvent $event) {

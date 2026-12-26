@@ -42,8 +42,6 @@ class Abdicator extends AutoService {
 
   /**
    * Abdicate; defer to the old system during delivery.
-   *
-   * @param \Civi\FlexMailer\Event\RunEvent $e
    */
   public function onRun(RunEvent $e) {
     if (self::isFlexmailPreferred($e->getMailing())) {

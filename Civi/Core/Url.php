@@ -141,8 +141,6 @@ final class Url implements \JsonSerializable {
   private $varsCallback;
 
   /**
-   * @param string|null $logicalUri
-   * @param string|null $flags
    * @see \Civi::url()
    */
   public function __construct(?string $logicalUri = NULL, ?string $flags = NULL) {
@@ -473,7 +471,6 @@ final class Url implements \JsonSerializable {
   /**
    * Specify whether to enable HTML escaping of the final output.
    *
-   * @param bool $htmlEscape
    * @return $this
    */
   public function setHtmlEscape(bool $htmlEscape): Url {

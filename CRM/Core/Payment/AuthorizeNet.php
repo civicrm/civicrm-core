@@ -44,9 +44,6 @@ class CRM_Core_Payment_AuthorizeNet extends CRM_Core_Payment {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }
 
-  /**
-   * @param \GuzzleHttp\Client $guzzleClient
-   */
   public function setGuzzleClient(\GuzzleHttp\Client $guzzleClient) {
     $this->guzzleClient = $guzzleClient;
   }

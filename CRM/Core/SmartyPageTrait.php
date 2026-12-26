@@ -94,8 +94,6 @@ trait CRM_Core_SmartyPageTrait {
 
   /**
    * Add an expected smarty variable to the array.
-   *
-   * @param string $elementName
    */
   public function addExpectedSmartyVariable(string $elementName): void {
     $this->expectedSmartyVariables[] = $elementName;
@@ -103,8 +101,6 @@ trait CRM_Core_SmartyPageTrait {
 
   /**
    * Add an expected smarty variable to the array.
-   *
-   * @param array $elementNames
    */
   public function addExpectedSmartyVariables(array $elementNames): void {
     foreach ($elementNames as $elementName) {

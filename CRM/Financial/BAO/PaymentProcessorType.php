@@ -150,7 +150,6 @@ class CRM_Financial_BAO_PaymentProcessorType extends CRM_Financial_DAO_PaymentPr
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]

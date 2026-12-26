@@ -135,8 +135,6 @@ trait DataTypeSpecTrait {
   }
 
   /**
-   * @param array|null $dfkEntities
-   *
    * @return $this
    */
   public function setDfkEntities(?array $dfkEntities) {

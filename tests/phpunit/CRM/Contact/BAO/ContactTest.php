@@ -1634,9 +1634,6 @@ class CRM_Contact_BAO_ContactTest extends CiviUnitTestCase {
    *
    * @dataProvider longUnicodeIndividualNames
    *
-   * @param array $input
-   * @param array $expected
-   *
    * @throws \CRM_Core_Exception
    */
   public function testLongUnicodeIndividualName(array $input, array $expected): void {
@@ -1721,9 +1718,6 @@ class CRM_Contact_BAO_ContactTest extends CiviUnitTestCase {
    *
    * @dataProvider longUnicodeOrgNames
    *
-   * @param string $input
-   * @param string $expected
-   *
    * @throws \CRM_Core_Exception
    */
   public function testLongUnicodeOrgName(string $input, string $expected): void {
@@ -1799,10 +1793,6 @@ class CRM_Contact_BAO_ContactTest extends CiviUnitTestCase {
 
   /**
    * Hook for invalidateChecksum.
-   *
-   * @param int $contactID
-   * @param string $inputCheck
-   * @param bool $invalid
    */
   public function hookForInvalidateChecksum(int $contactID, string $inputCheck, bool &$invalid): void {
     // invalidate all checksums

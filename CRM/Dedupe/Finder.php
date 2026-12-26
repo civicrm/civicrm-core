@@ -176,10 +176,6 @@ class CRM_Dedupe_Finder {
   }
 
   /**
-   * @param array $fields
-   * @param array $flat
-   * @param string $ctype
-   *
    * @throws \CRM_Core_Exception
    */
   private static function appendCustomDataFields(array &$fields, array &$flat, string $ctype): void {

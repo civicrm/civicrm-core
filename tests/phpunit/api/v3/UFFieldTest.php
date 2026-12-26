@@ -42,8 +42,6 @@ class api_v3_UFFieldTest extends CiviUnitTestCase {
    *
    * The second field winds up with weight=1, and the first field gets bumped to 'weight=2'.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateUFFieldWithDefaultAutoWeight(int $version): void {
@@ -148,7 +146,6 @@ class api_v3_UFFieldTest extends CiviUnitTestCase {
 
   /**
    * Check Profile API permission without ACL.
-   * @param int $version
    * @dataProvider versionThreeAndFour
    */
   public function testProfilesWithoutACL(int $version): void {

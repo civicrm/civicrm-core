@@ -259,8 +259,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlConnection(array $db_config) {
@@ -288,8 +286,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlVersion(array $db_config) {
@@ -321,8 +317,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlInnodb(array $db_config) {
@@ -356,8 +350,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMysqlTempTables(array $db_config) {
@@ -437,8 +429,6 @@ class Requirements {
   }
 
   /**
-   * @param array $db_config
-   *
    * @return array
    */
   public function checkMySQLAutoIncrementIncrementOne(array $db_config) {

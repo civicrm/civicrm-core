@@ -26,8 +26,6 @@ class OrderCompleteSubscriber extends AutoService {
    * Default handler for Membership on "Order Complete"
    * Note that the "civi.order.complete" will trigger for all "Completed orders"
    *   so you should check if there is actually a membership to update.
-   *
-   * @param \Civi\Order\Event\OrderCompleteEvent $event
    */
   #[CiviEventListener(event: 'civi.order.complete')]
   public function onOrderComplete(OrderCompleteEvent $event): void {

@@ -33,8 +33,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * This should return an empty array but not an error.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testGetWithoutID(int $version): void {
     $this->_apiversion = $version;
@@ -56,8 +54,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * Test get works.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testGet(int $version): void {
     $this->_apiversion = $version;
@@ -78,8 +74,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * Test create with missing mandatory field.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testCreateWithoutMemberOfContactID(int $version): void {
     $this->_apiversion = $version;
@@ -103,8 +97,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * Test successful create.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testCreate(int $version): void {
     $this->_apiversion = $version;
@@ -131,8 +123,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * DomainID is now optional on API, check that it gets set correctly and that the domain_id is not overwritten when not specified in create.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testCreateWithoutDomainID(int $version): void {
     $this->_apiversion = $version;
@@ -166,8 +156,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    *  CRM-20010 Tests period_type is required for MemberType create
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testMemberTypePeriodTypeRequired(int $version): void {
     $this->_apiversion = $version;
@@ -204,8 +192,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * Test update.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testUpdate(int $version): void {
     $this->_apiversion = $version;
@@ -235,8 +221,6 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
    * Test successful delete.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testDelete(int $version): void {
     $this->_apiversion = $version;

@@ -152,9 +152,6 @@ class CRM_Core_BAO_SchemaHandlerTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $tableName
-   * @param string $columnName
-   *
    * @dataProvider columnTests
    */
   public function testCheckIfColumnExists(string $tableName, string $columnName): void {
@@ -180,9 +177,6 @@ class CRM_Core_BAO_SchemaHandlerTest extends CiviUnitTestCase {
    * Test to see if we can drop foreign key
    *
    * @dataProvider foreignKeyTests
-   *
-   * @param string $tableName
-   * @param string $key
    *
    * @noinspection PhpUnusedParameterInspection
    */

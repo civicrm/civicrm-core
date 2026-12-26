@@ -39,8 +39,6 @@ class api_v3_SystemCheckTest extends CiviUnitTestCase {
   /**
    * Ensure that without any StatusPreference set, checkDefaultMailbox shows up.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    *
    * @throws \CRM_Core_Exception
@@ -193,8 +191,6 @@ class api_v3_SystemCheckTest extends CiviUnitTestCase {
 
   /**
    * Items hushed below current severity should be shown.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    * @throws \CRM_Core_Exception

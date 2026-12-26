@@ -1887,9 +1887,6 @@ $text
    *
    * @dataProvider targetAndAssigneeProvider
    *
-   * @param array $do_first
-   * @param array $do_second
-   *
    * @throws \CRM_Core_Exception
    */
   public function testTargetAssigneeVariations(array $do_first, array $do_second) {
@@ -1962,9 +1959,6 @@ $text
    * in as a scalar when there's only one of them.
    *
    * @dataProvider targetAndAssigneeProvider
-   *
-   * @param array $do_first
-   * @param array $do_second
    *
    * @throws \CRM_Core_Exception
    */

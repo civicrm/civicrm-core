@@ -102,10 +102,6 @@ class CRM_SMS_ProviderTest extends CiviUnitTestCase {
     $this->assertSame('Home', $phone['location_type_id:name']);
   }
 
-  /**
-   * @param string $mobileLabel
-   * @param string $homeLabel
-   */
   private function relabelMobileAndHome(string $mobileLabel, string $homeLabel): void {
     \Civi\Api4\OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'phone_type')

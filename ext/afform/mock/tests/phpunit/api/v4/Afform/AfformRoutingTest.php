@@ -77,10 +77,6 @@ class AfformRoutingTest extends \PHPUnit\Framework\TestCase implements \Civi\Tes
     $this->assertOpensPage($http->get($url('civicrm/mock-page-renamed')), 'mock-page');
   }
 
-  /**
-   * @param \Psr\Http\Message\ResponseInterface $result
-   * @param string $directive
-   */
   private function assertNotAuthorized(\Psr\Http\Message\ResponseInterface $result, string $directive) {
     $contents = $result->getBody()->getContents();
     $this->assertSame(403, $result->getStatusCode());

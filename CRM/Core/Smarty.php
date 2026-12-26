@@ -252,9 +252,6 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
   /**
    * Handle smarty error in one off string.
    *
-   * @param int $errorNumber
-   * @param string $errorMessage
-   *
    * @throws \CRM_Core_Exception
    */
   public function handleSmartyError(int $errorNumber, string $errorMessage): void {
@@ -266,8 +263,6 @@ class CRM_Core_Smarty extends CRM_Core_SmartyCompatibility {
 
   /**
    * Ensure these variables are set to make it easier to access them without e-notice.
-   *
-   * @param array $variables
    */
   public function ensureVariablesAreAssigned(array $variables): void {
     foreach ($variables as $variable) {

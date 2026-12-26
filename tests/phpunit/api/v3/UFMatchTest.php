@@ -29,8 +29,6 @@ class api_v3_UFMatchTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreate(int $version): void {
@@ -47,8 +45,6 @@ class api_v3_UFMatchTest extends CiviUnitTestCase {
 
   /**
    * Test Civi to CMS email sync optional
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -92,8 +88,6 @@ class api_v3_UFMatchTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testDelete(int $version): void {

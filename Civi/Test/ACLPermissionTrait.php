@@ -47,12 +47,6 @@ trait ACLPermissionTrait {
    *
    * @implements CRM_Utils_Hook::aclWhereClause
    *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   public function aclWhereHookAllResults(string $type, array &$tables, array &$whereTables, int &$contactID, ?string &$where): void {
@@ -63,12 +57,6 @@ trait ACLPermissionTrait {
    * No results returned.
    *
    * @implements CRM_Utils_Hook::aclWhereClause
-   *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
    */
   public function aclWhereHookNoResults(string $type, array &$tables, array &$whereTables, int &$contactID, ?string &$where): void {
   }
@@ -77,12 +65,6 @@ trait ACLPermissionTrait {
    * All but first results returned.
    *
    * @implements CRM_Utils_Hook::aclWhereClause
-   *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
    *
    * @noinspection PhpUnusedParameterInspection
    */
@@ -95,12 +77,6 @@ trait ACLPermissionTrait {
    *
    * @implements CRM_Utils_Hook::aclWhereClause
    *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   public function aclWhereOnlyOne(string $type, array &$tables, array &$whereTables, int &$contactID, ?string &$where): void {
@@ -112,12 +88,6 @@ trait ACLPermissionTrait {
    *
    * @implements CRM_Utils_Hook::aclWhereClause
    *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   public function aclWhereGreaterThan(string $type, array &$tables, array &$whereTables, int &$contactID, ?string &$where): void {
@@ -128,12 +98,6 @@ trait ACLPermissionTrait {
    * Only the contacts in $this->allowedContacts returned.
    *
    * @implements CRM_Utils_Hook::aclWhereClause
-   *
-   * @param string $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int|null $contactID
-   * @param string|null $where
    *
    * @noinspection PhpUnusedParameterInspection
    */

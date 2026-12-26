@@ -55,10 +55,6 @@ class AfformEntitySortEvent extends AfformBaseEvent {
     $this->elements[$entityName] ??= [];
   }
 
-  /**
-   * @param string $dependentEntity
-   * @param string $dependsOnEntity
-   */
   public function addDependency(string $dependentEntity, string $dependsOnEntity): void {
     // ensure both nodes exist
     $this->addEntity($dependentEntity);

@@ -48,8 +48,6 @@ class CRM_Logging_LoggingTest extends CiviUnitTestCase {
 
   /**
    * Implement hook to cause our log table to be ignored.
-   *
-   * @param array $logTableSpec
    */
   public function ignoreSillyName(array &$logTableSpec): void {
     unset($logTableSpec['silly_name']);

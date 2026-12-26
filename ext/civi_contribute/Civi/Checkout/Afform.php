@@ -26,8 +26,6 @@ class Afform extends AutoService {
   /**
    * Validate the payment fields on the form
    *
-   * @param \Civi\Afform\Event\AfformValidateEvent $event
-   *
    * @return void
    * @throws \CRM_Core_Exception
    */

@@ -135,9 +135,6 @@ trait CRM_Custom_Form_CustomDataTrait {
   /**
    * Add the given field to the form.
    *
-   * @param string $elementName
-   * @param array $field
-   *
    * @return mixed
    *
    * @throws \CRM_Core_Exception

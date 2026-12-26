@@ -671,11 +671,6 @@ class CRM_Core_Permission {
   /**
    * Recursively sets the 'implied_by' value for every sub-permission,
    * based on the 'implies' declaration in meta-permissions.
-   *
-   * @param array $metaPermissions
-   * @param array $subPermissions
-   * @param array $allPermissions
-   * @param int $recursionLevel
    */
   protected static function setImpliedBy(array $metaPermissions, array $subPermissions, array &$allPermissions, int $recursionLevel = 0): void {
     foreach ($subPermissions as $name) {

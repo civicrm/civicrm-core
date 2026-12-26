@@ -37,7 +37,6 @@ class CRM_Afform_Upgrader extends CRM_Extension_Upgrader_Base {
 
   /**
    * Update form metadata with new block property names
-   * @param CRM_Afform_AfformScanner $scanner
    */
   private function updateBlockMetadata(CRM_Afform_AfformScanner $scanner): void {
     $localDir = $scanner->getSiteLocalPath();

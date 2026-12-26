@@ -1653,8 +1653,6 @@ class CRM_Utils_Date {
    *
    * Month names & abbreviations are checked in a translation-sensitive manner.
    *
-   * @param string $string
-   *
    * @return string|bool
    *
    * @internal
@@ -1746,8 +1744,6 @@ class CRM_Utils_Date {
    * The handling differs from strtotime as a year more than 5 years in the future
    * is deemed to be in the past whereas strtotime uses a 1970 cutoff
    * https://www.w3schools.com/php/func_date_strtotime.asp
-   *
-   * @param int $year
    *
    * @internal
    *

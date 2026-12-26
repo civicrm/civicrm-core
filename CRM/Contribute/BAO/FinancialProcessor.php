@@ -295,8 +295,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
   private function recordPaymentFinancialTrxn(array $params): void {
@@ -431,10 +429,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
     return CRM_Financial_BAO_FinancialAccount::getSalesTaxFinancialAccount($financialTypeID);
   }
 
-  /**
-   * @param array $itemParams
-   * @param int|null $trxnID
-   */
   private function createFinancialItem(array $itemParams, ?int $trxnID): void {
     $item = CRM_Financial_BAO_FinancialItem::writeRecord($itemParams);
     if ($trxnID && $item->amount != 0) {
@@ -1313,9 +1307,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
    * if it had one - regardless of $line['tax_amount'], which is always 0 here.
    * The row itself must already be saved before this runs.
    *
-   * @param array $line
-   * @param int $trxnID
-   *
    * @throws CRM_Core_Exception
    */
   private function reverseLineItem(array $line, int $trxnID): void {
@@ -1327,10 +1318,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   /**
    * Reverse a line item's financial item for a given tax-or-not slot, if a
    * previous one exists with a non-zero amount - see reverseLineItem().
-   *
-   * @param array $line
-   * @param bool $isTax
-   * @param int $trxnID
    */
   private function reverseLineItemFinancialItem(array $line, bool $isTax, int $trxnID): void {
     $previousItem = $this->getExistingFinancialItemForLine($line['id'], $isTax);
@@ -1352,10 +1339,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param array $newLineItem
-   * @param bool $isTax
-   * @param int $trxnID
-   *
    * @throws CRM_Core_Exception
    */
   private function reverseLineFinancialItem(array $newLineItem, bool $isTax, int $trxnID): void {

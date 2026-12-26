@@ -308,7 +308,6 @@ function financialacls_civicrm_permission(&$permissions) {
 /**
  * Listener for 'civi.api4.authorizeRecord::Contribution'
  *
- * @param \Civi\Api4\Event\AuthorizeRecordEvent $e
  * @throws \CRM_Core_Exception
  */
 function _financialacls_civi_api4_authorizeContribution(\Civi\Api4\Event\AuthorizeRecordEvent $e) {
@@ -337,8 +336,6 @@ function _financialacls_civi_api4_authorizeContribution(\Civi\Api4\Event\Authori
  * Changing a membership type needs the matching permission for its financial type
  * (e.g. 'edit contributions of type Member Dues'). This also hides the links on
  * the Membership Types screen.
- *
- * @param \Civi\Api4\Event\AuthorizeRecordEvent $e
  */
 function _financialacls_civi_api4_authorizeMembershipType(\Civi\Api4\Event\AuthorizeRecordEvent $e) {
   if (!financialacls_is_acl_limiting_enabled() || !in_array($e->getActionName(), ['create', 'update', 'delete'], TRUE)) {
@@ -476,8 +473,6 @@ function financialacls_toggle() {
 
 /**
  * Require financial acl permissions for financial screens.
- *
- * @param array $menu
  */
 function financialacls_civicrm_alterMenu(array &$menu): void {
   if (!financialacls_is_acl_limiting_enabled()) {
@@ -487,7 +482,6 @@ function financialacls_civicrm_alterMenu(array &$menu): void {
 }
 
 /**
- * @param string $formName
  * @param \CRM_Event_Form_Registration|\CRM_Contribute_Form_Contribution $form
  */
 function financialacls_civicrm_preProcess(string $formName, \CRM_Core_Form $form): void {

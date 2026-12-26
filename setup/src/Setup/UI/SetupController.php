@@ -36,7 +36,6 @@ class SetupController implements SetupControllerInterface {
 
   /**
    * SetupController constructor.
-   * @param \Civi\Setup $setup
    */
   public function __construct(\Civi\Setup $setup) {
     $this->setup = $setup;

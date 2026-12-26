@@ -31,9 +31,6 @@ class InvasiveExample {
     return $this->privateField;
   }
 
-  /**
-   * @param int $privateField
-   */
   private function setPrivateField(int $privateField) {
     $this->privateField = $privateField;
   }
@@ -50,9 +47,6 @@ class InvasiveExample {
     return self::$protectedStaticField;
   }
 
-  /**
-   * @param int $protectedStaticField
-   */
   protected static function setProtectedStaticField(int $protectedStaticField) {
     self::$protectedStaticField = $protectedStaticField;
   }

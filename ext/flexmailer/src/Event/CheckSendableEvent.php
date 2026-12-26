@@ -34,7 +34,6 @@ class CheckSendableEvent extends \Civi\Core\Event\GenericHookEvent {
 
   /**
    * CheckSendableEvent constructor.
-   * @param array $context
    */
   public function __construct(array $context) {
     $this->context = $context;

@@ -76,8 +76,6 @@ class RichText extends \Civi\Core\Service\AutoService {
   /**
    * Filter a string, ensuring conformance with a specific format.
    *
-   * @param string $format
-   * @param string|null $value
    * @return string|null
    *   Modified content.
    */

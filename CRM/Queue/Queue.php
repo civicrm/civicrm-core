@@ -113,7 +113,6 @@ abstract class CRM_Queue_Queue {
   /**
    * Get a property from the queueSpec.
    *
-   * @param string $field
    * @return mixed|null
    */
   public function getSpec(string $field) {

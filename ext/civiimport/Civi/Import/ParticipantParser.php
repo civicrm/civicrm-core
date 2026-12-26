@@ -208,8 +208,6 @@ class ParticipantParser extends ImportParser {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
   protected function validateParams(array $params): void {

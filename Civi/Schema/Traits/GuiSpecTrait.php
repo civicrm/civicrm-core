@@ -118,8 +118,6 @@ trait GuiSpecTrait {
   }
 
   /**
-   * @param bool $localizable
-   *
    * @return $this
    */
   public function setLocalizable(bool $localizable) {

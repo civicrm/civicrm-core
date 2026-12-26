@@ -788,7 +788,6 @@ class CRM_Case_Form_Activity extends CRM_Activity_Form_Activity {
 
   /**
    * Setter used by ChangeCaseStartDate
-   * @param int $id
    * @internal
    */
   public function setOpenCaseActivityId(int $id): void {

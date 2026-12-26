@@ -505,9 +505,6 @@ class CRM_Contribute_Form_Contribution_MainTest extends CiviUnitTestCase {
     ];
   }
 
-  /**
-   * @param int|null $expected
-   */
   protected function assertIsRecur(?int $expected): void {
     $isRecur = \Civi::$statics['CRM_Core_Payment_Dummy']['doPreApproval']['is_recur'] ?? NULL;
     $this->assertEquals($expected, $isRecur);

@@ -446,8 +446,6 @@ WHERE  id IN ( $groupIDs )
    * Note that this could potentially be a super slow function since
    * it ensure that all contact groups are loaded in the cache
    *
-   * @param int $contactID
-   *
    * @return array
    *   an array of groups that this contact belongs to
    */
@@ -725,9 +723,6 @@ ORDER BY   gc.contact_id, g.children
   }
 
   /**
-   * @param array|null $groupIDs
-   * @param int $limit
-   *
    * @return int[]
    */
   protected static function getGroupsNeedingRefreshing(?array $groupIDs, int $limit = 0): array {
@@ -900,8 +895,6 @@ AND  civicrm_group_contact.group_id = $groupID ";
 
   /**
    * Release locks on the groups.
-   *
-   * @param array $groupIDs
    */
   protected static function releaseGroupLocks(array $groupIDs): void {
     foreach ($groupIDs as $groupID) {

@@ -205,8 +205,6 @@ abstract class CRM_Import_Form_DataSource extends CRM_Import_Forms {
 
   /**
    * Store form values.
-   *
-   * @param array $names
    */
   protected function storeFormValues(array $names): void {
     foreach ($names as $name) {

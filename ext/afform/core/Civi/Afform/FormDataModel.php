@@ -341,7 +341,6 @@ class FormDataModel {
   /**
    * Retrieves the main search entity plus join entities & their aliases.
    *
-   * @param array $savedSearch
    * @return array
    *   e.g.
    *   ```
@@ -386,8 +385,6 @@ class FormDataModel {
 
   /**
    * Finds a search display within a fieldset
-   *
-   * @param array $node
    */
   public function findSearchDisplay(array $node): ?string {
     foreach (AHQ::getTags($node, Utils::getSearchDisplayTags()) as $display) {

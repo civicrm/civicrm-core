@@ -287,9 +287,6 @@ class CRM_Financial_BAO_Payment {
    *  concatenating values from financial trxn's check_number and trxn_id
    * respectively
    *
-   * @param array $params
-   * @param int $contributionID
-   *
    * @throws \CRM_Core_Exception
    */
   public static function updateRelatedContribution(array $params, int $contributionID): void {
@@ -504,9 +501,6 @@ class CRM_Financial_BAO_Payment {
    * Update the status of the contribution.
    *
    * We pass the is_post_payment_create as we have already created the line items
-   *
-   * @param int $contributionID
-   * @param string $status
    *
    * @throws \CRM_Core_Exception
    */

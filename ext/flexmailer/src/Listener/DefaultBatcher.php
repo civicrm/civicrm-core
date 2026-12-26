@@ -25,8 +25,6 @@ class DefaultBatcher extends AutoService {
   /**
    * Given a MailingJob (`$e->getJob()`), enumerate the recipients as
    * a batch of FlexMailerTasks and visit each batch (`$e->visit($tasks)`).
-   *
-   * @param \Civi\FlexMailer\Event\WalkBatchesEvent $e
    */
   public function onWalk(WalkBatchesEvent $e) {
     if (!$this->isActive()) {
@@ -90,10 +88,6 @@ class DefaultBatcher extends AutoService {
 
   /**
    * Search the mailing-event queue for a list of pending delivery tasks.
-   *
-   * @param int $jobId
-   * @param int $mailingId
-   * @param bool $isTest
    *
    * @return \CRM_Mailing_Event_BAO_MailingEventQueue
    *   A query object whose rows provide ('id', 'contact_id', 'hash') and ('email' or 'phone').

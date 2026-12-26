@@ -52,9 +52,6 @@ class CRM_Extension_Browser {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }
 
-  /**
-   * @param \GuzzleHttp\Client $guzzleClient
-   */
   public function setGuzzleClient(\GuzzleHttp\Client $guzzleClient) {
     $this->guzzleClient = $guzzleClient;
   }

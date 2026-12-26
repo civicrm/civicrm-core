@@ -13,10 +13,6 @@ class FormattingUtilTest extends Api4TestBase implements TransactionalInterface 
 
   /**
    * @dataProvider getFilterByPathExamples
-   * @param string $fieldPath
-   * @param string $fieldName
-   * @param array $originalValues
-   * @param array $expectedValues
    */
   public function testFilterByPath(string $fieldPath, string $fieldName, array $originalValues, array $expectedValues): void {
     $this->assertEquals($expectedValues, FormattingUtil::filterByPath($originalValues, $fieldPath, $fieldName));

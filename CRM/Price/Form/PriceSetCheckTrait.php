@@ -49,8 +49,6 @@ trait CRM_Price_Form_PriceSetCheckTrait {
   /**
    * Assign what uses the price set, for the "in use" listing (CRM/Price/Page/table.tpl).
    *
-   * @param int $setId
-   *
    * @return array
    *   Tables using the price set, keyed by table name; empty if it isn't used.
    */
@@ -69,8 +67,6 @@ trait CRM_Price_Form_PriceSetCheckTrait {
 
   /**
    * Return to this url after the form, unless a page embedding the form has set one.
-   *
-   * @param string $url
    */
   protected function setReturnUrl(string $url): void {
     if (!$this->controller->getEmbedded()) {

@@ -78,9 +78,6 @@ class CRM_Dedupe_BAO_DedupeRule extends CRM_Dedupe_DAO_DedupeRule {
   /**
    * Get the specification for the given field.
    *
-   * @param string $fieldName
-   * @param string $ruleTable
-   *
    * @return array
    * @throws \CRM_Core_Exception
    * @internal function has only ever been available from the class & will be moved.

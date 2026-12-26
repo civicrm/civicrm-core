@@ -115,8 +115,6 @@ trait CRM_Core_Payment_AuthorizeNetTrait {
 
   /**
    * Assert the request sent to Authorize.net contains the expected values.
-   *
-   * @param array $expected
    */
   protected function assertRequestValid(array $expected = []): void {
     $expected = array_merge([

@@ -26,7 +26,6 @@ class BaseEvent extends \Civi\Core\Event\GenericHookEvent {
 
   /**
    * BaseEvent constructor.
-   * @param array $context
    */
   public function __construct(array $context) {
     $this->context = $context;

@@ -15,11 +15,6 @@ class CRM_Core_Smarty_plugins_CrmPermissionTest extends CiviUnitTestCase {
   /**
    * @dataProvider permissionCases
    *
-   * @param string $input
-   *
-   * @param string $expected
-   * @param bool $isAdmin
-   *
    * @throws \CRM_Core_Exception
    */
   public function testPermission(string $input, string $expected, bool $isAdmin) {

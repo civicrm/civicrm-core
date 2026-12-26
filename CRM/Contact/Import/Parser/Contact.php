@@ -250,9 +250,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * Call legacy, strongly discouraged, hook.
-   *
-   * @param int|string|null $contactID
-   * @param array $values
    */
   private function callLegacyHook(int|string|null $contactID, array $values): void {
     if ($contactID) {
@@ -267,8 +264,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
    */
@@ -308,10 +303,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   }
 
   /**
-   * @param string $key
-   * @param int $relatedContactID
-   * @param int $primaryContactId
-   *
    * @throws \CRM_Core_Exception
    */
   protected function createRelationship(string $key, int $relatedContactID, int $primaryContactId): void {
@@ -945,8 +936,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   /**
    * Get the relationship type.
    *
-   * @param int $relationshipTypeID
-   *
    * @return string[]
    * @throws \CRM_Core_Exception
    */
@@ -1013,8 +1002,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
    *
    * It is probably a bit silly not to nest them more clearly in
    * `getParams` in the first place & maybe in future we can do that.
-   *
-   * @param array $params
    *
    * @return array
    *   e.g ['5_a_b' => ['contact_type' => 'Organization', 'organization_name' => 'The Firm']]
@@ -1191,9 +1178,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   /**
    * Check is any of the given states correlate to the country.
    *
-   * @param int $countryID
-   * @param array $possibleStates
-   *
    * @return int|null
    * @throws \CRM_Core_Exception
    */
@@ -1242,8 +1226,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
 
   /**
    * Return an error if the csv has more than one row with the same external identifier.
-   *
-   * @param string $externalIdentifier
    *
    * @throws \CRM_Core_Exception
    */

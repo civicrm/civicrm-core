@@ -25,8 +25,6 @@ class CRM_Core_BAO_ActionLog extends CRM_Core_DAO_ActionLog {
 
   /**
    * Callback for hook_civicrm_pre().
-   *
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(PreEvent $event): void {

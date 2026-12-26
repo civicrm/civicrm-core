@@ -644,9 +644,6 @@ class CRM_Utils_Mail {
   /**
    * Replace the spaces inside quoted attribute values and <style> strings.
    *
-   * @param string $html
-   * @param string $placeholder
-   *
    * @return string|null
    *   NULL if the HTML could not be parsed.
    */

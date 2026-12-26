@@ -58,9 +58,6 @@ trait CRM_Queue_BasicHandlerTrait {
   /**
    * Run a batch of items, one-by-one.
    *
-   * @param \CRM_Queue_Queue $queue
-   * @param array $items
-   * @param array $outcomes
    * @throws \CRM_Core_Exception
    * @see CRM_Utils_Hook::queueRun()
    * @api
