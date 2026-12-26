@@ -788,9 +788,6 @@ class CRM_Contribute_BAO_ContributionRecurTest extends CiviUnitTestCase {
   /**
    * Check line item and membership payment count.
    *
-   * @param int $membershipId
-   * @param int $count
-   *
    * @throws \CRM_Core_Exception
    */
   public function validateAllCounts(int $membershipId, int $count): void {
@@ -838,9 +835,6 @@ class CRM_Contribute_BAO_ContributionRecurTest extends CiviUnitTestCase {
    * Test getYearAndMonthFromOffset
    *
    * @dataProvider yearMonthProvider
-   *
-   * @param array $input
-   * @param array $expected
    */
   public function testGetYearAndMonthFromOffset(array $input, array $expected): void {
     $this->assertEquals($expected, $this->getYearAndMonthFromOffset($input[0], $input[1], $input[2]));
@@ -910,11 +904,6 @@ class CRM_Contribute_BAO_ContributionRecurTest extends CiviUnitTestCase {
 
   /**
    * Assert the contribution recur values match.
-   *
-   * @param int $contributionRecurID
-   * @param int $amount
-   * @param string $currency
-   * @param string $message
    *
    * @throws \CRM_Core_Exception
    */

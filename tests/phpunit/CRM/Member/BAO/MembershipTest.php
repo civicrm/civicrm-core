@@ -1123,8 +1123,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
   /**
    * Deletes related memberships for given parent membership ID.
    *
-   * @param int $parentMembershipID
-   *
    * @throws \CRM_Core_Exception
    */
   private function deleteRelatedMemberships(int $parentMembershipID): void {
@@ -1152,8 +1150,6 @@ class CRM_Member_BAO_MembershipTest extends CiviUnitTestCase {
 
   /**
    * Checks the given membership ID can be found.
-   *
-   * @param int $membershipID
    */
   private function assertMembershipExists(int $membershipID): void {
     try {

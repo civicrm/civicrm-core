@@ -182,7 +182,6 @@ class CRM_Queue_Queue_SqlTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param array $queueSpec
    * @return CRM_Queue_Queue_Sql
    *   A queue with attemptClaim() made public.
    */
@@ -285,7 +284,6 @@ class CRM_Queue_Queue_SqlTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $racesRemaining
    * @return CRM_Queue_Queue_Sql
    *   A queue whose candidate loses its race the first $racesRemaining
    *   times attemptClaim() is called for it, then wins normally.

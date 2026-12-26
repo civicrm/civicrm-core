@@ -476,8 +476,6 @@ trait CRM_Core_Resources_CollectionAdderTrait {
   }
 
   /**
-   * @param array $settings
-   * @param array $additions
    * @return array
    *   combination of $settings and $additions
    */

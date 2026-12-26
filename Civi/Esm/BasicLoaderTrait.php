@@ -73,8 +73,6 @@ trait BasicLoaderTrait {
    * Listen to 'civi.region.render[html-header]'.
    *
    * If there are any active "module"s on this page, then output the "import-map".
-   *
-   * @param \CRM_Core_Region $region
    */
   public function onRegionRender(\CRM_Core_Region $region): void {
     if ($region->_name !== 'html-header' || !$this->required || $this !== Civi::service('esm.loader')) {

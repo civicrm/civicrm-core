@@ -175,8 +175,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
 
   /**
    * Add to the status message.
-   *
-   * @param string $message
    */
   protected function addStatusMessage(string $message): void {
     $this->statusMessage[] = $message;
@@ -629,8 +627,6 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
    *
    * If they are not set it means a quick config option has been chosen so we
    * fill them in here to make the two flows the same. They look like 'price_2' => 2 etc.
-   *
-   * @param array $formValues
    */
   protected function ensurePriceParamsAreSet(array &$formValues): void {
     if (!$this->isQuickConfig() || empty($formValues['membership_type_id'])) {

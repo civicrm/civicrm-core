@@ -40,9 +40,6 @@ class CRM_Core_I18n_SchemaTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $table
-   * @param string $expectedRewrite
-   *
    * @dataProvider translateTables
    */
   public function testI18nSchemaRewrite(string $table, string $expectedRewrite): void {

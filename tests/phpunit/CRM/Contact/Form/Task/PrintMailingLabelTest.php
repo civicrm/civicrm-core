@@ -242,8 +242,6 @@ NETHERLANDS';
 
   /**
    * Implement token values hook.
-   *
-   * @param array $details
    */
   public function hookTokenValues(array &$details): void {
     foreach ($details as $index => $detail) {

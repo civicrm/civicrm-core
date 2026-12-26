@@ -69,9 +69,6 @@ class CRM_Event_Import_Parser_ParticipantTest extends CiviUnitTestCase {
 
   /**
    * Write a CSV file to the data directory, using ids only known at runtime.
-   *
-   * @param string $fileName
-   * @param string $content
    */
   private function writeCSV(string $fileName, string $content): void {
     $path = __DIR__ . '/data/' . $fileName;

@@ -77,8 +77,6 @@ WHERE     pledge_id = %1
   /**
    * Create pledge payments.
    *
-   * @param array $params
-   *
    * @return CRM_Pledge_DAO_PledgePayment
    */
   public static function createMultiple(array $params) {
@@ -788,8 +786,6 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
    *
    * Test cover in testCancelOrderWithPledge, testCompleteTransactionUpdatePledgePayment.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_post')]
@@ -845,9 +841,6 @@ WHERE civicrm_pledge_payment.contribution_id = {$paymentContributionId}
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

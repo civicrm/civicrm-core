@@ -2987,9 +2987,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
 
   /**
    * Create action schedule from defined fixtures.
-   *
-   * @param string $fixture
-   * @param array $extraParams
    */
   protected function createScheduleFromFixtures(string $fixture, array $extraParams = []): void {
     $id = $this->callAPISuccess('ActionSchedule', 'create', array_merge($this->fixtures[$fixture], $extraParams))['id'];
@@ -2997,9 +2994,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $activityKey
-   * @param string $contactKey
-   *
    * @throws \CRM_Core_Exception
    */
   protected function createActivityAndContactFromFixtures(string $activityKey = 'phone_call', string $contactKey = 'contact'): void {

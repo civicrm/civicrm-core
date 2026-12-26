@@ -53,7 +53,6 @@ class CRM_Contact_Form_Search_Custom_Base {
    * The returned array completely replaces the task list, so a child class that
    * wants to modify the existing list should manipulate the result of this method.
    *
-   * @param CRM_Core_Form_Search $form
    * @return array
    */
   public function buildTaskList(CRM_Core_Form_Search $form) {

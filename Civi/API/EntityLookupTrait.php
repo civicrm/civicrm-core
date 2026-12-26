@@ -57,7 +57,6 @@ trait EntityLookupTrait {
   /**
    * Retrieve entity definition (entityName string, identifier [keys/values])
    *
-   * @param string $nickname
    * @return array{entityName: string, identifier: array}|null
    */
   protected function getDefinition(string $nickname): ?array {

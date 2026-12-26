@@ -524,7 +524,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::buildAsset()
    */
   public static function renderMenubarStylesheet(GenericHookEvent $e) {

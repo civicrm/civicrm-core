@@ -1661,8 +1661,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Set membership IDs.
-   *
-   * @param array $ids
    */
   protected function setMembershipIDs(array $ids): void {
     $this->_membershipIDs = $ids;
@@ -1696,8 +1694,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Setter for membership.
-   *
-   * @param array $membership
    */
   protected function setMembership(array $membership): void {
     if (!in_array($membership['id'], $this->_membershipIDs, TRUE)) {
@@ -1729,8 +1725,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get the parameters for the given membership type.
    *
-   * @param int $membershipTypeID
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -1740,9 +1734,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
     return array_merge($this->getFormMembershipParams(), $this->getSubmittedCustomFields(4), $this->getMembershipParameters()[$membershipTypeID]);
   }
 
-  /**
-   * @param array $contribution
-   */
   protected function setMembershipIDsFromOrder(array $contribution): void {
     $ids = (array) LineItem::get(FALSE)
       ->addSelect('entity_id')

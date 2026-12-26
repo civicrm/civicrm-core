@@ -192,10 +192,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
    *
    * @dataProvider mapFieldDataProvider
    *
-   * @param array $fieldSpec
-   * @param string $expectedJS
-   * @param array $expectedDefaults
-   *
    * @throws \CRM_Core_Exception
    */
   public function testLoadSavedMapping(array $fieldSpec, string $expectedJS, array $expectedDefaults): void {

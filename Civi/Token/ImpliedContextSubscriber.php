@@ -29,8 +29,6 @@ class ImpliedContextSubscriber implements EventSubscriberInterface {
    *
    * This fires early during the `civi.token.list` process to ensure that
    * other listeners see the updated schema.
-   *
-   * @param \Civi\Token\Event\TokenRegisterEvent $e
    */
   public function onRegisterTokens(TokenRegisterEvent $e): void {
     $tokenProc = $e->getTokenProcessor();
@@ -47,8 +45,6 @@ class ImpliedContextSubscriber implements EventSubscriberInterface {
    *
    * This fires early during the `civi.token.list` process to ensure that
    * other listeners see the autoloaded values.
-   *
-   * @param \Civi\Token\Event\TokenValueEvent $e
    */
   public function onEvaluateTokens(TokenValueEvent $e): void {
     $tokenProc = $e->getTokenProcessor();
@@ -89,8 +85,6 @@ class ImpliedContextSubscriber implements EventSubscriberInterface {
    * Ex: If the `$tokenProcessor` has the `participantId`s, then we would want
    * to know any rules that involve `participantId`. But we don't need to know
    * rules that involve `contributionId`.
-   *
-   * @param \Civi\Token\TokenProcessor $tokenProcessor
    */
   private function findRelevantMappings(TokenProcessor $tokenProcessor): iterable {
     $schema = $tokenProcessor->context['schema'];

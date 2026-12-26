@@ -210,8 +210,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Set price field metadata.
-   *
-   * @param array $metadata
    */
   protected function setPriceFieldMetaData(array $metadata): void {
     $this->_values['fee'] = $this->_priceSet['fields'] = $metadata;
@@ -912,10 +910,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     return $amountLevel;
   }
 
-  /**
-   * @param int $participantNum
-   * @param int $contactID
-   */
   protected function createCMSUser(int $participantNum, int $contactID): void {
     // create CMS user
     if ($this->getSubmittedParticipantValue('cms_create_account', $participantNum)) {
@@ -1868,8 +1862,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    *
    * Note that we need to be careful extending this to AdditionalParticipant as it could get
    * values from Register inappropriately (e.g from a profile relating to the primary contact).
-   *
-   * @param string $fieldName
    *
    * @return mixed|null
    */

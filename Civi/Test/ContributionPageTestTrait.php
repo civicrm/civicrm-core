@@ -188,9 +188,6 @@ trait ContributionPageTestTrait {
    * - Text field ('text_field_2.95') with amount = 2.95 - ie if qty is 2 then amount is 5.90, financial type ID is 'second'
    * - Text field ('text_field') with amount = 1 - ie if qty is 2 then amount is 2, financial type ID is 'first'
    * - CheckBox field ('check_box') with amount = 55,  financial type ID is 'third'
-   *
-   * @param array $contributionPageParameters
-   * @param array $priceSetParameters
    */
   public function contributionPageWithPriceSetCreate(array $contributionPageParameters = [], array $priceSetParameters = []): void {
     $this->contributionPageCreatePaid($contributionPageParameters, $priceSetParameters);
@@ -445,8 +442,6 @@ trait ContributionPageTestTrait {
    * the thinking is they should override this. Once that arises we can review
    * making it protected rather than private & checking we are happy with the
    * signature.
-   *
-   * @param string $identifier
    */
   private function addProfilesToContributionPage(string $identifier = 'ContributionPage'): void {
     $profiles = [
@@ -460,9 +455,6 @@ trait ContributionPageTestTrait {
 
   /**
    * Create a profile attached to an event.
-   *
-   * @param array $profile
-   * @param string $identifier
    */
   private function createContributionPageProfile(array $profile, string $identifier): void {
     $profileName = $identifier . $profile['name'];
@@ -558,9 +550,6 @@ trait ContributionPageTestTrait {
     ], 'free');
   }
 
-  /**
-   * @param array $result
-   */
   public function setDummyProcessorResult(array $result): \CRM_Core_Payment_Dummy {
     try {
       /* @var \CRM_Core_Payment_Dummy $dummyPaymentProcessor */

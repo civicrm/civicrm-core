@@ -37,7 +37,6 @@ class CRM_Utils_Schema {
    *
    * Extracted during refactor, still a bit messy.
    *
-   * @param SimpleXMLElement $fieldXML
    * @return array
    */
   public static function getTypeAttributes(SimpleXMLElement $fieldXML) {
@@ -343,7 +342,6 @@ class CRM_Utils_Schema {
   /**
    * In multilingual context popup, we need extra information to create appropriate widget
    *
-   * @param SimpleXMLElement $fieldXML
    * @return array|string[]|null
    */
   public static function getFieldWidget(SimpleXMLElement $fieldXML): ?array {

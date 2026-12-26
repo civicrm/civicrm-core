@@ -16,9 +16,6 @@ class SettingsUtilTest extends \CiviUnitTestCase {
    * come back out unchanged.
    *
    * @dataProvider credentialProvider
-   * @param string $username
-   * @param string $password
-   * @param string $database
    */
   public function testCredentialsSurviveSettingsFile(string $username, string $password, string $database) {
     $model = $this->makeModel($username, $password, $database);

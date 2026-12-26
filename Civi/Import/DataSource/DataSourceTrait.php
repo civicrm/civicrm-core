@@ -39,8 +39,6 @@ trait DataSourceTrait {
 
   /**
    * Class constructor.
-   *
-   * @param int|null $userJobID
    */
   public function __construct(?int $userJobID = NULL) {
     if ($userJobID) {
@@ -59,8 +57,6 @@ trait DataSourceTrait {
 
   /**
    * Set user job ID.
-   *
-   * @param int $userJobID
    */
   public function setUserJobID(int $userJobID): void {
     $this->userJobID = $userJobID;
@@ -111,8 +107,6 @@ trait DataSourceTrait {
   /**
    * Update the data stored in the User Job about the Data Source.
    *
-   * @param array $data
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -122,9 +116,6 @@ trait DataSourceTrait {
 
   /**
    * Update the UserJob Metadata.
-   *
-   * @param string $key
-   * @param array $data
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
@@ -247,8 +238,6 @@ trait DataSourceTrait {
 
   /**
    *
-   * @param array $columns
-   *
    * @return string
    *   Temp table name.
    *
@@ -275,7 +264,6 @@ trait DataSourceTrait {
    * will be fixed by 6.3. Extensions should expect this function to be removed/
    * consolidated into trimWhiteSpace.
    *
-   * @param string $string
    * @return string The trimmed string
    */
   public static function trimNonBreakingSpaces(string $string): string {

@@ -283,7 +283,6 @@ class CRM_Core_DAO_AllCoreTables {
   /**
    * Get the classname for the table.
    *
-   * @param string $tableName
    * @return string|CRM_Core_DAO|NULL
    */
   public static function getClassForTable(string $tableName) {
@@ -360,8 +359,6 @@ class CRM_Core_DAO_AllCoreTables {
 
   /**
    * Convert table name to entity name.
-   *
-   * @param string $tableName
    *
    * @return FALSE|string
    */

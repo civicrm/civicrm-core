@@ -60,8 +60,6 @@ class CRM_Utils_SQLTest extends CiviUnitTestCase {
   /**
    * Test isSSLDSN
    * @dataProvider dsnProvider
-   * @param string $input
-   * @param bool $expected
    */
   public function testIsSSLDSN(string $input, bool $expected) {
     $this->assertSame($expected, CRM_Utils_SQL::isSSLDSN($input));

@@ -114,7 +114,6 @@ class Container {
    * forces a new compile, as on a live site. A test that listens to one of the COMPILE_HOOKS
    * gets its own container.
    *
-   * @param string $envId
    * @return \Symfony\Component\DependencyInjection\ContainerInterface
    */
   private function loadTestContainer(string $envId) {

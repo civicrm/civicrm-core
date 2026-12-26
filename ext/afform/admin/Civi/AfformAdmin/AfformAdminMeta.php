@@ -52,7 +52,6 @@ class AfformAdminMeta {
 
   /**
    * Get info about an api entity
-   * @param string $entityName
    * @return array|null
    */
   public static function getApiEntity(string $entityName) {

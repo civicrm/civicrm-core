@@ -1171,8 +1171,6 @@ United States', $tokenProcessor->getRow(0)->render('message'));
   }
 
   /**
-   * @param string $entity
-   *
    * @return string[]
    */
   protected function getRecurEntityTokens(string $entity): array {

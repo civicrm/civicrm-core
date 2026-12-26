@@ -272,9 +272,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
    *
    * @dataProvider dataProvider
    *
-   * @param array $formValues
-   * @param array $contactIDs
-   *
    * @throws \CRM_Core_Exception
    */
   public function testAll(array $formValues, array $contactIDs): void {

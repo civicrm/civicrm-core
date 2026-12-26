@@ -155,8 +155,6 @@ class TranslationTest extends Api4TestBase implements TransactionalInterface, Ho
    *
    * @dataProvider getCreateOKExamples
    *
-   * @param array $record
-   *
    * @throws \CRM_Core_Exception
    */
   public function testCreateOK(array $record): void {

@@ -43,9 +43,6 @@ class About {
    */
   private $info;
 
-  /**
-   * @param \CRM_Extension_MixInfo $mixInfo
-   */
   public static function instance(\CRM_Extension_MixInfo $mixInfo): About {
     $about = new About();
     $about->mixInfo = $mixInfo;

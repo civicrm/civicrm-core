@@ -196,8 +196,6 @@ class CRM_Core_IDS {
    * Depending on the impact value certain actions are
    * performed.
    *
-   * @param IDS_Report $result
-   *
    * @return bool
    */
   public function react(IDS_Report $result) {

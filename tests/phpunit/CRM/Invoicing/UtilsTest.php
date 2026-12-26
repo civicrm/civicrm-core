@@ -33,9 +33,6 @@ class CRM_Invoicing_UtilsTest extends CiviUnitTestCase {
     return $this->callAPISuccess('Setting', 'get', ['return' => 'user_dashboard_options'])['values'][CRM_Core_Config::domainID()]['user_dashboard_options'];
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelInvoicesOption(string $label): void {
     OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'user_dashboard_options')

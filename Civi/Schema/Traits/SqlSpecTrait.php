@@ -78,8 +78,6 @@ trait SqlSpecTrait {
   }
 
   /**
-   * @param string|null $columnName
-   *
    * @return $this
    */
   public function setColumnName(?string $columnName) {

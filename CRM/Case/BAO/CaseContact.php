@@ -24,7 +24,6 @@ class CRM_Case_BAO_CaseContact extends CRM_Case_DAO_CaseContact {
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -61,9 +60,6 @@ class CRM_Case_BAO_CaseContact extends CRM_Case_DAO_CaseContact {
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {

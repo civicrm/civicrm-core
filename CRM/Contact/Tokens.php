@@ -232,8 +232,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
    * is already loaded. In that scenario we also load any extra fields
    * that might be wanted for the contact tokens.
    *
-   * @param \Civi\Token\Event\TokenValueEvent $e
-   *
    * @throws \CRM_Core_Exception
    */
   public function evaluateLegacyHookTokens(TokenValueEvent $e): void {
@@ -279,8 +277,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
   /**
    * Load token data.
    *
-   * @param \Civi\Token\Event\TokenValueEvent $e
-   *
    * @throws TokenException
    * @throws \CRM_Core_Exception
    */
@@ -324,9 +320,6 @@ class CRM_Contact_Tokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the field value.
-   *
-   * @param \Civi\Token\TokenRow $row
-   * @param string $field
    *
    * @return string|int
    * @throws \CRM_Core_Exception

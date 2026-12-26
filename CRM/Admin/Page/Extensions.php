@@ -333,8 +333,6 @@ class CRM_Admin_Page_Extensions extends CRM_Core_Page_Basic {
    *
    * The result format resembles the old CRM_Core_Extensions_Extension.
    *
-   * @param CRM_Extension_Info $obj
-   *
    * @return array
    */
   public static function createExtendedInfo(CRM_Extension_Info $obj) {
@@ -345,7 +343,6 @@ class CRM_Admin_Page_Extensions extends CRM_Core_Page_Basic {
    * Extension templates expect certain keys to always be set, but these might be missing from the relevant info.xml files
    * This ensures the expect keys are always set.
    *
-   * @param array $info
    * @return array
    */
   private static function fillMissingInfoKeys(array $info) {

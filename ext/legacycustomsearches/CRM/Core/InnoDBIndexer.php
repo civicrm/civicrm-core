@@ -154,8 +154,6 @@ class CRM_Core_InnoDBIndexer {
   /**
    * Get a list of FTS index names that are currently defined in the database.
    *
-   * @param string $table
-   *
    * @return array
    *   (string $indexName => string $indexName)
    */

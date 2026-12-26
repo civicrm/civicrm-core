@@ -963,8 +963,6 @@ WHERE  civicrm_participant.id = {$participantId}
   }
 
   /**
-   * @param int $eventId
-   *
    * @return array<int|string,string>
    *   A list of validation error messages, possibly keyed by affected participant properties/field names.
    * @throws \CRM_Core_Exception
@@ -2048,10 +2046,6 @@ WHERE    civicrm_participant.contact_id = {$contactID} AND
   /**
    * Evaluate whether a participant record is eligible for self-service transfer/cancellation.  If so,
    * return additional participant/event details.
-   *
-   * @param int $participantId
-   * @param string $url
-   * @param bool $isBackOffice
    */
   public static function getSelfServiceEligibility(int $participantId, string $url, bool $isBackOffice) : array {
     $optionGroupId = CRM_Core_BAO_OptionGroup::getIdByName('participant_role');
@@ -2118,7 +2112,6 @@ WHERE    civicrm_participant.contact_id = {$contactID} AND
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -2183,7 +2176,6 @@ WHERE    civicrm_participant.contact_id = {$contactID} AND
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]

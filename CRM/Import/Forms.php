@@ -140,8 +140,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * Get the submitted value, accessing it from whatever form in the flow it is
    * submitted on.
    *
-   * @param string $fieldName
-   *
    * @return mixed|null
    * @throws \CRM_Core_Exception
    */
@@ -959,8 +957,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   }
 
   /**
-   * @param array $metaData
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

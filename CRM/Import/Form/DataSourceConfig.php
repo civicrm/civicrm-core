@@ -86,8 +86,6 @@ class CRM_Import_Form_DataSourceConfig extends CRM_Import_Forms {
    * This form is not in the same flow as the DataSource but
    * the value we want is saved to the userJob so load it from there.
    *
-   * @param string $fieldName
-   *
    * @return mixed|null
    * @throws \CRM_Core_Exception
    */

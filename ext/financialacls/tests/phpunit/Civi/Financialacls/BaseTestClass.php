@@ -87,8 +87,6 @@ class BaseTestClass extends TestCase implements HeadlessInterface, HookInterface
 
   /**
    * Create price set.
-   *
-   * @param string $identifier
    */
   protected function createPriceSet(string $identifier = 'default'): void {
     $priceSet = $this->createTestEntity('PriceSet', [

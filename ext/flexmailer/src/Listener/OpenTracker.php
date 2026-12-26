@@ -23,8 +23,6 @@ class OpenTracker extends AutoService {
 
   /**
    * Inject open-tracking codes.
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive() || !$e->getMailing()->open_tracking) {

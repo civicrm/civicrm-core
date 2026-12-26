@@ -67,9 +67,6 @@ class CRM_Contribute_Form_Contribution_ThankYouTest extends CiviUnitTestCase {
   /**
    * Get CRM_Contribute_Form_Contribution_ThankYou form with attached contribution.
    *
-   * @param int $paymentProcessorID
-   * @param bool $withPendingContribution
-   * @param bool $isTestContribution
    * @return CRM_Contribute_Form_Contribution_ThankYou
    */
   private function getThankYouFormWithContribution(int $paymentProcessorID, bool $withPendingContribution = FALSE, bool $isTestContribution = FALSE) {

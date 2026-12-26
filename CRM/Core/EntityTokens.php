@@ -354,8 +354,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   }
 
   /**
-   * @param \Civi\Token\TokenRow $row
-   * @param string $field
    * @return string|int|float
    */
   protected function getFieldValue(TokenRow $row, string $field) {
@@ -382,8 +380,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * Check if the token processor is active.
    *
-   * @param \Civi\Token\TokenProcessor $processor
-   *
    * @return bool
    */
   public function checkActive(TokenProcessor $processor) {
@@ -398,8 +394,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Alter action schedule query.
-   *
-   * @param \Civi\ActionSchedule\Event\MailingQueryEvent $e
    */
   public function alterActionScheduleQuery(MailingQueryEvent $e): void {
     if ($e->mapping->getEntityTable($e->actionSchedule) !== $this->getExtendableTableName()) {
@@ -680,8 +674,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
   /**
    * To handle variable tokens, override this function and return the active tokens.
    *
-   * @param \Civi\Token\Event\TokenValueEvent $e
-   *
    * @return mixed
    */
   public function getActiveTokens(TokenValueEvent $e) {
@@ -694,11 +686,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Add the token to the metadata based on the field spec.
-   *
-   * @param array $tokensMetadata
-   * @param array $field
-   * @param array $exposedFields
-   * @param string $prefix
    */
   protected function addFieldToTokenMetadata(array &$tokensMetadata, array $field, array $exposedFields, string $prefix = ''): void {
     $isExposed = in_array(str_replace($prefix . '.', '', $field['name']), $exposedFields, TRUE);

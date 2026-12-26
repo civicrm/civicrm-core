@@ -23,8 +23,6 @@ class ToHeader extends AutoService {
 
   /**
    * Inject the "To:" header.
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive()) {

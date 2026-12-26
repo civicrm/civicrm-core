@@ -313,9 +313,6 @@ class CRM_Contact_BAO_Group extends CRM_Contact_DAO_Group {
   }
 
   /**
-   * @param string|null $entityName
-   * @param int|null $userId
-   * @param array $conditions
    * @inheritDoc
    */
   public function addSelectWhereClause(?string $entityName = NULL, ?int $userId = NULL, array $conditions = []): array {
@@ -1109,8 +1106,6 @@ WHERE {$whereClause}";
   /**
    * Define action links.
    *
-   * @param array $params
-   *
    * @return array
    *   array of action links
    * @throws \CRM_Core_Exception
@@ -1330,7 +1325,6 @@ WHERE {$whereClause}";
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {
@@ -1421,7 +1415,6 @@ WHERE {$whereClause}";
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    * @throws CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]

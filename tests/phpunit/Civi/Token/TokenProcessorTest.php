@@ -198,8 +198,6 @@ class TokenProcessorTest extends \CiviUnitTestCase {
    * @group locale
    * @dataProvider getPartialNonPartial
    *
-   * @param array $settings
-   *
    * @throws \CRM_Core_Exception
    */
   public function testRenderLocalizedSmarty(array $settings): void {

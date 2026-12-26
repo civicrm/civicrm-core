@@ -51,7 +51,6 @@ trait CRM_Queue_Queue_SqlTrait {
   }
 
   /**
-   * @param string $name
    * @return int|float|null
    * @see \CRM_Queue_Queue::getStatistic()
    */

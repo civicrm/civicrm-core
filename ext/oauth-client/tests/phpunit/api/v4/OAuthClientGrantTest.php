@@ -30,7 +30,6 @@ class api_v4_OAuthClientGrantTest extends \PHPUnit\Framework\TestCase implements
 
   /**
    * Generate the URL to request an authorization code from a provider.
-   * @param ?string $scopeToUse
    * @dataProvider scopeProvider
    */
   public function testAuthorizationCode(?string $scopeToUse): void {

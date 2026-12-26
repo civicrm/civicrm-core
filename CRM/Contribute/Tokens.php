@@ -78,8 +78,6 @@ class CRM_Contribute_Tokens extends CRM_Core_EntityTokens {
   }
 
   /**
-   * @param \Civi\Token\TokenRow $row
-   * @param string $field
    * @return string|int
    */
   protected function getFieldValue(TokenRow $row, string $field) {

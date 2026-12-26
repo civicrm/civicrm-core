@@ -28,8 +28,6 @@ class api_v3_ImTest extends CiviUnitTestCase {
    * If no location is specified when creating a new IM, it should default to
    * the LocationType default
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testCreateImDefaultLocation(int $version) {

@@ -336,8 +336,6 @@ class api_v3_ActivityTest extends CiviUnitTestCase {
   /**
    * Test civicrm_activity_create() with valid parameters - use type_id.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testActivityCreateCampaignTypeID(int $version): void {

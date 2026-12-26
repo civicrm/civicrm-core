@@ -77,12 +77,6 @@ class CRM_Import_FormsTest extends CiviUnitTestCase {
     return $defaults;
   }
 
-  /**
-   * @param string $class
-   * @param array $formValues
-   * @param array $importMappings
-   * @param string $contactType
-   */
   protected function processForm(string $class, array $formValues = [], array $importMappings = [], string $contactType = 'Individual'): void {
     if ($this->userJobID && $importMappings) {
       $this->updateJobMetadata($importMappings, $contactType);
@@ -121,9 +115,6 @@ class CRM_Import_FormsTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param string $class
-   * @param array $formValues
-   *
    * @return \CRM_Import_Forms
    * @throws \CRM_Core_Exception
    */

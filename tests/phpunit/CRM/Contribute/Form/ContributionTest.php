@@ -185,8 +185,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   /**
    * Test the submit function on the contribution page.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    */
   public function testSubmit(string $thousandSeparator): void {
@@ -647,8 +645,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
    *
    * @dataProvider getBooleanDataProvider
    *
-   * @param bool $isTaxed
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -966,8 +962,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   /**
    * Test the submit function on the contribution page.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    * @throws \Civi\Core\Exception\DBQueryException
    */
@@ -1005,8 +999,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Test the submit function if only payment instrument is changed from 'Check' to 'Credit Card'
-   *
-   * @param string $thousandSeparator
    *
    * @dataProvider getThousandSeparators
    */
@@ -1115,8 +1107,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   /**
    * Test the submit function for FT with tax.
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    * @group locale
    */
@@ -1218,8 +1208,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   /**
    * Create a contribution & then edit it via backoffice form, checking tax with: default price_set
    *
-   * @param string $thousandSeparator
-   *
    * @dataProvider getThousandSeparators
    * @group locale
    * @throws \Exception
@@ -1280,8 +1268,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
 
   /**
    * Create a contribution & then edit it via backoffice form, checking tax with: default price_set
-   *
-   * @param string $thousandSeparator
    *
    * @dataProvider getThousandSeparators
    *
@@ -1582,8 +1568,6 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
   /**
    * Test AdditionalInfo::postProcessCommon
    * @dataProvider additionalInfoProvider
-   * @param array $input
-   * @param array $expectedFormatted
    */
   public function testAdditionalInfoPostProcessCommon(array $input, array $expectedFormatted): void {
     $formatted = [];

@@ -31,8 +31,6 @@ trait CheckAccessTrait {
 
   /**
    * Listen to 'civi.api4.authorizeRecord'. Override decisions with specified grants.
-   *
-   * @param \Civi\Api4\Event\AuthorizeRecordEvent $e
    */
   public function on_civi_api4_authorizeRecord(AuthorizeRecordEvent $e): void {
     $key = $e->getEntityName() . '::' . $e->getActionName();

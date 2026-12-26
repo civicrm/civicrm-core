@@ -56,7 +56,6 @@ function _civicrm_admin_ui_get_active_legacy_screens(): array {
 /**
  * Label the legacy menu items "(legacy)" and put the new screen's menu item straight after them.
  *
- * @param array $navigationItems
  * @param array $legacyScreens
  *   Legacy route => afform name.
  */

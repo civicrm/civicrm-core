@@ -247,9 +247,6 @@ class CRM_Core_BAO_UFGroupTest extends CiviUnitTestCase {
     $this->assertEquals([$plainGroupID => 1], $params['group']);
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelMailingListGroupType(string $label): void {
     \Civi\Api4\OptionValue::update(FALSE)
       ->addWhere('option_group_id:name', '=', 'group_type')

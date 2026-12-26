@@ -98,9 +98,6 @@ trait CRM_Extension_Upgrader_QueueTrait {
     return $this->queue;
   }
 
-  /**
-   * @param \CRM_Queue_Queue $queue
-   */
   public function setQueue(\CRM_Queue_Queue $queue): void {
     $this->queue = $queue;
   }

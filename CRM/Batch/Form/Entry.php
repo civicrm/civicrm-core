@@ -110,8 +110,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Set the contribution ID for the current row.
-   *
-   * @param int $currentRowContributionID
    */
   public function setCurrentRowContributionID(int $currentRowContributionID): void {
     $this->currentRowContributionID = $currentRowContributionID;
@@ -151,8 +149,6 @@ class CRM_Batch_Form_Entry extends CRM_Core_Form {
 
   /**
    * Set the membership id for the current row.
-   *
-   * @param int $currentRowMembershipID
    */
   public function setCurrentRowMembershipID(int $currentRowMembershipID): void {
     $this->currentRowMembershipID = $currentRowMembershipID;

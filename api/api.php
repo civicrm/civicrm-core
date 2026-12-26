@@ -133,10 +133,6 @@ function civicrm_api4(string $entity, string $action, array $params = [], $index
  *
  * Throws exception.
  *
- * @param string $entity
- * @param string $action
- * @param array $params
- *
  * @throws CRM_Core_Exception
  *
  * @return array|int

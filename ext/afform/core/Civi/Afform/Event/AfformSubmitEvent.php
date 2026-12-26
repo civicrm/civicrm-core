@@ -74,7 +74,6 @@ class AfformSubmitEvent extends AfformBaseEvent {
   }
 
   /**
-   * @param array $records
    * @return $this
    */
   public function setRecords(array $records) {
@@ -118,8 +117,6 @@ class AfformSubmitEvent extends AfformBaseEvent {
   /**
    * Record the action taken ('create' or 'update') on an entity instance.
    *
-   * @param int $index
-   * @param string $action
    * @return $this
    */
   public function setEntityAction(int $index, string $action): self {
@@ -130,9 +127,6 @@ class AfformSubmitEvent extends AfformBaseEvent {
   /**
    * Record the action taken ('create' or 'update') on join entity instances.
    *
-   * @param int $index
-   * @param string $joinEntity
-   * @param array $joinActions
    * @return $this
    */
   public function setJoinActions(int $index, string $joinEntity, array $joinActions): self {

@@ -960,7 +960,6 @@ class CRM_Utils_System_Joomla extends CRM_Utils_System_Base {
 
   /**
    * Load the Joomla CMS framework, including the application.
-   * @param bool $loadDefines
    */
   public function loadJoomlaFramework(bool $loadDefines = TRUE):void {
     $joomlaBase = self::getBasePath();

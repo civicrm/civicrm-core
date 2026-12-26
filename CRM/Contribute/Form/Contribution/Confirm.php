@@ -200,8 +200,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
   }
 
   /**
-   * @param int $membershipTypeID
-   *
    * @return array|bool
    * @throws \CRM_Core_Exception
    */
@@ -1384,9 +1382,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
    * Could we create pending contributions for all pending contributions at this point?
    * The code should cope with updating them to completed appropriately if we chose to.
    *
-   * @param array $activityValues
-   * @param array $subjectValues
-   *
    * @throws \CRM_Core_Exception
    */
   private function addActivity(
@@ -1407,9 +1402,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
   /**
    * Create the recurring contribution record.
-   *
-   * @param array $params
-   * @param array $recurParams
    *
    * @return int|null
    */
@@ -1674,8 +1666,6 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
 
   /**
    * Process the pcp associated with a contribution.
-   *
-   * @param array $contribution
    *
    * @throws \CRM_Core_Exception
    */

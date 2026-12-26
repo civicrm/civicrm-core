@@ -521,7 +521,6 @@ class CRM_Core_Action {
   }
 
   /**
-   * @param int $mask
    * @return int|null
    */
   public static function getWeight(int $mask): ?string {
@@ -529,7 +528,6 @@ class CRM_Core_Action {
   }
 
   /**
-   * @param int $mask
    * @return int|null
    */
   public static function getIcon(int $mask): ?string {

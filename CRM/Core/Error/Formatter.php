@@ -73,7 +73,6 @@ class CRM_Core_Error_Formatter {
   /**
    * Render an exception as HTML string.
    *
-   * @param Throwable $e
    * @return string
    *   printable HTML text
    */
@@ -114,7 +113,6 @@ class CRM_Core_Error_Formatter {
   /**
    * Write details of an exception to the log.
    *
-   * @param Throwable $e
    * @return string
    *   printable plain text
    */

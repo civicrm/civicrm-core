@@ -457,8 +457,6 @@ class CRM_Profile_Page_Dynamic extends CRM_Core_Page {
 
   /**
    * Get the email fields from within the fields array.
-   *
-   * @param array $fields
    */
   protected function getEmailFields(array $fields): array {
     $emailFields = [];

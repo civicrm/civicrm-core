@@ -42,8 +42,6 @@ class CheckCredential extends AutoService {
 
   /**
    * Interpret the HTTP "Basic" credential as `username:password` (CMS user).
-   *
-   * @param \Civi\Authx\CheckCredentialEvent $check
    */
   #[CiviEventListener(event: 'civi.authx.checkCredential', priority: self::PRIORITY_BASIC_USER)]
   public function basicUser(CheckCredentialEvent $check): void {
@@ -58,8 +56,6 @@ class CheckCredential extends AutoService {
   /**
    * Interpret the HTTP `Bearer` credential as a traditional Civi API key
    * (`civicrm_contact.api_key`).
-   *
-   * @param \Civi\Authx\CheckCredentialEvent $check
    */
   #[CiviEventListener(event: 'civi.authx.checkCredential', priority: self::PRIORITY_BEARER_API_KEY)]
   public function bearerApiKey(CheckCredentialEvent $check): void {
@@ -75,8 +71,6 @@ class CheckCredential extends AutoService {
 
   /**
    * Interpret the HTTP `Bearer` credential as an Authx-style JSON Web Token.
-   *
-   * @param \Civi\Authx\CheckCredentialEvent $check
    */
   #[CiviEventListener(event: 'civi.authx.checkCredential', priority: self::PRIORITY_BEARER_JWT)]
   public function bearerJwt(CheckCredentialEvent $check): void {

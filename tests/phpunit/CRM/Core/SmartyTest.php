@@ -60,11 +60,6 @@ class CRM_Core_SmartyTest extends CiviUnitTestCase {
    * Test that {ts} correctly handles escaping attributes, template-wide
    * escape_html, and {setfilter} blocks.
    *
-   * @param string $template
-   * @param string $expectedResult
-   * @param array $templateVars
-   * @param bool $globalEscapeHtml
-   *
    * @dataProvider tsEscapingProvider
    */
   public function testTsEscaping(string $template, string $expectedResult, array $templateVars = [], bool $globalEscapeHtml = FALSE): void {

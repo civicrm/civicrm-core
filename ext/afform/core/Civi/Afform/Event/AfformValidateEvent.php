@@ -17,10 +17,6 @@ class AfformValidateEvent extends AfformBaseEvent {
 
   /**
    * AfformValidateEvent constructor.
-   *
-   * @param array $afform
-   * @param \Civi\Afform\FormDataModel $formDataModel
-   * @param \Civi\Api4\Action\Afform\Submit $apiRequest
    */
   public function __construct(array $afform, FormDataModel $formDataModel, Submit $apiRequest) {
     parent::__construct($afform, $formDataModel, $apiRequest);

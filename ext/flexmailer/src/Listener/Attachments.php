@@ -23,8 +23,6 @@ class Attachments extends AutoService {
 
   /**
    * Add any attachments.
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive()) {

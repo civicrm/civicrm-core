@@ -66,7 +66,6 @@ class CRM_Upgrade_Incremental_php_FiveFiftyThree extends CRM_Upgrade_Incremental
   }
 
   /**
-   * @param CRM_Queue_TaskContext $ctx
    * @return bool
    */
   public static function addInvoicePDFFormat(CRM_Queue_TaskContext $ctx) {

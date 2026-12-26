@@ -133,8 +133,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
   /**
    * Check with incorrect required fields.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testRelationshipCreateWithIncorrectData(int $version): void {
@@ -196,8 +194,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
   /**
    * Check relationship already exists.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testRelationshipCreateUpdateAlreadyExists(int $version): void {
@@ -223,8 +219,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
 
   /**
    * Check update doesn't reset stuff badly - CRM-11789.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -254,8 +248,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
   /**
    * Ensure disabling works.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testRelationshipUpdate(int $version): void {
@@ -278,8 +270,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
 
   /**
    * Check relationship creation.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */
@@ -852,8 +842,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
    * We should get 1 result without or with correct relationship type id & 0 with
    * an incorrect one
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    */
   public function testGetRelationshipByTypeArrayDAO(int $version): void {
@@ -1123,8 +1111,6 @@ class api_v3_RelationshipTest extends CiviUnitTestCase {
 
   /**
    * Test creating related memberships.
-   *
-   * @param int $version
    *
    * @dataProvider versionThreeAndFour
    */

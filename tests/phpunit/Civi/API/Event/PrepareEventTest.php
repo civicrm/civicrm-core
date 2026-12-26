@@ -67,8 +67,6 @@ class PrepareEventTest extends \CiviUnitTestCase {
 
   /**
    * Baseline - run API call without any manipulation of the result
-   *
-   * @param \Civi\API\Event\PrepareEvent $e
    */
   public function onPrepare_null(PrepareEvent $e) {
     // Nothing to do!
@@ -77,8 +75,6 @@ class PrepareEventTest extends \CiviUnitTestCase {
   /**
    * Wrap the API call. The inputs are altered; the call is run twice; and
    * the results are combined.
-   *
-   * @param \Civi\API\Event\PrepareEvent $e
    */
   public function onPrepare_wrapApi(PrepareEvent $e) {
     if ($e->getApiRequestSig() === '3.widget.frobnicate') {

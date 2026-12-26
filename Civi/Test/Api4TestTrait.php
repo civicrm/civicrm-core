@@ -275,8 +275,6 @@ trait Api4TestTrait {
    * Attempt to get a value using field option, defaults, FKEntity, or a random
    * value based on the data type.
    *
-   * @param array $field
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -334,8 +332,6 @@ trait Api4TestTrait {
   /**
    * Creates a dummy option value when one is required but the option list is empty
    *
-   * @param string $tableName
-   * @param string $fieldName
    * @return mixed|null
    */
   private function createOptionValue(string $tableName, string $fieldName) {

@@ -128,10 +128,6 @@ function standaloneusers_civicrm_alterMenu(&$items) {
 
 /**
  * Implements search tasks hook to add the `sendPasswordReset` action
- *
- * @param array $tasks
- * @param bool $checkPermissions
- * @param int|null $userId
  */
 function standaloneusers_civicrm_searchKitTasks(array &$tasks, bool $checkPermissions, ?int $userId) {
   if ($checkPermissions && !CRM_Core_Permission::check('cms:administer users', $userId)) {

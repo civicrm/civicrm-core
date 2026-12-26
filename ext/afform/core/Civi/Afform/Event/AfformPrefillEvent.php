@@ -19,14 +19,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
 
   /**
    * AfformPrefillEvent constructor.
-   *
-   * @param array $afform
-   * @param \Civi\Afform\FormDataModel $formDataModel
-   * @param \Civi\Api4\Action\Afform\AbstractProcessor $apiRequest
-   * @param string $entityType
-   * @param string $entityName
-   * @param array $entityIds
-   * @param array $records
    */
   public function __construct(array $afform, FormDataModel $formDataModel, AbstractProcessor $apiRequest, string $entityType, string $entityName, array &$entityIds, array &$records = []) {
     parent::__construct($afform, $formDataModel, $apiRequest);
@@ -44,7 +36,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
   }
 
   /**
-   * @param array $records
    * @return $this
    */
   public function setRecords(array $records): self {
@@ -65,8 +56,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
   /**
    * Returns a single field value for a record index.
    *
-   * @param string $field
-   * @param int $index
    * @return mixed
    */
   public function getValue(string $field, int $index = 0) {
@@ -108,8 +97,6 @@ class AfformPrefillEvent extends AfformBaseEvent {
    * If $index is NULL, the field values are merged across all existing records
    * for this entity (or on the first record if none exist yet).
    *
-   * @param array $values
-   * @param int|null $index
    * @return $this
    */
   public function setValues(array $values, ?int $index = NULL): self {

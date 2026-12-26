@@ -229,8 +229,6 @@ class CRM_Upgrade_Incremental_php_SixOne extends CRM_Upgrade_Incremental_Base {
    *
    * @see https://github.com/civicrm/civicrm-core/pull/27196
    *
-   * @param \CRM_Queue_TaskContext $ctx
-   *
    * @return bool
    */
   public static function updateAfformTabs(CRM_Queue_TaskContext $ctx) {

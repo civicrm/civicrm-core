@@ -25,9 +25,6 @@ class SequenceListener implements CaseChangeListener {
     return self::$singleton;
   }
 
-  /**
-   * @param \Civi\CCase\Event\CaseChangeEvent $event
-   */
   public static function onCaseChange_static(\Civi\CCase\Event\CaseChangeEvent $event) {
     self::singleton()->onCaseChange($event);
   }
@@ -36,8 +33,6 @@ class SequenceListener implements CaseChangeListener {
    * Triggers next case activity in sequence if current activity status is updated
    * to type=COMPLETED(See CRM-21598). The adjoining activity is created according
    * to the sequence configured in case type.
-   *
-   * @param \Civi\CCase\Event\CaseChangeEvent $event
    *
    * @throws \CRM_Core_Exception
    * @return void

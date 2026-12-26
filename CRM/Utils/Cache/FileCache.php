@@ -189,8 +189,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
   /**
    * Read one cache entry from disk.
    *
-   * @param string $path
-   *
    * @return array|false|null
    *   The entry; FALSE if the file is corrupt and was removed; NULL if the
    *   file is missing, unreadable, or corrupt but left in place (within the
@@ -224,8 +222,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * A mtime outside a small window around now is treated as stale. That
    * removes a corrupt file left with a future mtime (clock skew or a restored
    * file), which would otherwise be protected forever.
-   *
-   * @param string $path
    *
    * @return bool
    *   TRUE if the file was removed.
@@ -299,9 +295,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
 
   /**
    * Write a temporary cache file.
-   *
-   * @param string $path
-   * @param string $data
    *
    * @return bool
    *   TRUE if the full payload was written.
@@ -588,8 +581,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * Write through Civi when the container is available; otherwise use PHP's
    * error log, because the Civi logger may depend on services that are not
    * booted yet.
-   *
-   * @param string $dir
    */
   private function logDirectoryFailure(string $dir): void {
     if ($this->dirAlerted) {

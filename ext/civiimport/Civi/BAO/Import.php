@@ -98,8 +98,6 @@ class Import extends CRM_Core_DAO {
    * If '_id' is supplied, an existing record will be updated
    * Otherwise a new record will be created.
    *
-   * @param array $record
-   *
    * @return static
    * @throws \CRM_Core_Exception
    */
@@ -285,8 +283,6 @@ class Import extends CRM_Core_DAO {
 
   /**
    * Get all fields for the import instance.
-   *
-   * @param string $tableName
    *
    * @return array[]
    * @throws \CRM_Core_Exception

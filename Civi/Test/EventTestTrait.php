@@ -157,9 +157,6 @@ trait EventTestTrait {
   /**
    * Get a value from an event used in setup.
    *
-   * @param string $value
-   * @param string $identifier
-   *
    * @return mixed|null
    */
   protected function getEventValue(string $value, string $identifier) {
@@ -252,8 +249,6 @@ trait EventTestTrait {
    * making it protected rather than private & checking we are happy with the
    * signature.
    *
-   * @param string $identifier
-   *
    * @throws \CRM_Core_Exception
    */
   private function addProfilesToEvent(string $identifier = 'event'): void {
@@ -286,10 +281,6 @@ trait EventTestTrait {
 
   /**
    * Create a profile attached to an event.
-   *
-   * @param array $profile
-   * @param string $identifier
-   * @param bool $isAdditional
    *
    * @throws \CRM_Core_Exception
    */
@@ -335,9 +326,6 @@ trait EventTestTrait {
 
   /**
    * Create a price set for an event.
-   *
-   * @param array $priceSetParameters
-   * @param string $identifier
    */
   private function eventCreatePriceSet(array $priceSetParameters, string $identifier): void {
     $priceSetParameters = array_merge([

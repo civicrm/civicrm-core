@@ -23,7 +23,6 @@ class ProcessHelper {
    *
    * If the env-var `DEBUG` is set, then print debug information.
    *
-   * @param string $cmd
    * @return string
    *   Upon success, this is the command-output.
    */
