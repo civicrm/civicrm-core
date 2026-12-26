@@ -18,8 +18,6 @@ class CRM_Report_Form_Mailing_MailingReportTest extends CiviReportTestCase {
 
   /**
    * Data provider for mailing report forms.
-   *
-   * @return array
    */
   public static function mailingReportFormDataProvider(): array {
     return [

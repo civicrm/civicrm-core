@@ -93,7 +93,6 @@ class CRM_Grant_Form_Grant extends CRM_Core_Form {
   /**
    * @api supported for external use.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getGrantID(): ?int {

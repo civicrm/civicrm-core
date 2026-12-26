@@ -31,8 +31,6 @@ trait CRM_Contribute_Form_Task_TaskTrait {
   /**
    * Get the results from the BAO_Query object based search.
    *
-   * @return CRM_Core_DAO
-   *
    * @throws \CRM_Core_Exception
    */
   public function getSearchQueryResults(): CRM_Core_DAO {
@@ -65,8 +63,6 @@ trait CRM_Contribute_Form_Task_TaskTrait {
 
   /**
    * Get the query parameters, adding test = FALSE if needed.
-   *
-   * @return array|null
    */
   protected function getQueryParams(): ?array {
     $queryParams = $this->get('queryParams');
@@ -90,8 +86,6 @@ trait CRM_Contribute_Form_Task_TaskTrait {
 
   /**
    * Has soft credit information been requested in the query filters.
-   *
-   * @return bool
    */
   public function isQueryIncludesSoftCredits(): bool {
     return (bool) CRM_Contribute_BAO_Query::isSoftCreditOptionEnabled($this->getQueryParams());

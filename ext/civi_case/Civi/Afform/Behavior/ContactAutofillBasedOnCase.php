@@ -201,7 +201,6 @@ class ContactAutofillBasedOnCase {
    * Case types aren't contact-type specific, so this is fetched once per request
    * and shared across contact types.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function getCaseRolesByRelationshipName(): array {
@@ -230,7 +229,6 @@ class ContactAutofillBasedOnCase {
    * Contact-type filtering is applied per contact type in PHP (see
    * getCaseRoleModeOptions), so it isn't filtered in the query.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function getActiveRelationshipTypes(): array {

@@ -76,8 +76,6 @@ abstract class FormTestCase extends \PHPUnit\Framework\TestCase implements \Civi
 
   /**
    * Get the metadata for the target form.
-   *
-   * @return array
    */
   protected function getFormMeta(): array {
     $scanner = new \CRM_Afform_AfformScanner();

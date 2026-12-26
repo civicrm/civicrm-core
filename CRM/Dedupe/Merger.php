@@ -851,7 +851,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *   This means that if the limit is 1000 then only duplicates for the first 1000 contacts
    *   matching criteria will be found and batchMerged (the number of merges could be less than or greater than 100)
    * @param bool $isForceNewSearch
-   * @return array|bool
    *
    * @throws CRM_Core_Exception
    */
@@ -1850,8 +1849,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *
    * @param int $contactID
    *
-   * @return array
-   *
    * @throws CRM_Core_Exception
    */
   public static function getMergeContactDetails($contactID): array {
@@ -1969,7 +1966,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * @param string $htmlType
    * @param bool $isSerialized
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function processCustomFields(int $mainId, string $key, array $submitted, $value, int $fieldID, bool $isView, string $htmlType, bool $isSerialized): array {
@@ -2055,8 +2051,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    *   Helps decide how to behave when there are conflicts.
    *   -  A 'safe' value skips the merge if there are any un-resolved conflicts.
    *   -  Does a force merge otherwise (aggressive mode).
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -2413,8 +2407,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
    * grabbing them doing contact edits in general as well as imports etc.
    *
    * @param array $contacts
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    * @throws \CRM_Core_Exception_ResourceConflictException

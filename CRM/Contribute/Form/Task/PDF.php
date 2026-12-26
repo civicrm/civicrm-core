@@ -145,8 +145,6 @@ AND    {$this->_componentClause}";
 
   /**
    * Get an array of email IDS from which the back-office user may select the from field.
-   *
-   * @return array
    */
   public function getFromEmails(): array {
     return CRM_Core_BAO_Email::getFromEmail();

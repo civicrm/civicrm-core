@@ -126,7 +126,6 @@ class Tokens extends AutoService implements EventSubscriberInterface {
    * @param array $afform
    * @param int $contactId
    *
-   * @return string
    * @throws \Civi\Crypto\Exception\CryptoException
    */
   public static function createUrl($afform, $contactId): string {

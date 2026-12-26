@@ -58,8 +58,6 @@ class CRM_CiviImport_Form_MapField extends CRM_Import_Form_MapField {
   /**
    * This transforms the lists of fields for each contact type & component
    * into a single unified list suitable for select2.
-   *
-   * @return array
    */
   private function getFieldOptions(): array {
     $fields = $this->getFields();
@@ -113,8 +111,6 @@ class CRM_CiviImport_Form_MapField extends CRM_Import_Form_MapField {
 
   /**
    * Use the form name to create the tpl file name.
-   *
-   * @return string
    */
   public function getTemplateFileName(): string {
     return 'CRM/Import/MapField.tpl';
@@ -131,8 +127,6 @@ class CRM_CiviImport_Form_MapField extends CRM_Import_Form_MapField {
    * Get default values for the mapping.
    *
    * This looks up any saved mapping or derives them from the headers if possible.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

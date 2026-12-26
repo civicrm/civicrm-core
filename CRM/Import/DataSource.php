@@ -99,9 +99,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
    */
   private $tableName;
 
-  /**
-   * @return array|null
-   */
   public function getSelectFields(): ?array {
     return $this->selectFields;
   }
@@ -126,9 +123,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
     return $this;
   }
 
-  /**
-   * @return array|null
-   */
   public function getAggregateFields(): ?array {
     return $this->aggregateFields;
   }
@@ -164,8 +158,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
    * @param bool $nonAssociative
    *   Return as a non-associative array?
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getRows(bool $nonAssociative = TRUE): array {
@@ -181,7 +173,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
   /**
    * Get the next row.
    *
-   * @return array|null
    * @throws \CRM_Core_Exception
    */
   public function getRow(): ?array {
@@ -232,7 +223,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
   /**
    * Get the field names of the fields holding data in the import tracking table.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getDataFieldNames(): array {
@@ -255,7 +245,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
    * This is presented to the user in the MapField screen so
    * that can see what fields they are mapping.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public function getNumberOfColumns(): int {
@@ -281,8 +270,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
   /**
    * Get metadata about the datasource.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getDataSourceMetadata(): array {
@@ -295,8 +282,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
 
   /**
    * Get the table name for the import job.
-   *
-   * @return string|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -453,9 +438,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
     $this->queryResultObject = CRM_Core_DAO::executeQuery($query);
   }
 
-  /**
-   * @return string
-   */
   private function getSelectClause(): string {
     if ($this->getAggregateFields()) {
       $fields = [];
@@ -492,8 +474,6 @@ abstract class CRM_Import_DataSource implements DataSourceInterface {
 
   /**
    * Get the status filter clause.
-   *
-   * @return string
    */
   private function getStatusClause(): string {
     if (!empty($this->statuses)) {

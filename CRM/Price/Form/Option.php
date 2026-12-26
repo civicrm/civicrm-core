@@ -394,8 +394,6 @@ class CRM_Price_Form_Option extends CRM_Core_Form {
    * Check to see if this is within a price set that supports the specific component
    * @var string $extends separator encoded string of Component ids
    * @var string $component Component name
-   *
-   * @return bool
    */
   private function isComponentPriceOption(string $extends, string $component): bool {
     if (!CRM_Core_Component::isEnabled($component)) {

@@ -73,8 +73,6 @@ class CRM_Case_Form_Task extends CRM_Core_Form_Task {
 
   /**
    * Get the rows from the results to be pdf-d.
-   *
-   * @return array
    */
   protected function getRows(): array {
     $rows = [];
@@ -123,8 +121,6 @@ class CRM_Case_Form_Task extends CRM_Core_Form_Task {
 
   /**
    * Get the token processor schema required to list any tokens for this task.
-   *
-   * @return array
    */
   protected function getTokenSchema(): array {
     return ['contactId', 'caseId'];

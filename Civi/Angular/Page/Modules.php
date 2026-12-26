@@ -154,7 +154,6 @@ class Modules extends \CRM_Core_Page {
    * @param array $moduleNames
    *   List of module names.
    * @param \Civi\Angular\Manager $angular
-   * @return array
    */
   public function getMetadata(array $moduleNames, Manager $angular): array {
     $result = [];

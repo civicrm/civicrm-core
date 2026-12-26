@@ -154,9 +154,6 @@ class CRM_Core_BAO_UFGroupTest extends CiviUnitTestCase {
     $this->assertEquals(['CiviEvent', 'Profile'], $this->getUFJoinModules($ufGroupID));
   }
 
-  /**
-   * @return array
-   */
   protected function getUFJoinModules(int $ufGroupID): array {
     $modules = (array) \Civi\Api4\UFJoin::get(FALSE)
       ->addWhere('uf_group_id', '=', $ufGroupID)

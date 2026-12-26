@@ -60,7 +60,6 @@ class api_v4_OAuthProviderTest extends \PHPUnit\Framework\TestCase implements He
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

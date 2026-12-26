@@ -437,8 +437,6 @@ class CRM_Core_Payment_PayPalIPN {
   /**
    * Get the recurring contribution ID.
    *
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getContributionRecurID(): ?int {
@@ -464,8 +462,6 @@ class CRM_Core_Payment_PayPalIPN {
   /**
    * Get Contribution ID.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getContributionID(): int {
@@ -474,8 +470,6 @@ class CRM_Core_Payment_PayPalIPN {
 
   /**
    * Get contact id from parameters.
-   *
-   * @return int|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -489,7 +483,6 @@ class CRM_Core_Payment_PayPalIPN {
   /**
    * Get the contribution object.
    *
-   * @return \CRM_Contribute_BAO_Contribution
    * @throws \CRM_Core_Exception
    */
   protected function getContribution(): CRM_Contribute_BAO_Contribution {

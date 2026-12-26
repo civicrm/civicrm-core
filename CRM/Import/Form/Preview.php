@@ -157,15 +157,11 @@ abstract class CRM_Import_Form_Preview extends CRM_Import_Forms {
     return $buttons;
   }
 
-  /**
-   * @return string
-   */
   protected function getCancelURL(): string {
     return CRM_Utils_System::url(CRM_Utils_System::currentPath(), 'reset=1', FALSE, NULL, FALSE);
   }
 
   /**
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getPreviousURL(): string {

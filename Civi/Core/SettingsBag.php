@@ -335,8 +335,6 @@ class SettingsBag {
 
   /**
    * Get a list of all explicitly assigned values.
-   *
-   * @return array
    */
   public function exportValues(): array {
     return $this->values;
@@ -347,7 +345,6 @@ class SettingsBag {
    *
    * @param array $newValues
    *   Full list of all settings.
-   * @return void
    */
   public function importValues(array $newValues): void {
     $currentValues = $this->exportValues();

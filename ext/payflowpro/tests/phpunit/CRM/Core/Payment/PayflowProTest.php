@@ -139,8 +139,6 @@ class CRM_Core_Payment_PayflowProTest extends \PHPUnit\Framework\TestCase implem
    * Get some basic billing parameters.
    *
    * These are what are entered by the form-filler.
-   *
-   * @return array
    */
   protected function getBillingParams(): array {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');
@@ -214,8 +212,6 @@ class CRM_Core_Payment_PayflowProTest extends \PHPUnit\Framework\TestCase implem
 
   /**
    * Get the expected response from Payflow Pro for a single payment.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentResponses(): array {
     return [
@@ -237,8 +233,6 @@ class CRM_Core_Payment_PayflowProTest extends \PHPUnit\Framework\TestCase implem
 
   /**
    *  Get the expected request from Payflow Pro.
-   *
-   * @return array
    */
   public function getExpectedSinglePaymentRequests(): array {
     return [

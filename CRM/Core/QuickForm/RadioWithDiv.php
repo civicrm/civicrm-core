@@ -25,7 +25,6 @@ class CRM_Core_QuickForm_RadioWithDiv extends HTML_QuickForm_radio {
    *
    * @since     1.0
    * @access    public
-   * @return    string
    */
   public function toHtml(): string {
     $html = parent::toHtml();

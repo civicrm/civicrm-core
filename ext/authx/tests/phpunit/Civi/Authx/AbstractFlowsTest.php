@@ -261,7 +261,6 @@ class AbstractFlowsTest extends \PHPUnit\Framework\TestCase implements EndToEndI
   }
 
   /**
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getDemoCID(): int {

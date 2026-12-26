@@ -74,8 +74,6 @@ trait ContributionPageTestTrait {
    * @param array $priceSetParameters
    *   Currently if 'id' is passed in then no update is made, but this could change
    * @param string $identifier
-   *
-   * @return array
    */
   public function contributionPageCreatePaid(array $contributionPageValues, array $priceSetParameters = [], string $identifier = 'ContributionPage'): array {
     $contributionPageValues['is_monetary'] = TRUE;
@@ -521,8 +519,6 @@ trait ContributionPageTestTrait {
    * @param int|null $contributionPageID
    *   Will default to calling $this->>getContributionPageID()
    * @param array $urlParameters
-   *
-   * @return \Civi\Test\FormWrapper|\Civi\Test\FormWrappers\EventFormOnline|\Civi\Test\FormWrappers\EventFormParticipant|null
    */
   protected function submitOnlineContributionForm(array $submittedValues, ?int $contributionPageID = NULL, array $urlParameters = []): FormWrappers\EventFormParticipant|FormWrappers\EventFormOnline|FormWrapper|null {
     $form = $this->getTestForm('CRM_Contribute_Form_Contribution_Main', $submittedValues, ['id' => $contributionPageID ?: $this->getContributionPageID()] + $urlParameters)
@@ -532,7 +528,6 @@ trait ContributionPageTestTrait {
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   protected function membershipTypeCreateFree(): void {

@@ -89,8 +89,6 @@ class CRM_Import_FormsTest extends CiviUnitTestCase {
 
   /**
    * Get some default values to use when we don't care.
-   *
-   * @return array
    */
   protected function getDefaultValues(): array {
     return [

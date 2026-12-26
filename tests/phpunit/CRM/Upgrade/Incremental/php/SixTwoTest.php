@@ -121,8 +121,6 @@ class CRM_Upgrade_Incremental_php_SixTwoTest extends CiviUnitTestCase {
    * After some confusion the correct contact ID field for membership imports is Contact.id.
    *
    * https://github.com/civicrm/civicrm-core/pull/33110
-   *
-   * @return void
    */
   public function testUpdateMembershipUserJobs(): void {
     $mapping = Mapping::create(FALSE)
@@ -162,7 +160,6 @@ class CRM_Upgrade_Incremental_php_SixTwoTest extends CiviUnitTestCase {
    * These fields are available in contribution import with civiimport but not other imports &
    * were missed out in 6.1
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function testUpdateContributionUserJobs(): void {

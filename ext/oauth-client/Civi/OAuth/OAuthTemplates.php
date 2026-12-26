@@ -33,7 +33,6 @@ class OAuthTemplates extends AutoService {
    *   Local ID of the OAuthClient
    * @param string $template
    *   Symbolic name of the template.
-   * @return array|null
    */
   public function getByClientId(int $clientId, string $template): ?array {
     $client = OAuthClient::get(FALSE)

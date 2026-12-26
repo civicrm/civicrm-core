@@ -9,7 +9,6 @@ class CRM_AfformAdmin_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Obsolete upgrade step, no longer does anything
    *
-   * @return bool
    * @throws Exception
    */
   public function upgrade_0001(): bool {
@@ -21,7 +20,6 @@ class CRM_AfformAdmin_Upgrader extends CRM_Extension_Upgrader_Base {
    * Delete the old afAdminFormSubmissionList if a local copy exists,
    * as it will override the civicrm/admin/afform/submissions path and cause errors.
    *
-   * @return bool
    * @throws Exception
    */
   public function upgrade_0002(): bool {

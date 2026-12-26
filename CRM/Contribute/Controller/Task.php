@@ -16,8 +16,6 @@ class CRM_Contribute_Controller_Task extends CRM_Core_Controller_Task {
 
   /**
    * Get the name used to construct the class.
-   *
-   * @return string
    */
   public function getEntity():string {
     return 'Contribution';
@@ -25,8 +23,6 @@ class CRM_Contribute_Controller_Task extends CRM_Core_Controller_Task {
 
   /**
    * Get the available tasks for the entity.
-   *
-   * @return array
    */
   public function getAvailableTasks():array {
     return CRM_Contribute_Task::tasks();

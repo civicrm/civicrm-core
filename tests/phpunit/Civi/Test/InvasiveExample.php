@@ -24,9 +24,6 @@ class InvasiveExample {
 
   private static $protectedStaticField = 20;
 
-  /**
-   * @return int
-   */
   private function getPrivateField(): int {
     return $this->privateField;
   }
@@ -40,9 +37,6 @@ class InvasiveExample {
     return $this->privateField * 10000;
   }
 
-  /**
-   * @return int
-   */
   protected static function getProtectedStaticField(): int {
     return self::$protectedStaticField;
   }

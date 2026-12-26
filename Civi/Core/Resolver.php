@@ -111,7 +111,6 @@ class Resolver {
    * Look the callback and its reflective metadata.
    *
    * @param string|array $id
-   * @return \ReflectionFunctionAbstract|null
    */
   public function getReflector($id): ?\ReflectionFunctionAbstract {
     $callback = $this->get($id); /* normalize */

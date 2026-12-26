@@ -75,8 +75,6 @@ class CRM_Contact_Form_DedupeFind extends CRM_Admin_Form {
 
   /**
    * Set the default values for the form.
-   *
-   * @return array
    */
   public function setDefaultValues(): array {
     $this->_defaults['limit'] = Civi::settings()->get('dedupe_default_limit');
@@ -110,8 +108,6 @@ class CRM_Contact_Form_DedupeFind extends CRM_Admin_Form {
    *
    * @todo  - could this ever really be NULL - the retrieveValue does not
    * use $abort so maybe.
-   *
-   * @return int|null
    */
   public function getDedupeRuleGroupID(): ?int {
     return $this->dedupeRuleGroupID;

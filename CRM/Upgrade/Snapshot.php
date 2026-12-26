@@ -234,7 +234,6 @@ class CRM_Upgrade_Snapshot {
    *   MINOR versions". Thus, on v5.60, you could delete any snapshots
    *   predating 5.56.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    * @noinspection PhpUnusedParameterInspection
    */

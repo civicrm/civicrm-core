@@ -11,9 +11,6 @@ class EventFormParticipant extends FormWrapper {
    */
   protected $form;
 
-  /**
-   * @return int
-   */
   public function getEventID(): int {
     return $this->form->getEventID();
   }

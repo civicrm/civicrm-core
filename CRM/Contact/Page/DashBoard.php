@@ -47,8 +47,6 @@ class CRM_Contact_Page_DashBoard extends CRM_Core_Page {
 
   /**
    * Get community message output.
-   *
-   * @return string
    */
   protected function getCommunityMessageOutput(): string {
     $communityMessages = CRM_Core_CommunityMessages::create();

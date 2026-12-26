@@ -302,7 +302,6 @@ class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType {
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    * @internal transitional function.
    */

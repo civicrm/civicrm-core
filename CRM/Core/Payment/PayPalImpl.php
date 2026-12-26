@@ -75,9 +75,6 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
    */
   protected $guzzleClient;
 
-  /**
-   * @return \GuzzleHttp\Client
-   */
   public function getGuzzleClient(): \GuzzleHttp\Client {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }
@@ -132,8 +129,6 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
    * The exists to support historical event form logic where emails are sent
    * & the form postProcess hook is called before redirecting the browser where
    * the user is redirected.
-   *
-   * @return bool
    */
   public function supportsNoReturn(): bool {
     $billingMode = (int) $this->_paymentProcessor['billing_mode'];
@@ -146,8 +141,6 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
    * The exists to support historical event form logic where emails are sent
    * & the form postProcess hook is called before redirecting the browser where
    * the user is redirected.
-   *
-   * @return bool
    */
   public function supportsNoReturnForRecurring(): bool {
     $billingMode = (int) $this->_paymentProcessor['billing_mode'];

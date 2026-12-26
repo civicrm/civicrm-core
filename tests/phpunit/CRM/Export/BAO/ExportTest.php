@@ -1382,8 +1382,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get reasons that a contact is not postalable.
-   *
-   * @return array
    */
   public static function getReasonsNotToMail(): array {
     return [
@@ -1395,8 +1393,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Set up household for tests.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -1466,8 +1462,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get fields returned from additionalFields function.
-   *
-   * @return array
    */
   public static function additionalFieldsDataProvider(): array {
     return [
@@ -1552,8 +1546,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    *
    * @param bool $isContactMode
    *   Are we in contact mode or not
-   *
-   * @return array
    */
   protected static function getBasicReturnProperties($isContactMode): array {
     $returnProperties = [
@@ -1650,8 +1642,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get return properties for pledges.
-   *
-   * @return array
    */
   public static function getPledgeReturnProperties(): array {
     return [
@@ -1688,8 +1678,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get membership return properties.
-   *
-   * @return array
    */
   public static function getMembershipReturnProperties(): array {
     return [
@@ -1716,8 +1704,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get return properties for events.
-   *
-   * @return array
    */
   public static function getEventReturnProperties(): array {
     return [
@@ -1751,8 +1737,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get return properties for activities.
-   *
-   * @return array
    */
   public static function getActivityReturnProperties(): array {
     return [
@@ -1782,8 +1766,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get return properties for Case.
-   *
-   * @return array
    */
   public static function getCaseReturnProperties(): array {
     return [
@@ -1815,8 +1797,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get return properties for contribution.
-   *
-   * @return array
    */
   public static function getContributionReturnProperties(): array {
     return [
@@ -1956,8 +1936,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get expected return column output for participant mode return all columns.
-   *
-   * @return array
    */
   public static function getAllSpecifiableParticipantReturnColumns(): array {
     return [
@@ -1994,9 +1972,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
     ];
   }
 
-  /**
-   * @return array
-   */
   public static function getAllSpecifiableParticipantReturnFields(): array {
     return [
       0 =>
@@ -2185,8 +2160,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get comprehensive sql columns output.
-   *
-   * @return array
    */
   public static function getSqlColumnsOutput(): array {
     return [
@@ -2333,8 +2306,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get the definition for activity headers.
-   *
-   * @return array
    */
   protected static function getActivityHeaderDefinition(): array {
     return [
@@ -2360,8 +2331,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get the definition for case headers.
-   *
-   * @return array
    */
   protected static function getCaseHeaderDefinition(): array {
     return [
@@ -2388,8 +2357,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get the definition for contribute headers.
-   *
-   * @return array
    */
   protected static function getContributeHeaderDefinition(): array {
     return [
@@ -2431,8 +2398,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get the definition for event headers.
-   *
-   * @return array
    */
   protected static function getParticipantHeaderDefinition(): array {
     return [
@@ -2462,8 +2427,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get the definition for member headers.
-   *
-   * @return array
    */
   protected static function getMemberHeaderDefinition(): array {
     return [
@@ -2486,8 +2449,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get the definition for pledge headers.
-   *
-   * @return array
    */
   protected static function getPledgeHeaderDefinition(): array {
     return [
@@ -2522,8 +2483,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    * Get the column definition for exports.
    *
    * @param bool $isContactExport
-   *
-   * @return array
    */
   protected static function getBasicSqlColumnDefinition($isContactExport): array {
     $columns = [
@@ -2622,8 +2581,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get Case SQL columns.
-   *
-   * @return array
    */
   protected static function getCaseSqlColumns(): array {
     return [
@@ -2650,8 +2607,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get activity sql columns.
-   *
-   * @return array
    */
   protected static function getActivitySqlColumns(): array {
     return [
@@ -2677,8 +2632,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get participant sql columns.
-   *
-   * @return array
    */
   protected static function getParticipantSqlColumns(): array {
     return [
@@ -2708,8 +2661,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get contribution sql columns.
-   *
-   * @return array
    */
   public static function getContributionSqlColumns(): array {
     return [
@@ -2829,8 +2780,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get pledge sql columns.
-   *
-   * @return array
    */
   public static function getPledgeSqlColumns(): array {
     return [
@@ -2863,8 +2812,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
 
   /**
    * Get membership sql columns.
-   *
-   * @return array
    */
   public static function getMembershipSqlColumns(): array {
     return [

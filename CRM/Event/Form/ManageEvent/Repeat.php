@@ -202,8 +202,6 @@ class CRM_Event_Form_ManageEvent_Repeat extends CRM_Event_Form_ManageEvent {
    * and returns array of ids with no registrations
    *
    * @param mixed $eventID string, int or object
-   *
-   * @return array
    */
   public static function checkRegistrationForEvents($eventID): array {
     $eventIdsWithNoRegistration = [];

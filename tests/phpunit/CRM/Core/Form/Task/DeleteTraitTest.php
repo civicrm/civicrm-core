@@ -29,8 +29,6 @@ class CRM_Core_Form_Task_DeleteTraitTest extends CiviCaseTestCase {
 
   /**
    * Data provider for task delete forms using DeleteTrait.
-   *
-   * @return array
    */
   public static function deleteTaskFormDataProvider(): array {
     return [

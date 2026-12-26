@@ -13,9 +13,6 @@ class DuplicateContactCheck {
 
   const MIN_LENGTH = 3;
 
-  /**
-   * @return array
-   */
   public static function getSettings(): array {
     // The lookup itself is ACL-checked; this just avoids firing requests that
     // cannot return anything, e.g. for an anonymous user on a public form.

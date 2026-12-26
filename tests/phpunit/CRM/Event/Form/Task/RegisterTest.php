@@ -23,8 +23,6 @@ class CRM_Event_Form_Task_RegisterTest extends CiviUnitTestCase {
    * Test that duplicate participants are not registered.
    *
    * @dataProvider participantDataProvider
-   *
-   * @return void
    */
   public function testRegisterDuplicateParticipant(array $participantValues, bool $isDuplicate): void {
     $event = $this->eventCreateUnpaid();

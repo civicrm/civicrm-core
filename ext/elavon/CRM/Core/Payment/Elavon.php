@@ -53,9 +53,6 @@ class CRM_Core_Payment_Elavon extends CRM_Core_Payment {
    */
   protected $guzzleClient;
 
-  /**
-   * @return \GuzzleHttp\Client
-   */
   public function getGuzzleClient(): \GuzzleHttp\Client {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }

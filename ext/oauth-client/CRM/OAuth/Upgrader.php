@@ -9,7 +9,6 @@ class CRM_OAuth_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Add support for OAuthContactToken
    *
-   * @return bool
    * @throws Exception
    */
   public function upgrade_0001(): bool {
@@ -21,7 +20,6 @@ class CRM_OAuth_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Add support for tenancy
    *
-   * @return bool
    * @throws Exception
    */
   public function upgrade_5581(): bool {

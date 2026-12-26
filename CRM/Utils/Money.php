@@ -200,7 +200,6 @@ class CRM_Utils_Money {
    * @param string $currency
    * @param int $numberOfPlaces
    *
-   * @return string
    * @throws \Brick\Money\Exception\UnknownCurrencyException
    */
   protected static function formatLocaleNumeric(string $amount, $locale = NULL, $currency = NULL, $numberOfPlaces = 2): string {
@@ -225,8 +224,6 @@ class CRM_Utils_Money {
    *
    * @param string|float $amount
    * @param int $numberOfPlaces
-   *
-   * @return string
    */
   public static function formatUSLocaleNumericRounded($amount, int $numberOfPlaces): string {
     if (!extension_loaded('intl') || !is_numeric($amount)) {

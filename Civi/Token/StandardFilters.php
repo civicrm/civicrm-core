@@ -22,8 +22,6 @@ class StandardFilters {
    * @param string $format
    *   The format of the active template ('text/plain' or 'text/html').
    *
-   * @return string
-   *
    * @throws \CRM_Core_Exception
    * @noinspection PhpUnusedParameterInspection
    */
@@ -46,8 +44,6 @@ class StandardFilters {
    * @param string $value
    * @param array $filter
    * @param string $format
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    * @noinspection PhpUnusedParameterInspection
@@ -74,8 +70,6 @@ class StandardFilters {
    * @param string $value
    * @param array $filter
    * @param string $format
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    * @noinspection PhpUnusedParameterInspection
@@ -106,7 +100,6 @@ class StandardFilters {
    * @param array $filter
    * @param string $format
    *
-   * @return int
    * @noinspection PhpUnusedParameterInspection
    */
   public static function boolean($value, array $filter, string $format): int {

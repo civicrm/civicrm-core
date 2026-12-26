@@ -192,7 +192,6 @@ class CryptoToken extends AutoService {
    *
    * @param string $token
    *
-   * @return array
    * @throws \Civi\Crypto\Exception\CryptoException
    */
   public function parse($token): array {
@@ -210,9 +209,6 @@ class CryptoToken extends AutoService {
     return $tokenData;
   }
 
-  /**
-   * @return CryptoRegistry
-   */
   protected function getRegistry(): CryptoRegistry {
     if ($this->registry === NULL) {
       $this->registry = \Civi::service('crypto.registry');

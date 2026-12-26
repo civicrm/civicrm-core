@@ -27,9 +27,6 @@ class CRM_Core_Smarty_plugins_CrmScopeTest extends CiviUnitTestCase {
     parent::tearDown();
   }
 
-  /**
-   * @return array
-   */
   public static function scopeCases(): array {
     $cases = [];
     $cases[] = ['', '{crmScope}{/crmScope}'];

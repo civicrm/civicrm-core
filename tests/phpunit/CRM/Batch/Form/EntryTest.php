@@ -382,7 +382,6 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
   /**
    * Data provider for test process membership.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -497,7 +496,6 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
   /**
    * Create a campaign.
    *
-   * @return mixed
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

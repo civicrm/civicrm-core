@@ -22,7 +22,6 @@ trait CRM_Contact_Form_Edit_OpenIDBlockTrait {
   use CRM_Contact_Form_Edit_BlockTrait;
 
   /**
-   * @return \Civi\Api4\Generic\Result
    * @throws \CRM_Core_Exception
    */
   public function getExistingOpenIDs(): Result {
@@ -34,7 +33,6 @@ trait CRM_Contact_Form_Edit_OpenIDBlockTrait {
    *
    * This reflects historical form requirements.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getExistingOpenIDsReIndexed(): array {

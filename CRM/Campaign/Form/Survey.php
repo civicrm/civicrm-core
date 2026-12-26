@@ -103,7 +103,6 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
    *
    * @api supported for external use.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getSurveyID(): ?int {
@@ -282,9 +281,6 @@ class CRM_Campaign_Form_Survey extends CRM_Core_Form {
     }
   }
 
-  /**
-   * @return string
-   */
   public function getTemplateFileName(): string {
     if ($this->_surveyId <= 0 || $this->controller->getPrint()) {
       return parent::getTemplateFileName();

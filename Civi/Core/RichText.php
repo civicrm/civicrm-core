@@ -120,8 +120,6 @@ class RichText extends \Civi\Core\Service\AutoService {
 
   /**
    * Get list of all available rich-text formats.
-   *
-   * @return array
    */
   public function getFormats(): array {
     $this->formats ??= $this->loadFormats();

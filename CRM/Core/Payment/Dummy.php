@@ -175,8 +175,6 @@ class CRM_Core_Payment_Dummy extends CRM_Core_Payment {
    * Currently Paypal express supports this, with a redirect to paypal after the 'Main' form is submitted in the
    * contribution page. This token can then be processed at the confirm phase. Although this flow 'looks' like the
    * 'notify' flow a key difference is that in the notify flow they don't have to return but in this flow they do.
-   *
-   * @return bool
    */
   protected function supportsPreApproval(): bool {
     return $this->supports['PreApproval'] ?? FALSE;

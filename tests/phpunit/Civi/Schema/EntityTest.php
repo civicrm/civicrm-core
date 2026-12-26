@@ -31,8 +31,6 @@ class EntityTest extends \CiviUnitTestCase {
 
   /**
    * Ensures getFields returns expected results and tests the `civi.entity.fields` listener.
-   *
-   * @return void
    */
   public function testGetFieldsWithHookAlterations(): void {
     $dispatcher = \Civi::service('dispatcher');

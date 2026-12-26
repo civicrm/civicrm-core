@@ -596,7 +596,6 @@ class CRM_Core_BAO_CustomField extends CRM_Core_DAO_CustomField {
    *   Short name (custom_123) or long name (GroupName.FieldName)
    *
    * @see self::getShortNameFromLongName()
-   * @return array|null
    * @throws CRM_Core_Exception
    */
   public static function getFieldByName(string $name): ?array {
@@ -2785,7 +2784,6 @@ WHERE      f.id IN ($ids)";
 
   /**
    * Get api4 entity name for this field
-   * @return string
    */
   public function getEntityName(): string {
     $customGroup = self::getField($this->id)['custom_group'];
@@ -2842,7 +2840,6 @@ WHERE      f.id IN ($ids)";
    * @param string $operation
    *   add|modify|delete
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function prepareCreateParams($field, $operation): array {

@@ -28,8 +28,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    *
    * The trait's own stub otherwise takes precedence over the parent
    * class's implementation, since traits are resolved before inheritance.
-   *
-   * @return int|null
    */
   public function getContributionID(): ?int {
     return parent::getContributionID();
@@ -44,8 +42,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getContributionPageID(): ?int {
     return NULL;
@@ -60,8 +56,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getContributionRecurID(): ?int {
     return NULL;
@@ -76,8 +70,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getPledgeBlockID(): ?int {
     return NULL;
@@ -86,7 +78,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   /**
    * Set variables up before form is built.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function preProcess(): void {
@@ -232,24 +223,18 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
 
   /**
    * Process the form submission.
-   *
-   *
-   * @return void
    */
   public function postProcess(): void {
   }
 
   /**
    * Return a descriptive name for the page, used in wizard header
-   *
-   * @return string
    */
   public function getTitle(): string {
     return ts('Thank You Page');
   }
 
   /**
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getPCPBlockID(): ?int {

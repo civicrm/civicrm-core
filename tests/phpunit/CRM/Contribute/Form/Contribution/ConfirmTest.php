@@ -1382,8 +1382,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
 
   /**
    * Get the just-created contribution.
-   *
-   * @return array
    */
   protected function getCreatedContribution(): array {
     return $this->callAPISuccessGetSingle('Contribution', [
@@ -1879,7 +1877,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
 
   /**
    * Basic setup for membership tests.
-   * @return array
    */
   public function setupMembershipContributionPage($isLoggedIn = TRUE): array {
     if ($isLoggedIn) {

@@ -230,8 +230,6 @@ class CRM_Contact_BAO_ContactType extends CRM_Contact_DAO_ContactType {
    * @param bool $all
    * @param bool $isSeparator
    * @param string $separator
-   *
-   * @return array
    */
   public static function getSelectElements(
     $all = FALSE,

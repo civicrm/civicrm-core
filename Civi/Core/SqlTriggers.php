@@ -326,8 +326,6 @@ class SqlTriggers extends \Civi\Core\Service\AutoService {
    *   Row from getExistingTriggers().
    * @param array $desired
    *   Entry from buildTriggers().
-   *
-   * @return bool
    */
   protected function triggerMatches(array $existing, array $desired): bool {
     return $existing['table'] === $desired['table']

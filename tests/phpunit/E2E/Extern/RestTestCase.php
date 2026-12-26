@@ -37,8 +37,6 @@ abstract class E2E_Extern_RestTestCase extends CiviEndToEndTestCase {
    *
    * The former better documentation, tooling, and compatibility. The latter is conflicted
    * is some cases.
-   *
-   * @return bool
    */
   abstract protected static function isOldQSupported(): bool;
 

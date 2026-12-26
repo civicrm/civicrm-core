@@ -43,9 +43,6 @@ class CRM_Dedupe_MergeHandler {
    */
   protected $migrationInfo = [];
 
-  /**
-   * @return array
-   */
   public function getMigrationInfo(): array {
     return $this->migrationInfo;
   }

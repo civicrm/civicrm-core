@@ -398,8 +398,6 @@ AND        a.is_deleted = 0
   /**
    * @param $activityTypeXML
    * @param array $params
-   *
-   * @return bool
    */
   public function createActivity($activityTypeXML, &$params): bool {
     $activityTypeName = (string) $activityTypeXML->name;

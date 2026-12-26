@@ -69,8 +69,6 @@ class CRM_Contact_BAO_Query_Hook {
    * Get the fields that are available in the 'contact context'.
    *
    * For example exporting contacts should not include fields for grants etc.
-   *
-   * @return array
    */
   public function getContactFields(): array {
     $extFields = [];

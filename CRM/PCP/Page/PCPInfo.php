@@ -286,9 +286,6 @@ class CRM_PCP_Page_PCPInfo extends CRM_Core_Page {
     parent::run();
   }
 
-  /**
-   * @return string
-   */
   public function getTemplateFileName(): string {
     if ($this->_id) {
       $templateFile = "CRM/PCP/Page/{$this->_id}/PCPInfo.tpl";

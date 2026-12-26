@@ -148,16 +148,10 @@ class BasicPipeClient {
     return $this;
   }
 
-  /**
-   * @return int
-   */
   public function getBufferSize(): int {
     return $this->bufferSize;
   }
 
-  /**
-   * @return array|NULL
-   */
   public function getWelcome(): ?array {
     return $this->welcome['Civi::pipe'] ?? NULL;
   }

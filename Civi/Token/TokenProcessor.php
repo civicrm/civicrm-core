@@ -409,8 +409,6 @@ class TokenProcessor {
    *   A function which visits (and substitutes) each token.
    *   function(?string $fullToken, ?string $entity, ?string $field, ?array $modifier)
    * @param string|null $format
-   *
-   * @return string
    */
   public function visitTokens(string $expression, callable $callback, ?string $format = 'text/html'): string {
     // Regex examples: '{foo.bar}', '{foo.bar|whiz}', '{foo.bar|whiz:"bang"}', '{foo.bar|whiz:"bang":"bang"}'

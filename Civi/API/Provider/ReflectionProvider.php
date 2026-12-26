@@ -19,9 +19,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class ReflectionProvider implements EventSubscriberInterface, ProviderInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.resolve' => [

@@ -1261,8 +1261,6 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
 
   /**
    * Get case ID.
-   *
-   * @return int
    */
   protected function getCaseID(): int {
     if (!isset($this->ids['Case'][0])) {
@@ -1287,9 +1285,6 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     return $this->ids['Case'][0];
   }
 
-  /**
-   * @return int
-   */
   protected function getContactID(): int {
     if (!isset($this->ids['Contact'][0])) {
       $this->ids['Contact'][0] = $this->individualCreate();
@@ -1477,7 +1472,6 @@ $text
    * @param bool $passPhoneTypeInContactDetails
    * @param array $additionalContactParams additional contact creation params
    *
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -2030,7 +2024,6 @@ $text
 
   /**
    * Dataprovider for testTargetAssigneeVariations
-   * @return array
    */
   public static function targetAndAssigneeProvider():array {
     return [
@@ -2618,8 +2611,6 @@ $text
 
   /**
    * Get a campaign id - creating one if need be.
-   *
-   * @return int
    */
   protected function getCampaignID(): int {
     if (!isset($this->ids['Campaign'][0])) {
@@ -2635,8 +2626,6 @@ $text
    * Get the email ids of the given contacts, as the email form's 'to' value.
    *
    * @param int[] $contactIDs
-   *
-   * @return string
    */
   protected function getEmailIDs(array $contactIDs): string {
     return implode(',', Email::get(FALSE)

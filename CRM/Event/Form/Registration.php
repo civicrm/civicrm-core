@@ -65,7 +65,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * int) - call this first wherever an event might not have one, e.g. a
    * free event with no price set at all.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function hasOrder(): bool {
@@ -74,8 +73,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get all the submitted values for all the forms in the sequence.
-   *
-   * @return array
    */
   protected function getAllSubmittedValues(): array {
     $moneyFieldNames = $this->getPriceMoneyFieldNames();
@@ -137,8 +134,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * precedence. Reading via exportValues() (session-backed) rather than a
    * live object also means this is reliable regardless of whether Register/
    * Confirm ran in this request or an earlier one in the same wizard.
-   *
-   * @return array
    */
   protected function getMainFormValues(): array {
     $values = [];
@@ -184,8 +179,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   /**
    * Get the selected Event ID.
    *
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -225,8 +218,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return array
    */
   public function getPriceFieldMetaData(): array {
     if (!empty($this->_values['fee'])) {
@@ -613,9 +604,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   }
 
-  /**
-   * @return bool
-   */
   protected function isProcessRegistrationInRealTime(): bool {
     return !$this->_allowWaitlist && !$this->_requireApproval;
   }
@@ -1117,7 +1105,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @param array $fields
    *   Submitted values.
    *
-   * @return \CRM_Financial_BAO_Order
    * @throws \CRM_Core_Exception
    */
   protected function getOrderForValidatingInput(array $fields): CRM_Financial_BAO_Order {
@@ -1133,8 +1120,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Get the form context.
    *
    * This is important for passing to the buildAmount hook as CiviDiscount checks it.
-   *
-   * @return string
    */
   public function getFormContext(): string {
     return 'event';
@@ -1146,7 +1131,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @param int $contactID
    * @param $participantNumber
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function addParticipant($contactID, $participantNumber): int {
@@ -1165,7 +1149,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @param int $contactID
    * @param $participantNumber
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getParticipantParams($contactID, $participantNumber): array {
@@ -1207,7 +1190,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * is ignored. But if it is set for any then we need to consider the count for all. If it is
    * unset it counts as zero.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function getPriceSetFieldsSubjectToParticipantCount(): array {
@@ -1288,7 +1270,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   /**
    * Get the used seat count for the price value option
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getUsedSeatsCount(int $priceFieldValueID) : int {
@@ -1416,8 +1397,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Get the primary participant ID.
    *
    * Wrapper for getParticipantID to make the intent clear.
-   *
-   * @return int|null
    */
   public function getPrimaryParticipantID(): ?int {
     return $this->getParticipantID();
@@ -1442,8 +1421,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getContributionID(): ?int {
     return $this->get('contributionID');
@@ -1733,8 +1710,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * odd behaviour whereby sometimes the fetched value is text. We need to wean
    * the places that access it off this...
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getAvailableSpaces(): int {
@@ -1924,8 +1899,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @param int $participantIndex
    *   0 for the primary participant (Register/Confirm/ThankYou), 1+ for an
    *   additional participant (the Nth AdditionalParticipant page).
-   *
-   * @return array
    */
   protected function getSubmittedParticipantValues(int $participantIndex = 0): array {
     $pageName = $this->getParticipantPageName($participantIndex);
@@ -1936,7 +1909,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   }
 
   /**
-   * @return string
    * @throws \Random\RandomException
    */
   protected function getInvoiceID(): string {
@@ -1980,8 +1952,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Get the status to register a participant with if the event is full
    * (and has a waitlist) or requires approval - these take priority over
    * any other status.
-   *
-   * @return int|null
    */
   protected function getWaitlistOrApprovalStatusID(): ?int {
     if ($this->_allowWaitlist) {
@@ -2259,8 +2229,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get redirect URL to send folks back to event info page is registration not available.
-   *
-   * @return string
    */
   private function getInfoPageUrl(): string {
     return CRM_Utils_System::url('civicrm/event/info', 'reset=1&id=' . $this->getEventID(),
@@ -2270,8 +2238,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * Get the discount ID.
-   *
-   * @return int|null
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -2287,8 +2253,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   /**
    * This function sets the default values for the form in edit/view mode.
-   *
-   * @return array
    */
   protected function setFeeDefaults(): array {
     $defaults = [];
@@ -2472,8 +2436,6 @@ SELECT  id, html_type
   /**
    * Get the price set ID for the event.
    *
-   * @return int|null
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -2496,8 +2458,6 @@ SELECT  id, html_type
 
   /**
    * Is the price set quick config.
-   *
-   * @return bool
    */
   public function isQuickConfig(): bool {
     return $this->getPriceSetID() && CRM_Price_BAO_PriceSet::isQuickConfig($this->getPriceSetID());
@@ -2607,8 +2567,6 @@ SELECT  id, html_type
    *
    * If so there will need to be a check to ensure the number used does not
    * exceed it.
-   *
-   * @return bool
    */
   protected function isMaxValueValidationRequired(): bool {
     foreach ($this->getPriceFieldMetaData() as $field) {
@@ -2623,8 +2581,6 @@ SELECT  id, html_type
 
   /**
    * Is this event configured to show the payment processors on the confirmation form?
-   *
-   * @return bool
    */
   protected function isShowPaymentOnConfirm(): bool {
     $showPaymentOnConfirm = (
@@ -2644,15 +2600,12 @@ SELECT  id, html_type
    * payment_processor_id is never submitted there and the event's
    * is_pay_later flag can be left stale if the event was made free after
    * being monetary.
-   *
-   * @return bool
    */
   public function isPayLater(): bool {
     return $this->isPaidEvent() && $this->getEventValue('is_pay_later') && empty($this->getSubmittedValue('payment_processor_id'));
   }
 
   /**
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function isPaidEvent(): bool {
@@ -2667,8 +2620,6 @@ SELECT  id, html_type
    * Get the line items for the whole order - including additional participants.
    *
    * @api Supported for external use.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -2690,8 +2641,6 @@ SELECT  id, html_type
    * Events with no price set at all (getPriceSetID() returns NULL) have
    * nothing to total and return 0.
    *
-   * @return float
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getOrderTotalAmount(): float {
@@ -2707,8 +2656,6 @@ SELECT  id, html_type
    *
    * Events with no price set at all (getPriceSetID() returns NULL) have
    * nothing to total and return 0.
-   *
-   * @return float
    *
    * @throws \CRM_Core_Exception
    */

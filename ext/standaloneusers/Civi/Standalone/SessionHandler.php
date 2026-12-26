@@ -32,8 +32,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
   /**
    * Closes the current session. This function is automatically executed when
    * closing the session, or explicitly via session_write_close()
-   *
-   * @return bool
    */
   public function close(): bool {
     $this->db->commit();
@@ -52,8 +50,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
 
   /**
    * Create a unique session ID
-   *
-   * @return string
    */
   public function create_sid(): string {
     return bin2hex(random_bytes(32));
@@ -64,7 +60,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
    * session_destroy() and when session_decode() fails
    *
    * @param string $id
-   * @return bool
    */
   public function destroy($id): bool {
     Session::destroy($this->db, $id);
@@ -92,7 +87,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
    *
    * @param string $path
    * @param string $name
-   * @return bool
    */
   public function open($path, $name): bool {
     $this->db = \CRM_Utils_SQL::connect(\CRM_Core_Config::singleton()->dsn);
@@ -106,7 +100,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
    * Called right after the session starts or when session_start() is called
    *
    * @param string $id
-   * @return string
    */
   public function read($id): string {
     return $this->data ?? '';
@@ -118,7 +111,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
    *
    * @param string $id
    * @param string $data
-   * @return bool
    */
   public function updateTimestamp($id, $data): bool {
     Session::write($this->db, $id);
@@ -132,7 +124,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
    * is to be started, a session ID is supplied and session.use_strict_mode is enabled.
    *
    * @param string $id
-   * @return bool
    */
   public function validateId($id): bool {
     $session = Session::read($this->db, $id);
@@ -153,7 +144,6 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface, Ses
    *
    * @param string $id
    * @param string $data
-   * @return bool
    */
   public function write($id, $data): bool {
     Session::write($this->db, $id, $data);

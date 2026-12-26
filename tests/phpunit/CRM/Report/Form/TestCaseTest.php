@@ -30,9 +30,6 @@ class CRM_Report_Form_TestCaseTest extends CiviReportTestCase {
     'civicrm_contribution',
   ];
 
-  /**
-   * @return array
-   */
   public static function dataProvider(): array {
     $testCaseA = [
       'CRM_Report_Form_Contribute_Detail',
@@ -63,9 +60,6 @@ class CRM_Report_Form_TestCaseTest extends CiviReportTestCase {
     ];
   }
 
-  /**
-   * @return array
-   */
   public static function badDataProvider(): array {
     return [
       // This test-case is bad because the report data does not match the

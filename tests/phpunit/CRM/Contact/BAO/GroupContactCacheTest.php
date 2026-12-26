@@ -326,8 +326,6 @@ class CRM_Contact_BAO_GroupContactCacheTest extends CiviUnitTestCase {
 
   /**
    * Set up a smart group testing scenario.
-   *
-   * @return array
    */
   protected function setupSmartGroup(): array {
     try {

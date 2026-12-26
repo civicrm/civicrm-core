@@ -187,9 +187,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
     }
   }
 
-  /**
-   * @return array
-   */
   public static function dataProvider(): array {
     return [
       'Exclude static group 3' => [

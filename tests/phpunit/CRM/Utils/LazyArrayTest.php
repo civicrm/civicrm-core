@@ -89,9 +89,6 @@ class CRM_Utils_LazyArrayTest extends CiviUnitTestCase {
     $this->assertSame(4, count($copy));
   }
 
-  /**
-   * @return \CRM_Utils_LazyArray
-   */
   private function createFruitBasket(): \CRM_Utils_LazyArray {
     return new CRM_Utils_LazyArray(function () {
       yield 'a' => 'apple';
@@ -100,9 +97,6 @@ class CRM_Utils_LazyArrayTest extends CiviUnitTestCase {
     });
   }
 
-  /**
-   * @return \CRM_Utils_LazyArray
-   */
   private function createSeaRecords(): \CRM_Utils_LazyArray {
     return new CRM_Utils_LazyArray(function () {
       return [

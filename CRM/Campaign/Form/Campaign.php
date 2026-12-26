@@ -139,7 +139,6 @@ class CRM_Campaign_Form_Campaign extends CRM_Core_Form {
    * Set default values for the form. Note that in edit/view mode
    * the default values are retrieved from the database
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function setDefaultValues(): array {

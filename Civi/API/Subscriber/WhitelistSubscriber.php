@@ -25,9 +25,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class WhitelistSubscriber implements EventSubscriberInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.authorize' => ['onApiAuthorize', Events::W_EARLY],

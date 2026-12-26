@@ -35,7 +35,6 @@ trait CRM_Core_Resources_CollectionAdderTrait {
    * Locate the 'settings' snippet.
    *
    * @param array $options
-   * @return array
    * @see CRM_Core_Resources_CollectionTrait::findCreateSettingSnippet()
    */
   abstract public function &findCreateSettingSnippet($options = []): array;

@@ -70,8 +70,6 @@ class CRM_Core_BAO_TranslateGetWrapper {
    *
    * @param array $languages
    *   Field name => language, for the fields actually used.
-   *
-   * @return string|null
    */
   protected function pickLanguage(array $languages): ?string {
     if (!$languages) {

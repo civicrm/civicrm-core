@@ -58,8 +58,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Get the entity being acted on.
-   *
-   * @return string
    */
   protected function getEntity(): string {
     if (property_exists($this, 'entity')) {
@@ -84,8 +82,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param string $key
    *   Identifier - generally keys map to data type - eg. 'text', 'int' etc.
-   *
-   * @return string
    */
   protected function getCustomFieldColumnName(string $key): string {
     return CRM_Core_BAO_CustomField::getField($this->getCustomFieldID($key))['column_name'];
@@ -259,8 +255,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    * @param string $htmlType
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createCustomFieldOfType(string $dataType, string $htmlType = 'default', array $params = []): array {
     $values = array_merge($this->getFieldsValuesByType($dataType, $htmlType), $params);
@@ -275,8 +269,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createIntCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('Int', 'default', $params);
@@ -287,8 +279,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createBooleanCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('Boolean', 'default', $params);
@@ -299,8 +289,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createContactReferenceCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('ContactReference', 'default', $params);
@@ -311,8 +299,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createTextCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('String', 'default', $params);
@@ -323,8 +309,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createLinkCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('Link', 'default', $params);
@@ -335,8 +319,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createCountryCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('Country', 'default', $params);
@@ -347,8 +329,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createMultiCountryCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('Country', 'default', array_merge(['serialize' => 1, 'label' => 'Country-multi'], $params));
@@ -359,8 +339,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createStateCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('StateProvince', 'default', $params);
@@ -371,8 +349,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createMultiStateCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('StateProvince', 'default', array_merge(['serialize' => 1, 'label' => 'State-multi'], $params));
@@ -383,8 +359,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createFileCustomField(array $params = []): array {
     return $this->createCustomFieldOfType('File', 'default', $params);
@@ -395,8 +369,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createSelectCustomField(array $params): array {
     return $this->createCustomFieldOfType('String', 'Select', $params);
@@ -407,8 +379,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    *
    * @param array $params
    *   Parameter overrides, must include custom_group_id.
-   *
-   * @return array
    */
   protected function createAutoCompleteCustomField(array $params): array {
     return $this->createCustomFieldOfType('String', 'Autocomplete-Select', $params);
@@ -494,8 +464,6 @@ trait CRMTraits_Custom_CustomDataTrait {
    * then the any values that  differ to the defaults are keyed by html key.
    *
    * The order below is consistent with the UI.
-   *
-   * @return array
    */
   protected function getAvailableFieldCombinations(): array {
     return [

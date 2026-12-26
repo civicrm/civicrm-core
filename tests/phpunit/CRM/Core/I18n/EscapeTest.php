@@ -19,8 +19,6 @@ class CRM_Core_I18n_EscapeTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testEscape
-   *
-   * @return array
    */
   public function escapeDataProvider(): array {
     return [

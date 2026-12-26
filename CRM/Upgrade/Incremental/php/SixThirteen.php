@@ -40,7 +40,6 @@ class CRM_Upgrade_Incremental_php_SixThirteen extends CRM_Upgrade_Incremental_Ba
    * Convert `quicksearch_options` setting to new format that supports non-primary search.
    *
    * @param \CRM_Queue_TaskContext $ctx
-   * @return bool
    */
   public static function updateQuicksearchOptionsPrimary($ctx): bool {
     $settingValue = Civi::settings()->get('quicksearch_options');

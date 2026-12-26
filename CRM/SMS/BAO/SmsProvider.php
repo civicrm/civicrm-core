@@ -19,9 +19,6 @@ use Civi\Core\Event\PreEvent;
  */
 class CRM_SMS_BAO_SmsProvider extends CRM_SMS_DAO_SmsProvider {
 
-  /**
-   * @return int
-   */
   public static function activeProviderCount(): int {
     return (int) CRM_Core_DAO::singleValueQuery('SELECT count(id) FROM civicrm_sms_provider WHERE is_active = 1 AND (domain_id = %1 OR domain_id IS NULL)',
        [1 => [CRM_Core_Config::domainID(), 'Positive']]);

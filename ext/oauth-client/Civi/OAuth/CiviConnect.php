@@ -55,8 +55,6 @@ class CiviConnect extends AutoService {
 
   /**
    * Get a list of available bridge servers.
-   *
-   * @return array
    */
   public function getHosts(): array {
     $urlText = (CIVICRM_UF === 'UnitTests')
@@ -108,7 +106,6 @@ class CiviConnect extends AutoService {
   /**
    * Generate metadata/registration record for our key-pair.
    *
-   * @return array
    * @see \Civi\Crypto\CryptoRegistry::addKey()
    */
   protected function createRegistration(): array {
@@ -139,7 +136,6 @@ class CiviConnect extends AutoService {
    * @param string|null $redirectUri
    *   Ex: 'https://savewahles.org/civicrm/oauth-client/return'
    *
-   * @return void
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function register(string $serviceUrl, ?string $redirectUri = NULL): void {
@@ -169,7 +165,6 @@ class CiviConnect extends AutoService {
    * @param string|null $redirectUri
    *   Ex: 'https://savewahles.org/civicrm/oauth-client/return'
    *
-   * @return void
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function isRegistered(string $authorizeUrl, ?string $redirectUri = NULL): bool {

@@ -25,7 +25,6 @@ class CRM_Core_QuickForm_GroupWithDiv extends HTML_QuickForm_group {
    *
    * @since     1.0
    * @access    public
-   * @return    string
    */
   public function toHtml(): string {
     $html = parent::toHtml();

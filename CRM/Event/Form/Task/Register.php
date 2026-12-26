@@ -182,8 +182,6 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
 
   /**
    * Add local and global form rules.
-   *
-   * @return void
    */
   public function addRules(): void {
     $this->addFormRule(['CRM_Event_Form_Task_Register', 'formRule'], $this);
@@ -228,8 +226,6 @@ class CRM_Event_Form_Task_Register extends CRM_Event_Form_Participant {
 
   /**
    * Override parent to explicitly do nothing.
-   *
-   * @return array
    */
   protected function doPayment(): array {
     return [];

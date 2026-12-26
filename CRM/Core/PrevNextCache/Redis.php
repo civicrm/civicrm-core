@@ -49,8 +49,6 @@ class CRM_Core_PrevNextCache_Redis implements CRM_Core_PrevNextCache_Interface {
    * Get the time-to-live.
    *
    * This is likely to be made configurable in future.
-   *
-   * @return int
    */
   public function getTTL() : int {
     return self::TTL;

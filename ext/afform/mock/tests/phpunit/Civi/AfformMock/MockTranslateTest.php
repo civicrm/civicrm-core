@@ -112,7 +112,6 @@ class MockTranslateTest extends \PHPUnit\Framework\TestCase implements \Civi\Tes
    *   Ex: 'fr_FR'
    * @param array $applyTranslations
    *   Ex: ['Hello' => 'Bonjour', 'Later dawg' => 'Plus tard mon gars']
-   * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -133,7 +132,6 @@ class MockTranslateTest extends \PHPUnit\Framework\TestCase implements \Civi\Tes
    *   Ex: 'fr_FR'
    * @param string $translated
    *   Ex: 'Bonjour, tout le monde'
-   * @return void
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
