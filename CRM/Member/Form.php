@@ -720,6 +720,7 @@ class CRM_Member_Form extends CRM_Contribute_Form_AbstractEditPayment {
   protected function initializeOrder(): void {
     $this->order = new CRM_Financial_BAO_Order();
     $this->order->setPriceSetID($this->getPriceSetID());
+    $this->order->setIsExcludeExpiredFields(TRUE);
     $this->order->setForm($this);
 
     $formValues = $this->getSubmittedValues();

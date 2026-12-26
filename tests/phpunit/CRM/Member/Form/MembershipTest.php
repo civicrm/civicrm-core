@@ -1285,6 +1285,68 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
   }
 
   /**
+   * Price fields outside active_on/expire_on are omitted from back-office forms.
+   */
+  public function testPriceFieldOutsideActiveDatesIsNotShown(): void {
+    $this->createLoggedInUser();
+    $priceSet = $this->createTestEntity('PriceSet', [
+      'name' => 'dated_membership_prices',
+      'title' => 'Dated membership prices',
+      'is_active' => TRUE,
+      'extends:name' => ['CiviMember', 'CiviContribute'],
+      'financial_type_id:name' => 'Member Dues',
+    ], 'dated');
+
+    $fields = [
+      'current' => [],
+      'future' => ['active_on' => date('Y-m-d H:i:s', strtotime('+1 month'))],
+      'expired' => ['expire_on' => date('Y-m-d H:i:s', strtotime('-1 day'))],
+    ];
+    foreach ($fields as $identifier => $dates) {
+      $field = $this->createTestEntity('PriceField', $dates + [
+        'price_set_id' => $priceSet['id'],
+        'name' => $identifier . '_field',
+        'label' => $identifier,
+        'html_type' => 'Radio',
+        'is_required' => TRUE,
+        'is_active' => TRUE,
+      ], $identifier);
+      $this->createTestEntity('PriceFieldValue', [
+        'price_field_id' => $field['id'],
+        'name' => $identifier . '_option',
+        'label' => $identifier . ' option',
+        'amount' => 10,
+        'is_default' => TRUE,
+        'financial_type_id:name' => 'Member Dues',
+      ], $identifier);
+    }
+
+    $forms = [
+      'CRM_Member_Form_Membership' => [
+        'cid' => $this->ids['Contact']['individual_0'],
+        'action' => 'add',
+        'context' => 'standalone',
+        'priceSetId' => $priceSet['id'],
+      ],
+      'CRM_Contribute_Form_Contribution' => [
+        'priceSetId' => $priceSet['id'],
+      ],
+    ];
+    foreach ($forms as $formName => $urlParams) {
+      $form = $this->getTestForm($formName, [], $urlParams)->processForm(FormWrapper::BUILT);
+      $shownFields = $form->getTemplateVariable('priceSet')['fields'];
+      $quickForm = \Civi\Test\Invasive::get([$form, 'form']);
+      $this->assertArrayHasKey($this->getTestEntityID('PriceField', 'current'), $shownFields);
+      $this->assertTrue($quickForm->elementExists('price_' . $this->getTestEntityID('PriceField', 'current')));
+      foreach (['future', 'expired'] as $identifier) {
+        $fieldID = $this->getTestEntityID('PriceField', $identifier);
+        $this->assertArrayNotHasKey($fieldID, $shownFields);
+        $this->assertFalse($quickForm->elementExists('price_' . $fieldID));
+      }
+    }
+  }
+
+  /**
    * CRM-20946: Test the financial entries especially the reversed amount,
    *  after related Contribution is cancelled
    *
