@@ -106,8 +106,6 @@ class CRM_Utils_VersionCheck {
 
   /**
    * Sets $versionInfo
-   *
-   * @param $info
    */
   protected function setVersionInfo($info) {
     $this->versionInfo = $info;

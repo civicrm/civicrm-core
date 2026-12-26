@@ -42,10 +42,6 @@ class CRM_Core_BAO_Dashboard extends CRM_Core_DAO_Dashboard {
    * partialsCallback from crmDashboard.ang.php
    *
    * Generates an html template for each angular-based dashlet.
-   *
-   * @param $moduleName
-   * @param $module
-   * @return array
    */
   public static function angularPartials($moduleName, $module): array {
     $angularDashletDirectives = \Civi\Api4\Dashboard::get(FALSE)

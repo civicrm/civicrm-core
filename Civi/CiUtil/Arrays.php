@@ -9,9 +9,6 @@ namespace Civi\CiUtil;
 class Arrays {
 
   /**
-   * @param $arr
-   * @param $col
-   *
    * @return array
    */
   public static function collect($arr, $col) {

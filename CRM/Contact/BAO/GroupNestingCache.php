@@ -88,8 +88,6 @@ WHERE  id = $id
   }
 
   /**
-   * @param $tree
-   *
    * @return bool
    */
   public static function checkCyclicGraph(&$tree) {

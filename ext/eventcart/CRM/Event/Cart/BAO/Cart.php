@@ -179,9 +179,6 @@ class CRM_Event_Cart_BAO_Cart extends CRM_Event_Cart_DAO_Cart {
   }
 
   /**
-   * @param $event_in_cart_1
-   * @param $event_in_cart_2
-   *
    * @return int
    */
   public static function compare_event_dates($event_in_cart_1, $event_in_cart_2) {
@@ -197,8 +194,6 @@ class CRM_Event_Cart_BAO_Cart extends CRM_Event_Cart_DAO_Cart {
   }
 
   /**
-   * @param $main_participant
-   *
    * @return array
    */
   public function get_subparticipants($main_participant) {

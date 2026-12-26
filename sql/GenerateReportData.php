@@ -247,8 +247,6 @@ class CRM_GCD {
   }
 
   /**
-   * @param $array1
-   *
    * @return mixed
    */
   private function _getRandomElement(&$array1) {
@@ -256,8 +254,6 @@ class CRM_GCD {
   }
 
   /**
-   * @param $array1
-   *
    * @return int
    */
   private function _getRandomIndex(&$array1) {
@@ -352,7 +348,6 @@ class CRM_GCD {
    *   Helper function which randomly populates "note" and
    *   "date_modified" and inserts it.
    *
-   * @param  $note
    * @access private
    *
    */
@@ -497,8 +492,6 @@ class CRM_GCD {
   }
 
   /**
-   * @param $id
-   *
    * @return string
    */
   public function getContactType($id) {
@@ -902,8 +895,6 @@ class CRM_GCD {
   }
 
   /**
-   * @param $sortName
-   *
    * @return mixed
    */
   private function _sortNameToEmail($sortName) {
@@ -1188,8 +1179,6 @@ class CRM_GCD {
   }
 
   /**
-   * @param $zipCode
-   *
    * @return array
    */
   public static function getLatLong($zipCode) {
@@ -1313,8 +1302,6 @@ VALUES
   }
 
   /**
-   * @param $date
-   *
    * @return string
    */
   public static function repairDate($date) {

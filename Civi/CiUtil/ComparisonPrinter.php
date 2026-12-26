@@ -10,9 +10,6 @@ class ComparisonPrinter {
   public $headers;
   public $hasHeader = FALSE;
 
-  /**
-   * @param $headers
-   */
   public function __construct($headers) {
     $this->headers = $headers;
   }
@@ -43,10 +40,6 @@ class ComparisonPrinter {
     $this->hasHeader = TRUE;
   }
 
-  /**
-   * @param $test
-   * @param $values
-   */
   public function printRow($test, $values) {
     $this->printHeader();
     printf("%-90s ", $test);

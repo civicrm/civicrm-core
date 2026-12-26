@@ -427,8 +427,6 @@ trait Api4TestTrait {
   }
 
   /**
-   * @param $dataType
-   *
    * @return int|null|string
    *
    * @noinspection PhpUnhandledExceptionInspection

@@ -61,8 +61,6 @@ trait CRMTraits_Page_PageTestTrait {
 
   /**
    * Assert that the page output contains the expected strings.
-   *
-   * @param $expectedStrings
    */
   protected function assertPageContains($expectedStrings) {
     unset($this->smartyVariables['config']);
@@ -74,8 +72,6 @@ trait CRMTraits_Page_PageTestTrait {
 
   /**
    * Assert that the expected variables have been assigned to Smarty.
-   *
-   * @param $expectedVariables
    */
   protected function assertSmartyVariables($expectedVariables) {
     foreach ($expectedVariables as $variableName => $expectedValue) {

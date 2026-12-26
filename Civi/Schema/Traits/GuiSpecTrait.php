@@ -101,8 +101,6 @@ trait GuiSpecTrait {
   }
 
   /**
-   * @param string $attrName
-   * @param $attrValue
    * @return $this
    */
   public function setInputAttr(string $attrName, $attrValue) {

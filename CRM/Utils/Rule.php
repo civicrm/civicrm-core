@@ -792,9 +792,6 @@ class CRM_Utils_Rule {
   }
 
   /**
-   * @param $value
-   * @param $options
-   *
    * @return bool
    */
   public static function optionExists($value, $options) {

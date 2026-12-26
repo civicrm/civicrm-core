@@ -123,8 +123,6 @@ class CRM_Utils_System {
   /**
    * Access methods in the appropriate CMS class
    *
-   * @param $name
-   * @param $arguments
    * @return mixed
    */
   public static function __callStatic($name, $arguments) {
@@ -1476,7 +1474,6 @@ class CRM_Utils_System {
    *
    * Note that this function may run before CiviCRM is initialized and so should not call ts() or perform any db lookups.
    *
-   * @param $url
    * @return mixed
    */
   public static function formatDocUrl($url) {

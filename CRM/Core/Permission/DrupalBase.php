@@ -21,8 +21,6 @@
 class CRM_Core_Permission_DrupalBase extends CRM_Core_Permission_Base {
 
   /**
-   * @param $uids
-   *
    * @return string
    */
   public function getContactEmails($uids) {

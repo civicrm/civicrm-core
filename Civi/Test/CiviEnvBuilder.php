@@ -194,9 +194,6 @@ class CiviEnvBuilder {
     return $liveSchemaRev;
   }
 
-  /**
-   * @param $newSignature
-   */
   protected function setSavedSignature($newSignature) {
     $pdo = \Civi\Test::pdo();
     $query = sprintf(
@@ -275,7 +272,6 @@ class CiviEnvBuilder {
   }
 
   /**
-   * @param $dir
    * @return null
    * @throws \CRM_Extension_Exception_ParseException
    */

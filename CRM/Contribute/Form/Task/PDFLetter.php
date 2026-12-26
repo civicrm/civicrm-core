@@ -569,8 +569,6 @@ class CRM_Contribute_Form_Task_PDFLetter extends CRM_Contribute_Form_Task {
    * If they do the table cell separator is not supported (return false)
    * At this stage we are only anticipating contributions passed in this way but
    * it would be easy to add others
-   * @param $tokens
-   * @param $html
    *
    * @return bool
    */

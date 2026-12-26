@@ -311,7 +311,6 @@ class CRM_Core_PseudoConstant {
 
   /**
    * Lookup the admin page at which a field's option list can be edited
-   * @param $fieldSpec
    * @return string|null
    */
   public static function getOptionEditUrl($fieldSpec) {

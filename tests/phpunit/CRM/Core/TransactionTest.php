@@ -63,7 +63,6 @@ class CRM_Core_TransactionTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider dataCreateStyle
-   * @param $createStyle
    */
   public function testBasicRollback($createStyle) {
     $this->createContactWithTransaction('reuse-tx', $createStyle, 'rollback');
@@ -481,34 +480,18 @@ class CRM_Core_TransactionTest extends CiviUnitTestCase {
     } // else: implicit-commit
   }
 
-  /**
-   * @param $arg1
-   * @param $arg2
-   */
   public function _preCommit($arg1, $arg2) {
     $this->callbackLog[] = ['_preCommit', $arg1, $arg2];
   }
 
-  /**
-   * @param $arg1
-   * @param $arg2
-   */
   public function _postCommit($arg1, $arg2) {
     $this->callbackLog[] = ['_postCommit', $arg1, $arg2];
   }
 
-  /**
-   * @param $arg1
-   * @param $arg2
-   */
   public function _preRollback($arg1, $arg2) {
     $this->callbackLog[] = ['_preRollback', $arg1, $arg2];
   }
 
-  /**
-   * @param $arg1
-   * @param $arg2
-   */
   public function _postRollback($arg1, $arg2) {
     $this->callbackLog[] = ['_postRollback', $arg1, $arg2];
   }

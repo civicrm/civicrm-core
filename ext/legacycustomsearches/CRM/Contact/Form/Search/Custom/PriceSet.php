@@ -298,15 +298,9 @@ INNER JOIN {$this->_tableName} tempTable ON ( tempTable.contact_id = contact_a.i
     return 'CRM/Contact/Form/Search/Custom.tpl';
   }
 
-  /**
-   * @param $row
-   */
   public function alterRow(&$row) {
   }
 
-  /**
-   * @param $title
-   */
   public function setTitle($title) {
     if (empty($title)) {
       $title = ts('Export Price Set Info for an Event');

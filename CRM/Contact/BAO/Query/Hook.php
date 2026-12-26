@@ -122,27 +122,18 @@ class CRM_Contact_BAO_Query_Hook {
     return $from;
   }
 
-  /**
-   * @param $tables
-   */
   public function setTableDependency(&$tables) {
     foreach (self::getSearchQueryObjects() as $obj) {
       $obj->setTableDependency($tables);
     }
   }
 
-  /**
-   * @param $panes
-   */
   public function registerAdvancedSearchPane(&$panes) {
     foreach (self::getSearchQueryObjects() as $obj) {
       $obj->registerAdvancedSearchPane($panes);
     }
   }
 
-  /**
-   * @param $panes
-   */
   public function getPanesMapper(&$panes) {
     foreach (self::getSearchQueryObjects() as $obj) {
       $obj->getPanesMapper($panes);
@@ -159,10 +150,6 @@ class CRM_Contact_BAO_Query_Hook {
     }
   }
 
-  /**
-   * @param $paneTemplatePathArray
-   * @param $type
-   */
   public function setAdvancedSearchPaneTemplatePath(&$paneTemplatePathArray, $type) {
     foreach (self::getSearchQueryObjects() as $obj) {
       $obj->setAdvancedSearchPaneTemplatePath($paneTemplatePathArray, $type);
@@ -176,7 +163,6 @@ class CRM_Contact_BAO_Query_Hook {
    * The expectation is that only one hook will handle this mode, so just
    * the first one to return a value is used.
    *
-   * @param $mode
    * @return array|null
    */
   public function getDefaultReturnProperties($mode) {

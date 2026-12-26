@@ -587,9 +587,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $entity
-   * @param $key
-   *
    * @return array
    */
   public function getKnownUnworkablesUpdateSingle($entity, $key) {
@@ -776,7 +773,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
   /**
    * @dataProvider toBeSkipped_get
    *   Entities that don't need a get action
-   * @param $Entity
    */
   public function testNotImplemented_get($Entity) {
     $result = civicrm_api($Entity, 'Get', ['version' => 3]);
@@ -910,7 +906,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider entities_get
-   * @param $Entity
    */
   public function testAcceptsOnlyID_get($Entity) {
     // big random number. fun fact: if you multiply it by pi^e, the result is another random number, but bigger ;)
@@ -940,7 +935,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
   /**
    * Test getlist works
    * @dataProvider entities_get
-   * @param $Entity
    */
   public function testGetList($Entity): void {
     if (in_array($Entity, $this->toBeImplemented['get'])
@@ -1148,7 +1142,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
    * limitations include the problem with avoiding loops when creating test objects -
    * hence FKs only set by createTestObject when required. e.g parent_id on campaign is not being followed through
    * Currency - only seems to support US
-   * @param $entityName
    * @throws \PHPUnit\Framework\IncompleteTestError
    */
   public function testByIDAlias_get($entityName) {
@@ -1196,7 +1189,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider entities_get
-   * @param $Entity
    */
   public function testNonExistantID_get($Entity) {
     // cf testAcceptsOnlyID_get
@@ -1228,8 +1220,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
    *
    * @dataProvider toBeSkipped_create
    * entities that don't need a create action
-   *
-   * @param $Entity
    */
   public function testNotImplementedCreate($Entity) {
     $result = civicrm_api($Entity, 'Create', ['version' => 3]);
@@ -1241,7 +1231,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
    * @dataProvider entities_create
    *
    * Check that create doesn't work with an invalid
-   * @param $Entity
    * @throws \PHPUnit\Framework\IncompleteTestError
    */
   public function testInvalidSort_get($Entity) {
@@ -1256,7 +1245,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
    * @dataProvider entities_create
    *
    * Check that create doesn't work with an invalid
-   * @param $Entity
    * @throws \PHPUnit\Framework\IncompleteTestError
    */
   public function testValidSortSingleArrayById_get($Entity) {
@@ -1523,7 +1511,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
   /**
    * @dataProvider toBeSkipped_delete
    * entities that don't need a delete action
-   * @param $Entity
    */
   public function testNotImplemented_delete($Entity) {
     $nonExistantID = 151416349;
@@ -1538,8 +1525,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
    * @group ornery
    *
    * @dataProvider entities_delete
-   *
-   * @param $Entity
    */
   public function testEmptyParamDelete($Entity) {
     if (in_array($Entity, $this->toBeImplemented['delete'])) {
@@ -1553,7 +1538,6 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider entities_delete
-   * @param $Entity
    * @throws \PHPUnit\Framework\IncompleteTestError
    */
   public function testInvalidID_delete($Entity) {

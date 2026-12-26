@@ -143,8 +143,6 @@ trait CRM_Core_Form_EntityFormTrait {
 
   /**
    * Set the entity subtype ID being edited
-   *
-   * @param $subTypeId
    */
   public function setEntitySubTypeId($subTypeId) {
     $this->_entitySubTypeId = $subTypeId;

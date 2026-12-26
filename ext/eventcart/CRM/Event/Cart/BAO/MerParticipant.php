@@ -171,8 +171,6 @@ class CRM_Event_Cart_BAO_MerParticipant extends CRM_Event_BAO_Participant {
   }
 
   /**
-   * @param $contact
-   *
    * @return null
    */
   public static function billing_address_from_contact($contact) {

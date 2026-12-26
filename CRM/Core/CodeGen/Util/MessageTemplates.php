@@ -242,7 +242,6 @@ class CRM_Core_CodeGen_Util_MessageTemplates {
 
   /**
    * Transition function to get the directory as we switch from Smarty 2 to 3.
-   * @param $smarty
    *
    * @return string
    */

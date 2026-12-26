@@ -342,7 +342,6 @@ class CRM_Core_Resources implements CRM_Core_Resources_CollectionAdderInterface 
   }
 
   /**
-   * @param $value
    * @return CRM_Core_Resources
    */
   public function setCacheCode($value) {

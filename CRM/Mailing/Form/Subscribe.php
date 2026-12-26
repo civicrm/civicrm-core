@@ -115,8 +115,6 @@ ORDER BY title";
   }
 
   /**
-   * @param $fields
-   *
    * @return array|bool
    */
   public static function formRule($fields) {

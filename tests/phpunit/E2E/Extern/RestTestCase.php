@@ -229,8 +229,6 @@ abstract class E2E_Extern_RestTestCase extends CiviEndToEndTestCase {
 
   /**
    * @dataProvider apiTestCases
-   * @param $query
-   * @param $is_error
    */
   public function testAPICalls($query, $is_error) {
     $this->updateAdminApiKey();

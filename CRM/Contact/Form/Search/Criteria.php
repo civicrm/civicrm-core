@@ -576,9 +576,6 @@ class CRM_Contact_Form_Search_Criteria {
     $form->add('datepicker', 'age_asof_date', ts('As of'), NULL, FALSE, ['time' => FALSE]);
   }
 
-  /**
-   * @param $form
-   */
   public static function notes(&$form) {
     $form->add('hidden', 'hidden_notes', 1);
 
@@ -622,9 +619,6 @@ class CRM_Contact_Form_Search_Criteria {
     }
   }
 
-  /**
-   * @param $form
-   */
   public static function CiviCase(&$form) {
     //Looks like obsolete code, since CiviCase is a component, but might be used by HRD
     $form->add('hidden', 'hidden_CiviCase', 1);

@@ -92,7 +92,6 @@ class CRM_Admin_Form_Setting_Search extends CRM_Admin_Form_Generic {
    *
    * Ensures "1" is always contained in the array.
    *
-   * @param $value
    * @return bool
    */
   public static function enableOptionOne(&$value) {

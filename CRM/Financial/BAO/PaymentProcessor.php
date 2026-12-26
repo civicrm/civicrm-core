@@ -545,8 +545,6 @@ INNER JOIN civicrm_contribution       con ON ( mp.contribution_id = con.id )
   /**
    * Get the name of the payment processor
    *
-   * @param $paymentProcessorId
-   *
    * @return null|string
    */
   public static function getPaymentProcessorName($paymentProcessorId) {

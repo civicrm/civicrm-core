@@ -39,9 +39,6 @@ class LoaderTest extends \CiviUnitTestCase {
    * Our dummy settings callback functions keep a count of the number of times they have been called.
    *
    * @dataProvider factoryScenarios
-   * @param $module
-   * @param $expectedCallbackCount
-   * @param $expectedPermissions
    */
   public function testSettingFactory($module, $expectedCallbackCount, $expectedPermissions) {
     $loader = \Civi::service('angularjs.loader');

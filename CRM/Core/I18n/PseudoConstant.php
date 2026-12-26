@@ -17,8 +17,6 @@
 class CRM_Core_I18n_PseudoConstant {
 
   /**
-   * @param $short
-   *
    * @return mixed
    */
   public static function longForShort($short) {

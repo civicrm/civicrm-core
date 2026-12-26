@@ -123,11 +123,6 @@ class api_v3_MailingABTest extends CiviUnitTestCase {
    * Create a test and ensure that all three mailings (A/B/C) wind up with the correct
    * number of recipients.
    *
-   * @param $totalGroupContacts
-   * @param $groupPct
-   * @param $expectedCountA
-   * @param $expectedCountB
-   * @param $expectedCountC
    * @dataProvider groupPctProvider
    */
   public function testDistribution($totalGroupContacts, $groupPct, $expectedCountA, $expectedCountB, $expectedCountC) {
@@ -212,9 +207,6 @@ class api_v3_MailingABTest extends CiviUnitTestCase {
   /**
    * Lookup a record via API. Return *only* the expected values.
    *
-   * @param $entity
-   * @param $filter
-   * @param $return
    * @return array
    */
   protected function getApiValues($entity, $filter, $return) {
@@ -222,11 +214,6 @@ class api_v3_MailingABTest extends CiviUnitTestCase {
     return CRM_Utils_Array::subset($rec, $return);
   }
 
-  /**
-   * @param $expectedCountA
-   * @param $expectedCountB
-   * @param $expectedCountC
-   */
   protected function assertRecipientCounts($expectedCountA, $expectedCountB, $expectedCountC) {
     $countA = $this->callAPISuccess('MailingRecipients', 'getcount', ['mailing_id' => $this->_mailingID_A]);
     $countB = $this->callAPISuccess('MailingRecipients', 'getcount', ['mailing_id' => $this->_mailingID_B]);
@@ -236,11 +223,6 @@ class api_v3_MailingABTest extends CiviUnitTestCase {
     $this->assertEquals($expectedCountC, $countC, "check mailing recipients C in line " . __LINE__);
   }
 
-  /**
-   * @param $expectedA
-   * @param $expectedB
-   * @param $expectedC
-   */
   protected function assertJobCounts($expectedA, $expectedB, $expectedC) {
     $this->assertDBQuery($expectedA, 'SELECT count(*) FROM civicrm_mailing_job WHERE mailing_id = %1', [
       1 => [

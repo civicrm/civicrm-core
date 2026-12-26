@@ -16,8 +16,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider integerDataProvider
-   * @param $inputData
-   * @param $expectedResult
    */
   public function testInteger($inputData, $expectedResult): void {
     $this->assertEquals($expectedResult, CRM_Utils_Rule::integer($inputData));
@@ -39,8 +37,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider positiveDataProvider
-   * @param $inputData
-   * @param $expectedResult
    */
   public function testPositive($inputData, $expectedResult): void {
     $this->assertEquals($expectedResult, CRM_Utils_Rule::positiveInteger($inputData));
@@ -62,8 +58,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider numericDataProvider
-   * @param $inputData
-   * @param $expectedResult
    */
   public function testNumeric($inputData, $expectedResult): void {
     $this->assertEquals($expectedResult, CRM_Utils_Rule::numeric($inputData));
@@ -71,10 +65,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider numberInternationalDataProvider
-   *
-   * @param float|int|string $inputData
-   * @param $expectedResult
-   * @param string $thousandSeparator
    */
   public function testNumberInternational(float|int|string $inputData, $expectedResult, string $thousandSeparator = ','): void {
     $this->setCurrencySeparators($thousandSeparator);
@@ -123,8 +113,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider booleanDataProvider
-   * @param $inputData
-   * @param $expectedResult
    */
   public function testBoolean($inputData, $expectedResult): void {
     $this->assertEquals($expectedResult, CRM_Utils_Rule::boolean($inputData));
@@ -145,11 +133,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider moneyDataProvider
-   * @param $inputData
-   * @param $decimalPoint
-   * @param $thousandSeparator
-   * @param $currency
-   * @param $expectedResult
    * @group locale
    */
   public function testMoney($inputData, $decimalPoint, $thousandSeparator, $currency, $expectedResult): void {
@@ -229,8 +212,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider colorDataProvider
-   * @param $inputData
-   * @param $expectedResult
    */
   public function testColor($inputData, $expectedResult): void {
     $this->assertEquals($expectedResult, CRM_Utils_Rule::color($inputData));
@@ -269,8 +250,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $key
-   * @param $expectedResult
    * @dataProvider extenionKeyTests
    */
   public function testExtenionKeyValid($key, $expectedResult): void {
@@ -316,8 +295,6 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider alphanumericData
-   * @param $value
-   * @param $expected
    */
   public function testAlphanumeric($value, $expected): void {
     $this->assertEquals($expected, CRM_Utils_Rule::alphanumeric($value));

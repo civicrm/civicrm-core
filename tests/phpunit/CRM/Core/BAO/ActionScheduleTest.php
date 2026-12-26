@@ -2650,11 +2650,6 @@ class CRM_Core_BAO_ActionScheduleTest extends CiviUnitTestCase {
    * In general this causes weird stuff and is worse that competing functions
    * like individualCreate() eventCreateUnpaid() or createTestEntity().
    *
-   * @param $daoName
-   * @param array $params
-   * @param int $numObjects
-   * @param bool $createOnly
-   *
    * @return array|NULL|object
    * @see CRM_Core_DAO::createTestObject
    */

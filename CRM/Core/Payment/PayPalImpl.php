@@ -92,8 +92,6 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
   /**
    * Helper function to check which payment processor type is being used.
    *
-   * @param $typeName
-   *
    * @return bool
    * @throws \Civi\Payment\Exception\PaymentProcessorException
    */
@@ -499,9 +497,6 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
 
   /**
    * Initialise.
-   *
-   * @param $args
-   * @param $method
    */
   public function initialize(&$args, $method) {
     $args['user'] = $this->_paymentProcessor['user_name'];

@@ -169,9 +169,6 @@ class TranslationModeTest extends Api4TestBase implements TransactionalInterface
     return $messageTemplateID;
   }
 
-  /**
-   * @param $contribution_online_receipt
-   */
   private function assertFrenchTranslationRetrieved($contribution_online_receipt): void {
     $this->assertSame('Bonjour', $contribution_online_receipt['msg_subject']);
     $this->assertSame('Voila!', $contribution_online_receipt['msg_html']);

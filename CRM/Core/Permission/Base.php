@@ -388,8 +388,6 @@ class CRM_Core_Permission_Base {
    * Note: At time of writing, this is only used with native extension-modules, so
    * there's one, predictable calling convention (regardless of CMS).
    *
-   * @param $module
-   *
    * @return array
    *   Array of permissions, in the same format as CRM_Core_Permission::getCorePermissions().
    * @see CRM_Core_Permission::getCorePermissions

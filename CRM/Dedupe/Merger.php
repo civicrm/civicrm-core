@@ -955,8 +955,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
 
   /**
    * Delete information about merges for the given string.
-   *
-   * @param $cacheKeyString
    */
   public static function resetMergeStats($cacheKeyString) {
     CRM_Core_BAO_PrevNextCache::deleteItem(NULL, "{$cacheKeyString}_stats");
@@ -2454,16 +2452,6 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
   }
 
   /**
-   * @param $mainId
-   * @param $otherId
-   * @param $blockInfo
-   * @param $blockName
-   * @param array $locations
-   * @param array $rows
-   * @param array $elements
-   * @param array $migrationInfo
-   *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected static function addLocationFieldInfo($mainId, $otherId, $blockInfo, $blockName, array $locations, array $rows, array $elements, array $migrationInfo): array {

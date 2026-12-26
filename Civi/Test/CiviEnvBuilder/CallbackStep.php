@@ -7,8 +7,6 @@ class CallbackStep implements StepInterface {
 
   /**
    * CallbackStep constructor.
-   * @param $callback
-   * @param $sig
    */
   public function __construct($callback, $sig = NULL) {
     $this->callback = $callback;

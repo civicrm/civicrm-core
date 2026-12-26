@@ -586,8 +586,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    *
    * Also - the call to getProfileDefaults possibly covers the state_province & country already.
    *
-   * @param $defaults
-   *
    * @return array
    */
   protected function getBillingDefaults($defaults) {

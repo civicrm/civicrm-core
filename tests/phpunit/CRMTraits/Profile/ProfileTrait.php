@@ -42,8 +42,6 @@ trait CRMTraits_Profile_ProfileTrait {
   /**
    * Create a profile.
    *
-   * @param $ufGroupParams
-   *
    * @return int
    */
   protected function createProfile($ufGroupParams) {

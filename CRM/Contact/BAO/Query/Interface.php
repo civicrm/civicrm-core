@@ -31,21 +31,12 @@ abstract class CRM_Contact_BAO_Query_Interface {
    */
   abstract public static function from($fieldName, $mode, $side);
 
-  /**
-   * @param $query
-   */
   public static function select(&$query) {
   }
 
-  /**
-   * @param $query
-   */
   public static function where(&$query) {
   }
 
-  /**
-   * @param $tables
-   */
   public function setTableDependency(&$tables) {
   }
 
@@ -66,9 +57,6 @@ abstract class CRM_Contact_BAO_Query_Interface {
   }
 
   /**
-   * @param $paneTemplatePathArray
-   * @param $type
-   *
    * @return null
    */
   public function setAdvancedSearchPaneTemplatePath(&$paneTemplatePathArray, $type) {

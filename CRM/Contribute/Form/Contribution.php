@@ -2138,9 +2138,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    * if non_deductible_amount does NOT exist - then calculate it depending on:
    * $financialType->is_deductible and whether there is a product (premium).
    *
-   * @param $params
-   * @param $formValues
-   *
    * @return array
    */
   protected function calculateNonDeductibleAmount($params, $formValues) {

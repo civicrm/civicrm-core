@@ -76,12 +76,6 @@ class CiviDBAssert {
 
   /**
    * Request a record from the DB by seachColumn+searchValue. Success if a record is found.
-   * @param $testCase
-   * @param $daoName
-   * @param $searchValue
-   * @param $returnColumn
-   * @param $searchColumn
-   * @param $message
    * @return null|string
    */
   public function assertDBNotNull(&$testCase, $daoName, $searchValue, $returnColumn, $searchColumn, $message) {
@@ -96,12 +90,6 @@ class CiviDBAssert {
 
   /**
    * Request a record from the DB by seachColumn+searchValue. Success if returnColumn value is NULL.
-   * @param $testCase
-   * @param $daoName
-   * @param $searchValue
-   * @param $returnColumn
-   * @param $searchColumn
-   * @param $message
    */
   public function assertDBNull(&$testCase, $daoName, $searchValue, $returnColumn, $searchColumn, $message) {
     $value = CRM_Core_DAO::getFieldValue($daoName, $searchValue, $returnColumn, $searchColumn);
@@ -110,10 +98,6 @@ class CiviDBAssert {
 
   /**
    * Request a record from the DB by id. Success if row not found.
-   * @param $testCase
-   * @param $daoName
-   * @param $id
-   * @param $message
    */
   public function assertDBRowNotExist(&$testCase, $daoName, $id, $message) {
     $value = CRM_Core_DAO::getFieldValue($daoName, $id, 'id', 'id');
@@ -141,10 +125,6 @@ class CiviDBAssert {
 
   /**
    * Compare all values in a single retrieved DB record to an array of expected values.
-   * @param $testCase
-   * @param $daoName
-   * @param $searchParams
-   * @param $expectedValues
    */
   public function assertDBCompareValues(&$testCase, $daoName, $searchParams, $expectedValues) {
     //get the values from db
@@ -155,11 +135,6 @@ class CiviDBAssert {
     self::assertAttributesEquals($testCase, $expectedValues, $dbValues);
   }
 
-  /**
-   * @param $testCase
-   * @param $expectedValues
-   * @param $actualValues
-   */
   public function assertAttributesEquals(&$testCase, &$expectedValues, &$actualValues) {
     foreach ($expectedValues as $paramName => $paramValue) {
       if (isset($actualValues[$paramName])) {

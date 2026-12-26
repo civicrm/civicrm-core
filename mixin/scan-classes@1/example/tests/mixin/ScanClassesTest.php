@@ -60,8 +60,6 @@ class ScanClassesTest extends \PHPUnit\Framework\Assert {
   /**
    * Fire hook_civicrm_shimmyFooBar() in the system-under-test.
    *
-   * @param $cv
-   * @param string $name
    * @return array
    *   The modified $data
    */

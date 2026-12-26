@@ -540,9 +540,6 @@ trait CRM_Contact_Form_Task_PDFTrait {
     return [$formValues, $html_message];
   }
 
-  /**
-   * @param $message
-   */
   public function formatMessage(&$message) {
     $newLineOperators = [
       'p' => [

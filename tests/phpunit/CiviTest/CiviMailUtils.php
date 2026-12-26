@@ -296,10 +296,6 @@ class CiviMailUtils extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * @param array $strings
-   * @param $absentStrings
-   * @param $prefix
-   * @param $mail
    * @return mixed
    */
   public function checkMailForStrings(array $strings, $absentStrings, $prefix, $mail) {

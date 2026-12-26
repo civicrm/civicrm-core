@@ -31,8 +31,6 @@ class FileUtil {
   }
 
   /**
-   * @param $prefix
-   *
    * @return string
    */
   public static function createTempDir($prefix) {

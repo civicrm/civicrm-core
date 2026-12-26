@@ -572,9 +572,6 @@ class ACLGetTest extends \CiviUnitTestCase {
   /**
    * @dataProvider entities
    * confirm that with check permissions we don't get entities
-   *
-   * @param $entity
-   * @param $apiVersion
    */
   public function testEntitiesGetCoreACLLimitingCheck($entity, $apiVersion): void {
     $this->_apiversion = $apiVersion;
@@ -1017,10 +1014,6 @@ class ACLGetTest extends \CiviUnitTestCase {
 
   /**
    * Get the contacts for the activity.
-   *
-   * @param $activity
-   *
-   * @return array
    */
   protected function getActivityContacts($activity): array {
     $contactFields = [

@@ -496,9 +496,6 @@ class CRM_Utils_Mail {
   }
 
   /**
-   * @param $mailer
-   * @param $result
-   *
    * @return string
    */
   public static function errorMessage($mailer, $result) {

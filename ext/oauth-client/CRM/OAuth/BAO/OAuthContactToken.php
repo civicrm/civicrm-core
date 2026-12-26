@@ -60,8 +60,6 @@ class CRM_OAuth_BAO_OAuthContactToken extends CRM_OAuth_DAO_OAuthContactToken {
   }
 
   /**
-   * @param $record
-   * @param $userId
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   private static function fillAndValidate(&$record, $userId) {

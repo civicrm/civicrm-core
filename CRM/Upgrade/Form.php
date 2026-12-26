@@ -131,9 +131,6 @@ class CRM_Upgrade_Form extends CRM_Core_Form {
   }
 
   /**
-   * @param $version
-   * @param $release
-   *
    * @return bool
    */
   public function checkVersionRelease($version, $release) {
@@ -194,8 +191,6 @@ class CRM_Upgrade_Form extends CRM_Core_Form {
   }
 
   /**
-   * @param $version
-   *
    * @return Object
    */
   public function setVersion($version) {
@@ -209,8 +204,6 @@ SET    version = '$version'
   }
 
   /**
-   * @param $newVersion
-   *
    * @return bool
    */
   public function logVersion($newVersion) {
@@ -253,9 +246,6 @@ SET    version = '$version'
   }
 
   /**
-   * @param $tplFile
-   * @param $rev
-   *
    * @return bool
    */
   public function processLocales($tplFile, $rev) {
@@ -273,9 +263,6 @@ SET    version = '$version'
     return $this->multilingual;
   }
 
-  /**
-   * @param $rev
-   */
   public function setSchemaStructureTables($rev) {
     if ($this->multilingual) {
       CRM_Core_I18n_Schema::schemaStructureTables($rev, TRUE);
@@ -283,8 +270,6 @@ SET    version = '$version'
   }
 
   /**
-   * @param $rev
-   *
    * @throws Exception
    */
   public function processSQL($rev) {
@@ -333,9 +318,6 @@ SET    version = '$version'
   /**
    * Determine if $currentVer can be upgraded to $latestVer
    *
-   * @param $currentVer
-   * @param $latestVer
-   *
    * @return mixed, a string error message or boolean 'false' if OK
    */
   public function checkUpgradeableVersion($currentVer, $latestVer) {
@@ -345,9 +327,6 @@ SET    version = '$version'
 
   /**
    * Determine if $currentVer can be upgraded to $latestVer
-   *
-   * @param $currentVer
-   * @param $latestVer
    *
    * @return mixed, a string error message or boolean 'false' if OK
    */
@@ -468,9 +447,6 @@ SET    version = '$version'
 
   /**
    * Determine if $currentver already matches $latestVer
-   *
-   * @param $currentVer
-   * @param $latestVer
    *
    * @return mixed, a string error message or boolean 'false' if OK
    */

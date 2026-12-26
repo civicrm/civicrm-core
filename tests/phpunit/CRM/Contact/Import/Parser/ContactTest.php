@@ -2646,10 +2646,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $userJobID
-   * @param array $values
-   * @param string $expected
-   *
    * @throws \CRM_Core_Exception
    */
   protected function importValues($userJobID, array $values, string $expected): void {

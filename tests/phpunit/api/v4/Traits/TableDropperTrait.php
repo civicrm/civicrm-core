@@ -21,9 +21,6 @@ namespace api\v4\Traits;
 
 trait TableDropperTrait {
 
-  /**
-   * @param $prefix
-   */
   protected function dropByPrefix($prefix) {
     $sql = "SELECT CONCAT( 'DROP TABLE ', GROUP_CONCAT(table_name) , ';' ) " .
       "AS statement FROM information_schema.tables " .

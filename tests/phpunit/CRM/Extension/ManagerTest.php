@@ -522,8 +522,6 @@ class CRM_Extension_ManagerTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $typeManagers
-   *
    * @return CRM_Extension_Manager
    */
   public function _createManager($typeManagers) {

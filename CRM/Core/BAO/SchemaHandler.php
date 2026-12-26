@@ -799,8 +799,6 @@ MODIFY      {$columnName} varchar( $length )
   /**
    * Turns tableName + columnName into a safe & predictable index name
    *
-   * @param $tableName
-   * @param $columnName
    * @return string
    */
   public static function getIndexName($tableName, $columnName) {

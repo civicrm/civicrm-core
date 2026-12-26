@@ -34,7 +34,6 @@ class StaticTriggers {
 
   /**
    * StaticTriggers constructor.
-   * @param $triggers
    */
   public function __construct($triggers) {
     $this->triggers = $triggers;
@@ -99,7 +98,6 @@ class StaticTriggers {
   }
 
   /**
-   * @param $trigger
    * @return StaticTriggers
    */
   public function addTrigger($trigger) {

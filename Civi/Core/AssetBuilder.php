@@ -92,7 +92,6 @@ class AssetBuilder extends \Civi\Core\Service\AutoService {
 
   /**
    * AssetBuilder constructor.
-   * @param $cacheEnabled
    */
   public function __construct($cacheEnabled = NULL) {
     if ($cacheEnabled === NULL) {
