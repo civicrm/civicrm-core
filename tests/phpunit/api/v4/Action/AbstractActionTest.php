@@ -19,6 +19,7 @@
 namespace api\v4\Action;
 
 use api\v4\Api4TestBase;
+use Civi\Api4\Event\Subscriber\ValidateFieldsSubscriber;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
 
@@ -187,6 +188,49 @@ class AbstractActionTest extends Api4TestBase {
         $this->assertTrue($actualValue === $expectValue, $desc);
       }
     }
+  }
+
+  /**
+   * The type of a param is read from its native type, with the `@var` annotation as fallback.
+   */
+  public function testParamTypeIsReadFromNativeTypeOrDocblock(): void {
+    $action = new class('Example', 'gogo') extends AbstractAction {
+
+      /**
+       * @var bool
+       */
+      protected $docblockType;
+
+      /**
+       * No annotation here.
+       */
+      protected ?bool $nativeType = NULL;
+
+      /**
+       * @var bool|null
+       */
+      protected ?bool $bothTypes = NULL;
+
+      public function _run(Result $result) {
+      }
+
+    };
+
+    $this->assertSame(['bool'], $action->getParamInfo('docblockType')['type']);
+    $this->assertSame(['bool'], $action->getParamInfo('bothTypes')['type']);
+    $this->assertSame(['bool'], $action->getParamInfo('nativeType')['type']);
+
+    // The same goes for the rules that validate and cast the input.
+    $rules = $action->getParamRules();
+    $this->assertSame(['bool'], $rules['docblockType']['type']);
+    $this->assertSame(['bool'], $rules['bothTypes']['type']);
+    $this->assertSame(['bool'], $rules['nativeType']['type']);
+
+    // `null` is not reported as a type, but it is a valid value of a nullable param.
+    $this->assertNull($action->getNativeType());
+    $this->assertTrue(ValidateFieldsSubscriber::checkType(NULL, $rules['nativeType']['type']));
+    $this->assertTrue(ValidateFieldsSubscriber::checkType(TRUE, $rules['nativeType']['type']));
+    $this->assertFalse(ValidateFieldsSubscriber::checkType('hello', $rules['nativeType']['type']));
   }
 
 }
