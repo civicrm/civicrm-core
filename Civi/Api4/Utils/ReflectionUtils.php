@@ -60,6 +60,17 @@ class ReflectionUtils {
         $docs += $additionalDocs;
       }
     }
+
+    // Native type has priority, `@var` is the fallback, also for `mixed` and `null` that say nothing about the type
+    if ($reflection instanceof \ReflectionProperty && $reflection->hasType()) {
+      $nativeType = (string) $reflection->getType();
+      if ($nativeType[0] === '?') {
+        $nativeType = substr($nativeType, 1) . '|null';
+      }
+      if (empty($docs['type']) || !in_array($nativeType, ['mixed', 'null'], TRUE)) {
+        $docs['type'] = explode('|', $nativeType);
+      }
+    }
     return $docs;
   }
 
