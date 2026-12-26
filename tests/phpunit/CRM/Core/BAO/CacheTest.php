@@ -62,7 +62,6 @@ class CRM_Core_BAO_CacheTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $originalValue
    * @dataProvider exampleValues
    */
   public function testSetGetItem($originalValue) {
@@ -105,8 +104,6 @@ class CRM_Core_BAO_CacheTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $inputKey
-   * @param $expectKey
    * @dataProvider getCleanKeyExamples
    */
   public function testCleanKeys($inputKey, $expectKey) {

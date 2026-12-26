@@ -504,10 +504,6 @@ class CRM_Core_BAO_Setting extends CRM_Core_DAO_Setting {
 
   /**
    * Check if environment is explicitly set.
-   *
-   * @param $setting
-   *
-   * @return bool
    */
   public static function isEnvironmentSet($setting): bool {
     CRM_Core_Error::deprecatedFunctionWarning();
@@ -517,8 +513,6 @@ class CRM_Core_BAO_Setting extends CRM_Core_DAO_Setting {
 
   /**
    * Check if job is able to be executed by API.
-   *
-   * @param $params
    *
    * @throws \CRM_Core_Exception
    */

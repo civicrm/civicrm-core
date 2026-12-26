@@ -245,10 +245,6 @@ class CRM_Report_Utils_Get {
     }
   }
 
-  /**
-   * @param $fieldGrp
-   * @param $defaults
-   */
   public static function processGroupBy(&$fieldGrp, &$defaults) {
     // process only group_bys for now
     $flag = FALSE;

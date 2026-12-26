@@ -194,9 +194,6 @@ LEFT JOIN civicrm_state_province state_province ON state_province.id = address.s
     return array_merge(['household_name' => ''], $this->_formValues);
   }
 
-  /**
-   * @param $row
-   */
   public function alterRow(&$row) {
     $row['sort_name'] .= ' ( altered )';
   }

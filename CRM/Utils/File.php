@@ -449,8 +449,6 @@ class CRM_Utils_File {
    * Note: if the filename was munged with an `.unknown` suffix, this removes
    * the md5 but doesn't undo the munging or remove the `.unknown` suffix.
    *
-   * @param $name
-   *
    * @return mixed
    */
   public static function cleanFileName($name) {
@@ -514,7 +512,6 @@ class CRM_Utils_File {
   /**
    * Copies a file
    *
-   * @param $filePath
    * @return mixed
    */
   public static function duplicate($filePath) {
@@ -598,8 +595,6 @@ HTACCESS;
 
   /**
    * Restrict remote users from browsing the given directory.
-   *
-   * @param $publicDir
    */
   public static function restrictBrowsing($publicDir) {
     if (!is_dir($publicDir) || !is_writable($publicDir)) {
@@ -710,9 +705,6 @@ HTACCESS;
 
   /**
    * Make a file path relative to some base dir.
-   *
-   * @param $directory
-   * @param $basePath
    *
    * @return string
    */

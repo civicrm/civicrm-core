@@ -707,8 +707,6 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
   }
 
   /**
-   * @param $additionalParticipant
-   *
    * @return array
    */
   public static function &getPages($additionalParticipant) {

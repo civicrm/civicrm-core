@@ -4369,10 +4369,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->assertEquals($cid, $contact['id']);
   }
 
-  /**
-   * @param $groupID
-   * @param $contact
-   */
   protected function putGroupContactCacheInClearableState($groupID, $contact): void {
     // We need to force the situation where there is invalid data in the cache and it
     // is due to be cleared.
@@ -4774,12 +4770,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * CRM-14743 - test api respects search operators.
-   *
-   * @param int $version
-   *
-   * @param $query
-   * @param $field
-   * @param $expected
    *
    * @throws \CRM_Core_Exception
    * @dataProvider versionAndPrivacyOption

@@ -118,9 +118,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   }
 
   /**
-   * @param $result
-   *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   private function addPayment($result): void {

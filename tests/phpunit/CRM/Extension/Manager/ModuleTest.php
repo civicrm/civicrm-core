@@ -242,10 +242,6 @@ class CRM_Extension_Manager_ModuleTest extends CiviUnitTestCase {
     }
   }
 
-  /**
-   * @param $expectedIsActive
-   * @param $prefix
-   */
   public function assertModuleActiveByName($expectedIsActive, $prefix) {
     // FIXME
     $activeModules = CRM_Core_PseudoConstant::getModuleExtensions(TRUE);
@@ -258,10 +254,6 @@ class CRM_Extension_Manager_ModuleTest extends CiviUnitTestCase {
     $this->assertFalse($expectedIsActive);
   }
 
-  /**
-   * @param $expectedIsActive
-   * @param $key
-   */
   public function assertModuleActiveByKey($expectedIsActive, $key) {
     foreach (CRM_Core_Module::getAll() as $module) {
       if ($module->name == $key) {

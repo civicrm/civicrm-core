@@ -509,9 +509,6 @@ FROM   {$this->tableName} contact_a
     return [];
   }
 
-  /**
-   * @param $row
-   */
   public function alterRow(&$row) {
   }
 

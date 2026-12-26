@@ -232,7 +232,6 @@ class CiviTestListenerPHPUnit7 implements \PHPUnit\Framework\TestListener {
   }
 
   /**
-   * @param $tests
    * @return array
    */
   protected function indexTestsByInterface($tests) {

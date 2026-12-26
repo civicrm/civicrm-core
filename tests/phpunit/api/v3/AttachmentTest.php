@@ -352,9 +352,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $testEntityClass
-   * @param $createParams
-   * @param $expectedError
    * @dataProvider badCreateProvider
    */
   public function testCreateFailure($testEntityClass, $createParams, $expectedError): void {
@@ -370,10 +367,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $testEntityClass
-   * @param $createParams
-   * @param $updateParams
-   * @param $expectedError
    * @dataProvider badUpdateProvider
    */
   public function testCreateWithBadUpdate($testEntityClass, $createParams, $updateParams, $expectedError): void {
@@ -529,8 +522,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $getParams
-   * @param $expectedError
    * @dataProvider badGetProvider
    */
   public function testGetError($getParams, $expectedError): void {
@@ -696,10 +687,6 @@ class api_v3_AttachmentTest extends CiviUnitTestCase {
     $this->assertMatchesRegularExpression('/Malformed name/', $createResult['error_message']);
   }
 
-  /**
-   * @param $name
-   * @return string
-   */
   protected static function tmpFile($name): string {
     $tmpDir = sys_get_temp_dir();
     self::assertTrue($tmpDir && is_dir($tmpDir), 'Tmp dir must exist: ' . $tmpDir);

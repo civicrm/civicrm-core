@@ -534,8 +534,6 @@ class CRM_Extension_Manager {
   /**
    * Determine the status of an extension.
    *
-   * @param $key
-   *
    * @return string
    *   constant self::STATUS_*
    */
@@ -552,8 +550,6 @@ class CRM_Extension_Manager {
   /**
    * Check if a given extension is installed and enabled
    *
-   * @param $key
-   *
    * @return bool
    */
   public function isEnabled($key) {
@@ -563,7 +559,6 @@ class CRM_Extension_Manager {
   /**
    * Check if a given extension is incompatible with this version of CiviCRM
    *
-   * @param $key
    * @return bool|array
    */
   public function isIncompatible($key) {
@@ -654,8 +649,6 @@ class CRM_Extension_Manager {
   /**
    * Find the $info and $typeManager for a $key
    *
-   * @param $key
-   *
    * @throws CRM_Extension_Exception
    * @return array
    *   [CRM_Extension_Info, CRM_Extension_Manager_Interface]
@@ -673,8 +666,6 @@ class CRM_Extension_Manager {
 
   /**
    * Find the $info and $typeManager for a $key
-   *
-   * @param $key
    *
    * @throws CRM_Extension_Exception
    * @return array
@@ -751,10 +742,6 @@ class CRM_Extension_Manager {
     } // else: post-condition already satisified
   }
 
-  /**
-   * @param CRM_Extension_Info $info
-   * @param $isActive
-   */
   private function _setExtensionActive(CRM_Extension_Info $info, $isActive) {
     CRM_Core_DAO::executeQuery('UPDATE civicrm_extension SET is_active = %1 where full_name = %2', [
       1 => [$isActive, 'Integer'],
@@ -766,7 +753,6 @@ class CRM_Extension_Manager {
    * Auto-generate a place-holder for a missing extension using info from
    * database.
    *
-   * @param $key
    * @return CRM_Extension_Info|NULL
    */
   public function createInfoFromDB($key) {
@@ -923,16 +909,12 @@ class CRM_Extension_Manager {
 
   /**
    * Provides way to set processes property for phpunit tests - not for general use.
-   *
-   * @param $processes
    */
   public function setProcessesForTesting(array $processes) {
     $this->processes = $processes;
   }
 
   /**
-   * @param $infos
-   * @param $filterStatuses
    * @return array
    */
   protected function filterInfosByStatus($infos, $filterStatuses) {

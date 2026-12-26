@@ -13,8 +13,6 @@
  *
  * @package CRM
  * @copyright CiviCRM LLC https://civicrm.org/licensing
- * @param $tpl_name
- * @param $tpl_source
  *
  * @return bool
  */
@@ -25,7 +23,6 @@ function civicrm_smarty_resource_string_get_template($tpl_name, &$tpl_source) {
 
 /**
  * @param string $tpl_name
- * @param $tpl_timestamp
  *
  * @return bool
  */

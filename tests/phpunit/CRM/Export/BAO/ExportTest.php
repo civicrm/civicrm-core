@@ -2933,8 +2933,6 @@ class CRM_Export_BAO_ExportTest extends CiviUnitTestCase {
    *
    * $this->processor is set to the export processor.
    *
-   * @param $params
-   *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\Exception
    */

@@ -497,9 +497,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   }
 
   /**
-   * @param $params
-   * @param $billingLocationTypeID
-   *
    * @return array
    */
   protected static function getBillingAddressParams($params, $billingLocationTypeID) {
@@ -1084,9 +1081,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
 
   /**
    * Get the value for the To Financial Account.
-   *
-   * @param $contribution
-   * @param $params
    *
    * @return int
    */
@@ -2272,10 +2266,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
    *
    * Don't call this function directly as the signature will change.
    *
-   * @param $values
-   * @param bool $returnMessageText
-   * @param int|null $primaryParticipantID
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
@@ -3367,10 +3357,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Get the activity source and target contacts linked to a contribution
-   *
-   * @param $activityId
-   *
-   * @return array
    */
   private static function getActivitySourceAndTarget($activityId): array {
     $activityContactQuery = ActivityContact::get(FALSE)->setWhere([

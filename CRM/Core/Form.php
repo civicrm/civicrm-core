@@ -2296,9 +2296,6 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
     CRM_Utils_Array::remove($props, 'multiple', 'select', 'api', 'entity', 'create');
   }
 
-  /**
-   * @param $elementName
-   */
   public function removeFileRequiredRules($elementName) {
     $this->_required = array_diff($this->_required, [$elementName]);
     if (isset($this->_rules[$elementName])) {

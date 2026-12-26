@@ -1415,8 +1415,6 @@ class CRM_Financial_BAO_Order {
   }
 
   /**
-   * @param $fieldID
-   *
    * @throws \CRM_Core_Exception
    */
   protected function setPriceSetIDFromSelectedField($fieldID): void {

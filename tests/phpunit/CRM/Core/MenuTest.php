@@ -165,8 +165,6 @@ class CRM_Core_MenuTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $inputString
-   * @param $expectedArray
    * @dataProvider pathArguments
    */
   public function testGetArrayForPathArgs($inputString, $expectedArray) {

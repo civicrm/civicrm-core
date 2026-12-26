@@ -318,8 +318,6 @@ class CRM_Contact_Task extends CRM_Core_Task {
   }
 
   /**
-   * @param $value
-   *
    * @return array
    */
   public static function getTask($value) {

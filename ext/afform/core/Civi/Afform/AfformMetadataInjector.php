@@ -91,12 +91,6 @@ class AfformMetadataInjector {
     $e->angular->add($changeSet);
   }
 
-  /**
-   * @param $entityNames
-   * @param string $action
-   * @param string $fieldName
-   * @return array|null
-   */
   private static function getFieldMetadata($entityNames, string $action, string $fieldName):? array {
     foreach ((array) $entityNames as $entityName) {
       $fieldInfo = FormDataModel::getField($entityName, $fieldName, $action);

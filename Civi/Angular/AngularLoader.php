@@ -272,7 +272,6 @@ class AngularLoader {
   }
 
   /**
-   * @param $moduleNames
    * @return int
    */
   private function isAllModules($moduleNames) {

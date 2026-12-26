@@ -155,17 +155,12 @@ class CRM_Contribute_Form_ContributionPage_TabHeader {
     return $tabs;
   }
 
-  /**
-   * @param $form
-   */
   public static function reset(&$form) {
     $tabs = self::process($form);
     $form->set('tabHeader', $tabs);
   }
 
   /**
-   * @param $tabs
-   *
    * @return int|string
    */
   public static function getCurrentTab($tabs) {

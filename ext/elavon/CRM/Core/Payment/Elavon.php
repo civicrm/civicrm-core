@@ -245,8 +245,6 @@ class CRM_Core_Payment_Elavon extends CRM_Core_Payment {
   }
 
   /**
-   * @param $requestFields
-   *
    * @return string
    */
   public function buildXML($requestFields) {
@@ -296,9 +294,6 @@ class CRM_Core_Payment_Elavon extends CRM_Core_Payment {
   }
 
   /**
-   * @param $value
-   * @param $fieldlength
-   *
    * @return string
    */
   public function tidyStringforXML($value, $fieldlength) {

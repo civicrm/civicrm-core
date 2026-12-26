@@ -208,7 +208,6 @@ class CRM_Core_BAO_Cache extends CRM_Core_DAO_Cache {
   /**
    * (Quasi-private) Encode an object/array/string/int as a string.
    *
-   * @param $mixed
    * @return string
    */
   public static function encode($mixed) {
@@ -218,7 +217,6 @@ class CRM_Core_BAO_Cache extends CRM_Core_DAO_Cache {
   /**
    * (Quasi-private) Decode an object/array/string/int from a string.
    *
-   * @param $string
    * @return mixed
    */
   public static function decode($string) {

@@ -132,10 +132,6 @@ class CRM_Case_BAO_CaseTest extends CiviCaseTestCase {
 
   /**
    * Asserts number of cases for given logged in user.
-   *
-   * @param $loggedInUser
-   * @param $caseId
-   * @param $caseCount
    */
   private function assertCasesOfUser($loggedInUser, $caseId, $caseCount) {
     $summary = CRM_Case_BAO_Case::getCasesSummary(FALSE);

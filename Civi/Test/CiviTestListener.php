@@ -244,7 +244,6 @@ else {
     }
 
     /**
-     * @param $tests
      * @return array
      */
     protected function indexTestsByInterface($tests) {

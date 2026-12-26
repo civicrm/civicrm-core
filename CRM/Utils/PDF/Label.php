@@ -229,9 +229,6 @@ class CRM_Utils_PDF_Label extends TCPDF {
 
   /**
    * initialize label format settings.
-   *
-   * @param $format
-   * @param $unit
    */
   public function LabelSetFormat(&$format, $unit) {
     $this->defaults = CRM_Core_BAO_LabelFormat::getDefaultValues();
@@ -309,8 +306,6 @@ class CRM_Utils_PDF_Label extends TCPDF {
 
   /**
    * Print a label.
-   *
-   * @param $texte
    */
   public function AddPdfLabel($texte) {
     if ((!$this->getFillAcross() && $this->countX == $this->xNumber) ||

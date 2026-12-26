@@ -80,9 +80,6 @@ trait Api3TestTrait {
 
   /**
    * Check that a deleted item has been deleted.
-   *
-   * @param $entity
-   * @param $id
    */
   public function assertAPIDeleted($entity, $id) {
     $this->callAPISuccess($entity, 'getcount', ['id' => $id], 0);

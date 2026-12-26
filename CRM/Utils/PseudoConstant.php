@@ -63,8 +63,6 @@ class CRM_Utils_PseudoConstant {
    * (some are on the Contribute_Pseudoconsant Class etc
    *
    *
-   * @param $constant
-   *
    * @return array
    *   array reference of all relevant constant
    */
@@ -130,8 +128,6 @@ class CRM_Utils_PseudoConstant {
    * any static properties which have corresponding static methods.
    *
    * This may be inefficient and should generally be avoided.
-   *
-   * @param $class
    *
    * @return array
    *   Array of string, constant names

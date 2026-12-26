@@ -55,9 +55,6 @@ class Analyzer {
    */
   private $indices;
 
-  /**
-   * @param $caseId
-   */
   public function __construct($caseId) {
     $this->caseId = $caseId;
     $this->flush();

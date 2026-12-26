@@ -70,8 +70,6 @@ trait DataTypeSpecTrait {
   }
 
   /**
-   * @param $dataType
-   *
    * @return $this
    * @throws \CRM_Core_Exception
    */

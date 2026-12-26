@@ -155,8 +155,6 @@ class CRM_Logging_ReportDetail extends CRM_Report_Form {
   }
 
   /**
-   * @param $table
-   *
    * @return array
    */
   protected function diffsInTable($table) {

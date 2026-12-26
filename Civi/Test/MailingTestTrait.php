@@ -34,7 +34,6 @@ trait MailingTestTrait {
 
   /**
    * Helper function to delete mailing.
-   * @param $id
    */
   public function deleteMailing($id) {
     $params = [

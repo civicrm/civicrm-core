@@ -198,10 +198,6 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
   /**
    * Mock callback for a setting's on_change handler
-   *
-   * @param $oldValue
-   * @param $newValue
-   * @param $metadata
    */
   public static function _testOnChange_onChangeExample($oldValue, $newValue, $metadata): void {
     global $_testOnChange_hookCalls;

@@ -72,9 +72,6 @@ class CRM_Core_ErrorTest extends CiviUnitTestCase {
     $this->assertLogRegexp('/static-1.*static-2.*obj-1.*static-3.*obj-2.*static-4.*obj-3.*static-5/s');
   }
 
-  /**
-   * @param $pattern
-   */
   public function assertLogRegexp($pattern): void {
     $config = CRM_Core_Config::singleton();
     $logFiles = glob($config->configAndLogDir . '/CiviCRM*.log');

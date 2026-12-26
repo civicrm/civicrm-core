@@ -22,8 +22,6 @@
  * @param \Smarty_Internal_Template $smarty
  *   The Smarty object.
  *
- * @param $repeat
- *
  * @return string
  */
 function smarty_block_crmScope($params, $content, &$smarty, &$repeat) {

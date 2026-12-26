@@ -131,10 +131,6 @@ class StandardFilters {
   /**
    * Return value, falling back to default.
    *
-   * @param $value
-   * @param array $filter
-   * @param string $format
-   *
    * @return mixed
    * @noinspection PhpUnusedParameterInspection
    */

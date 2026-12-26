@@ -121,10 +121,6 @@ GROUP BY   et.entity_id
 
   /**
    * Move IDs.
-   *
-   * @param $fromTable
-   * @param $toTable
-   * @param $limit
    */
   public function moveIDs($fromTable, $toTable, $limit) {
     $sql = "
