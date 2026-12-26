@@ -559,6 +559,11 @@ class CRM_Extension_Mapper {
   }
 
   /**
+   * Get a list of all info.xml metadata, regardless of extension-status.
+   * It includes installed, uninstalled, installed-missing, etc.
+   *
+   * This is a heavy operation. Use only for infrequent tasks (such as system-flushes).
+   *
    * @return CRM_Extension_Info[]
    *   Ex: $result['org.civicrm.foobar'] = new CRM_Extension_Info(...).
    *   Note: This only returns well-formed/available info's.
@@ -566,7 +571,12 @@ class CRM_Extension_Mapper {
    * @throws \Exception
    */
   public function getAllInfos() {
-    foreach ($this->container->getKeys() as $key) {
+    $keys = array_unique(array_merge(
+      array_column($this->getActiveModuleFiles(), 'fullName'),
+      $this->container->getKeys(),
+    ));
+
+    foreach ($keys as $key) {
       try {
         $this->keyToInfo($key);
       }
