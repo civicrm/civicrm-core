@@ -108,5 +108,13 @@ return [
         'label' => ts('Enabled'),
       ],
     ],
+    'weight' => [
+      'title' => ts('Order'),
+      'sql_type' => 'int',
+      'input_type' => 'Number',
+      'required' => TRUE,
+      'default' => 0,
+      'add' => '6.23',
+    ],
   ],
 ];

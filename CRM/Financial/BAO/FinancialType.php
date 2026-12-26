@@ -179,7 +179,7 @@ class CRM_Financial_BAO_FinancialType extends CRM_Financial_DAO_FinancialType {
     if (!$includeDisabled) {
       $query .= ' WHERE is_active = 1';
     }
-    $query .= ' ORDER BY label';
+    $query .= ' ORDER BY weight, label, id';
     $financialTypeOptions = CRM_Core_DAO::executeQuery($query)->fetchAll();
     if (!empty($financialTypes)) {
       $financialTypeOptions = array_column($financialTypeOptions, NULL, 'id');

@@ -2482,6 +2482,9 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
         $fieldName = 'soft_credit_type_id';
         $params['condition'] = "v.name IN ('in_honor_of','in_memory_of')";
         return CRM_Core_PseudoConstant::get($className, $fieldName, $params, $context);
+
+      case 'financial_type_id':
+        return CRM_Contribute_PseudoConstant::financialType();
     }
     return parent::buildOptions($fieldName, $context, $props);
   }
