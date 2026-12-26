@@ -45,16 +45,17 @@ class CRM_Mailing_Form_Unsubscribe extends CRM_Core_Form {
   protected $_email;
 
   public function preProcess() {
-    $this->_job_id = $job_id = CRM_Utils_Request::retrieve('jid', 'Integer', $this);
+    $this->_job_id = CRM_Utils_Request::retrieve('jid', 'Integer', $this);
     $this->_queue_id = $queue_id = CRM_Utils_Request::retrieve('qid', 'Integer', $this);
     $this->_hash = $hash = CRM_Utils_Request::retrieve('h', 'String', $this);
     $isConfirm = CRM_Utils_Request::retrieveValue('confirm', 'Boolean', FALSE, FALSE, 'GET');
 
-    if (!$job_id || !$queue_id || !$hash) {
+    // The job ID is optional: links in the unsubscribe & resubscribe confirmation emails do not have one.
+    if (!$queue_id || !$hash) {
       CRM_Utils_System::sendInvalidRequestResponse(ts("Invalid request: missing parameters"));
     }
 
-    // verify that the three numbers above match
+    // verify that the queue ID and hash match
     $q = CRM_Mailing_Event_BAO_MailingEventQueue::verify(NULL, $queue_id, $hash);
     if (!$q) {
       CRM_Utils_System::sendInvalidRequestResponse(ts("Invalid request: bad parameters"));
