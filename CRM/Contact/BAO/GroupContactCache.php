@@ -13,6 +13,7 @@ use Civi\API\Request;
 use Civi\Api4\Group;
 use Civi\Api4\Query\Api4SelectQuery;
 use Civi\Api4\Query\SqlExpression;
+use Civi\Api4\Query\SqlField;
 use Civi\Api4\Query\SqlFunction;
 use Civi\Api4\SavedSearch;
 
@@ -565,9 +566,68 @@ ORDER BY   gc.contact_id, g.children
     $query->forceSelectId = FALSE;
     // A nullable contact reference (e.g. employer_id) yields no member for rows where it is empty
     $query->getQuery()->having("$idField IS NOT NULL AND $idField $excludeClause");
+    // Exclude deleted contacts unless the search explicitly filters on that
+    $idExpr = SqlExpression::convert($apiParams['select'][0], TRUE);
+    $isAggregate = $idExpr instanceof SqlFunction && $idExpr::getCategory() === SqlFunction::CATEGORY_AGGREGATE;
+    if ($isAggregate) {
+      $idExpr = $idExpr->getArgs()[0]['expr'][0];
+    }
+    if (!self::isFilteredByContactIsDeleted($idExpr->getFields(), $apiParams)) {
+      $notDeletedClause = 'NOT IN (SELECT `id` FROM `civicrm_contact` WHERE `is_deleted` = 1)';
+      // Filter before grouping, otherwise a deleted contact could stand for a row that also has active ones
+      if ($isAggregate || $idExpr instanceof SqlField) {
+        $idSql = $idExpr->render($query);
+        $query->getQuery()->where("($idSql IS NULL OR $idSql $notDeletedClause)");
+      }
+      // Other expressions may contain aggregates, which are not allowed in a WHERE clause
+      else {
+        $query->getQuery()->having("$idField $notDeletedClause");
+      }
+    }
     $sql = $query->getSql();
     // Place sql in a nested sub-query, otherwise HAVING is impossible on any field other than contact_id
     return "SELECT $addSelect, `$idField` AS contact_id FROM ($sql) api_query";
+  }
+
+  /**
+   * Does the WHERE clause of an api search filter on whether the group's contacts are deleted?
+   *
+   * Filters on the `is_deleted` field of any other contact or entity in the search do not count.
+   *
+   * @param string[] $contactIdFields
+   *   Fields the group's contact IDs are taken from.
+   * @param array $apiParams
+   *
+   * @return bool
+   *
+   * @internal
+   */
+  private static function isFilteredByContactIsDeleted(array $contactIdFields, array $apiParams): bool {
+    // A contact reference may also be joined explicitly, e.g. `contact_id = Email_Contact_01.id`
+    foreach ($apiParams['join'] ?? [] as $join) {
+      $joinedId = (explode(' AS ', $join[0])[1] ?? $join[0]) . '.id';
+      foreach ($join as $condition) {
+        if (is_array($condition) && count($condition) > 2 && $condition[1] === '='
+          && in_array($joinedId, $condition, TRUE) && array_intersect($contactIdFields, [$condition[0], $condition[2]])
+        ) {
+          $contactIdFields[] = $joinedId;
+        }
+      }
+    }
+    $isDeletedFields = [];
+    foreach ($contactIdFields as $field) {
+      $isDeletedFields[] = preg_match('/^(.+\.)?id$/', $field) ? substr($field, 0, -2) . 'is_deleted' : "$field.is_deleted";
+    }
+    $isFiltered = function (array $clauses) use (&$isFiltered, $isDeletedFields): bool {
+      foreach ($clauses as $clause) {
+        $isGroup = in_array($clause[0], ['AND', 'OR', 'NOT'], TRUE);
+        if ($isGroup ? $isFiltered($clause[1]) : in_array($clause[0], $isDeletedFields, TRUE)) {
+          return TRUE;
+        }
+      }
+      return FALSE;
+    };
+    return $isFiltered($apiParams['where'] ?? []);
   }
 
   /**

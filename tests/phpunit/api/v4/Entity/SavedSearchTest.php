@@ -291,6 +291,263 @@ class SavedSearchTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame([$employerId], $members);
   }
 
+  /**
+   * Smart groups leave out contacts in the trash, whichever kind of search they are based on.
+   *
+   * @dataProvider getSearchesMatchingTrashedContacts
+   */
+  public function testSmartGroupExcludesDeletedContacts(array $savedSearch): void {
+    $contacts = $this->createActiveAndTrashedContacts();
+    $this->assertSame([$contacts['active']], $this->getSmartGroupMembers($savedSearch, $contacts));
+  }
+
+  public static function getSearchesMatchingTrashedContacts(): array {
+    return [
+      'Advanced Search' => [
+        ['form_values' => [['last_name', '=', 'TrashTest', 0, 0]]],
+      ],
+      'Contact' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => ['version' => 4, 'select' => ['id'], 'where' => [['last_name', '=', 'TrashTest']]],
+        ],
+      ],
+      'Contact by id' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => ['version' => 4, 'select' => ['id'], 'where' => [['id', 'IN', ['active', 'trashed']]]],
+        ],
+      ],
+      'Contact with limit' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['id'],
+            'where' => [['last_name', '=', 'TrashTest']],
+            'orderBy' => ['first_name' => 'DESC'],
+            'limit' => 1,
+          ],
+        ],
+      ],
+      'Contact reference' => [
+        [
+          'api_entity' => 'Email',
+          'api_params' => ['version' => 4, 'select' => ['contact_id'], 'where' => [['email', 'LIKE', '%@trash.example.org']]],
+        ],
+      ],
+      'Joined contact' => [
+        [
+          'api_entity' => 'Email',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['Email_Contact_01.id'],
+            'join' => [['Contact AS Email_Contact_01', 'INNER', ['contact_id', '=', 'Email_Contact_01.id']]],
+            'where' => [['email', 'LIKE', '%@trash.example.org']],
+          ],
+        ],
+      ],
+      'Computed contact id' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['COALESCE(MIN(id), 0) AS contact'],
+            'where' => [['last_name', '=', 'TrashTest']],
+            'groupBy' => ['first_name'],
+          ],
+        ],
+      ],
+      'Filter on whether a contact used only for sorting is deleted' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['GROUP_FIRST(id ORDER BY employer_id) AS contact'],
+            'where' => [['last_name', '=', 'TrashTest'], ['employer_id.is_deleted', 'IS NULL']],
+            'groupBy' => ['first_name'],
+          ],
+        ],
+      ],
+      'Filter on whether a different contact is deleted' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['id'],
+            'join' => [['Contact AS Contact_Employer_01', 'LEFT', ['employer_id', '=', 'Contact_Employer_01.id']]],
+            'where' => [
+              ['last_name', '=', 'TrashTest'],
+              ['OR', [['Contact_Employer_01.is_deleted', '=', FALSE], ['Contact_Employer_01.id', 'IS NULL']]],
+            ],
+          ],
+        ],
+      ],
+    ];
+  }
+
+  /**
+   * A deleted contact neither represents its row of a grouped search nor removes the row.
+   *
+   * @dataProvider getAggregatesOfTrashedContacts
+   */
+  public function testGroupedSmartGroupIgnoresDeletedContacts(string $column, array $having): void {
+    $contacts = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'trashedFirst', 'is_deleted' => TRUE],
+        ['first_name' => 'active'],
+        ['first_name' => 'trashedLast', 'is_deleted' => TRUE],
+      ],
+      'defaults' => ['contact_type' => 'Individual', 'last_name' => 'TrashTest'],
+    ])->column('id', 'first_name');
+    $this->saveTestRecords('Email', [
+      'records' => array_map(fn($id) => ['contact_id' => $id], array_values($contacts)),
+    ]);
+    $savedSearch = [
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => [$column, 'last_name', 'COUNT(id) AS COUNT_id'],
+        'where' => [['last_name', '=', 'TrashTest']],
+        'join' => [['Email AS Contact_Email_01', 'LEFT', ['id', '=', 'Contact_Email_01.contact_id']]],
+        'groupBy' => ['last_name'],
+        'having' => $having,
+      ],
+    ];
+    $this->assertSame([$contacts['active']], $this->getSmartGroupMembers($savedSearch, $contacts));
+  }
+
+  public static function getAggregatesOfTrashedContacts(): array {
+    return [
+      'MIN' => ['MIN(id) AS contact', []],
+      'MAX' => ['MAX(id) AS contact', []],
+      'GROUP_FIRST' => ['GROUP_FIRST(id ORDER BY first_name DESC) AS contact', []],
+      'join' => ['MIN(Contact_Email_01.contact_id) AS contact', []],
+      'count of active contacts' => ['MIN(id) AS contact', [['COUNT_id', '=', 1]]],
+    ];
+  }
+
+  /**
+   * Excluding deleted contacts does not discard rows without a contact before they are counted.
+   */
+  public function testGroupedSmartGroupCountsRowsWithoutContact(): void {
+    $employerId = $this->createTestRecord('Contact', [
+      'contact_type' => 'Organization',
+      'organization_name' => 'Employer Test',
+    ])['id'];
+    $source = uniqid();
+    $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'employed', 'employer_id' => $employerId],
+        ['first_name' => 'unemployed'],
+        // `NULL NOT IN (...)` is only NULL if there is at least one deleted contact
+        ['first_name' => 'trashed', 'is_deleted' => TRUE, 'source' => 'other'],
+      ],
+      'defaults' => ['contact_type' => 'Individual', 'source' => $source],
+    ]);
+    $savedSearch = [
+      'api_entity' => 'Contact',
+      'api_params' => [
+        'version' => 4,
+        'select' => ['MIN(employer_id) AS employer', 'COUNT(id) AS COUNT_id'],
+        'where' => [['source', '=', $source]],
+        'groupBy' => ['source'],
+        'having' => [['COUNT_id', '=', 2]],
+      ],
+    ];
+    $this->assertSame([$employerId], $this->getSmartGroupMembers($savedSearch, []));
+  }
+
+  /**
+   * A search that explicitly filters on "Contact is in Trash" decides for itself.
+   *
+   * @dataProvider getSearchesForTrashedContacts
+   */
+  public function testSmartGroupMayExplicitlySearchForDeletedContacts(array $savedSearch): void {
+    $contacts = $this->createActiveAndTrashedContacts();
+    $this->assertSame([$contacts['trashed']], $this->getSmartGroupMembers($savedSearch, $contacts));
+  }
+
+  public static function getSearchesForTrashedContacts(): array {
+    return [
+      'Search Builder' => [
+        ['form_values' => [['last_name', '=', 'TrashTest', 1, 0], ['contact_is_deleted', '=', '1', 1, '0']]],
+      ],
+      'Contact' => [
+        [
+          'api_entity' => 'Contact',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['id'],
+            'where' => [['last_name', '=', 'TrashTest'], ['OR', [['is_deleted', '=', TRUE]]]],
+          ],
+        ],
+      ],
+      'Contact reference' => [
+        [
+          'api_entity' => 'Email',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['contact_id'],
+            'where' => [['email', 'LIKE', '%@trash.example.org'], ['contact_id.is_deleted', '=', TRUE]],
+          ],
+        ],
+      ],
+      'Contact reference filtered through a join' => [
+        [
+          'api_entity' => 'Email',
+          'api_params' => [
+            'version' => 4,
+            'select' => ['contact_id'],
+            'join' => [['Contact AS Email_Contact_01', 'INNER', ['contact_id', '=', 'Email_Contact_01.id']]],
+            'where' => [['email', 'LIKE', '%@trash.example.org'], ['Email_Contact_01.is_deleted', '=', TRUE]],
+          ],
+        ],
+      ],
+    ];
+  }
+
+  /**
+   * @return array{active: int, trashed: int}
+   */
+  private function createActiveAndTrashedContacts(): array {
+    $contacts = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'active'],
+        ['first_name' => 'trashed', 'is_deleted' => TRUE],
+      ],
+      'defaults' => ['contact_type' => 'Individual', 'last_name' => 'TrashTest'],
+    ])->column('id', 'first_name');
+    $this->saveTestRecords('Email', [
+      'records' => [
+        ['contact_id' => $contacts['active'], 'email' => 'active@trash.example.org'],
+        ['contact_id' => $contacts['trashed'], 'email' => 'trashed@trash.example.org'],
+      ],
+    ]);
+    return $contacts;
+  }
+
+  /**
+   * Get the cached members of a smart group, including any that are deleted.
+   *
+   * @param array $savedSearch
+   * @param array $contacts
+   *   Ids to substitute for the names of contacts in the search params.
+   * @return int[]
+   */
+  private function getSmartGroupMembers(array $savedSearch, array $contacts): array {
+    array_walk_recursive($savedSearch, function (&$value) use ($contacts) {
+      $value = is_string($value) ? ($contacts[$value] ?? $value) : $value;
+    });
+    $groupId = $this->createTestRecord('Group', [
+      'saved_search_id' => $this->createTestRecord('SavedSearch', $savedSearch)['id'],
+    ])['id'];
+    \CRM_Contact_BAO_GroupContactCache::load($groupId);
+    $members = \CRM_Core_DAO::executeQuery("SELECT contact_id FROM civicrm_group_contact_cache WHERE group_id = $groupId")
+      ->fetchMap('contact_id', 'contact_id');
+    return array_map('intval', array_values($members));
+  }
+
   public function testMultipleSmartGroups(): void {
     $inGroup = $outGroup = [];
     $inName = uniqid('inGroup');
