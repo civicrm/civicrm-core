@@ -43,7 +43,8 @@ class CRM_Report_Form extends CRM_Core_Form {
     OP_MULTISELECT = 65,
     OP_MULTISELECT_SEPARATOR = 66,
     OP_MONTH = 128,
-    OP_ENTITYREF = 256;
+    OP_ENTITYREF = 256,
+    OP_DATE_ONLY = 1024;
 
   /**
    * The id of the report instance
@@ -1032,7 +1033,12 @@ class CRM_Report_Form extends CRM_Core_Form {
                 $this->_defaults["{$fieldName}_relative"] = 0;
               }
               else {
-                $this->_defaults["{$fieldName}_relative"] = $field['default'];
+                if (CRM_Utils_Array::value('operatorType', $field) == CRM_Report_Form::OP_DATE_ONLY) {
+                  $this->_defaults[$fieldName] = $this->_defaults["{$fieldName}_relative"] ?? $field['default'];
+                }
+                else {
+                  $this->_defaults["{$fieldName}_relative"] = $field['default'];
+                }
               }
             }
             else {
@@ -1481,6 +1487,11 @@ class CRM_Report_Form extends CRM_Core_Form {
             $this->addDatePickerRange($fieldName, $field['title'], TRUE, FALSE, 'From', 'To', $operations, '_to', '_from');
             break;
 
+          case CRM_Report_Form::OP_DATE_ONLY:
+            // build date only fields
+            $this->add('datepicker', $fieldName, $fieldName, [], FALSE, ['time' => FALSE]);
+            break;
+
           case CRM_Report_Form::OP_INT:
           case CRM_Report_Form::OP_FLOAT:
             // and a min value input box
@@ -1900,6 +1911,7 @@ class CRM_Report_Form extends CRM_Core_Form {
         ];
         return $result;
 
+      case CRM_Report_Form::OP_DATE_ONLY:
       case CRM_Report_Form::OP_SELECT:
         $result = [
           'eq' => ts('Is equal to'),
@@ -3606,6 +3618,12 @@ class CRM_Report_Form extends CRM_Core_Form {
               $statistics['filters'][] = [
                 'title' => $field['title'],
                 'value' => $pair[$rel],
+              ];
+            }
+            elseif (CRM_Utils_Array::value('operatorType', $field) == CRM_Report_Form::OP_DATE_ONLY && CRM_Utils_Array::value($fieldName, $this->_params)) {
+              $statistics['filters'][] = [
+                'title' => $field['title'],
+                'value' => ts("Is equal to %1", [1 => CRM_Utils_Date::customFormat($this->_params[$fieldName])]),
               ];
             }
           }
