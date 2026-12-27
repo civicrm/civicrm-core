@@ -33,12 +33,6 @@ trait CRM_Contact_Form_Edit_BlockCustomDataTrait {
    * @throws \Civi\API\Exception\NotImplementedException
    */
   protected function addCustomDataFieldBlock(string $entity, int $blockNumber, array $filters = []): void {
-    if (CRM_Core_Smarty::singleton()->getVersion() < 5) {
-      // Apiv4 custom fields do not work with Smarty 2. By the time there is any
-      // real uptake here we should have migrated fully to Smarty 5 so for now, do now harm.
-      $this->assign('custom_fields_' . strtolower($entity), []);
-      return;
-    }
     $fields = (array) civicrm_api4($entity, 'getFields', [
       'action' => 'create',
       'values' => $filters,

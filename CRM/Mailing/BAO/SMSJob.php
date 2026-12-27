@@ -43,12 +43,6 @@ class CRM_Mailing_BAO_SMSJob extends CRM_Mailing_BAO_MailingJob {
       $mailing->subject = ts('[CiviMail Draft]') . ' ' . $mailing->subject;
     }
 
-    if (defined('CIVICRM_MAIL_SMARTY') && CIVICRM_MAIL_SMARTY) {
-      // This is probably a hang over from when Civi was not probably initialised.
-      // It is not relevant once we are off Smarty 2.
-      CRM_Core_Smarty::registerStringResource();
-    }
-
     // CRM-12376
     // This handles the edge case scenario where all the mails
     // have been delivered in prior jobs.
