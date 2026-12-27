@@ -454,46 +454,46 @@ class CRM_Utils_Check_Component_Env extends CRM_Utils_Check_Component {
    * @return CRM_Utils_Check_Message[]
    * @throws CRM_Core_Exception
    */
-  public function checkVersion($force = FALSE) {
-    $messages = [];
-    try {
-      $vc = new CRM_Utils_VersionCheck();
-      $vc->initialize($force);
-    }
-    catch (Exception $e) {
-      $messages[] = new CRM_Utils_Check_Message(
-        'checkVersionError',
-        ts('Directory %1 is not writable.  Please change your file permissions.',
-          [1 => dirname($vc->cacheFile)]),
-        ts('Directory not writable'),
-        \Psr\Log\LogLevel::ERROR,
-        'fa-times-circle-o'
-      );
-      return $messages;
-    }
-
-    // Show a notice if the version_check job is disabled
-    if (!$force && empty($vc->cronJob['is_active'])) {
-      $url = empty($vc->cronJob['id']) ?
-        CRM_Utils_System::url('civicrm/admin/job', 'reset=1') :
-        CRM_Utils_System::url('civicrm/admin/job/edit', ['reset' => 1, 'action' => 'update', 'id' => $vc->cronJob['id']]);
-      $messages[] = new CRM_Utils_Check_Message(
+  public function checkVersion(bool $force = FALSE) {
+    // Show a notice if core_version_check is disabled
+    if (!Civi::settings()->get('core_version_check')) {
+      $message = new CRM_Utils_Check_Message(
         'checkVersionDisabled',
-        ts('The check for new versions of CiviCRM has been disabled. <a %1>Re-enable the scheduled job</a> to receive important security update notifications.', [1 => 'href="' . $url . '"']),
+        ts('Re-enable to receive important security update notifications. Note that some anonymous site statistics are sent to civicrm.org as part of the check.'),
         ts('Update Check Disabled'),
         \Psr\Log\LogLevel::NOTICE,
         'fa-times-circle-o'
       );
+
+      $message->addAction(ts('Re-enable'), NULL, 'api4', ['Setting', 'set', ['values' => ['core_version_check' => TRUE]]]);
+      return [$message];
     }
 
-    if ($vc->isInfoAvailable) {
-      foreach ($vc->getVersionMessages() ?? [] as $msg) {
-        $messages[] = new CRM_Utils_Check_Message(__FUNCTION__ . '_' . $msg['name'],
-          $msg['message'], $msg['title'], $msg['severity'], 'fa-cloud-upload');
-      }
+    if ($force) {
+      \CRM_Utils_VersionCheck::clearCache();
     }
 
-    return $messages;
+    try {
+      $messages = CRM_Utils_VersionCheck::getMessages();
+      return array_map(fn ($msg) => new CRM_Utils_Check_Message(
+        'checkVersion_' . $msg['name'],
+        $msg['message'],
+        $msg['title'],
+        $msg['severity'],
+        'fa-cloud-upload'
+      ), $messages);
+    }
+    catch (Exception $e) {
+      $message = new CRM_Utils_Check_Message(
+        'checkVersionError',
+        ts('Version checking failed. You may be missing important security update notifications.'),
+        ts('Version Check Failed'),
+        \Psr\Log\LogLevel::ERROR,
+        'fa-times-circle-o'
+      );
+      // $message->addAction(ts('Re-check'), NULL, )
+      return [$message];
+    }
   }
 
   /**

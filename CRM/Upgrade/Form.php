@@ -858,9 +858,6 @@ SET    version = '$version'
     // NOTE: triggerRebuild is FALSE becaues it will run again in a moment (via fixSchemaDifferences).
     // sessionReset is FALSE because upgrade status/postUpgradeMessages are needed by the Page. We reset later in doFinish().
 
-    $versionCheck = new CRM_Utils_VersionCheck();
-    $versionCheck->flushCache();
-
     // Rebuild all triggers and re-enable logging if needed
     $logging = new CRM_Logging_Schema();
     $logging->fixSchemaDifferences();
