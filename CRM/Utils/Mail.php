@@ -56,17 +56,6 @@ class CRM_Utils_Mail {
         $params['auth'] = FALSE;
       }
 
-      /*
-       * Set the localhost value, CRM-3153
-       * Use the host name of the web server, falling back to the base URL
-       * (eg when using the PHP CLI), and then falling back to localhost.
-       */
-      $params['localhost'] = $_SERVER['SERVER_NAME'] ?? parse_url(CIVICRM_UF_BASEURL)['host'] ?? 'localhost';
-
-      // also set the timeout value, lets set it to 30 seconds
-      // CRM-7510
-      $params['timeout'] = 30;
-
       // CRM-9349
       $params['persist'] = TRUE;
 
@@ -112,6 +101,11 @@ class CRM_Utils_Mail {
    *   More specifically, a class which implements the "send()" function
    */
   public static function _createMailer($driver, $params) {
+    if ($driver === 'smtp') {
+      // Use the site's host for SMTP greetings when running from the CLI.
+      $params['localhost'] ??= $_SERVER['SERVER_NAME'] ?? parse_url(CIVICRM_UF_BASEURL, PHP_URL_HOST) ?? 'localhost';
+      $params['timeout'] ??= 30;
+    }
     if ($driver == 'CRM_Mailing_BAO_Spool') {
       $mailer = new CRM_Mailing_BAO_Spool($params);
     }
@@ -191,13 +185,13 @@ class CRM_Utils_Mail {
    * @internal
    * @return string
    */
-  public static function pickDefaultEol(): string {
-    $mailer = \Civi::service('pear_mail');
+  public static function pickDefaultEol($mailer = NULL): string {
+    $mailer ??= \Civi::service('pear_mail');
     if ($mailer instanceof CRM_Utils_Mail_FilteredPearMailer) {
       $mailer = $mailer->getDelegate();
     }
     // In core, all mailers should have a "$sep". But in contrib, it hasn't been guaranteed.
-    return property_exists($mailer, 'sep') ? $mailer->sep : "\r\n";
+    return $mailer->sep ?? "\r\n";
   }
 
   /**
@@ -305,7 +299,8 @@ class CRM_Utils_Mail {
   /**
    * Send a test email using the selected mailer.
    *
-   * @param Mail $mailer
+   * @param object $mailer
+   *   The proposed mailer, possibly replaced by hook_civicrm_alterMailer.
    * @param array $params
    *   Params by reference.
    *
@@ -316,7 +311,7 @@ class CRM_Utils_Mail {
     CRM_Utils_Hook::alterMailParams($params, 'testEmail');
     $to = $params['toEmail'];
 
-    [$headers, $message] = self::setEmailHeaders($params);
+    [$headers, $message] = self::setEmailHeaders($params, $mailer);
 
     $from = self::pluckEmailFromHeader($headers['From']);
 
@@ -324,7 +319,7 @@ class CRM_Utils_Mail {
       . ts('From: %1', [1 => $from]) . '<br />'
       . ts('To: %1', [1 => $to]) . '<br />';
 
-    $mailerName = $mailer->getDriver() ?? '';
+    $mailerName = self::getMailerName($mailer);
 
     try {
       $originalValues = [
@@ -361,11 +356,13 @@ class CRM_Utils_Mail {
    * Set email headers
    *
    * @param array $params
+   * @param object|null $mailer
+   *   The transport to use when testing proposed mail settings.
    *
    * @return array
    *   An array of the Headers and Message.
    */
-  public static function setEmailHeaders($params): array {
+  public static function setEmailHeaders($params, $mailer = NULL): array {
     $defaultReturnPath = CRM_Core_BAO_MailSettings::defaultReturnPath();
     $includeMessageId = CRM_Core_BAO_MailSettings::includeMessageId();
     $emailDomain = CRM_Core_BAO_MailSettings::defaultDomain();
@@ -460,7 +457,7 @@ class CRM_Utils_Mail {
       $headers['Reply-To'] = $headers['From'];
     }
 
-    $msg = new Mail_mime(static::pickDefaultEol());
+    $msg = new Mail_mime(static::pickDefaultEol($mailer));
     if ($textMessage) {
       $msg->setTxtBody($textMessage);
     }
@@ -496,21 +493,37 @@ class CRM_Utils_Mail {
   }
 
   /**
+   * A replacement mailer supplied by hook_civicrm_alterMailer may only implement send().
+   *
+   * @internal
+   */
+  private static function getMailerName($mailer): string {
+    return match (TRUE) {
+      $mailer instanceof CRM_Utils_Mail_FilteredPearMailer => $mailer->getDriver(),
+      $mailer instanceof Mail_smtp => 'smtp',
+      $mailer instanceof Mail_sendmail => 'sendmail',
+      default => 'mail',
+    };
+  }
+
+  /**
    * @param $mailer
    * @param $result
    *
    * @return string
    */
   public static function errorMessage($mailer, $result) {
+    $mailerName = self::getMailerName($mailer);
     $message = '<p>' . ts('An error occurred when CiviCRM attempted to send an email (via %1). If you received this error after submitting on online contribution or event registration - the transaction was completed, but we were unable to send the email receipt.', [
-      1 => 'SMTP',
+      1 => strtoupper($mailerName),
     ]) . '</p><p>' . ts('The mail library returned the following error message:') . '<br /><span class="font-red"><strong>' . $result->getMessage() . '</strong></span></p><p>' . ts('This is probably related to a problem in your Outbound Email Settings (Administer CiviCRM &raquo; System Settings &raquo; Outbound Email), OR the FROM email address specifically configured for your contribution page or event. Possible causes are:') . '</p>';
 
-    if (is_a($mailer, 'Mail_smtp')) {
-      $message .= '<ul><li>' . ts('Your SMTP Username or Password are incorrect.') . '</li><li>' . ts('Your SMTP Server (machine) name is incorrect.') . '</li><li>' . ts('You need to use a Port other than the default port 25 in your environment.') . '</li><li>' . ts('Your SMTP server is just not responding right now (it is down for some reason).') . '</li>';
+    $message .= '<ul>';
+    if ($mailerName === 'smtp') {
+      $message .= '<li>' . ts('Your SMTP Username or Password are incorrect.') . '</li><li>' . ts('Your SMTP Server (machine) name is incorrect.') . '</li><li>' . ts('You need to use a Port other than the default port 25 in your environment.') . '</li><li>' . ts('Your SMTP server is just not responding right now (it is down for some reason).') . '</li>';
     }
-    else {
-      $message .= '<ul><li>' . ts('Your Sendmail path is incorrect.') . '</li><li>' . ts('Your Sendmail argument is incorrect.') . '</li>';
+    elseif ($mailerName === 'sendmail') {
+      $message .= '<li>' . ts('Your Sendmail path is incorrect.') . '</li><li>' . ts('Your Sendmail argument is incorrect.') . '</li>';
     }
 
     $message .= '<li>' . ts('The Site From Email Address configured for this feature may not be a valid sender based on your email service provider rules.') . '</li></ul><p>' . ts('Check <a href="%1">this page</a> for more information.', [
