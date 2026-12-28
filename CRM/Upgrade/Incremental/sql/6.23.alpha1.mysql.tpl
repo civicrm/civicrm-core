@@ -46,6 +46,12 @@ SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'BO' LIMIT 1
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'S', 'Santa Cruz');
 
+-- Bosnia and Herzegovina
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'BA' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Federacija Bosne i Hercegovine' WHERE country_id = @country_id AND name = 'Federacija Bosna i Hercegovina';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'BRC', 'Brčko distrikt');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
