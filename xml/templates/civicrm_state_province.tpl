@@ -2717,7 +2717,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1156, "2", "Diffa"),
 (1156, "3", "Dosso"),
 (1156, "4", "Maradi"),
-(1156, "S", "Tahoua"),
+(1156, "5", "Tahoua"),
 (1156, "6", "Tillaberi"),
 (1156, "7", "Zinder"),
 (1157, "FC", "Abuja Federal Capital Territory"),
