@@ -376,9 +376,9 @@ INNER JOIN civicrm_mailing_job mj ON mj.mailing_id = m.id AND mj.id = %1";
   }
 
   /**
-   * @return string
+   * @param string[] $values
    */
-  public function urlEncode($values) {
+  public function urlEncode(array $values): string {
     $uri = '';
     foreach ($values as $key => $value) {
       $value = urlencode($value);

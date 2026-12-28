@@ -9,9 +9,10 @@ namespace Civi\CiUtil;
 class Arrays {
 
   /**
-   * @return array
+   * @param array[] $arr
+   * @param int|string $col
    */
-  public static function collect($arr, $col) {
+  public static function collect(array $arr, $col): array {
     $r = [];
     foreach ($arr as $k => $item) {
       $r[$k] = $item[$col];

@@ -40,7 +40,11 @@ class ComparisonPrinter {
     $this->hasHeader = TRUE;
   }
 
-  public function printRow($test, $values) {
+  /**
+   * @param string $test
+   * @param string[] $values
+   */
+  public function printRow(string $test, array $values): void {
     $this->printHeader();
     printf("%-90s ", $test);
     foreach ($values as $value) {

@@ -580,10 +580,8 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * @todo this function still replicates code in several other places in the code.
    *
    * Also - the call to getProfileDefaults possibly covers the state_province & country already.
-   *
-   * @return array
    */
-  protected function getBillingDefaults($defaults) {
+  protected function getBillingDefaults(array $defaults): array {
     // set default country from config if no country set
     $config = CRM_Core_Config::singleton();
     $billingLocationTypeID = CRM_Core_BAO_LocationType::getBilling();

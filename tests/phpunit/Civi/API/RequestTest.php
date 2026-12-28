@@ -63,7 +63,7 @@ class RequestTest extends \CiviUnitTestCase {
    * @dataProvider invalidEntityActionPairs
    * @throws \Civi\API\Exception\NotImplementedException
    */
-  public function testCreateRequest_InvalidEntityAction($inEntity, $inAction, $inVersion) {
+  public function testCreateRequest_InvalidEntityAction(string $inEntity, string $inAction, $inVersion): void {
     $this->expectException(\Civi\API\Exception\NotImplementedException::class);
     Request::create($inEntity, $inAction, ['version' => $inVersion], NULL);
   }

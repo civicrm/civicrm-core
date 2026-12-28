@@ -37,9 +37,10 @@ class CRM_Logging_Differ {
   }
 
   /**
-   * @return array
+   * @param string[] $tables
+   * @return array[]
    */
-  public function diffsInTables($tables) {
+  public function diffsInTables(array $tables): array {
     $diffs = [];
     foreach ($tables as $table) {
       $diff = $this->diffsInTable($table);

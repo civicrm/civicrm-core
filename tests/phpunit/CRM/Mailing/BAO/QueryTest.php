@@ -35,8 +35,12 @@ class CRM_Mailing_BAO_QueryTest extends CiviUnitTestCase {
   /**
    *  Test CRM_Contact_BAO_Query::searchQuery()
    * @dataProvider dataProvider
+   * @param array $fv
+   * @param int $count
+   * @param int[] $ids
+   * @param array[] $full
    */
-  public function testSearch($fv, $count, $ids, $full) {
+  public function testSearch($fv, $count, array $ids, $full): void {
     $this->loadXMLDataSet(dirname(__FILE__) . '/queryDataset.xml');
 
     $params = CRM_Contact_BAO_Query::convertFormValues($fv);

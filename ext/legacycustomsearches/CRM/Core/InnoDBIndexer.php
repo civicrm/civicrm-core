@@ -245,9 +245,10 @@ class CRM_Core_InnoDBIndexer {
   /**
    * Put the indices into a normalized format.
    *
-   * @return array
+   * @param string[][][] $indices
+   * @return string[][][]
    */
-  public function normalizeIndices($indices) {
+  public function normalizeIndices(array $indices): array {
     $result = [];
     foreach ($indices as $table => $indicesByTable) {
       foreach ($indicesByTable as $k => $fields) {

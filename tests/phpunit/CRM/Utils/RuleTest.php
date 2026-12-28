@@ -135,7 +135,7 @@ class CRM_Utils_RuleTest extends CiviUnitTestCase {
    * @dataProvider moneyDataProvider
    * @group locale
    */
-  public function testMoney($inputData, $decimalPoint, $thousandSeparator, $currency, $expectedResult): void {
+  public function testMoney($inputData, string $decimalPoint, $thousandSeparator, string $currency, $expectedResult): void {
     $this->setDefaultCurrency($currency);
     $this->setMonetaryDecimalPoint($decimalPoint);
     $this->setMonetaryThousandSeparator($thousandSeparator);

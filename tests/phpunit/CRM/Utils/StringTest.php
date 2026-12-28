@@ -215,8 +215,10 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider wildcardCases
+   * @param string|string[] $patterns
+   * @param string[] $expectedResults
    */
-  public function testFilterByWildCards($patterns, $expectedResults): void {
+  public function testFilterByWildCards($patterns, array $expectedResults): void {
     $data = ['foo.bar.1', 'foo.bar.2', 'foo.whiz', 'bang.bang'];
 
     $actualResults = CRM_Utils_String::filterByWildcards($patterns, $data);

@@ -272,9 +272,9 @@ class AngularLoader {
   }
 
   /**
-   * @return int
+   * @param string[] $moduleNames
    */
-  private function isAllModules($moduleNames) {
+  private function isAllModules(array $moduleNames): bool {
     $allModuleNames = array_keys($this->angular->getModules());
     return count(array_diff($allModuleNames, $moduleNames)) === 0;
   }

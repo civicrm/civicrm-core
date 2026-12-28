@@ -27,10 +27,11 @@ class PHPUnitScanner {
   }
 
   /**
-   * @return array (string $file => string $class)
+   * @param string[] $paths
+   * @return string[] (string $file => string $class)
    * @throws \Exception
    */
-  public static function findTestClasses($paths) {
+  public static function findTestClasses(array $paths): array {
     $testClasses = [];
     $finder = new Finder();
 

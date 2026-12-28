@@ -8,7 +8,10 @@ namespace Civi\CiUtil\Command;
  */
 class CompareCommand {
 
-  public static function main($argv) {
+  /**
+   * @param string[] $argv
+   */
+  public static function main(array $argv): void {
     if (empty($argv[1])) {
       echo "summary: Compares the output of different test runs\n";
       echo "usage: phpunit-compare [--out=txt|csv] [--phpunit-json|--jenkins-xml] <file1> <file2>...\n";

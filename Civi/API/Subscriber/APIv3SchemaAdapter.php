@@ -80,9 +80,10 @@ class APIv3SchemaAdapter implements EventSubscriberInterface {
 
   /**
    * Return array of defaults for the given API (function is a wrapper on getfields).
-   * @return array
+   *
+   * @param array[] $fields
    */
-  public function getDefaults($fields) {
+  public function getDefaults(array $fields): array {
     $defaults = [];
 
     foreach ($fields as $field => $values) {
@@ -95,9 +96,11 @@ class APIv3SchemaAdapter implements EventSubscriberInterface {
 
   /**
    * Return array of required fields for the given API (function is a wrapper on getfields).
-   * @return array
+   *
+   * @param array[] $fields
+   * @return string[]
    */
-  public function getRequired($fields) {
+  public function getRequired(array $fields): array {
     $required = ['version'];
 
     foreach ($fields as $field => $values) {

@@ -543,7 +543,7 @@ class ACLGetTest extends \CiviUnitTestCase {
    * @dataProvider entities
    * confirm that with check permissions we don't get entities
    */
-  public function testEntitiesGetCoreACLLimitingCheck($entity, $apiVersion): void {
+  public function testEntitiesGetCoreACLLimitingCheck(string $entity, $apiVersion): void {
     $this->_apiversion = $apiVersion;
     $this->setupCoreACL();
     $this->setUpEntities($entity);

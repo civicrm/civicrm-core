@@ -2187,9 +2187,9 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    *
    * WARNING: The setting metadata will disappear on the next cache-clear.
    *
-   * @return void
+   * @param array[] $extras
    */
-  public function setMockSettingsMetaData($extras) {
+  public function setMockSettingsMetaData(array $extras): void {
     CRM_Utils_Hook::singleton()
       ->setHook('civicrm_alterSettingsMetaData', function (&$metadata, $domainId, $profile) use ($extras) {
         $metadata = array_merge($metadata, $extras);
@@ -3550,9 +3550,10 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
+   * @param array[] $payments
    * @throws \CRM_Core_Exception
    */
-  protected function validatePayments($payments): void {
+  protected function validatePayments(array $payments): void {
     foreach ($payments as $payment) {
       $balance = \Civi\Api4\Contribution::get(FALSE)
         ->addSelect('balance_amount')

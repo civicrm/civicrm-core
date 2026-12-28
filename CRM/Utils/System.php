@@ -125,7 +125,7 @@ class CRM_Utils_System {
    *
    * @return mixed
    */
-  public static function __callStatic($name, $arguments) {
+  public static function __callStatic(string $name, array $arguments) {
     $userSystem = CRM_Core_Config::singleton()->userSystem;
     return call_user_func_array([$userSystem, $name], $arguments);
   }

@@ -175,7 +175,7 @@ class CRM_Utils_Migrate_ImportExportTest extends CiviUnitTestCase {
    * @throws CRM_Core_Exception
    * @dataProvider basicXmlTestCases
    */
-  public function testBasicXMLImports($expectCustomGroup, $expectCustomField, $inputXmlFilePath) {
+  public function testBasicXMLImports(array $expectCustomGroup, array $expectCustomField, $inputXmlFilePath): void {
     $this->assertDBQuery(0, 'SELECT count(*) FROM civicrm_custom_group WHERE title = %1', [
       1 => [$expectCustomGroup['title'], 'String'],
     ]);

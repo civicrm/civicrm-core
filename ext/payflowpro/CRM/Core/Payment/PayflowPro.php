@@ -401,9 +401,9 @@ class CRM_Core_Payment_PayflowPro extends CRM_Core_Payment {
   /**
    * convert to a name/value pair (nvp) string
    *
-   * @return array|string
+   * @param string[] $payflow_query_array
    */
-  public function convert_to_nvp($payflow_query_array) {
+  public function convert_to_nvp(array $payflow_query_array): string {
     foreach ($payflow_query_array as $key => $value) {
       $payflow_query[] = $key . '[' . strlen($value) . ']=' . $value;
     }

@@ -61,8 +61,10 @@ trait CRMTraits_Page_PageTestTrait {
 
   /**
    * Assert that the page output contains the expected strings.
+   *
+   * @param string[] $expectedStrings
    */
-  protected function assertPageContains($expectedStrings) {
+  protected function assertPageContains(array $expectedStrings): void {
     unset($this->smartyVariables['config']);
     unset($this->smartyVariables['session']);
     foreach ($expectedStrings as $expectedString) {
@@ -73,7 +75,7 @@ trait CRMTraits_Page_PageTestTrait {
   /**
    * Assert that the expected variables have been assigned to Smarty.
    */
-  protected function assertSmartyVariables($expectedVariables) {
+  protected function assertSmartyVariables(array $expectedVariables): void {
     foreach ($expectedVariables as $variableName => $expectedValue) {
       $this->assertEquals($expectedValue, $this->smartyVariables[$variableName]);
     }

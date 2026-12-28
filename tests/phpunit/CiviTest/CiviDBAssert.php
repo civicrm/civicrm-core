@@ -135,7 +135,7 @@ class CiviDBAssert {
     self::assertAttributesEquals($testCase, $expectedValues, $dbValues);
   }
 
-  public function assertAttributesEquals(&$testCase, &$expectedValues, &$actualValues) {
+  public function assertAttributesEquals(&$testCase, array &$expectedValues, &$actualValues): void {
     foreach ($expectedValues as $paramName => $paramValue) {
       if (isset($actualValues[$paramName])) {
         $testCase->assertEquals($paramValue, $actualValues[$paramName]);

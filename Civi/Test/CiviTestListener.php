@@ -243,12 +243,12 @@ else {
     }
 
     /**
-     * @return array
+     * @param \PHPUnit_Framework_Test[] $tests
+     * @return int[][]
      */
-    protected function indexTestsByInterface($tests) {
+    protected function indexTestsByInterface(array $tests): array {
       $byInterface = ['HeadlessInterface' => [], 'EndToEndInterface' => []];
       foreach ($tests as $test) {
-        /** @var \PHPUnit\Framework\Test $test */
         if ($test instanceof HeadlessInterface) {
           $byInterface['HeadlessInterface'][get_class($test)] = 1;
         }

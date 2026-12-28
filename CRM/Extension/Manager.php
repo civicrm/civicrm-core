@@ -909,9 +909,11 @@ class CRM_Extension_Manager {
   }
 
   /**
-   * @return array
+   * @param CRM_Extension_Info[] $infos
+   * @param string[] $filterStatuses
+   * @return CRM_Extension_Info[]
    */
-  protected function filterInfosByStatus($infos, $filterStatuses) {
+  protected function filterInfosByStatus(array $infos, array $filterStatuses): array {
     $matches = [];
     foreach ($infos as $k => $v) {
       if (in_array($this->getStatus($v->key), $filterStatuses)) {

@@ -339,14 +339,14 @@ class CRM_Core_CodeGen_GenerateData {
   /**
    * @return mixed
    */
-  private function randomIndex($items) {
+  private function randomIndex(array $items) {
     return $this->randomItem(array_keys($items));
   }
 
   /**
-   * @return array
+   * @return array{0: int|string, 1: mixed}
    */
-  private function randomKeyValue($items) {
+  private function randomKeyValue(array $items): array {
     $key = $this->randomIndex($items);
     return [$key, $items[$key]];
   }
@@ -470,7 +470,7 @@ class CRM_Core_CodeGen_GenerateData {
   /**
    * Add core DAO object
    */
-  private function _addDAO($type, $params) {
+  private function _addDAO(string $type, array $params): void {
     $daoName = "CRM_Core_DAO_$type";
     $obj = new $daoName();
     foreach ($params as $key => $value) {

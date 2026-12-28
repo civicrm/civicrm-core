@@ -249,14 +249,11 @@ class CRM_GCD {
   /**
    * @return mixed
    */
-  private function _getRandomElement(&$array1) {
+  private function _getRandomElement(array &$array1) {
     return $array1[mt_rand(1, count($array1)) - 1];
   }
 
-  /**
-   * @return int
-   */
-  private function _getRandomIndex(&$array1) {
+  private function _getRandomIndex(array &$array1): int {
     return mt_rand(1, count($array1));
   }
 

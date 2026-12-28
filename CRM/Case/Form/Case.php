@@ -364,7 +364,7 @@ class CRM_Case_Form_Case extends CRM_Core_Form implements CRM_Case_Form_CaseForm
   /**
    * Submit the form with given params.
    */
-  public function submit(&$params) {
+  public function submit(array &$params): CRM_Case_BAO_Case {
     $params['now'] = date("Ymd");
 
     // 1. call begin post process

@@ -446,10 +446,8 @@ HTML;
 
   /**
    * Display options in correct order on the form
-   *
-   * @return array
    */
-  public static function reorderSortableOptions($setting, $options) {
+  public static function reorderSortableOptions(string $setting, array $options): array {
     return array_merge(array_flip(Civi::settings()->get($setting)), $options);
   }
 
