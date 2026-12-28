@@ -323,6 +323,12 @@ UPDATE civicrm_state_province SET abbreviation = 'WTH' WHERE country_id = @count
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'JAB', 'Jabat');
 
+-- Mauritania
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'MR' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Hodh el Gharbi' WHERE country_id = @country_id AND name = 'Hodh el Charbi';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '07', 'Adrar');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
