@@ -3802,6 +3802,8 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1208, "HUA", "Hualien County"),
 (1208, "ILA", "Ilan County"),
 (1208, "KHQ", "Kaohsiung County"),
+(1208, "KIN", "Kinmen County"),
+(1208, "LIE", "Lienchiang County"),
 (1208, "MIA", "Miaoli County"),
 (1208, "NAN", "Nantou County"),
 (1208, "PEN", "Penghu County"),
