@@ -817,6 +817,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1044, "LL", "Los Lagos"),
 (1044, "MA", "Magallanes"),
 (1044, "ML", "Maule"),
+(1044, "NB", "Ñuble"),
 (1044, "SM", "Santiago Metropolitan"),
 (1044, "TA", "Tarapaca"),
 (1044, "VS", "Valparaiso"),
