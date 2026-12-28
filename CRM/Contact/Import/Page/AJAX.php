@@ -31,7 +31,8 @@ class CRM_Contact_Import_Page_AJAX {
 
     $id = CRM_Utils_Request::retrieveValue('id', 'Positive', method: 'GET');
     if (empty($id)) {
-      return CRM_Utils_System::sendInvalidRequestResponse('Need to supply a valid id');
+      CRM_Utils_System::sendInvalidRequestResponse('Need to supply a valid id');
+      return;
     }
 
     $config = CRM_Core_Config::singleton();

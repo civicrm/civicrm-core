@@ -1309,7 +1309,8 @@ SELECT is_primary,
 
     // create relationship between ontacts who share an address
     if ($sharedContactType == 'Organization') {
-      return CRM_Contact_BAO_Contact_Utils::createCurrentEmployerRelationship($currentContactId, $sharedContactId);
+      CRM_Contact_BAO_Contact_Utils::createCurrentEmployerRelationship($currentContactId, $sharedContactId);
+      return;
     }
 
     // get the relationship type id of "Household Member of"
