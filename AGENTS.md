@@ -51,7 +51,7 @@ To access private or protected object properties, use the Civi\Test\Invasive hel
 
 - Specs live in `tests/karma/unit/` and are picked up by glob — no registration needed.
 - `karma.conf.js` shells out to `cv` to build the module list, so the suite only runs against an installed site with `cv` on `PATH`.
-- `npm test` runs karma in watch mode and never exits (`singleRun: false`); for a one-shot run use `node node_modules/karma/bin/karma start --single-run`.
+- `karma` is provided by buildkit, not by core (there is no `package.json`). Plain `karma start` runs in watch mode and never exits (`singleRun: false`); for a one-shot run use `karma start --single-run`.
 
 ## Translation
 
