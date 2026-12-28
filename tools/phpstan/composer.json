@@ -6,7 +6,9 @@
   "require": {
     "php": "^8.2",
     "phpstan/phpstan": "^2.1",
-    "phpunit/phpunit": "^9.6"
+    "phpunit/phpunit": "^9.6",
+    "civicrm/civicrm-packages": "dev-master",
+    "php-stubs/wordpress-stubs": "^7.2"
   },
   "config": {
     "platform": {

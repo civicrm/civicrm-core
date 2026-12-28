@@ -13,24 +13,19 @@ parameters:
   scanFiles:
     - ../../Civi.php
     - ../../functions.php
+    - stubs.php
+    - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
   scanDirectories:
     - ../../api
+    - ../../mixin
     - ../../setup
     - ../../vendor
+    - vendor/civicrm
     - vendor/phpunit
 
-  # files with errors that PHPStan does not allow to ignore, mostly a missing parent class
+  # files with errors that PHPStan does not allow to ignore
   excludePaths:
     analyse:
-      - ../../CRM/Core/Controller.php
-      - ../../CRM/Core/DAO.php
-      - ../../CRM/Core/Form.php
-      - ../../CRM/Core/Form/Renderer.php
-      - ../../CRM/Core/QuickForm/Action.php
-      - ../../CRM/Core/QuickForm/AdvCheckBoxWithDiv.php
-      - ../../CRM/Core/QuickForm/GroupWithDiv.php
-      - ../../CRM/Core/QuickForm/NestedAdvMultiSelect.php
-      - ../../CRM/Core/QuickForm/RadioWithDiv.php
       - ../../CRM/Core/Smarty/UserContentPolicy.php
       - ../../CRM/Utils/GuzzleMiddleware.php
       - ../../CRM/Utils/OptionBag.php
@@ -42,45 +37,160 @@ parameters:
       - ../../ext/iframe/lib/IframeDrupalKernel.php
       - ../../ext/iframe/lib/IframeSessionConfiguration.php
       - ../../ext/legacycustomsearches/CRM/Contact/Form/Search/Custom/ContribSYBNT.php
-      - ../../ext/oauth-client/CRM/OAuth/DAO/OAuthClient.php
-      - ../../ext/oauth-client/CRM/OAuth/DAO/OAuthContactToken.php
-      - ../../ext/oauth-client/CRM/OAuth/DAO/OAuthSysToken.php
-      - ../../ext/postbox/CRM/Postbox/DAO/EmailMessage.php
-      - ../../ext/riverlea/CRM/riverlea/DAO/RiverleaStream.php
-      - ../../ext/standaloneusers/CRM/Standaloneusers/DAO/Totp.php
       - ../../tests/phpunit/CRM/Activity/Import/Parser/ActivityTest.php
       - ../../tests/phpunit/CRMTraits/Financial/PriceSetTrait.php
-      - ../../tests/phpunit/Civi/Test/CiviTestListenerTest.php
-      - ../../tests/phpunit/Civi/Test/ExampleHookTest.php
-      - ../../tests/phpunit/api/v4/Entity/CaseTest.php
 
   # an ignored check can match nothing, e.g. when only changed files are analysed
   reportUnmatchedIgnoredErrors: false
   ignoreErrors:
-    # mostly code outside of this repository, e.g. civicrm-packages, Drupal, Joomla and WordPress
-    - identifier: method.notFound
-    - identifier: property.notFound
-    - identifier: function.notFound
-    - identifier: class.notFound
-    - identifier: requireOnce.fileNotFound
-    - identifier: staticMethod.notFound
-    - identifier: staticProperty.notFound
-    - identifier: classConstant.notFound
-
     # turned off for now, remove one by one once fixed
+    - identifier: property.notFound
+    - identifier: method.notFound
     - identifier: return.missing
+    - identifier: requireOnce.fileNotFound
     - identifier: new.static
-    - identifier: variable.undefined
-    - identifier: class.nameCase
     - identifier: unset.offset
-    - identifier: array.duplicateKey
-    - identifier: staticMethod.void
-    - identifier: method.staticCall
-    - identifier: new.noConstructor
-    - identifier: arguments.count
-    - identifier: property.readOnlyByPhpDocDefaultValue
-    - identifier: unset.variable
-    - identifier: argument.sprintf
+
+    # turned off only in these files, mostly calls of Drupal, Backdrop, Joomla and WordPress
+    -
+      identifier: class.notFound
+      paths:
+        - ../../CRM/Core/BAO/CustomOption.php
+        - ../../CRM/Core/BAO/OptionValue.php
+        - ../../CRM/Core/Form/EntityFormTrait.php
+        - ../../CRM/Core/Permission/Drupal8.php
+        - ../../CRM/Core/Permission/Joomla.php
+        - ../../CRM/Financial/BAO/EntityFinancialAccount.php
+        - ../../CRM/Utils/Hook/Joomla.php
+        - ../../CRM/Utils/System/Drupal8.php
+        - ../../CRM/Utils/System/Joomla.php
+        - ../../Civi/ComposerTasks.php
+        - ../../Civi/Core/Event/ServiceListener.php
+        - ../../Civi/Payment/PropertyBag.php
+        - ../../ext/authx/Civi/Authx/Drupal8.php
+        - ../../ext/authx/Civi/Authx/Joomla.php
+        - ../../ext/iframe/Civi/Iframe/EntryPoint/Drupal8.php
+        - ../../ext/search_kit/Civi/Api4/Action/SearchDisplay/EmailReport.php
+        - ../../tests/phpunit/Civi/Schema/EntityFacadeTest.php
+        - ../../tests/phpunit/api/v4/Action/ContactApiKeyTest.php
+    -
+      identifier: function.notFound
+      paths:
+        - ../../CRM/ACL/Form/WordPress/Permissions.php
+        - ../../CRM/Core/Error.php
+        - ../../CRM/Core/Form/Renderer.php
+        - ../../CRM/Core/Permission/Backdrop.php
+        - ../../CRM/Core/Permission/Drupal.php
+        - ../../CRM/Core/Permission/DrupalBase.php
+        - ../../CRM/Core/Smarty/plugins/modifier.print_array.php
+        - ../../CRM/Utils/Crypt.php
+        - ../../CRM/Utils/System/Backdrop.php
+        - ../../CRM/Utils/System/Drupal.php
+        - ../../CRM/Utils/System/Drupal8.php
+        - ../../CRM/Utils/System/DrupalBase.php
+        - ../../CRM/Utils/System/WordPress.php
+        - ../../ext/authx/Civi/Authx/Backdrop.php
+        - ../../ext/authx/Civi/Authx/Drupal.php
+        - ../../ext/authx/Civi/Authx/Drupal8.php
+        - ../../ext/eventcart/CRM/Event/Cart/Form/Checkout/Payment.php
+        - ../../ext/iframe/Civi/Iframe/Cosession.php
+        - ../../ext/iframe/Civi/Iframe/EntryPoint/Backdrop.php
+        - ../../ext/iframe/Civi/Iframe/EntryPoint/Drupal.php
+        - ../../ext/iframe/Civi/Iframe/Router.php
+        - ../../ext/riverlea/Civi/Riverlea/Checks.php
+        - ../../tests/phpunit/E2E/Core/PharTest.php
+    -
+      identifier: variable.undefined
+      paths:
+        - ../../CRM/Contact/Form/Search/Builder.php
+        - ../../CRM/Contribute/Form/Contribution.php
+        - ../../CRM/Contribute/Form/Contribution/Confirm.php
+        - ../../CRM/Core/BAO/CustomGroup.php
+        - ../../CRM/Core/BAO/UFGroup.php
+        - ../../CRM/Core/Form.php
+        - ../../CRM/Core/Payment/PayJunction.php
+        - ../../CRM/Core/Smarty/plugins/modifier.print_array.php
+        - ../../CRM/Event/BAO/Query.php
+        - ../../CRM/Report/Form/Contact/Relationship.php
+        - ../../Civi/Test/CiviEnvBuilder.php
+        - ../../ext/search_kit/Civi/Api4/Event/Subscriber/SKEntitySubscriber.php
+        - ../../sql/GenerateReportData.php
+        - ../../tests/phpunit/CRM/Activity/BAO/ActivityTest.php
+        - ../../tests/phpunit/CRM/Contribute/Form/Task/PDFLetterCommonTest.php
+        - ../../tests/phpunit/CRM/Utils/FileTest.php
+    -
+      identifier: class.nameCase
+      paths:
+        - ../../CRM/Activity/BAO/ActivityType.php
+        - ../../CRM/Financial/Form/BatchTransaction.php
+        - ../../CRM/Upgrade/Incremental/php/SixEighteen.php
+        - ../../Civi/Schema/EntityProvider.php
+        - ../../ext/payflowpro/tests/phpunit/CRM/Core/Payment/PayflowProTest.php
+        - ../../ext/riverlea/Civi/Riverlea/Checks.php
+        - ../../tests/phpunit/CRM/Admin/Form/PaymentProcessorTest.php
+        - ../../tests/phpunit/CRM/Core/BAO/UFFieldTest.php
+        - ../../tests/phpunit/CRM/Core/PseudoConstantTest.php
+        - ../../tests/phpunit/CRM/Upgrade/Incremental/php/SixEighteenTest.php
+    -
+      identifier: staticMethod.notFound
+      paths:
+        - ../../CRM/Contact/BAO/SavedSearch.php
+        - ../../CRM/Contribute/BAO/Contribution.php
+        - ../../CRM/Core/BAO/PaperSize.php
+        - ../../CRM/Core/BAO/TranslationSource.php
+        - ../../ext/iframe/Civi/Iframe/EntryPoint/Drupal8.php
+    -
+      identifier: array.duplicateKey
+      paths:
+        - ../../ext/civi_mail/settings/Mailing.setting.php
+        - ../../ext/civicrm_admin_ui/managed/SavedSearch_Contact_Summary_Cases.mgd.php
+        - ../../ext/legacycustomsearches/tests/phpunit/Civi/Searches/SqlEscapingTest.php
+    -
+      identifier: staticMethod.void
+      paths:
+        - ../../CRM/Contact/Import/Page/AJAX.php
+        - ../../CRM/Core/BAO/Address.php
+        - ../../CRM/Core/DAO.php
+        - ../../CRM/Core/QuickForm/Action/Display.php
+        - ../../CRM/Profile/Form/Edit.php
+    -
+      identifier: staticProperty.notFound
+      paths:
+        - ../../CRM/Core/DAO.php
+        - ../../CRM/Core/Payment/BaseIPN.php
+        - ../../Civi/Api4/Generic/BasicEntity.php
+    -
+      identifier: method.staticCall
+      paths:
+        - ../../ext/search_kit/tests/phpunit/api/v4/SearchBatch/SearchBatchTest.php
+    -
+      identifier: new.noConstructor
+      paths:
+        - ../../CRM/Event/Form/Task/SaveSearch.php
+        - ../../CRM/Import/ImportProcessor.php
+        - ../../Civi/Test.php
+    -
+      identifier: arguments.count
+      paths:
+        - ../../tests/phpunit/CRMTraits/Financial/OrderTrait.php
+    -
+      identifier: classConstant.notFound
+      paths:
+        - ../../ext/afform/mock/tests/phpunit/Civi/AfformMock/FormTestCase.php
+    -
+      identifier: property.readOnlyByPhpDocDefaultValue
+      paths:
+        - ../../CRM/Queue/Service.php
+        - ../../Civi/Core/Locale.php
+    -
+      identifier: unset.variable
+      paths:
+        - ../../Civi/Test/Data.php
+        - ../../tests/phpunit/CRM/Core/DAOTest.php
+    -
+      identifier: argument.sprintf
+      paths:
+        - ../../Civi/Test/SloppyTestChecker.php
 
 # Checks of param and return types, turned off for now:
 #
