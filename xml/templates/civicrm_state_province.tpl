@@ -2652,7 +2652,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1140, "HID", "Hidalgo"),
 (1140, "JAL", "Jalisco"),
 (1140, "MEX", "Mexico"),
-(1140, "MIC", "Michoacin"),
+(1140, "MIC", "Michoacán"),
 (1140, "MOR", "Morelos"),
 (1140, "NAY", "Nayarit"),
 (1140, "NLE", "Nuevo Leon"),

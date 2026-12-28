@@ -329,6 +329,10 @@ UPDATE IGNORE civicrm_state_province SET name = 'Hodh el Gharbi' WHERE country_i
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, '07', 'Adrar');
 
+-- Mexico
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'MX' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Michoacán' WHERE country_id = @country_id AND name = 'Michoacin';
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
