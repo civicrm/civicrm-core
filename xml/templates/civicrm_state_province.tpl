@@ -3519,6 +3519,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1201, "CR", "Coronie"),
 (1201, "MA", "Marowijne"),
 (1201, "NI", "Nickerie"),
+(1201, "PR", "Para"),
 (1201, "PM", "Paramaribo"),
 (1201, "SA", "Saramacca"),
 (1201, "SI", "Sipaliwini"),
