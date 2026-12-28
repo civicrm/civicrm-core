@@ -3192,7 +3192,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1187, "01", "Ar Riyad"),
 (1187, "14", "Asir"),
 (1187, "06", "Ha\'il"),
-(1187, "09", "Jlzan"),
+(1187, "09", "Jizan"),
 (1187, "02", "Makkah"),
 (1187, "10", "Najran"),
 (1187, "07", "Tabuk"),
