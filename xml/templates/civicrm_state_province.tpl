@@ -1162,7 +1162,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1198, "H", "Huelva"),
 (1198, "HU", "Huesca"),
 (1198, "J", "Jaén"),
-(1198, "C", "La Coruña"),
+(1198, "C", "A Coruña"),
 (1198, "LO", "La Rioja"),
 (1198, "GC", "Las Palmas"),
 (1198, "LE", "León"),
