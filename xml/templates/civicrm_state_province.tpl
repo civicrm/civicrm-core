@@ -3468,7 +3468,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1192, "BC", "Banskobystrický kraj"),
 (1192, "BL", "Bratislavský kraj"),
 (1192, "KI", "Košický kraj"),
-(1192, "NJ", "Nitriansky kraj"),
+(1192, "NI", "Nitriansky kraj"),
 (1192, "PV", "Prešovský kraj"),
 (1192, "TC", "Trenčiansky kraj"),
 (1192, "TA", "Trnavský kraj"),
