@@ -546,6 +546,25 @@ UPDATE IGNORE civicrm_state_province SET name = 'Monastir' WHERE country_id = @c
 UPDATE IGNORE civicrm_state_province SET name = 'Nabeul' WHERE country_id = @country_id AND name = 'Naboul';
 UPDATE IGNORE civicrm_state_province SET name = 'Sidi Bouzid' WHERE country_id = @country_id AND name = 'Sidi Bouxid';
 
+-- Turkey
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'TR' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Adıyaman' WHERE country_id = @country_id AND name = 'Ad yaman';
+UPDATE IGNORE civicrm_state_province SET name = 'Ağrı' WHERE country_id = @country_id AND name = 'Ag r';
+UPDATE IGNORE civicrm_state_province SET name = 'Balıkesir' WHERE country_id = @country_id AND name = 'Bal kesir';
+UPDATE IGNORE civicrm_state_province SET name = 'Çankırı' WHERE country_id = @country_id AND name = 'Cankir';
+UPDATE IGNORE civicrm_state_province SET name = 'Eskişehir' WHERE country_id = @country_id AND name = "Eskis'ehir";
+UPDATE IGNORE civicrm_state_province SET name = 'Gümüşhane' WHERE country_id = @country_id AND name = "Gms'hane";
+UPDATE IGNORE civicrm_state_province SET name = 'Iğdır' WHERE country_id = @country_id AND name = 'Igidir';
+UPDATE IGNORE civicrm_state_province SET name = 'Karabük' WHERE country_id = @country_id AND name = 'Karabk';
+UPDATE IGNORE civicrm_state_province SET name = 'Kırşehir' WHERE country_id = @country_id AND name = "Kirs'ehir";
+UPDATE IGNORE civicrm_state_province SET name = 'Kütahya' WHERE country_id = @country_id AND name = 'Ktahya';
+UPDATE IGNORE civicrm_state_province SET name = 'Muğla' WHERE country_id = @country_id AND name = 'Mugila';
+UPDATE IGNORE civicrm_state_province SET name = 'Nevşehir' WHERE country_id = @country_id AND name = "Nevs'ehir";
+UPDATE IGNORE civicrm_state_province SET name = 'Niğde' WHERE country_id = @country_id AND name = 'Nigide';
+UPDATE IGNORE civicrm_state_province SET name = 'Şanlıurfa' WHERE country_id = @country_id AND name = "S'anliurfa";
+UPDATE IGNORE civicrm_state_province SET name = 'Şırnak' WHERE country_id = @country_id AND name = "S'rnak";
+UPDATE IGNORE civicrm_state_province SET name = 'Uşak' WHERE country_id = @country_id AND name = "Us'ak";
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
