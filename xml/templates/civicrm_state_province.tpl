@@ -3473,6 +3473,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1192, "TC", "Trenčiansky kraj"),
 (1192, "TA", "Trnavský kraj"),
 (1192, "ZI", "Žilinský kraj"),
+(1190, "NW", "North Western"),
 (1190, "W", "Western Area (Freetown)"),
 (1190, "E", "Eastern"),
 (1190, "N", "Northern"),
