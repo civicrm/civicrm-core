@@ -82,6 +82,16 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'CM' LIMIT 1);
 UPDATE civicrm_state_province SET abbreviation = 'SU' WHERE country_id = @country_id AND name = 'South' AND abbreviation = 'SW';
 
+-- Cape Verde
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'CV' LIMIT 1);
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'CA', 'Santa Catarina'),
+(@country_id, 'CF', 'Santa Catarina do Fogo'),
+(@country_id, 'CR', 'Santa Cruz'),
+(@country_id, 'RS', 'Ribeira Grande de Santiago'),
+(@country_id, 'SO', 'São Lourenço dos Órgãos'),
+(@country_id, 'SS', 'São Salvador do Mundo');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
