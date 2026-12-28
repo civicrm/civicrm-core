@@ -218,6 +218,15 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 (@country_id, 'ER', 'Érd'),
 (@country_id, 'VM', 'Veszprém (City)');
 
+-- Iceland
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'IS' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Höfuðborgarsvæði utan Reykjavíkur' WHERE country_id = @country_id AND name = 'Hofuoborgarsvaeoi utan Reykjavikur';
+UPDATE IGNORE civicrm_state_province SET name = 'Norðurland eystra' WHERE country_id = @country_id AND name = 'Norourland eystra';
+UPDATE IGNORE civicrm_state_province SET name = 'Norðurland vestra' WHERE country_id = @country_id AND name = 'Norourland vestra';
+UPDATE IGNORE civicrm_state_province SET name = 'Suðurland' WHERE country_id = @country_id AND name = 'Suourland';
+UPDATE IGNORE civicrm_state_province SET name = 'Suðurnes' WHERE country_id = @country_id AND name = 'Suournes';
+UPDATE IGNORE civicrm_state_province SET name = 'Vestfirðir' WHERE country_id = @country_id AND name = 'Vestfirolr';
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
