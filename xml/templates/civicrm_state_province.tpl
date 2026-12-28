@@ -4054,7 +4054,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1185, "AA", "A\'ana"),
 (1185, "AL", "Aiga-i-le-Tai"),
 (1185, "AT", "Atua"),
-(1185, "FA", "Fa\'aaaleleaga"),
+(1185, "FA", "Fa\'asaleleaga"),
 (1185, "GE", "Gaga\'emauga"),
 (1185, "GI", "Gagaifomauga"),
 (1185, "PA", "Palauli"),
