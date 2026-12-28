@@ -1760,7 +1760,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1102, "KT", "Kalimantan Tengah"),
 (1102, "SR", "Sulawesi Barat"),
 (1102, "KU", "Kalimantan Utara"),
-(1105, "C", "Cork"),
+(1105, "CO", "Cork"),
 (1105, "CE", "Clare"),
 (1105, "CN", "Cavan"),
 (1105, "CW", "Carlow"),
