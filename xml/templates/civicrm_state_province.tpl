@@ -2083,6 +2083,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1117, "J", "Jalal-Abad"),
 (1117, "N", "Naryn"),
 (1117, "O", "Osh"),
+(1117, "GO", "Osh Shaary"),
 (1117, "T", "Talas"),
 (1117, "Y", "Ysyk-Kol"),
 (1037, "23", "Krong Kaeb"),
