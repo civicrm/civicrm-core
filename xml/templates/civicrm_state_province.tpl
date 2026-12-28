@@ -2981,7 +2981,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1170, "MNL", "Metropolitan Manila"),
 (1163, "IS", "Islamabad Federal Capital Area"),
 (1163, "BA", "Baluchistan"),
-(1163, "NW", "Khyber Pakhtun Khawa"),
+(1163, "NW", "Khyber Pakhtunkhwa"),
 (1163, "SD", "Sindh"),
 (1163, "TA", "Federally Administered Tribal Areas"),
 (1163, "JK", "Azad Kashmir"),
