@@ -357,6 +357,11 @@ UPDATE IGNORE civicrm_state_province SET name = 'Niassa' WHERE country_id = @cou
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'L', 'Maputo (Province)');
 
+-- Myanmar
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'MM' LIMIT 1);
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '18', 'Nay Pyi Taw');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;

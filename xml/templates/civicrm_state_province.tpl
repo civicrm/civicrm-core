@@ -2529,6 +2529,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1035, "02", "Bago"),
 (1035, "03", "Magway"),
 (1035, "04", "Mandalay"),
+(1035, "18", "Nay Pyi Taw"),
 (1035, "01", "Sagaing"),
 (1035, "05", "Tanintharyi"),
 (1035, "06", "Yangon"),
