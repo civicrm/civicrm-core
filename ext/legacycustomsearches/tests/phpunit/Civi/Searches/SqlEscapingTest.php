@@ -135,7 +135,7 @@ class SqlEscapingTest extends TestCase implements HeadlessInterface, Transaction
     $expected = $column === 'event_id' ? $ids['event'] : $ids['contact'];
     $field = $key === 'tag' ? 'tag' : 'event_id';
     $search = function ($value) use ($class, $column, $ids, $field) {
-      $formValues = ['start_date' => '', 'end_date' => '', 'tag' => $ids['tag'], 'event_id' => $ids['event'], $field => $value];
+      $formValues = [$field => $value] + ['start_date' => '', 'end_date' => '', 'tag' => $ids['tag'], 'event_id' => $ids['event']];
       return $this->runSearch(fn() => (new $class($formValues))->all(), $column);
     };
 
