@@ -89,8 +89,6 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @param $csvFile
-   *
    * @return array
    */
   public function getArrayFromCsv($csvFile) {
@@ -139,8 +137,6 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @param $rows
-   *
    * @return string
    */
   public function flattenCsvArray($rows) {

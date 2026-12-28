@@ -75,9 +75,6 @@ class CRM_Member_Form_Task_PDFLetter extends CRM_Member_Form_Task {
   /**
    * Process the form after the input has been submitted and validated.
    *
-   * @param $membershipIDs
-   * @param $contactIDs
-   *
    * @throws \CRM_Core_Exception
    * @todo this is horrible copy & paste code because there is so much risk of breakage
    * in fixing the existing pdfLetter classes to be suitably generic

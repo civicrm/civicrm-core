@@ -375,8 +375,6 @@ class CRM_Core_I18n_Schema {
   }
 
   /**
-   * @param $version
-   *
    * @return mixed
    */
   public static function getLatestSchema($version) {

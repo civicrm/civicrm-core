@@ -23,9 +23,6 @@ class SettingsStack {
 
   /**
    * Temporarily apply a setting.
-   *
-   * @param $settingValue
-   * @param $setting
    */
   public function push($setting, $settingValue) {
     if (isset($GLOBALS['civicrm_setting']['domain'][$setting])) {

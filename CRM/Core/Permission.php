@@ -712,8 +712,6 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @param $anonymous_perms
-   *
    * @return array
    */
   public static function validateForPermissionWarnings($anonymous_perms) {

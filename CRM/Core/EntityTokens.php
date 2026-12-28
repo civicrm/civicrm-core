@@ -508,9 +508,6 @@ class CRM_Core_EntityTokens extends AbstractTokenSubscriber {
 
   /**
    * Get the currency to use for formatting money.
-   * @param $row
-   *
-   * @return string
    */
   protected function getCurrency($row): string {
     if (!empty($this->getCurrencyFieldName())) {

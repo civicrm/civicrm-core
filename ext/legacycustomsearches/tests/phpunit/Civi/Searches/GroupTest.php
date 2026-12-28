@@ -325,9 +325,6 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
    *
    * @dataProvider dataProvider
    *
-   * @param $formValues
-   * @param $contactIDs
-   *
    * @throws \Exception
    */
   public function testContactIDs($formValues, $contactIDs): void {

@@ -7,8 +7,6 @@
 class CRM_Dedupe_BAO_QueryBuilder_IndividualGeneral extends CRM_Dedupe_BAO_QueryBuilder {
 
   /**
-   * @param $rg
-   *
    * @return array
    */
   public static function record($rg) {
@@ -46,8 +44,6 @@ class CRM_Dedupe_BAO_QueryBuilder_IndividualGeneral extends CRM_Dedupe_BAO_Query
   }
 
   /**
-   * @param $rg
-   *
    * @return array
    */
   public static function internal($rg) {

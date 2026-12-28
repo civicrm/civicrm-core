@@ -128,9 +128,6 @@ class CRM_Core_Transaction {
     return $this;
   }
 
-  /**
-   * @param $flag
-   */
   public static function rollbackIfFalse($flag) {
     $frame = \Civi\Core\Transaction\Manager::singleton()->getFrame();
     if ($flag === FALSE && $frame !== NULL) {

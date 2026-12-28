@@ -791,7 +791,6 @@ class CRM_Utils_Token {
   /**
    * Function to determine which values to retrieve to insert into tokens. The heavy resemblance between this function
    * and getTokens appears to be historical rather than intentional and should be reviewed
-   * @param $string
    * @return array
    *   fields to pass in as return properties when populating token
    */
@@ -1138,7 +1137,6 @@ class CRM_Utils_Token {
   /**
    * Formats a token list for the select2 widget
    *
-   * @param $tokens
    * @return array
    */
   public static function formatTokensForDisplay($tokens) {

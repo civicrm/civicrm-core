@@ -157,10 +157,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider parsePrefixData
-   *
-   * @param $input
-   * @param $defaultPrefix
-   * @param $expected
    */
   public function testParsePrefix($input, $defaultPrefix, $expected): void {
     $actual = CRM_Utils_String::parsePrefix(':', $input, $defaultPrefix);
@@ -218,8 +214,6 @@ class CRM_Utils_StringTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $patterns
-   * @param $expectedResults
    * @dataProvider wildcardCases
    */
   public function testFilterByWildCards($patterns, $expectedResults): void {

@@ -21,9 +21,6 @@
 class CRM_Report_BAO_HookInterface {
 
   /**
-   * @param $reportObj
-   * @param $logTables
-   *
    * @return null
    */
   public function alterLogTables(&$reportObj, &$logTables) {

@@ -63,7 +63,6 @@ class CiviTestSuite extends PHPUnit\Framework\TestSuite {
   }
 
   /**
-   * @param $myfile
    * @return \PHPUnit_Framework_TestSuite
    */
   protected function implSuite($myfile) {

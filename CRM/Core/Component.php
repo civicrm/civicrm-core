@@ -134,9 +134,6 @@ class CRM_Core_Component {
   }
 
   /**
-   * @param $args
-   * @param $type
-   *
    * @return bool
    */
   public static function invoke(&$args, $type) {

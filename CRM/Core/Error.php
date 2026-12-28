@@ -241,8 +241,6 @@ class CRM_Core_Error extends PEAR_ErrorStack {
    * this function is used to trap and print errors
    * during system initialization time. Hence the error
    * message is quite ugly
-   *
-   * @param $pearError
    */
   public static function simpleHandler($pearError) {
 

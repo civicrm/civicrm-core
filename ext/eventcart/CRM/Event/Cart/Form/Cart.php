@@ -296,8 +296,6 @@ SELECT  event.event_full_text,
   }
 
   /**
-   * @param $fields
-   *
    * @return mixed|null
    */
   public static function find_contact($fields) {

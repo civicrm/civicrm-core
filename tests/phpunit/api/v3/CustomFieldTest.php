@@ -543,8 +543,6 @@ class api_v3_CustomFieldTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $getFieldsResult
-   *
    * @return array
    */
   public function getCustomFieldKeys($getFieldsResult) {

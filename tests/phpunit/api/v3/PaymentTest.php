@@ -1320,10 +1320,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
 
   /**
    * Create partial payment for contribution
-   *
-   * @param $contributionID
-   * @param $partialAmount
-   * @param $totalAmount
    */
   public function createPartialPaymentOnContribution($contributionID, $partialAmount, $totalAmount): void {
     //Create partial payment

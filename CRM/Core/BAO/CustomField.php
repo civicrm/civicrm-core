@@ -2242,7 +2242,6 @@ WHERE  id IN ( %1, %2 )
   }
 
   /**
-   * @param $params
    * @return int|null
    */
   protected static function getChangeSerialize($params) {

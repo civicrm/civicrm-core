@@ -192,9 +192,6 @@ class TranslationTest extends Api4TestBase implements TransactionalInterface, Ho
 
   /**
    * @dataProvider getUpdateBadExamples
-   * @param $createRecord
-   * @param $badUpdate
-   * @param $errorRegex
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException

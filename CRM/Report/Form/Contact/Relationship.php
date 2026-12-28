@@ -658,9 +658,6 @@ class CRM_Report_Form_Contact_Relationship extends CRM_Report_Form {
     $this->endPostProcess($rows);
   }
 
-  /**
-   * @param $rows
-   */
   public function alterDisplay(&$rows) {
     // Custom code to alter rows.
     $entryFound = FALSE;

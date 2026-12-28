@@ -351,9 +351,6 @@ class CRM_Utils_ArrayTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $array
-   * @param $path
-   * @param $expected
    * @dataProvider getRecursiveIssetExamples
    */
   public function testRecursiveIsset($array, $path, $expected) {
@@ -385,10 +382,6 @@ class CRM_Utils_ArrayTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param $array
-   * @param $path
-   * @param $default
-   * @param $expected
    * @dataProvider getRecursiveValueExamples
    */
   public function testRecursiveValue($array, $path, $default, $expected) {
@@ -415,10 +408,6 @@ class CRM_Utils_ArrayTest extends CiviUnitTestCase {
 
   /**
    * Test the build recursive function.
-   *
-   * @param $source
-   * @param $path
-   * @param $expected
    *
    * @dataProvider getBuildValueExamples
    */

@@ -2358,8 +2358,6 @@ SELECT contact_id
   }
 
   /**
-   * @param $string
-   *
    * @return string
    */
   public static function escapeString($string) {
@@ -2412,8 +2410,6 @@ SELECT contact_id
   }
 
   /**
-   * @param $string
-   *
    * @return string
    */
   public static function escapeWildCardString($string) {
@@ -3397,8 +3393,6 @@ SELECT contact_id
   /**
    * ensure database name is 'safe', i.e. only contains word characters (includes underscores)
    * and dashes, and contains at least one [a-z] case insensitive.
-   *
-   * @param $database
    *
    * @return bool
    */

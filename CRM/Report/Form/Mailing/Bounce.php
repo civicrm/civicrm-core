@@ -294,9 +294,6 @@ class CRM_Report_Form_Mailing_Bounce extends CRM_Report_Form_Mailing_Base {
     $this->endPostProcess($rows);
   }
 
-  /**
-   * @param $rows
-   */
   public function buildChart(&$rows) {
     if (empty($rows)) {
       return;

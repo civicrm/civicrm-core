@@ -24,8 +24,6 @@ class CRM_Core_Smarty_plugins_CrmMoneyTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider moneyCases
-   * @param $expected
-   * @param $input
    */
   public function testMoney($expected, $input) {
     $actual = CRM_Utils_String::parseOneOffStringThroughSmarty($input);

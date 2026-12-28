@@ -107,8 +107,6 @@ class FormDataModelTest extends \PHPUnit\Framework\TestCase implements HeadlessI
   }
 
   /**
-   * @param $html
-   * @param $expectEntities
    * @dataProvider getEntityExamples
    */
   public function testGetEntities($html, $expectEntities): void {

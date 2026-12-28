@@ -629,7 +629,6 @@ class CRM_Event_Form_ManageEvent_Registration extends CRM_Event_Form_ManageEvent
   /**
    * Collect all email fields for an array of profile ids.
    *
-   * @param $profileIds
    * @return array
    */
   public static function getEmailFields($profileIds) {
@@ -650,7 +649,6 @@ class CRM_Event_Form_ManageEvent_Registration extends CRM_Event_Form_ManageEvent
   /**
    * Check if a profile contains required fields.
    *
-   * @param $profileIds
    * @return bool
    */
   public static function isProfileComplete($profileIds) {

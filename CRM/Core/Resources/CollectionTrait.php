@@ -336,9 +336,6 @@ trait CRM_Core_Resources_CollectionTrait {
   }
 
   /**
-   * @param $a
-   * @param $b
-   *
    * @return int
    */
   public static function _cmpSnippet($a, $b) {

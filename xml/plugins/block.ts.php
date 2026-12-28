@@ -2,8 +2,6 @@
 
 /**
  * @param array $params
- * @param $text
- * @param $smarty
  *
  * @return string
  */

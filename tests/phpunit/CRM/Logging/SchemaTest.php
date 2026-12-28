@@ -182,8 +182,6 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Alter the engine on the log tables.
-   *
-   * @param $logTableSpec
    */
   public function alterLogTables(&$logTableSpec) {
     foreach (array_keys($logTableSpec) as $tableName) {

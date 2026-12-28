@@ -25,9 +25,6 @@
  * {crmVersion redact=auto assign=ver}The version is {$ver}.
  * ```
  *
- * @param $params
- * @param $smarty
- *
  * @return string
  */
 function smarty_function_crmVersion($params, &$smarty) {

@@ -115,8 +115,6 @@ class CRM_Utils_REST {
   }
 
   /**
-   * @param $result
-   *
    * @return string
    */
   public static function output(&$result) {

@@ -90,8 +90,6 @@ class SelectUtilTest extends Api4TestBase {
 
   /**
    * @dataProvider getMatchingExamples
-   * @param $expected
-   * @param $pattern
    */
   public function testGetMatchingFields($expected, $pattern) {
     $this->assertEquals($expected, SelectUtil::getMatchingFields($pattern, self::$emailFieldNames));

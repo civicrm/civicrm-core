@@ -302,8 +302,6 @@ class civicrm_cli {
   }
 
   /**
-   * @param $value
-   *
    * @return string
    */
   private function _sanitize($value) {
@@ -327,9 +325,6 @@ class civicrm_cli {
     return $out;
   }
 
-  /**
-   * @param $error
-   */
   private function _log($error) {
     // fixme, this should call some CRM_Core_Error:: function
     // that properly logs
@@ -445,8 +440,6 @@ class civicrm_cli_csv_file extends civicrm_cli {
   /* return a params as expected */
 
   /**
-   * @param $data
-   *
    * @return array
    */
   public function convertLine($data) {

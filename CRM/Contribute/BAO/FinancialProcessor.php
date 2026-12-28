@@ -1275,10 +1275,6 @@ class CRM_Contribute_BAO_FinancialProcessor {
   }
 
   /**
-   * @param int|null $lineItemID
-   * @param $isTax
-   * @return array
-   *
    * @throws CRM_Core_Exception
    */
   private function getExistingFinancialItemForLine(?int $lineItemID, $isTax): array {

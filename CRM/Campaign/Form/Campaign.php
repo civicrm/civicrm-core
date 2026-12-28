@@ -283,8 +283,6 @@ class CRM_Campaign_Form_Campaign extends CRM_Core_Form {
    * add the rules (mainly global rules) for form.
    * All local rules are added near the element
    *
-   * @param $fields
-   *
    * @return bool|array
    */
   public static function formRule($fields) {

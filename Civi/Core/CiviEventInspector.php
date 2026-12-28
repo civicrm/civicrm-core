@@ -104,7 +104,6 @@ class CiviEventInspector {
   }
 
   /**
-   * @param $eventDef
    * @return bool
    *   TRUE if valid.
    */

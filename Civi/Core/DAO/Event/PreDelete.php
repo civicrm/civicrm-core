@@ -27,9 +27,6 @@ class PreDelete extends \Civi\Core\Event\GenericHookEvent {
    */
   public $eventID;
 
-  /**
-   * @param $object
-   */
   public function __construct($object) {
     $this->object = $object;
   }

@@ -92,8 +92,6 @@ trait CRM_Utils_Cache_NaiveMultipleTrait {
   }
 
   /**
-   * @param $func
-   * @param $keys
    * @throws \CRM_Utils_Cache_InvalidArgumentException
    */
   private function assertIterable($func, $keys) {

@@ -108,7 +108,6 @@ class CRM_Case_BAO_CaseTypeForkTest extends CiviCaseTestCase {
   }
 
   /**
-   * @param $caseTypes
    * @see \CRM_Utils_Hook::caseTypes
    */
   public function hook_caseTypes(&$caseTypes) {

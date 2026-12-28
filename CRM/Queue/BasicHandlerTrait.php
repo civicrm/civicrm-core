@@ -25,8 +25,6 @@ trait CRM_Queue_BasicHandlerTrait {
    * This should emit an exception if there is a problem handling the item.
    * If runItem() encounters a fatal, then
    *
-   * @param $item
-   * @param \CRM_Queue_Queue $queue
    * @api
    */
   abstract protected function runItem($item, \CRM_Queue_Queue $queue): void;
@@ -47,8 +45,6 @@ trait CRM_Queue_BasicHandlerTrait {
   /**
    * Get detailed info about the item. This is used for debugging.
    *
-   * @param $item
-   * @return array
    * @api
    */
   protected function getItemDetails($item): array {
@@ -88,8 +84,6 @@ trait CRM_Queue_BasicHandlerTrait {
   /**
    * Run a specific item. Determine its status. Update the others.
    *
-   * @param \CRM_Queue_Queue $queue
-   * @param $item
    * @return string
    *   One of the following:
    *    - 'ok': Task executed normally. Removed from queue.
@@ -201,8 +195,6 @@ trait CRM_Queue_BasicHandlerTrait {
   }
 
   /**
-   * @param $item
-   * @return bool
    * @api
    */
   protected function validateItem($item): bool {

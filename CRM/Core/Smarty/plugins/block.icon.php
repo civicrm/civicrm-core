@@ -28,8 +28,6 @@
  * @param $text
  *   The translated text to include in the icon's title and screen-reader text.
  *
- * @param $smarty
- *
  * @param bool $repeat
  *   Repeat is true for the opening tag, false for the closing tag
  *

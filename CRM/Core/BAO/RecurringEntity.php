@@ -479,8 +479,6 @@ class CRM_Core_BAO_RecurringEntity extends CRM_Core_DAO_RecurringEntity {
   /**
    * Finds the position of this entity as well as total count of the repeating set
    *
-   * @param $entityId
-   * @param $entityTable
    * @return array|null
    */
   public static function getPositionAndCount($entityId, $entityTable) {

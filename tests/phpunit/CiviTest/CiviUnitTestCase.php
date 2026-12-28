@@ -2231,8 +2231,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    *
    * WARNING: The setting metadata will disappear on the next cache-clear.
    *
-   * @param $extras
-   *
    * @return void
    */
   public function setMockSettingsMetaData($extras) {
@@ -2570,8 +2568,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * @param $message
-   *
    * @throws Exception
    */
   public function CiviUnitTestCase_fatalErrorHandler($message) {
@@ -3402,8 +3398,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
    * Sets the thousand separator.
    *
    * If you use this function also set the decimal separator: setMonetaryDecimalSeparator
-   *
-   * @param $thousandSeparator
    */
   protected function setMonetaryThousandSeparator($thousandSeparator): void {
     Civi::settings()->set('monetaryThousandSeparator', $thousandSeparator);
@@ -3633,8 +3627,6 @@ class CiviUnitTestCaseCommon extends PHPUnit\Framework\TestCase {
   }
 
   /**
-   * @param $payments
-   *
    * @throws \CRM_Core_Exception
    */
   protected function validatePayments($payments): void {

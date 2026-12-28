@@ -166,8 +166,6 @@ class CRM_Utils_Cache_Redis implements CRM_Utils_Cache_Interface {
   }
 
   /**
-   * @param $key
-   *
    * @return bool
    */
   public function delete($key) {

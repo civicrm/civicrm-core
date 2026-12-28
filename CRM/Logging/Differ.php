@@ -37,8 +37,6 @@ class CRM_Logging_Differ {
   }
 
   /**
-   * @param $tables
-   *
    * @return array
    */
   public function diffsInTables($tables) {

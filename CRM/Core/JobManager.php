@@ -131,10 +131,6 @@ class CRM_Core_JobManager {
     CRM_Core_BAO_StatusPreference::create($statusPref);
   }
 
-  /**
-   * @param $entity
-   * @param $action
-   */
   public function executeJobByAction($entity, $action) {
     $job = $this->getJob(NULL, $entity, $action);
     $this->executeJob($job);
@@ -277,8 +273,6 @@ class CRM_Core_JobManager {
   }
 
   /**
-   * @param $apiResult
-   *
    * @return string
    */
   private function apiResultToMessage($apiResult) {

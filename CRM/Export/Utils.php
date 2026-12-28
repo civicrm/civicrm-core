@@ -14,7 +14,6 @@ class CRM_Export_Utils {
    *
    * We also sort fields into optgroup categories, and add component fields appropriate to this export.
    *
-   * @param $exportMode
    * @return array
    * @throws CRM_Core_Exception
    */

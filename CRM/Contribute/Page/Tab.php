@@ -318,8 +318,6 @@ class CRM_Contribute_Page_Tab extends CRM_Core_Page {
   }
 
   /**
-   * @param $recurContributions
-   *
    * @return array
    */
   private function buildRecurringContributionsArray($recurContributions) {

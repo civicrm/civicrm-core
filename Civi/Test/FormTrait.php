@@ -25,10 +25,6 @@ trait FormTrait {
   private $form;
 
   /**
-   * @param $formName
-   * @param $submittedValues
-   * @param array $urlParameters
-   *
    * @return \Civi\Test\FormWrapper
    */
   public function getTestForm($formName, $submittedValues, array $urlParameters = []) {

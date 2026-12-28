@@ -605,8 +605,6 @@ WHERE      e.id = %1
   }
 
   /**
-   * @param $tabs
-   *
    * @return int|string
    */
   private function getCurrentTab($tabs) {

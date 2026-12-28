@@ -179,9 +179,6 @@ class CRM_Utils_System_UnitTests extends CRM_Utils_System_Base {
     }
   }
 
-  /**
-   * @param $user
-   */
   public function getUserID($user) {
     //FIXME: look here a bit closer when testing UFMatch
 

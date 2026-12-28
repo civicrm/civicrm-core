@@ -153,8 +153,6 @@ class CRM_Event_Info extends CRM_Core_Component_Info {
 
   /**
    * add shortcut to Create New.
-   * @param $shortCuts
-   * @param $newCredit
    */
   public function creatNewShortcut(&$shortCuts, $newCredit) {
     if (CRM_Core_Permission::check('edit event participants')) {

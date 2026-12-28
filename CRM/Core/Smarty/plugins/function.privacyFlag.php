@@ -24,8 +24,6 @@
  *     (one of CRM_Core_SelectValues::privacy() or `on_hold`)
  *   - condition: if present and falsey, return empty
  *
- * @param $smarty
- *
  * @return string
  */
 function smarty_function_privacyFlag($params, &$smarty) {

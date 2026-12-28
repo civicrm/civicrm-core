@@ -151,9 +151,6 @@ class CRM_Core_ClassLoader {
     require_once "$mixinLib/pathload.index.php";
   }
 
-  /**
-   * @param $class
-   */
   public function loadClass($class) {
     if ($class === 'CiviCRM_API3_Exception' || $class === 'API_Exception') {
       //call internal error class api/Exception first

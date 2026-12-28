@@ -136,9 +136,6 @@ class CRM_Case_Audit_AuditConfig {
   /**
    * Check if label $n is explicitly listed in region $r in the config.
    *
-   * @param $n
-   * @param $r
-   *
    * @return bool
    */
   public function inRegion($n, $r) {
@@ -152,9 +149,6 @@ class CRM_Case_Audit_AuditConfig {
 
   /**
    * Should field $n be included in region $r, taking into account exclusion rules.
-   *
-   * @param $n
-   * @param $r
    *
    * @return bool
    */
@@ -174,9 +168,6 @@ class CRM_Case_Audit_AuditConfig {
 
   /**
    * Should the time component of field $n in region $r be displayed?
-   *
-   * @param $n
-   * @param $r
    *
    * @return bool
    */
@@ -215,9 +206,6 @@ class CRM_Case_Audit_AuditConfig {
   /**
    * Sort a group of fields for a given region according to the order in the config.
    * The array to be sorted should have elements that have a member with a key of 'label', and the value should be the field label.
-   *
-   * @param $f
-   * @param $r
    */
   public function sort(&$f, $r) {
     // For exclusion-type regions, there's nothing to do, because we won't have been given any ordering.
@@ -232,9 +220,6 @@ class CRM_Case_Audit_AuditConfig {
   /**
    * This is intended to be called as a sort callback function, returning whether a field in a region comes before or after another one.
    * See also PHP's usort().
-   *
-   * @param $a
-   * @param $b
    *
    * @return int
    */

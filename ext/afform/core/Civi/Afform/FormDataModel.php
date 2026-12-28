@@ -116,11 +116,6 @@ class FormDataModel {
   /**
    * Determine if we are allowed to perform a given action for this entity.
    *
-   * @param $entityDefn
-   * @param $entity
-   * @param $action
-   * @param $params
-   *
    * @return bool
    */
   protected function isActionAllowed($entityDefn, $entity, $action, $params) {

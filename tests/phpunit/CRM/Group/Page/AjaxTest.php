@@ -54,19 +54,12 @@ class CRM_Group_Page_AjaxTest extends CiviUnitTestCase {
     parent::tearDown();
   }
 
-  /**
-   * @param $permission
-   */
   public function setPermissionAndRequest($permission) {
     $this->setPermissions((array) $permission);
     global $_REQUEST;
     $_REQUEST = $this->_params;
   }
 
-  /**
-   * @param $permission
-   * @param $hook
-   */
   public function setHookAndRequest($permission, $hook) {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = (array) $permission;
     $this->hookClass->setHook('civicrm_aclGroup', [$this, $hook]);

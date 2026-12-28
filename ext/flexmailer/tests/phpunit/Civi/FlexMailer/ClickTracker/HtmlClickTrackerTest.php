@@ -76,8 +76,6 @@ class HtmlClickTrackerTest extends \CiviUnitTestCase {
   }
 
   /**
-   * @param $inputHtml
-   * @param $expectHtml
    * @dataProvider getHrefExamples
    */
   public function testReplaceHref($inputHtml, $expectHtml): void {

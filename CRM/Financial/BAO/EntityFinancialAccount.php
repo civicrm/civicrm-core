@@ -161,8 +161,6 @@ class CRM_Financial_BAO_EntityFinancialAccount extends CRM_Financial_DAO_EntityF
    * for financial type
    * @see https://issues.civicrm.org/jira/browse/CRM-12470
    *
-   * @param $financialType
-   *
    * @return array
    */
   public static function createDefaultFinancialAccounts($financialType) {

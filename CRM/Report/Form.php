@@ -2746,8 +2746,6 @@ class CRM_Report_Form extends CRM_Core_Form {
   }
 
   /**
-   * @param $value
-   *
    * @return mixed
    */
   protected function alterBoolean($value) {

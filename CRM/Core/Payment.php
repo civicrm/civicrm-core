@@ -1207,8 +1207,6 @@ abstract class CRM_Core_Payment {
    *
    * This code now uses PropertyBag to allow for old inputs like currencyID.
    *
-   * @param $params
-   *
    * @return string
    */
   protected function getCurrency($params = []) {
@@ -1320,8 +1318,6 @@ abstract class CRM_Core_Payment {
 
   /**
    * Get URl for when the back button is pressed.
-   *
-   * @param $qfKey
    *
    * @return string url
    */
@@ -1587,8 +1583,6 @@ abstract class CRM_Core_Payment {
    * Redirect for paypal.
    *
    * @todo move to paypal class or remove
-   *
-   * @param $paymentProcessor
    *
    * @return bool
    */
