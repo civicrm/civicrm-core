@@ -136,6 +136,7 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
       $this->assertSame('ERROR', $row['_status'], $row['_status_message']);
       return $row['_status_message'];
     }
+    throw new \LogicException("Unknown expected outcome $expectedOutcome");
   }
 
   /**

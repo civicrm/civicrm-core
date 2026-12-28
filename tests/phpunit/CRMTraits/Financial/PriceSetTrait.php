@@ -35,6 +35,7 @@ trait CRMTraits_Financial_PriceSetTrait {
     if (count($this->ids['PriceSet']) === 1) {
       return reset($this->ids['PriceSet']);
     }
+    throw new \LogicException("Price set '$key' was not created");
   }
 
   /**
