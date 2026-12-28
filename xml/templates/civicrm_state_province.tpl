@@ -1524,6 +1524,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1091, "TE", "Telimele"),
 (1091, "TO", "Tougue"),
 (1091, "YO", "Yomou"),
+(1067, "DJ", "Djibloho"),
 (1067, "C", "Region Continental"),
 (1067, "I", "Region Insular"),
 (1067, "AN", "Annobon"),
