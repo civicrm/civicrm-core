@@ -323,4 +323,69 @@ class ActivityTest extends Api4TestBase implements TransactionalInterface, HookI
     $this->assertEqualsCanonicalizing([$allowedAssigneeId, $disallowedAssigneeId], $activity['assignee_contact_id']);
   }
 
+  public function testSourceContactImplicitJoin(): void {
+    [$adams, $baker] = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'Ann', 'last_name' => 'Adams'],
+        ['first_name' => 'Bob', 'last_name' => 'Baker'],
+      ],
+    ])->column('id');
+    [$byBaker, $byAdams] = $this->saveTestRecords('Activity', [
+      'records' => [
+        ['source_contact_id' => $baker, 'target_contact_id' => [$adams]],
+        ['source_contact_id' => $adams, 'target_contact_id' => [$adams, $baker]],
+      ],
+      'defaults' => ['activity_type_id:name' => 'Meeting'],
+    ])->column('id');
+
+    $names = Activity::get(FALSE)
+      ->addSelect('source_contact_id.sort_name')
+      ->addWhere('id', 'IN', [$byBaker, $byAdams])
+      ->addOrderBy('source_contact_id.sort_name')
+      ->execute()->column('source_contact_id.sort_name', 'id');
+    $this->assertSame([$byAdams => 'Adams, Ann', $byBaker => 'Baker, Bob'], $names);
+
+    $filtered = Activity::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('id', 'IN', [$byBaker, $byAdams])
+      ->addWhere('source_contact_id.last_name', '=', 'Baker')
+      ->execute()->column('id');
+    $this->assertSame([$byBaker], $filtered);
+
+    // Join from an explicitly-joined activity
+    $joined = Contact::get(FALSE)
+      ->addSelect('activity.source_contact_id.sort_name')
+      ->addJoin('Activity AS activity', 'INNER', 'ActivityContact',
+        ['id', '=', 'activity.contact_id'],
+        ['activity.record_type_id:name', '=', '"Activity Targets"']
+      )
+      ->addWhere('id', '=', $baker)
+      ->execute()->column('activity.source_contact_id.sort_name');
+    $this->assertSame(['Adams, Ann'], $joined);
+
+    // Name is hidden if the user cannot view the source contact
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+    $this->allowedContacts = [$adams];
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_aclWhereClause', [$this, 'aclWhereMultipleContacts']);
+    \CRM_ACL_BAO_Cache::resetCache();
+    $permitted = Activity::get(TRUE)
+      ->addSelect('source_contact_id', 'source_contact_id.sort_name')
+      ->addWhere('id', 'IN', [$byBaker, $byAdams])
+      ->execute()->indexBy('id');
+    $this->assertSame($adams, $permitted[$byAdams]['source_contact_id']);
+    $this->assertSame('Adams, Ann', $permitted[$byAdams]['source_contact_id.sort_name']);
+    $this->assertNull($permitted[$byBaker]['source_contact_id']);
+    $this->assertNull($permitted[$byBaker]['source_contact_id.sort_name']);
+
+    // Like the id, the name of a deleted contact is omitted
+    Contact::delete(FALSE)->addWhere('id', '=', $baker)->execute();
+    $deleted = Activity::get(FALSE)
+      ->addSelect('source_contact_id', 'source_contact_id.sort_name')
+      ->addWhere('id', '=', $byBaker)
+      ->execute()->single();
+    $this->assertNull($deleted['source_contact_id']);
+    $this->assertNull($deleted['source_contact_id.sort_name']);
+  }
+
 }

@@ -196,6 +196,23 @@ class ActivitySpecProvider extends \Civi\Core\Service\AutoService implements Gen
      $aclClause)";
   }
 
+  /**
+   * Get a subquery for the id of the contact who created the activity.
+   *
+   * @internal
+   *
+   * @param string $activityAlias
+   *   Quoted alias of the activity table
+   */
+  public static function getSourceContactSubquery(string $activityAlias): string {
+    $recordTypeClause = self::getRecordTypeClause('source_contact_id');
+    return "(SELECT `civicrm_activity_contact`.`contact_id`
+      FROM `civicrm_activity_contact`
+      WHERE `civicrm_activity_contact`.`activity_id` = $activityAlias.`id`
+      $recordTypeClause
+      LIMIT 1)";
+  }
+
   private static function getActivityContactAclClause(Api4SelectQuery $query): string {
     if ($query->getCheckPermissions()) {
       $aclSubquery = \CRM_Contact_BAO_Contact_Permission::cacheSubquery();

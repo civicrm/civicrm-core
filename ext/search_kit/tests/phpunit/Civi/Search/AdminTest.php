@@ -372,4 +372,19 @@ class AdminTest extends Api4TestBase {
     $this->assertArrayHasKey('Contribution', $lineItemJoins);
   }
 
+  public function testActivityContactImplicitJoinFields(): void {
+    $this->createLoggedInUser();
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'manage own search_kit', 'view all activities', 'view all contacts'];
+    $schema = array_column(Admin::getAdminMetadata()['schema'], NULL, 'name');
+    $fieldNames = array_column($schema['Activity']['fields'], 'name');
+
+    $this->assertContains('source_contact_id.sort_name', $fieldNames);
+    $this->assertContains('source_contact_id.display_name', $fieldNames);
+    foreach (['target_contact_id', 'assignee_contact_id', 'all_contact_id'] as $multivalued) {
+      $this->assertContains($multivalued, $fieldNames);
+      $this->assertNotContains("$multivalued.sort_name", $fieldNames);
+      $this->assertNotContains("$multivalued.display_name", $fieldNames);
+    }
+  }
+
 }

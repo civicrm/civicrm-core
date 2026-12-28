@@ -340,7 +340,6 @@
     "Civi/Api4/EntityFinancialTrxn.php",
     "Civi/Api4/Event.php",
     "Civi/Api4/Event/PostSelectQueryEvent.php",
-    "Civi/Api4/Event/Subscriber/ActivitySchemaMapSubscriber.php",
     "Civi/Api4/FinancialAccount.php",
     "Civi/Api4/FinancialItem.php",
     "Civi/Api4/FinancialTrxn.php",
