@@ -2797,7 +2797,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1161, "03", "Oslo"),
 (1161, "11", "Rogaland"),
 (1161, "16", "Sør-Trøndelag"),
-(1161, "06", "Telemark"),
+(1161, "08", "Telemark"),
 (1161, "19", "Troms"),
 (1161, "10", "Vest-Agder"),
 (1161, "07", "Vestfold"),
