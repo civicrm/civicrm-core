@@ -30,10 +30,10 @@ class CRM_Event_Badge_NameTent extends CRM_Event_Badge {
     // A4
     $pw = 297;
     $ph = 210;
-    $this->lMargin = 10;
-    $this->tMargin = 0;
-    $w = $pw - 2 * $this->lMargin;
-    $h = $ph - 2 * $this->tMargin;
+    $lMargin = 10;
+    $tMargin = 0;
+    $w = $pw - 2 * $lMargin;
+    $h = $ph - 2 * $tMargin;
     $this->format = [
       'name' => 'A4 horiz',
       'paper-size' => 'A4',

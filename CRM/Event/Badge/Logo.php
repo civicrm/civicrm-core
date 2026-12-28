@@ -6,6 +6,16 @@
 class CRM_Event_Badge_Logo extends CRM_Event_Badge {
 
   /**
+   * @var int
+   */
+  public $lMarginLogo;
+
+  /**
+   * @var int
+   */
+  public $tMarginName;
+
+  /**
    */
   public function __construct() {
     parent::__construct();
