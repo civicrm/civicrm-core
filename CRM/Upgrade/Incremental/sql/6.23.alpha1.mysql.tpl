@@ -11,6 +11,21 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 (@country_id, 'DAY', 'Daykundi'),
 (@country_id, 'PAN', 'Panjshayr');
 
+-- Algeria
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'DZ' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Aïn Témouchent' WHERE country_id = @country_id AND name = 'Ain Tmouchent';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '49', 'Timimoun'),
+(@country_id, '50', 'Bordj Badji Mokhtar'),
+(@country_id, '51', 'Ouled Djellal'),
+(@country_id, '52', 'Béni Abbès'),
+(@country_id, '53', 'In Salah'),
+(@country_id, '54', 'In Guezzam'),
+(@country_id, '55', 'Touggourt'),
+(@country_id, '56', 'Djanet'),
+(@country_id, '57', 'El Meghaier'),
+(@country_id, '58', 'El Meniaa');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
