@@ -1,6 +1,6 @@
 <?php
 
-use CRM_PayflowPro_ExtensionUtil as E;
+use CRM_Payflowpro_ExtensionUtil as E;
 use Civi\Api4\PaymentProcessor;
 use Civi\Api4\PaymentProcessorType;
 use Civi\Test\HeadlessInterface;

@@ -1,6 +1,6 @@
 <?php
 
-use Civi\APi4\PaymentProcessor;
+use Civi\Api4\PaymentProcessor;
 use Civi\Test\FormWrapper;
 
 /**

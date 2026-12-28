@@ -62,8 +62,8 @@ class CRM_Activity_BAO_ActivityType {
   public function setActivityType($activity_type_id) {
     if ($activity_type_id && is_numeric($activity_type_id)) {
       $this->_activityType = [
-        'machineName' => CRM_Core_Pseudoconstant::getName('CRM_Activity_BAO_Activity', 'activity_type_id', $activity_type_id),
-        'displayLabel' => CRM_Core_Pseudoconstant::getLabel('CRM_Activity_BAO_Activity', 'activity_type_id', $activity_type_id),
+        'machineName' => CRM_Core_PseudoConstant::getName('CRM_Activity_BAO_Activity', 'activity_type_id', $activity_type_id),
+        'displayLabel' => CRM_Core_PseudoConstant::getLabel('CRM_Activity_BAO_Activity', 'activity_type_id', $activity_type_id),
         'id' => $activity_type_id,
       ];
     }

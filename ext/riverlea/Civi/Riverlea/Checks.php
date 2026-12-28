@@ -3,7 +3,7 @@
 namespace Civi\Riverlea;
 
 use Civi\Core\Attribute\CiviEventListener;
-use CRM_Riverlea_ExtensionUtil as E;
+use CRM_riverlea_ExtensionUtil as E;
 use Civi\Core\Service\AutoService;
 use Psr\Log\LogLevel;
 

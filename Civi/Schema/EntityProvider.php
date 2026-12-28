@@ -40,7 +40,7 @@ final class EntityProvider {
    *   Ex: ['field_1' => ['title' => ..., 'sqlType' => ...]]
    */
   public function getFields(): array {
-    $locale = \CRM_Core_I18N::getLocale();
+    $locale = \CRM_Core_I18n::getLocale();
     $cacheKey = $locale . ' ' . $this->entityName;
     if (!isset(Civi::$statics['civi.entity.fields'][$cacheKey])) {
       $facade = EntityRepository::getFacades()[$this->entityName] ?? NULL;

@@ -127,7 +127,7 @@ class CRM_Core_BAO_UFFieldTest extends CiviUnitTestCase {
     $profileFields = [
       'field_name' => NULL,
     ];
-    CRM_Core_BAO_UFFIeld::assignAddressField('first_name', $profileFields, ['uf_group_id' => ['IN' => [$this->ids['UFGroup']['test']]]]);
+    CRM_Core_BAO_UFField::assignAddressField('first_name', $profileFields, ['uf_group_id' => ['IN' => [$this->ids['UFGroup']['test']]]]);
   }
 
   /**
