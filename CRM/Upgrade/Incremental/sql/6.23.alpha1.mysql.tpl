@@ -457,6 +457,14 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'SK' LIMIT 1);
 UPDATE civicrm_state_province SET abbreviation = 'NI' WHERE country_id = @country_id AND name = 'Nitriansky kraj' AND abbreviation = 'NJ';
 
+-- Solomon Islands
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'SB' LIMIT 1);
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'CE', 'Central'),
+(@country_id, 'CH', 'Choiseul'),
+(@country_id, 'RB', 'Rennell and Bellona'),
+(@country_id, 'WE', 'Western');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
