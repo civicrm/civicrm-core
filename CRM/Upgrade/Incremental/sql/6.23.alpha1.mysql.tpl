@@ -401,6 +401,16 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 (@country_id, 'NB', 'Ngäbe-Buglé'),
 (@country_id, 'NT', 'Naso Tjër Di');
 
+-- Papua New Guinea
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'PG' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Sandaun' WHERE country_id = @country_id AND name = 'Santaun';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'CPM', 'Central'),
+(@country_id, 'HLA', 'Hela'),
+(@country_id, 'JWK', 'Jiwaka'),
+(@country_id, 'NPP', 'Northern'),
+(@country_id, 'WPD', 'Western');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
