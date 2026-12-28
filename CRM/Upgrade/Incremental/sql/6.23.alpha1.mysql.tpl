@@ -316,6 +316,13 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 (@country_id, '9', 'Ménaka'),
 (@country_id, '10', 'Taoudénit');
 
+-- Marshall Islands
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'MH' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Ailinglaplap' WHERE country_id = @country_id AND name = 'Ailinglapalap';
+UPDATE civicrm_state_province SET abbreviation = 'WTH' WHERE country_id = @country_id AND name = 'Wotho' AND abbreviation = 'WTN';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'JAB', 'Jabat');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
