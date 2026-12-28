@@ -682,6 +682,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1027, "SO", "Southern"),
 (1019, "BR", "Brèsckaja voblasc\'"),
 (1019, "HO", "Homel\'skaja voblasc\'"),
+(1019, "HM", "Horad Minsk"),
 (1019, "HR", "Hrodzenskaja voblasc\'"),
 (1019, "MA", "Mahilëuskaja voblasc\'"),
 (1019, "MI", "Minskaja voblasc\'"),
