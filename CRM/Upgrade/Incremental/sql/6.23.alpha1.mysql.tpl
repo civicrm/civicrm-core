@@ -269,6 +269,13 @@ UPDATE IGNORE civicrm_state_province SET name = 'Shyghys Qazaqstan oblysy' WHERE
 UPDATE IGNORE civicrm_state_province SET name = 'Soltustik Qazaqstan oblysy' WHERE country_id = @country_id AND name = 'Soltustik Quzaqstan oblysy';
 UPDATE IGNORE civicrm_state_province SET name = 'Zhambyl oblysy' WHERE country_id = @country_id AND name = "Zhambyl oblysy Zhambylskaya oblast'";
 
+-- Kuwait
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'KW' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Al Farwaniyah' WHERE country_id = @country_id AND name = 'Al Farwanlyah';
+UPDATE IGNORE civicrm_state_province SET name = "Al Jahra'" WHERE country_id = @country_id AND name = 'Al Jahrah';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'MU', 'Mubarak al Kabir');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
