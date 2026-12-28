@@ -930,10 +930,10 @@ class CRM_Core_PseudoConstantTest extends CiviUnitTestCase {
     foreach ($fields as $daoName => $daoFields) {
       foreach ($daoFields as $field) {
         // Test both the new `buildOptions` method with goes through `Civi::entity()`
-        // and the old deprecated `CRM_Core_Pseudoconstant::get()`
+        // and the old deprecated `CRM_Core_PseudoConstant::get()`
         $methods = [
           "$daoName::buildOptions({$field['fieldName']})" => $daoName::buildOptions($field['fieldName']),
-          "CRM_Core_Pseudoconstant::get($daoName, {$field['fieldName']})" => CRM_Core_Pseudoconstant::get($daoName, $field['fieldName']),
+          "CRM_Core_PseudoConstant::get($daoName, {$field['fieldName']})" => CRM_Core_PseudoConstant::get($daoName, $field['fieldName']),
         ];
         foreach ($methods as $message => $optionValues) {
           $this->assertNotEmpty($optionValues, $message);
@@ -951,8 +951,8 @@ class CRM_Core_PseudoConstantTest extends CiviUnitTestCase {
           }
 
           // Ensure exclude value is not contained in the optionValues
-          // Skip this check for the legacy `CRM_Core_Pseudoconstant::get()` which doesn't evaluate `condition_provider`
-          if (!empty($field['exclude']) && !str_starts_with($message, 'CRM_Core_Pseudoconstant')) {
+          // Skip this check for the legacy `CRM_Core_PseudoConstant::get()` which doesn't evaluate `condition_provider`
+          if (!empty($field['exclude']) && !str_starts_with($message, 'CRM_Core_PseudoConstant')) {
             $this->assertNotContains($field['exclude'], $optionValues, $message);
           }
 

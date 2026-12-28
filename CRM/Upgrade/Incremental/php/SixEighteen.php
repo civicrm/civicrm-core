@@ -131,7 +131,7 @@ class CRM_Upgrade_Incremental_php_SixEighteen extends CRM_Upgrade_Incremental_Ba
     // dev/core#6701 Ensure that there are no zero date issues when altering table to add FK on currency
     $sqlModes = CRM_Utils_SQL::getSqlModes();
     if (in_array('NO_ZERO_DATE', $sqlModes)) {
-      CRM_Utils_Sql::setSqlModes(array_diff($sqlModes, ['NO_ZERO_DATE']));
+      CRM_Utils_SQL::setSqlModes(array_diff($sqlModes, ['NO_ZERO_DATE']));
       $fields = Civi::entity($entityName)->getFields();
       foreach ($fields as $sqlFieldName => $field) {
         if ($field['sql_type'] === 'datetime') {
@@ -147,7 +147,7 @@ class CRM_Upgrade_Incremental_php_SixEighteen extends CRM_Upgrade_Incremental_Ba
           }
         }
       }
-      CRM_Utils_Sql::setSqlModes($sqlModes);
+      CRM_Utils_SQL::setSqlModes($sqlModes);
     }
 
     // Safety check, remove any invalid currency
