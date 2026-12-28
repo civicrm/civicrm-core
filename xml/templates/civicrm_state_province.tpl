@@ -3948,7 +3948,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1227, "76", "Navassa Island"),
 (1227, "95", "Palmyra Atoll"),
 (1227, "79", "Wake Island"),
-(1229, "AR", "Artigsa"),
+(1229, "AR", "Artigas"),
 (1229, "CA", "Canelones"),
 (1229, "CL", "Cerro Largo"),
 (1229, "CO", "Colonia"),
