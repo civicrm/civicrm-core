@@ -62,7 +62,7 @@ class EmailReport extends SaveFile {
       ];
 
       if (!\CRM_Utils_Type::validate($this->contactID, 'CommaSeparatedIntegers')) {
-        throw new \API_Exception('Parameter contact_id must be a unique id or a list of ids separated by comma');
+        throw new \CRM_Core_Exception('Parameter contact_id must be a unique id or a list of ids separated by comma');
       }
 
       $contactIDs = explode(',', $this->contactID);
@@ -71,7 +71,7 @@ class EmailReport extends SaveFile {
       $messageTemplates->id = $this->templateID;
 
       if (!$messageTemplates->find(TRUE)) {
-        throw new \API_Exception('Could not find template with ID: ' . $this->templateID);
+        throw new \CRM_Core_Exception('Could not find template with ID: ' . $this->templateID);
       }
 
       [$defaultFromName, $defaultFromEmail] = \CRM_Core_BAO_Domain::getNameAndEmail();
@@ -125,7 +125,7 @@ class EmailReport extends SaveFile {
         // Try to send the email.
         [$emailResult] = \CRM_Core_BAO_MessageTemplate::sendTemplate($mailParams);
         if (!$emailResult) {
-          throw new \API_Exception('Error sending email to ' . $contact['display_name'] . ' <' . $toEmail . '> ');
+          throw new \CRM_Core_Exception('Error sending email to ' . $contact['display_name'] . ' <' . $toEmail . '> ');
         }
 
         $result[$contactId] = [

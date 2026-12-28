@@ -515,7 +515,7 @@ class CRM_Core_BAO_OptionValue extends CRM_Core_DAO_OptionValue {
 
     //delete acl_role option value
     if (array_key_exists($gName, $aclRole)) {
-      $entityRole = new CRM_ACL_DAO_EntityRole();
+      $entityRole = new CRM_ACL_DAO_ACLEntityRole();
       $entityRole->$fieldName = $value;
 
       $aclDAO = new CRM_ACL_DAO_ACL();
