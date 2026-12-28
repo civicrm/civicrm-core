@@ -113,6 +113,31 @@ SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'CG' LIMIT 1
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, '16', 'Pointe-Noire');
 
+-- Croatia
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'HR' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Bjelovarsko-bilogorska županija' WHERE country_id = @country_id AND name = 'Bjelovarsko-bilogorska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Brodsko-posavska županija' WHERE country_id = @country_id AND name = 'Brodsko-posavska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Dubrovačko-neretvanska županija' WHERE country_id = @country_id AND name = 'Dubrovacko-neretvanska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Istarska županija' WHERE country_id = @country_id AND name = 'Istarska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Karlovačka županija' WHERE country_id = @country_id AND name = 'Karlovacka zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Koprivničko-križevačka županija' WHERE country_id = @country_id AND name = 'Koprivnickco-krizevacka zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Krapinsko-zagorska županija' WHERE country_id = @country_id AND name = 'Krapinako-zagorska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Ličko-senjska županija' WHERE country_id = @country_id AND name = 'Licko-senjska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Međimurska županija' WHERE country_id = @country_id AND name = 'Medimurska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Osječko-baranjska županija' WHERE country_id = @country_id AND name = 'Osjecko-baranjska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Požeško-slavonska županija' WHERE country_id = @country_id AND name = 'Pozesko-slavonska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Primorsko-goranska županija' WHERE country_id = @country_id AND name = 'Primorsko-goranska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Sisačko-moslavačka županija' WHERE country_id = @country_id AND name = 'Sisacko-moelavacka Iupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Splitsko-dalmatinska županija' WHERE country_id = @country_id AND name = 'Splitako-dalmatinska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Šibensko-kninska županija' WHERE country_id = @country_id AND name = 'Sibenako-kninska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Varaždinska županija' WHERE country_id = @country_id AND name = 'Varaidinska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Virovitičko-podravska županija' WHERE country_id = @country_id AND name = 'VirovitiEko-podravska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Vukovarsko-srijemska županija' WHERE country_id = @country_id AND name = 'VuRovarako-srijemska zupanija';
+UPDATE IGNORE civicrm_state_province SET name = 'Zadarska županija' WHERE country_id = @country_id AND name = 'Zadaraka';
+UPDATE IGNORE civicrm_state_province SET name = 'Zagrebačka županija' WHERE country_id = @country_id AND name = 'Zagrebacka zupanija';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '21', 'Grad Zagreb');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
