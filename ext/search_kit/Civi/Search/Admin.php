@@ -499,11 +499,6 @@ class Admin {
    * Note: This duplicates some of the logic in the main loop of self::getJoins, but the idea is to eventually
    * consolidate the 2 functions, so we are bringing this one up to parity with the other.
    *
-   * @param array $entity
-   * @param array $field
-   * @param string|null $targetEntity
-   * @param string|null $dynamicValue
-   * @param string|null $dynamicCol
    * @return array[]
    */
   public static function getEntityRefJoins(array $entity, array $field, ?string $targetEntity = NULL, ?string $dynamicValue = NULL, ?string $dynamicCol = NULL): array {
@@ -564,10 +559,6 @@ class Admin {
   /**
    * Fill in boilerplate join clause with supplied values.
    *
-   * @param string $nearCol
-   * @param string $farCol
-   * @param string|null $dynamicValue
-   * @param string|null $dynamicCol
    * @return array[]
    */
   private static function getJoinConditions(string $nearCol, string $farCol, ?string $dynamicValue = NULL, ?string $dynamicCol = NULL):array {

@@ -34,8 +34,6 @@ class OutputHandlerBase implements OutputHandlerInterface {
 
   /**
    * Setter for $form
-   *
-   * @param \CRM_Report_Form $form
    */
   public function setForm(\CRM_Report_Form $form) {
     $this->form = $form;

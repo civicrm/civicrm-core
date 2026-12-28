@@ -25,7 +25,6 @@ class CRM_Core_BAO_Phone extends CRM_Core_DAO_Phone {
 
   /**
    * Event fired before modifying a Phone.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {

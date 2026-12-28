@@ -117,8 +117,6 @@ class CRM_Core_I18n {
 
   /**
    * Set the gettext locale.
-   *
-   * @param string $locale
    */
   public function setGettextLocale(string $locale) {
     if ($this->isNative()) {

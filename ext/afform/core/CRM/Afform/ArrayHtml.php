@@ -415,7 +415,6 @@ class CRM_Afform_ArrayHtml {
   /**
    * Determine if a node is recognized by the gui editor.
    *
-   * @param array $item
    * @return bool
    */
   public function isNodeEditable(array $item) {

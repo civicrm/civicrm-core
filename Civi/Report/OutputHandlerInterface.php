@@ -30,8 +30,6 @@ interface OutputHandlerInterface {
    *
    * It's suggested to extend \Civi\Report\OutputHandlerBase and then this will
    * be handled for you.
-   *
-   * @param \CRM_Report_Form $form
    */
   public function setForm(\CRM_Report_Form $form);
 

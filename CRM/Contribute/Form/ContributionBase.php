@@ -811,8 +811,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
 
   /**
    * Set price field metadata.
-   *
-   * @param array $metadata
    */
   public function setPriceFieldMetaData(array $metadata): void {
     $this->_values['fee'] = $this->_priceSet['fields'] = $metadata;
@@ -1553,8 +1551,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   /**
    * Get the value for a field relating to the existing contribution for which a payment is being made.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */
@@ -1582,8 +1578,6 @@ class CRM_Contribute_Form_ContributionBase extends CRM_Core_Form {
   /**
    * Get the submitted value, accessing it from whatever form in the flow it is
    * submitted on.
-   *
-   * @param string $fieldName
    *
    * @return mixed|null
    */

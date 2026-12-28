@@ -24,8 +24,6 @@ class CRM_Mailing_BAO_BouncePatternTest extends CiviUnitTestCase {
   /**
    * Test Pattern Matching
    * @dataProvider patternExamples
-   * @param string $bounce_message
-   * @param string $expectedBounceType
    */
   public function testPatternMatching(string $bounce_message, string $expectedBounceType): void {
     $match = CRM_Mailing_BAO_BouncePattern::match($bounce_message);

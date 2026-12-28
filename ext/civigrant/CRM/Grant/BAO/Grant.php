@@ -51,7 +51,6 @@ class CRM_Grant_BAO_Grant extends CRM_Grant_DAO_Grant {
 
   /**
    * Callback for hook_civicrm_pre().
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event): void {
@@ -65,7 +64,6 @@ class CRM_Grant_BAO_Grant extends CRM_Grant_DAO_Grant {
 
   /**
    * Callback for hook_civicrm_post().
-   * @param \Civi\Core\Event\PostEvent $e
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $e): void {

@@ -28,8 +28,6 @@ class TidySubscriber implements EventSubscriberInterface {
    * in conjunction with a url token - eg https://{action.url} results in
    * https:://https:://example.com.
    *
-   * @param \Civi\Token\Event\TokenRenderEvent $e
-   *
    * @noinspection HttpUrlsUsage
    * @noinspection PhpUnused
    */

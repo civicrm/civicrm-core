@@ -20,7 +20,6 @@ class LogObserver extends \Log_observer {
 
   /**
    * @see \Log::_announce
-   * @param array $event
    */
   public function notify(array $event): void {
     $levels = \CRM_Core_Error_Log::getMap();

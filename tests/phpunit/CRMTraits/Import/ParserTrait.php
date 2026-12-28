@@ -90,8 +90,6 @@ trait CRMTraits_Import_ParserTrait {
 
   /**
    * Submit the preview form, triggering the import.
-   *
-   * @param array $submittedValues
    */
   protected function submitPreviewForm(array $submittedValues): void {
     $wrapper = $this->getPreviewForm($submittedValues);
@@ -143,9 +141,6 @@ trait CRMTraits_Import_ParserTrait {
 
   /**
    * Submit the data source form.
-   *
-   * @param string $csv
-   * @param array $submittedValues
    */
   protected function submitDataSourceForm(string $csv, array $submittedValues = []): void {
     // A prior getMapFieldForm()/getPreviewForm() call in the same test may have left

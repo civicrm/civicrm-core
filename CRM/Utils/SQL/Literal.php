@@ -21,9 +21,6 @@ class CRM_Utils_SQL_Literal {
    */
   private $value;
 
-  /**
-   * @param string $value
-   */
   public function __construct(string $value) {
     $this->value = $value;
   }

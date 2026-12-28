@@ -310,8 +310,6 @@ trait CRM_Contact_Form_Task_SMSTrait {
   /**
    * Send SMS.
    *
-   * @param array $phones
-   *
    * @return array(array $errors, int $numberSent)
    * @throws CRM_Core_Exception
    */

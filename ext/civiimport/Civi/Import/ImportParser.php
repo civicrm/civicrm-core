@@ -190,9 +190,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param string|null $contactType
-   * @param string|null $prefix
-   *
    * @return array[]
    * @throws \CRM_Core_Exception
    */
@@ -385,8 +382,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
   }
 
   /**
-   * @param array $where
-   *
    * @throws \CRM_Core_Exception
    */
   protected function loadRules(array $where = []): void {
@@ -662,9 +657,6 @@ abstract class ImportParser extends \CRM_Import_Parser {
 
   /**
    * Get the dedupe rules to use to lookup a contact.
-   *
-   * @param array|null $dedupeRuleNames
-   * @param string $contact_type
    *
    * @return array
    * @throws \CRM_Core_Exception

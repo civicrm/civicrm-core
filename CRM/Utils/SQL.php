@@ -122,8 +122,6 @@ class CRM_Utils_SQL {
 
   /**
    * Set sql_mode for the session.
-   *
-   * @param array $sqlModes
    */
   public static function setSqlModes(array $sqlModes): void {
     CRM_Core_DAO::executeQuery('SET SESSION sql_mode = %1', [1 => [implode(',', $sqlModes), 'String']]);

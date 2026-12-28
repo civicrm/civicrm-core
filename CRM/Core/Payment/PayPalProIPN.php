@@ -117,17 +117,12 @@ class CRM_Core_Payment_PayPalProIPN {
     return $this->contributionID;
   }
 
-  /**
-   * @param int|null $contributionRecurID
-   */
   public function setContributionRecurID(?int $contributionRecurID): void {
     $this->contributionRecurID = $contributionRecurID;
   }
 
   /**
    * Set contribution ID.
-   *
-   * @param int $contributionID
    */
   public function setContributionID(int $contributionID): void {
     $this->contributionID = $contributionID;

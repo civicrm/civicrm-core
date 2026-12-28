@@ -1120,8 +1120,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $profileID
-   *
    * @return int
    *   Custom field ID.
    */

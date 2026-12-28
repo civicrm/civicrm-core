@@ -39,7 +39,6 @@ class AssetBuilderTest extends \CiviEndToEndTestCase {
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::buildAsset()
    */
   public function counter(GenericHookEvent $e) {
@@ -47,7 +46,6 @@ class AssetBuilderTest extends \CiviEndToEndTestCase {
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::buildAsset()
    */
   public function buildSquareTxt(GenericHookEvent $e) {
@@ -61,7 +59,6 @@ class AssetBuilderTest extends \CiviEndToEndTestCase {
   }
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @see \CRM_Utils_Hook::buildAsset()
    */
   public function buildSquareJs(GenericHookEvent $e) {

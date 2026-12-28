@@ -144,9 +144,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
   /**
    * Validate that sufficient fields have been supplied to match to a contact.
    *
-   * @param string $contactType
-   * @param array $importKeys
-   *
    * @return string
    *   Message if insufficient fields are present. Empty string otherwise.
    */
@@ -187,10 +184,6 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
 
   /**
    * Save the mapping field.
-   *
-   * @param int $mappingID
-   * @param int $columnNumber
-   * @param bool $isUpdate
    *
    * @throws \CRM_Core_Exception
    */

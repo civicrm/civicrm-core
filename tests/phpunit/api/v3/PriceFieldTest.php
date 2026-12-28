@@ -71,8 +71,6 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
   /**
    * Basic create test.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    *
    * @dataProvider versionThreeAndFour
@@ -87,8 +85,6 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
 
   /**
    * Basic get test.
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    *
@@ -130,8 +126,6 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
   /**
    * Basic getfields test.
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    *
    * @dataProvider versionThreeAndFour
@@ -149,8 +143,6 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
    *
    * @dataProvider versionThreeAndFour
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    */
   public function testUpdatePriceFieldLabel(int $version) {
@@ -165,8 +157,6 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
    *
    * @dataProvider versionThreeAndFour
    *
-   * @param int $version
-   *
    * @throws \CRM_Core_Exception
    */
   public function testUpdatePriceFieldLabelNotUpdateField(int $version) {
@@ -178,9 +168,6 @@ class api_v3_PriceFieldTest extends CiviUnitTestCase {
 
   /**
    * Update the label using the api, check against expected final label.
-   *
-   * @param array $field
-   * @param string $expectedLabel
    *
    * @throws \CRM_Core_Exception
    */

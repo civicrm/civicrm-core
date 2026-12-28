@@ -136,8 +136,6 @@ class CRM_Export_BAO_ExportProcessor {
 
   /**
    * Set same address is to be merged.
-   *
-   * @param bool $isMergeSameAddress
    */
   public function setIsMergeSameAddress(bool $isMergeSameAddress) {
     $this->isMergeSameAddress = $isMergeSameAddress;
@@ -338,9 +336,6 @@ class CRM_Export_BAO_ExportProcessor {
     return $this->temporaryTable;
   }
 
-  /**
-   * @param string $temporaryTable
-   */
   public function setTemporaryTable(string $temporaryTable) {
     $this->temporaryTable = $temporaryTable;
   }
@@ -696,9 +691,6 @@ class CRM_Export_BAO_ExportProcessor {
     return $this->exportMode;
   }
 
-  /**
-   * @param int $exportMode
-   */
   public function setExportMode(int $exportMode) {
     $this->exportMode = $exportMode;
   }
@@ -2292,8 +2284,6 @@ LIMIT $offset, $limit
 
   /**
    * Set up the temp table.
-   *
-   * @param array $headerRows
    */
   protected function instantiateTempTable(array $headerRows) {
     CRM_Utils_System::download(CRM_Utils_String::munge($this->getExportFileName()),
@@ -2311,9 +2301,6 @@ LIMIT $offset, $limit
 
   /**
    * Write rows to the csv.
-   *
-   * @param array $headerRows
-   * @param array $rows
    */
   protected function writeRows(array $headerRows, array $rows) {
     if (!empty($rows)) {
@@ -2323,8 +2310,6 @@ LIMIT $offset, $limit
 
   /**
    * Cache the greeting fields for the given contact.
-   *
-   * @param int $contactID
    */
   protected function cacheContactGreetings(int $contactID) {
     if (!isset($this->contactGreetingFields[$contactID])) {

@@ -51,9 +51,6 @@ class CRM_Extension_ClassLoader {
 
   /**
    * CRM_Extension_ClassLoader constructor.
-   * @param \CRM_Extension_Mapper $mapper
-   * @param \CRM_Extension_Container_Interface $container
-   * @param \CRM_Extension_Manager $manager
    */
   public function __construct(\CRM_Extension_Mapper $mapper, \CRM_Extension_Container_Interface $container, \CRM_Extension_Manager $manager) {
     $this->mapper = $mapper;
@@ -136,9 +133,6 @@ class CRM_Extension_ClassLoader {
    * Add a newly installed extension to the active classloader.
    *
    * NOTE: This is intended for use by CRM/Extension subsystem during installation.
-   *
-   * @param \CRM_Extension_Info $info
-   * @param string $path
    */
   public function installExtension(CRM_Extension_Info $info, string $path): void {
     $file = $this->getCacheFile();
@@ -153,10 +147,6 @@ class CRM_Extension_ClassLoader {
 
   /**
    * Read the extension metadata configure a classloader.
-   *
-   * @param \Composer\Autoload\ClassLoader $loader
-   * @param \CRM_Extension_Info $info
-   * @param string $path
    */
   private static function loadExtension(\Composer\Autoload\ClassLoader $loader, CRM_Extension_Info $info, string $path): void {
     if (!empty($info->classloader)) {

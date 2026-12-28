@@ -47,8 +47,6 @@ class EventScannerPass implements CompilerPassInterface {
 
   /**
    * Register standalone and BAO classes discovered via `ClassScanner` that are not already in the container.
-   *
-   * @param \Symfony\Component\DependencyInjection\ContainerBuilder $container
    */
   private function registerScannedClasses(ContainerBuilder $container): void {
     $definedClasses = [];

@@ -36,8 +36,6 @@ use Civi\Core\Service\AutoService;
 class PriceOptionDefnInjector extends AutoService {
 
   /**
-   * @param \Civi\Core\Event\GenericHookEvent $e
-   *
    * @see CRM_Utils_Hook::alterAngular()
    */
   #[CiviEventListener(event: 'hook_civicrm_alterAngular', priority: -100)]

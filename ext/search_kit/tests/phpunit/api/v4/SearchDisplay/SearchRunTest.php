@@ -3952,12 +3952,6 @@ class SearchRunTest extends Api4TestBase implements TransactionalInterface {
    * Returns all contacts in VIEW mode but only specified contact for EDIT.
    *
    * @implements CRM_Utils_Hook::aclWhereClause
-   *
-   * @param int $type
-   * @param array $tables
-   * @param array $whereTables
-   * @param int $contactID
-   * @param string|null $where
    */
   public function aclViewAllEditOne(int $type, array &$tables, array &$whereTables, int &$contactID, ?string &$where): void {
     if ($type === \CRM_Core_Permission::VIEW) {

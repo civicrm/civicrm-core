@@ -84,7 +84,6 @@ abstract class AbstractTokenSubscriber implements EventSubscriberInterface {
    * To short-circuit token-processing in irrelevant contexts,
    * override this.
    *
-   * @param \Civi\Token\TokenProcessor $processor
    * @return bool
    */
   public function checkActive(\Civi\Token\TokenProcessor $processor) {
@@ -151,8 +150,6 @@ abstract class AbstractTokenSubscriber implements EventSubscriberInterface {
   /**
    * To handle variable tokens, override this function and return the active tokens.
    *
-   * @param \Civi\Token\Event\TokenValueEvent $e
-   *
    * @return mixed
    */
   public function getActiveTokens(TokenValueEvent $e) {
@@ -166,8 +163,6 @@ abstract class AbstractTokenSubscriber implements EventSubscriberInterface {
   /**
    * To perform a bulk lookup before rendering tokens, override this
    * function and return the prefetched data.
-   *
-   * @param \Civi\Token\Event\TokenValueEvent $e
    *
    * @return mixed
    */

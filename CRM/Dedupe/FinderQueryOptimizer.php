@@ -81,8 +81,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * Return the SQL query for the given rule - either for finding matching
    * pairs of contacts, or for matching against the $params variable (if set).
    *
-   * @param string $key
-   *
    * @throws \CRM_Core_Exception
    * @internal do not call from outside tested core code. No universe uses Feb 2024.
    *
@@ -207,8 +205,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * e.g in civicrm_contact this is 'id' whereas in civicrm_address this is
    * contact_id and in a custom field table it might be entity_id.
-   *
-   * @param string $tableName
    *
    * @return string
    *   Usually id, contact_id or entity_id.
@@ -768,8 +764,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
 
   /**
    * Sort queries by number of records for the table associated with them.
-   *
-   * @param array $tableQueries
    */
   public static function orderByTableCount(array &$tableQueries): void {
     uasort($tableQueries, [__CLASS__, 'isTableBigger']);

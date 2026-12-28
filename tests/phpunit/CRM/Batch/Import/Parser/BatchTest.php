@@ -180,8 +180,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
    * ClassScanner (which powers CRM_Import_Forms::getDataSources()) only
    * scans an extension's own CRM/ and Civi/ folders, so a class living
    * next to this test would otherwise never be found.
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $event
    */
   public function registerBatchSummaryReportDataSource(GenericHookEvent $event): void {
     $event->classes[] = BatchSummaryReport::class;
@@ -258,9 +256,6 @@ class CRM_Batch_Import_Parser_BatchTest extends CiviUnitTestCase {
    * it from - which isn't available outside a real page request - so it is
    * set directly on the UserJob metadata here instead, once the job has
    * been created.
-   *
-   * @param string $csv
-   * @param array $submittedValues
    */
   protected function submitDataSourceForm(string $csv, array $submittedValues = []): void {
     $this->traitSubmitDataSourceForm($csv, $submittedValues);

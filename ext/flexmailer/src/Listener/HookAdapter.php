@@ -23,8 +23,6 @@ class HookAdapter extends AutoService {
 
   /**
    * Expose to hook_civicrm_alterMailParams.
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive()) {

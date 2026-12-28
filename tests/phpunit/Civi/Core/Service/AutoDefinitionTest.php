@@ -141,7 +141,6 @@ class AutoDefinitionTest extends \CiviUnitTestCase {
         }
 
         /**
-         * @param \Psr\Log\LoggerInterface|null $log
          * @inject psr_log
          */
         public function setLog(?\Psr\Log\LoggerInterface $log): void {
@@ -176,8 +175,6 @@ class AutoDefinitionTest extends \CiviUnitTestCase {
         private $cache;
 
         /**
-         * @param \Psr\Log\LoggerInterface|null $log
-         * @param \Psr\SimpleCache\CacheInterface|null $cache
          * @inject psr_log, cache.extension_browser
          */
         public function __construct(?\Psr\Log\LoggerInterface $log = NULL, ?\Psr\SimpleCache\CacheInterface $cache = NULL) {
@@ -242,7 +239,6 @@ class AutoDefinitionTest extends \CiviUnitTestCase {
         private $asSetterMethod;
 
         /**
-         * @param \Psr\SimpleCache\CacheInterface|null $asConstructorArg
          * @inject cache.long
          */
         public function __construct(?\Psr\SimpleCache\CacheInterface $asConstructorArg = NULL) {
@@ -303,7 +299,6 @@ class AutoDefinitionTest extends \CiviUnitTestCase {
          *
          * @service TestInjectFactory.self
          * @inject psr_log
-         * @param \Psr\Log\LoggerInterface|null $log
          */
         public static function selfFactory(?\Psr\Log\LoggerInterface $log = NULL) {
           $self = new static();
@@ -357,7 +352,6 @@ class AutoDefinitionTest extends \CiviUnitTestCase {
          * A factory that returns an instance of this class.
          *
          * @inject psr_log
-         * @param \Psr\Log\LoggerInterface|null $log
          */
         public function __construct(?\Psr\Log\LoggerInterface $log = NULL) {
           $this->log = $log;

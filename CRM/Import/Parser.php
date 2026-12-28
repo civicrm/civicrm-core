@@ -101,8 +101,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the submitted value, as stored on the user job.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    *
    * @noinspection PhpDocMissingThrowsInspection
@@ -124,9 +122,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param int $contactID
-   * @param string $value
-   *
    * @return int|string|bool|null|array
    * @throws \CRM_Core_Exception
    */
@@ -209,8 +204,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Set metadata for all importable fields in std getfields style format.
-   *
-   * @param array $importableFieldsMetadata
    */
   public function setImportableFieldsMetadata(array $importableFieldsMetadata): void {
     $this->importableFieldsMetadata = $importableFieldsMetadata;
@@ -517,9 +510,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Tag imported contacts.
    *
-   * @param array $contactIDs
-   * @param array $tags
-   *
    * @return array
    */
   private function tagImportedContactsWithNewTag(array $contactIDs, array $tags) {
@@ -538,9 +528,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Validate that a passed in contact ID is of the given contact type.
-   *
-   * @param int $contactID
-   * @param string|null $contactType
    *
    * @throws \CRM_Core_Exception
    */
@@ -912,8 +899,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param string $fieldName
-   *
    * @return false|array
    *
    */
@@ -1019,8 +1004,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Get the entity for the given field.
    *
-   * @param string $fieldName
-   *
    * @return mixed|null
    */
   protected function getFieldEntity(string $fieldName) {
@@ -1061,8 +1044,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
    *
    * The values array represents a row in the datasource.
    *
-   * @param array $values
-   *
    * @throws \CRM_Core_Exception
    */
   public function validateValues(array $values): void {
@@ -1071,8 +1052,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   }
 
   /**
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    */
   protected function validateParams(array $params): void {
@@ -1495,8 +1474,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
   /**
    * Import a validated row, recording an error the parser did not handle against that row.
    *
-   * @param array $row
-   *
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public function importRow(array $row): void {
@@ -1514,9 +1491,6 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
   /**
    * Log an unexpected error and mark the row as failed, so the remaining rows still run.
-   *
-   * @param int $rowNumber
-   * @param \Throwable $e
    */
   private function setRowError(int $rowNumber, Throwable $e): void {
     Civi::log('import')->error('Import of row {row} in job {user_job_id} failed: {message}', [

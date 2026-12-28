@@ -56,8 +56,6 @@ class GetActionsTest extends Api4TestBase implements HookInterface, Transactiona
 
   /**
    * Listens for civi.api4.authorize event to manually permit any user to use membership.get api
-   *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    */
   public function on_civi_api_authorize(GenericHookEvent $e): void {
     $apiRequest = $e->getApiRequest();

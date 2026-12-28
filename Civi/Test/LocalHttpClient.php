@@ -253,8 +253,6 @@ class LocalHttpClient implements ClientInterface {
   }
 
   /**
-   * @param string $route
-   *
    * @return null|string|ResponseInterface
    * @throws \CRM_Core_Exception
    */

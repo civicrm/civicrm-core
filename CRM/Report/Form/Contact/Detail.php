@@ -867,9 +867,6 @@ HERESQL;
     }
   }
 
-  /**
-   * @param array $componentRows
-   */
   public function alterComponentDisplay(array &$componentRows): void {
     $entryFound = FALSE;
     foreach ($componentRows as $contactID => $components) {

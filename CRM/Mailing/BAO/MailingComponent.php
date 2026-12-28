@@ -36,8 +36,6 @@ class CRM_Mailing_BAO_MailingComponent extends CRM_Mailing_DAO_MailingComponent 
 
   /**
    * Clear cached options when altering mailing components
-   *
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(PostEvent $event): void {
@@ -46,8 +44,6 @@ class CRM_Mailing_BAO_MailingComponent extends CRM_Mailing_DAO_MailingComponent 
 
   /**
    * Event fired when creating a contribution
-   *
-   * @param \Civi\Core\Event\PreEvent $event
    *
    * @throws \CRM_Core_Exception
    */

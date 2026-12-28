@@ -15,7 +15,6 @@ class MultisiteManaged {
 
   /**
    * @implements \CRM_Utils_Hook::managed()
-   * @param array $managedRecords
    */
   #[CiviEventListener(event: '&hook_civicrm_managed', priority: -1000)]
   public function generateDomainEntities(array &$managedRecords): void {

@@ -50,7 +50,6 @@ class CRM_Queue_Queue_SqlParallelTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $raceItemId
    * @return CRM_Queue_Queue_SqlParallel
    *   A queue that simulates another process claiming item $raceItemId in
    *   between claimItems()'s SELECT and attemptClaim() being called for it.
@@ -137,7 +136,6 @@ class CRM_Queue_Queue_SqlParallelTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $racesRemaining
    * @return CRM_Queue_Queue_SqlParallel
    *   A queue whose candidate loses its race the first $racesRemaining
    *   times attemptClaim() is called for it, then succeeds in claiming.

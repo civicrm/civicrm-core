@@ -23,8 +23,6 @@ class BasicHeaders extends AutoService {
 
   /**
    * Inject basic headers
-   *
-   * @param \Civi\FlexMailer\Event\ComposeBatchEvent $e
    */
   public function onCompose(ComposeBatchEvent $e) {
     if (!$this->isActive()) {

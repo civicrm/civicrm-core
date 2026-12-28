@@ -39,8 +39,6 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
   /**
    * Callback for hook_civicrm_post().
    *
-   * @param \Civi\Core\Event\PostEvent $event
-   *
    * @noinspection PhpUnusedParameterInspection
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
@@ -255,10 +253,6 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
 
   /**
    * Send the "Notify when profile form is submitted" emails for the page's pre and post profiles.
-   *
-   * @param int $contactID
-   * @param int $contributionID
-   * @param int|null $membershipID
    *
    * @throws \CRM_Core_Exception
    */

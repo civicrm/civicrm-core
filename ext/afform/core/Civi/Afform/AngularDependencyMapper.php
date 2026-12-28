@@ -33,7 +33,6 @@ class AngularDependencyMapper {
    * `$angularModules['otherMod']['exports']['el'][0] === 'other-el'`, then
    * the 'otherMod' is automatically required.
    *
-   * @param array $afform
    * @see CRM_Utils_Hook::angularModules()
    */
   public function autoReq(array $afform) {
@@ -43,7 +42,6 @@ class AngularDependencyMapper {
   }
 
   /**
-   * @param array $angularModules
    * @return array{attr: array, el: array}
    *   'attr': [string $attrName => string $angModuleName]
    *   'el': [string $elementName => string $angModuleName]

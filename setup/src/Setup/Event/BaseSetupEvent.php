@@ -12,7 +12,6 @@ class BaseSetupEvent extends GenericHookEvent {
 
   /**
    * BaseSetupEvent constructor.
-   * @param \Civi\Setup\Model $model
    */
   public function __construct(\Civi\Setup\Model $model) {
     $this->model = $model;

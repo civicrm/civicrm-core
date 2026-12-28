@@ -108,9 +108,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
   /**
    * Run the importer.
    *
-   * @param array $values
-   * @param int $expectedOutcome
-   *
    * @return string The error message
    */
   protected function importValues(array $values, int $expectedOutcome = 1): string {
@@ -162,9 +159,6 @@ class CRM_Activity_Import_Parser_ActivityTest extends CiviUnitTestCase {
    * Test validation of various fields.
    *
    * @dataProvider activityImportValidationProvider
-   *
-   * @param array $input
-   * @param string $expectedError
    *
    * @throws \CRM_Core_Exception
    */

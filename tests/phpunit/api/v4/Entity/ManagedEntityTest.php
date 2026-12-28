@@ -1224,9 +1224,6 @@ class ManagedEntityTest extends Api4TestBase implements TransactionalInterface, 
 
   /**
    * @dataProvider sampleEntityTypes
-   *
-   * @param string $entityName
-   * @param bool $expected
    */
   public function testIsApi4ManagedType(string $entityName, bool $expected): void {
     $this->assertEquals($expected, \CRM_Core_BAO_Managed::isAPi4ManagedType($entityName));

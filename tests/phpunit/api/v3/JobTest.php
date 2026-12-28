@@ -420,8 +420,6 @@ class api_v3_JobTest extends CiviUnitTestCase {
    * Test the batch merge function actually works!
    *
    * @dataProvider getMergeSets
-   *
-   * @param array $dataSet
    */
   public function testBatchMergeWorks(array $dataSet): void {
     foreach ($dataSet['contacts'] as $params) {
@@ -661,8 +659,6 @@ class api_v3_JobTest extends CiviUnitTestCase {
    *    - result primary kept with the lowest ID. Other address retained too (to preserve location type info).
    *  'same_primaries_different_location_reverse' Primary addresses are the same but have different location type IDs
    *    - result primary kept with the lowest ID. Other address retained too (to preserve location type info).
-   *
-   * @param array $dataSet
    */
   public function testBatchMergesAddresses(array $dataSet): void {
     $contactID1 = $this->individualCreate();
@@ -695,8 +691,6 @@ class api_v3_JobTest extends CiviUnitTestCase {
    * Test altering the address decision by hook.
    *
    * @dataProvider getMergeLocationData
-   *
-   * @param array $dataSet
    */
   public function testBatchMergesAddressesHook(array $dataSet): void {
     $contactID1 = $this->individualCreate();
@@ -888,11 +882,6 @@ class api_v3_JobTest extends CiviUnitTestCase {
    * Test CRM-19148, Batch merge - Email on hold data lost when there is a conflict.
    *
    * @dataProvider getOnHoldSets
-   *
-   * @param bool $onHold1
-   * @param bool $onHold2
-   * @param bool $merge
-   * @param string|null $conflictText
    */
   public function testBatchMergeEmailOnHold(bool $onHold1, bool $onHold2, bool $merge, ?string $conflictText): void {
     $this->individualCreate([
@@ -943,12 +932,6 @@ class api_v3_JobTest extends CiviUnitTestCase {
    * Test the batch merge does not fatal on an empty rule.
    *
    * @dataProvider getRuleSets
-   *
-   * @param string $contactType
-   * @param string $used
-   * @param string $name
-   * @param bool $isReserved
-   * @param int $threshold
    */
   public function testBatchMergeEmptyRule(string $contactType, string $used, string $name, bool $isReserved, int $threshold): void {
     $ruleGroup = $this->callAPISuccess('RuleGroup', 'create', [
@@ -1241,8 +1224,6 @@ ENDSQLUPDATE;
    * Test the batch merge function actually works!
    *
    * @dataProvider getMergeSets
-   *
-   * @param array $dataSet
    */
   public function testBatchMergeWorksCheckPermissionsTrue(array $dataSet): void {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'administer CiviCRM', 'merge duplicate contacts', 'force merge duplicate contacts'];
@@ -1259,8 +1240,6 @@ ENDSQLUPDATE;
    * Test the batch merge function actually works!
    *
    * @dataProvider getMergeSets
-   *
-   * @param array $dataSet
    */
   public function testBatchMergeWorksCheckPermissionsFalse(array $dataSet): void {
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'edit my contact'];
@@ -1620,11 +1599,6 @@ ENDSQLUPDATE;
 
   /**
    * Implements pre hook on relationships.
-   *
-   * @param string $op
-   * @param string $objectName
-   * @param int|null $id
-   * @param array $params
    *
    * @noinspection PhpUnusedParameterInspection
    */
@@ -2258,10 +2232,6 @@ ENDSQLUPDATE;
       ->execute()->single()['status_id:name']);
   }
 
-  /**
-   * @param string $expectedStatusName
-   * @param int $actualStatusID
-   */
   protected function assertMembershipStatus(string $expectedStatusName, int $actualStatusID): void {
     $this->assertEquals($expectedStatusName, CRM_Core_PseudoConstant::getName('CRM_Member_BAO_Membership', 'status_id', $actualStatusID));
   }

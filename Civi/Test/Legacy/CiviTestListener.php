@@ -126,7 +126,6 @@ class CiviTestListener extends \PHPUnit_Framework_BaseTestListener {
   }
 
   /**
-   * @param \PHPUnit_Framework_Test $test
    * @return bool
    */
   protected function isCiviTest(\PHPUnit_Framework_Test $test) {

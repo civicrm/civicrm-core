@@ -436,7 +436,6 @@ class CRM_Queue_Runner {
    * If the runner doesn't its own error-policy, then try to inherit the policy
    * from the queue configuration.
    *
-   * @param \CRM_Queue_Queue $queue
    * @return int
    */
   protected function pickErrorMode(CRM_Queue_Queue $queue) {

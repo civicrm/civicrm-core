@@ -90,8 +90,6 @@ abstract class CRM_Core_Form_Task extends CRM_Core_Form {
   /**
    * Set where the browser should be directed to next.
    *
-   * @param string $pathPart
-   *
    * @throws \CRM_Core_Exception
    */
   public function setNextUrl(string $pathPart) {
@@ -116,8 +114,6 @@ abstract class CRM_Core_Form_Task extends CRM_Core_Form {
 
   /**
    * Get the ids the user has selected or an empty array if selection has not been used.
-   *
-   * @param array $values
    */
   public function getSelectedIDs(array $values): array {
     if ($values['radio_ts'] === 'ts_sel') {

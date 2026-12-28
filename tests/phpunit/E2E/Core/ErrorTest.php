@@ -112,8 +112,6 @@ class ErrorTest extends \CiviEndToEndTestCase {
   }
 
   /**
-   * @param string $url
-   * @param string $errorType
    * @return \Psr\Http\Message\ResponseInterface
    */
   protected function provokeError(string $url, string $errorType) {

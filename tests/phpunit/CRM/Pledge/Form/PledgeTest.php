@@ -60,9 +60,6 @@ class CRM_Pledge_Form_PledgeTest extends CiviUnitTestCase {
     );
   }
 
-  /**
-   * @param string $label
-   */
   private function relabelDonation(string $label): void {
     \Civi\Api4\FinancialType::update(FALSE)
       ->addWhere('name', '=', 'Donation')

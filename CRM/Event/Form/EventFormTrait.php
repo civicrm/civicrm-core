@@ -23,8 +23,6 @@ trait CRM_Event_Form_EventFormTrait {
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @param string $fieldName
-   *
    * @return mixed
    * @throws \CRM_Core_Exception
    */

@@ -141,7 +141,6 @@ class CRM_Core_RegionTest extends CiviUnitTestCase {
 
   /**
    * @dataProvider esmLoaders
-   * @param string $loader
    */
   public function testEsm(string $loader) {
     Civi::settings()->set('esm_loader', $loader);

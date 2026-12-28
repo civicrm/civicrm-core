@@ -1523,8 +1523,6 @@ abstract class CRM_Core_Payment {
    * If supportsCancelRecurringNotifyOptional() is TRUE this will be automatically set based on
    * the user selection on the form. If FALSE you need to set it yourself.
    *
-   * @param \Civi\Payment\PropertyBag $propertyBag
-   *
    * @return array
    *
    * @throws \Civi\Payment\Exception\PaymentProcessorException

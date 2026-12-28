@@ -54,8 +54,6 @@ class RequiredFields extends AutoService {
 
   /**
    * Check for required fields.
-   *
-   * @param \Civi\FlexMailer\Event\CheckSendableEvent $e
    */
   public function onCheckSendable(CheckSendableEvent $e) {
     if (!$this->isActive()) {

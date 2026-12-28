@@ -26,7 +26,6 @@ class CRM_Core_BAO_Email extends CRM_Core_DAO_Email {
 
   /**
    * Event fired before modifying an Email.
-   * @param \Civi\Core\Event\PreEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
   public static function self_hook_civicrm_pre(\Civi\Core\Event\PreEvent $event) {
@@ -66,7 +65,6 @@ WHERE  contact_id = {$event->params['contact_id']}
 
   /**
    * Event fired after modifying an Email.
-   * @param \Civi\Core\Event\PostEvent $event
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
   public static function self_hook_civicrm_post(\Civi\Core\Event\PostEvent $event) {

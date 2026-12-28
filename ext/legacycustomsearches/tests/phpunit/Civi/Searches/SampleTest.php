@@ -108,9 +108,6 @@ class SampleTest extends TestCase implements HeadlessInterface, HookInterface, T
    *
    * @dataProvider dataProvider
    *
-   * @param array $formValues
-   * @param array $names
-   *
    * @throws \CRM_Core_Exception
    */
   public function testCount(array $formValues, array $names): void {
@@ -123,9 +120,6 @@ class SampleTest extends TestCase implements HeadlessInterface, HookInterface, T
    *  Test CRM_Contact_Form_Search_Custom_Sample::all()
    *
    * @dataProvider dataProvider
-   *
-   * @param array $formValues
-   * @param array $names
    *
    * @throws \CRM_Core_Exception
    */
@@ -162,9 +156,6 @@ class SampleTest extends TestCase implements HeadlessInterface, HookInterface, T
    * Test CRM_Contact_Form_Search_Custom_Sample::contactIDs().
    *
    * @dataProvider dataProvider
-   *
-   * @param array $formValues
-   * @param array $names
    *
    * @throws \CRM_Core_Exception
    */

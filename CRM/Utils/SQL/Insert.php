@@ -60,7 +60,6 @@ class CRM_Utils_SQL_Insert {
   /**
    * Insert a record based on a DAO.
    *
-   * @param \CRM_Core_DAO $dao
    * @return \CRM_Utils_SQL_Insert
    * @throws \CRM_Core_Exception
    */

@@ -144,7 +144,6 @@ trait LineSessionTrait {
   }
 
   /**
-   * @param int $bufferSize
    * @return $this
    */
   public function setBufferSize(int $bufferSize) {
@@ -160,7 +159,6 @@ trait LineSessionTrait {
   }
 
   /**
-   * @param string|null $responsePrefix
    * @return $this
    */
   public function setResponsePrefix(?string $responsePrefix) {

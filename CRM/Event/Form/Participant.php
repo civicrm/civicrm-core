@@ -1319,9 +1319,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   /**
    * Add activity.
    *
-   * @param int $participantID
-   * @param int $contactID
-   *
    * @throws \CRM_Core_Exception
    */
   private function addActivity(int $participantID, int $contactID): void {
@@ -1667,8 +1664,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
   }
 
   /**
-   * @param array $contributionValues
-   *
    * @return array{contribution_id: int, participant_id: int}
    * @throws \CRM_Core_Exception
    */

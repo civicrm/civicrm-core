@@ -28,7 +28,6 @@ class Authenticator extends AutoService {
   /**
    * When 'CRM_Core_Invoke' fires 'civi.invoke.auth', we should check for credentials.
    *
-   * @param \Civi\Core\Event\GenericHookEvent $e
    * @return bool|void
    * @throws \Exception
    */
@@ -155,7 +154,6 @@ class Authenticator extends AutoService {
    * Determine whether credentials are valid. This is similar to `auth()`
    * but stops short of performing an actual login.
    *
-   * @param array $details
    * @return array{flow: string, credType: string, jwt: ?array, useSession: bool, userId: ?int, contactId: ?int}
    *   Description of the validated principal (redacted).
    * @throws \Civi\Authx\AuthxException
@@ -211,8 +209,6 @@ class Authenticator extends AutoService {
 
   /**
    * Does our policy permit this login?
-   *
-   * @param \Civi\Authx\AuthenticatorTarget $tgt
    */
   protected function checkPolicy(AuthenticatorTarget $tgt) {
     $policy = [
@@ -283,7 +279,6 @@ class Authenticator extends AutoService {
   /**
    * Check for a pre-existing login
    *
-   * @param AuthenticatorTarget $tgt
    * @return bool
    */
   protected function checkAlreadyLoggedIn(AuthenticatorTarget $tgt) {
@@ -362,7 +357,6 @@ class Authenticator extends AutoService {
   /**
    * Specify the rejection mode.
    *
-   * @param string $mode
    * @return $this
    */
   public function setRejectMode(string $mode) {

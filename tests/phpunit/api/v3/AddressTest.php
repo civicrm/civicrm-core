@@ -231,8 +231,6 @@ class api_v3_AddressTest extends CiviUnitTestCase {
    * is_primary should be 0 before & after the update. ie - having no other
    * address is_primary is invalid.
    *
-   * @param int $version
-   *
    * @dataProvider versionThreeAndFour
    * @throws \CRM_Core_Exception
    */

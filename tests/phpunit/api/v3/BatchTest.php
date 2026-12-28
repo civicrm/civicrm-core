@@ -34,8 +34,6 @@ class api_v3_BatchTest extends CiviUnitTestCase {
    * Test civicrm_batch_get - success expected.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testGet(int $version): void {
     $this->_apiversion = $version;
@@ -50,8 +48,6 @@ class api_v3_BatchTest extends CiviUnitTestCase {
    * Test civicrm_batch_create - success expected.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    */
@@ -75,8 +71,6 @@ class api_v3_BatchTest extends CiviUnitTestCase {
    * Test civicrm_batch_create with id.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    *
    * @throws \CRM_Core_Exception
    */
@@ -113,8 +107,6 @@ class api_v3_BatchTest extends CiviUnitTestCase {
    * Test civicrm_batch_delete using the new $params['id'] syntax.
    *
    * @dataProvider versionThreeAndFour
-   *
-   * @param int $version
    */
   public function testBatchDeleteCorrectSyntax(int $version): void {
     $this->_apiversion = $version;

@@ -324,8 +324,6 @@ class CRM_Event_Form_SelfSvcTransfer extends CRM_Core_Form {
   /**
    * Based on input, create participant row for transferee and send email
    *
-   * @param array $participant
-   *
    * @throws \CRM_Core_Exception
    */
   private function participantTransfer(array $participant): void {

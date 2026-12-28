@@ -36,9 +36,6 @@ class CRM_Case_Form_CustomDataTest extends CiviCaseTestCase {
    *
    * @dataProvider customDataProvider
    * @group locale
-   *
-   * @param array $input
-   * @param array $expected
    */
   public function testChangeCustomDataFormattedDetails(array $input, array $expected) {
     // set up custom field, with any overrides from input params
@@ -97,9 +94,6 @@ class CRM_Case_Form_CustomDataTest extends CiviCaseTestCase {
    *
    * @dataProvider customDataProvider
    * @group locale
-   *
-   * @param array $input
-   * @param array $expected
    */
   public function testChangeCustomDataFormattedDetailsLocale(array $input, array $expected) {
     CRM_Core_I18n::singleton()->setLocale('it_IT');

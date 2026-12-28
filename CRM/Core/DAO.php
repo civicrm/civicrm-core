@@ -1165,8 +1165,6 @@ class CRM_Core_DAO extends DB_DataObject {
    * If 'id' is supplied, an existing record will be updated
    * Otherwise a new record will be created.
    *
-   * @param array $record
-   *
    * @return static
    * @throws \CRM_Core_Exception
    */
@@ -1308,10 +1306,6 @@ class CRM_Core_DAO extends DB_DataObject {
   /**
    * Callback for `default_fallback` field values
    *
-   * @param array $record
-   * @param string $entityName
-   * @param string $fieldName
-   * @param array $field
    * @return mixed
    */
   public static function getDefaultFallbackValues(array $record, string $entityName, string $fieldName, array $field) {

@@ -248,8 +248,6 @@ class Security extends Civi\Core\Service\AutoService {
    *
    * The password is never verified, so the policy check below rejects the
    * credential without revealing whether the password was right.
-   *
-   * @param \Civi\Authx\CheckCredentialEvent $check
    */
   #[CiviEventListener(event: 'civi.authx.checkCredential', priority: CheckCredential::PRIORITY_BASIC_USER + 1)]
   public function skipBasicAuthIfMFAEnabled(CheckCredentialEvent $check): void {
@@ -262,8 +260,6 @@ class Security extends Civi\Core\Service\AutoService {
    * Disallow HTTP "Basic" credential as `username:password` when MFA is required.
    *
    * Note this run after ignoreImprovisedFirewall.
-   *
-   * @param \Civi\Authx\CheckPolicyEvent $check
    */
   #[CiviEventListener(event: 'civi.authx.checkPolicy', priority: -600)]
   public function disallowBasicAuthIfMFAEnabled(CheckPolicyEvent $check): void {

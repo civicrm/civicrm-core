@@ -1292,9 +1292,6 @@ emo
   /**
    * Render one plain-text message for one row, counting the Contact.get calls it makes.
    *
-   * @param string $text
-   * @param array $context
-   *
    * @return array
    *   The rendered text and the number of Contact.get calls.
    */
@@ -1322,8 +1319,6 @@ emo
 
   /**
    * Implement token values hook.
-   *
-   * @param array $details
    */
   public function hookTokenValues(array &$details): void {
     foreach ($details as $index => $detail) {
@@ -1362,8 +1357,6 @@ emo
 
   /**
    * Hook to advertise tokens.
-   *
-   * @param array $hookTokens
    */
   public function hookTokens(array &$hookTokens): void {
     $hookTokens['important_stuff'] = ['important_stuff.favourite_emoticon' => 'Best coolest emoticon'];
@@ -1686,8 +1679,6 @@ primary_phone:123-456
   }
 
   /**
-   * @param array $tokenData
-   *
    * @return array|int
    */
   protected function setupContactFromTokeData(array $tokenData) {

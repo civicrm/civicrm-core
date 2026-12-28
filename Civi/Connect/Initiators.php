@@ -62,9 +62,6 @@ class Initiators {
    */
   public array $available = [];
 
-  /**
-   * @param array $context
-   */
   public function __construct(array $context) {
     if (empty($context['for']) || !is_string($context['for'])) {
       throw new \CRM_Core_Exception('Initiators: Missing required context value \"for\"');

@@ -83,8 +83,6 @@ trait CRM_Core_OwnershipAccessTrait {
    * Callback for `civi.api4.authorizeRecord` event.
    *
    * Block non-admins from changing the owner contact ID of an existing record.
-   *
-   * @param \Civi\Api4\Event\AuthorizeRecordEvent $e
    */
   #[CiviEventListener(event: 'civi.api4.authorizeRecord::{self}')]
   public static function checkOwnershipAccessAuthorizeRecord(AuthorizeRecordEvent $e): void {

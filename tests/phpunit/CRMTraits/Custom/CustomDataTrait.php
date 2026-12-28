@@ -22,9 +22,6 @@ trait CRMTraits_Custom_CustomDataTrait {
 
   /**
    * Create a custom group with fields of multiple types.
-   *
-   * @param array $groupParams
-   * @param array $fieldParams
    */
   public function createCustomGroupWithFieldsOfAllTypes(array $groupParams = [], array $fieldParams = []): void {
     $this->createCustomGroup($groupParams);

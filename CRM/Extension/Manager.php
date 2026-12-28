@@ -687,8 +687,6 @@ class CRM_Extension_Manager {
   }
 
   /**
-   * @param CRM_Extension_Info $info
-   *
    * @return bool
    */
   private function _createExtensionEntry(CRM_Extension_Info $info) {
@@ -703,8 +701,6 @@ class CRM_Extension_Manager {
   }
 
   /**
-   * @param CRM_Extension_Info $info
-   *
    * @return bool
    */
   private function _updateExtensionEntry(CRM_Extension_Info $info) {
@@ -725,8 +721,6 @@ class CRM_Extension_Manager {
   }
 
   /**
-   * @param CRM_Extension_Info $info
-   *
    * @throws CRM_Extension_Exception
    */
   private function _removeExtensionEntry(CRM_Extension_Info $info) {

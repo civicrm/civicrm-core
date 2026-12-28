@@ -680,8 +680,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   /**
    * Event fired when creating a contribution
    *
-   * @param \Civi\Core\Event\PreEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_pre::{self}')]
@@ -748,8 +746,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   /**
    * Event fired after modifying a contribution.
    *
-   * @param \Civi\Core\Event\PostEvent $event
-   *
    * @throws \CRM_Core_Exception
    */
   #[CiviEventListener(event: 'hook_civicrm_post::{self}')]
@@ -810,9 +806,6 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
   }
 
   /**
-   * @param array $values
-   * @param int|null $contributionID
-   *
    * @throws \CRM_Core_Exception
    */
   private static function disallowDuplicates(array $values, ?int $contributionID): void {
@@ -3060,9 +3053,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
    * If a payment can be made then include a payment link & if a refund is appropriate
    * then a refund link.
    *
-   * @param int $id
-   * @param string $contributionStatus
-   *
    * @return array
    *   $actionLinks Links array containing:
    *     -url
@@ -3387,8 +3377,6 @@ INNER JOIN civicrm_activity ON civicrm_activity_contact.activity_id = civicrm_ac
 
   /**
    * Get entity records associated with a contribution.
-   *
-   * @param int $contributionId
    *
    * @return array
    *   Linked records with type, status, and URL.

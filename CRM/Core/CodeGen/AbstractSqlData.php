@@ -114,7 +114,6 @@ abstract class CRM_Core_CodeGen_AbstractSqlData {
   }
 
   /**
-   * @param array $row
    * @return array
    *   Updated row
    */

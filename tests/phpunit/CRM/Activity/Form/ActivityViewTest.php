@@ -131,8 +131,6 @@ class CRM_Activity_Form_ActivityViewTest extends CiviUnitTestCase {
    * Test that the text is neither squished nor double-spaced.
    * @dataProvider activityTypesProvider
    * @dataProvider caseActivityTypesProvider
-   * @param array $input
-   * @param string $expected
    */
   public function testNewlinesLookRight(array $input, string $expected) {
     if (!empty($input['skip'])) {
@@ -527,7 +525,6 @@ ENDDETAILS,
 
   /**
    * Invoke and preProcess often need these set.
-   * @param string $url
    */
   private function setRequestVars(string $url): void {
     $_SERVER['REQUEST_URI'] = $url;
@@ -542,9 +539,6 @@ ENDDETAILS,
     }
   }
 
-  /**
-   * @param string $url
-   */
   private function unsetRequestVars(string $url): void {
     unset($_GET['q']);
     $urlParts = explode('?', $url);

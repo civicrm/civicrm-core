@@ -871,10 +871,6 @@ class CRM_Financial_BAO_OrderTest extends CiviUnitTestCase {
 
   /**
    * Assert the stored total and tax amount of a contribution.
-   *
-   * @param int $contributionID
-   * @param float $totalAmount
-   * @param float $taxAmount
    */
   private function assertContributionAmounts(int $contributionID, float $totalAmount, float $taxAmount): void {
     $contribution = Contribution::get(FALSE)
@@ -887,10 +883,6 @@ class CRM_Financial_BAO_OrderTest extends CiviUnitTestCase {
 
   /**
    * Assert the stored amounts of the single line item of a contribution.
-   *
-   * @param int $contributionID
-   * @param float $lineTotal
-   * @param float $taxAmount
    */
   private function assertLineItemAmounts(int $contributionID, float $lineTotal, float $taxAmount): void {
     $lineItem = LineItem::get(FALSE)

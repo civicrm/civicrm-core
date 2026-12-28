@@ -28,7 +28,6 @@ class CRM_Event_Form_ManageEvent_EventInfoTest extends CiviUnitTestCase {
   /**
    * Test correct form submission.
    * @dataProvider isTemplateProvider
-   * @param string $is_template
    */
   public function testValidFormSubmission(string $is_template): void {
     $values = array_merge($this->getCorrectFormFields(), ['is_template' => $is_template]);

@@ -20,7 +20,6 @@ class CRM_Afform_BAO_AfformSubmission extends CRM_Afform_DAO_AfformSubmission {
   /**
    * Names of the forms whose submissions the user may access, NULL for all forms.
    *
-   * @param int|null $userId
    * @return string[]|null
    */
   public static function getOwnAfformNames(?int $userId = NULL): ?array {

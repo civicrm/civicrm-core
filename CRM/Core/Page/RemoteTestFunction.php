@@ -35,7 +35,6 @@ class CRM_Core_Page_RemoteTestFunction extends CRM_Core_Page {
    * Decode a JWT token and call the requested RTF.
    *
    * @internal
-   * @param string $token
    * @return \GuzzleHttp\Psr7\Response|string
    */
   public static function handleJwt(string $token) {

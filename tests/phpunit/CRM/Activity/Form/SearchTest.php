@@ -150,7 +150,6 @@ class CRM_Activity_Form_SearchTest extends CiviUnitTestCase {
    * This just checks there's no errors. It doesn't perform any tasks.
    * It's a little bit like choosing an action from the dropdown.
    * @dataProvider taskControllerProvider
-   * @param int $task
    */
   public function testTaskController(int $task) {
     // It gets the task from the POST var

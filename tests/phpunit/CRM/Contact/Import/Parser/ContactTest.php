@@ -1613,9 +1613,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
    *
    * @dataProvider dateDataProvider
    *
-   * @param string $csv
-   * @param int $dateType
-   *
    * @throws \CRM_Core_Exception
    */
   public function testValidateDateData(string $csv, int $dateType): void {
@@ -2190,8 +2187,6 @@ class CRM_Contact_Import_Parser_ContactTest extends CiviUnitTestCase {
   }
 
   /**
-   * @param int $contactID
-   *
    * @throws \CRM_Core_Exception
    */
   protected function addChild(int $contactID): void {

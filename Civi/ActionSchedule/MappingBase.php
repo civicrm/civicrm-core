@@ -37,8 +37,6 @@ abstract class MappingBase extends AutoSubscriber implements MappingInterface {
 
   /**
    * Register this action mapping type with CRM_Core_BAO_ActionSchedule.
-   *
-   * @param \Civi\ActionSchedule\Event\MappingRegisterEvent $registrations
    */
   #[CiviEventListener(event: 'civi.actionSchedule.getMappings')]
   public static function onRegisterActionMappings(\Civi\ActionSchedule\Event\MappingRegisterEvent $registrations): void {

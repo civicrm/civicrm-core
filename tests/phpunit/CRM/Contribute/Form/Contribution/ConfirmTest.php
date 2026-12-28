@@ -600,8 +600,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    *
    * @dataProvider getThousandSeparators
    *
-   * @param string $thousandSeparator
-   *
    * @throws \CRM_Core_Exception
    */
   public function testOtherAmountConfirm(string $thousandSeparator) : void {
@@ -626,8 +624,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    * parse an amount that has already been formatted for display.
    *
    * @dataProvider getThousandSeparators
-   *
-   * @param string $thousandSeparator
    *
    * @throws \CRM_Core_Exception
    */
@@ -1527,8 +1523,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
   /**
    * Helper function for testSubmitMembershipPriceSetPaymentProcessorRecurInstantPayment*
    *
-   * @param array $params
-   *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -1648,8 +1642,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    * Test submit with a membership block in place.
    *
    * @dataProvider getBooleanDataProvider
-   *
-   * @param bool $isQuickConfig
    */
   public function testSubmitMultiIntervalMembershipContributionPage(bool $isQuickConfig): void {
     $this->setUpMultiIntervalMembershipContributionPage();
@@ -2243,9 +2235,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
   /**
    * Validate contribution with 3 line items.
    *
-   * @param int $id
-   * @param int $preExistingMembershipID
-   *
    * @return array|int
    */
   private function validateTripleLines(int $id, int $preExistingMembershipID) {
@@ -2617,9 +2606,6 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
    * Validates that one contribution has been created with 2 line items.
    *
    * Line items should be valid for one contribution and one membership.
-   *
-   * @param int $id
-   * @param int $preExistingMembershipID
    *
    * @return array
    *   Membership

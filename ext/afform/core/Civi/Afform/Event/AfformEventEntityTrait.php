@@ -86,7 +86,6 @@ trait AfformEventEntityTrait {
 
   /**
    * Get the id of an instance of the current entity
-   * @param int $index
    * @return mixed
    */
   public function getEntityId(int $index = 0) {

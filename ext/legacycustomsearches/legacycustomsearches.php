@@ -34,9 +34,6 @@ function legacycustomsearches_civicrm_enable() {
 
 /**
  * Determine the sql
- * @param array $savedSearch
- * @param int $groupID
- * @param string $sql
  *
  * @throws \CRM_Core_Exception
  */

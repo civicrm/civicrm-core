@@ -159,8 +159,6 @@ class CRM_Utils_GuzzleMiddleware {
   }
 
   /**
-   * @param \Psr\Http\Message\UriInterface $oldUri
-   *
    * @return string|null
    *   The string formation of the new URL, or NULL for unchanged URLs.
    */
