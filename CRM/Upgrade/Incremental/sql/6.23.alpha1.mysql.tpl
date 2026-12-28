@@ -307,6 +307,15 @@ UPDATE IGNORE civicrm_state_province SET name = 'Phalombe' WHERE country_id = @c
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'NE', 'Neno');
 
+-- Mali
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'ML' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Koulikoro' WHERE country_id = @country_id AND name = 'Xoulikoro';
+UPDATE IGNORE civicrm_state_province SET name = 'Ségou' WHERE country_id = @country_id AND name = 'S69ou';
+UPDATE civicrm_state_province SET abbreviation = 'BKO' WHERE country_id = @country_id AND name = 'Bamako' AND abbreviation = 'BK0';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '9', 'Ménaka'),
+(@country_id, '10', 'Taoudénit');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
