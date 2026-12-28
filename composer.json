@@ -110,6 +110,9 @@
     "smarty/smarty": "^5.8.4",
     "phpmyadmin/motranslator": "^6.0"
   },
+  "require-dev": {
+    "phpstan/phpstan": "^2.1"
+  },
   "scripts": {
     "post-install-cmd": [
       "bash tools/scripts/composer/dompdf-cleanup.sh",

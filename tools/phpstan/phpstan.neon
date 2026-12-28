@@ -1,7 +1,7 @@
 # PHPStan on level 0, checks that do not pass yet are turned off.
 #
 # composer install && composer install -d tools/phpstan
-# tools/phpstan/vendor/bin/phpstan analyse -c tools/phpstan/phpstan.neon [changed files]
+# vendor/bin/phpstan analyse -c tools/phpstan/phpstan.neon [changed files]
 parameters:
   level: 0
   paths:

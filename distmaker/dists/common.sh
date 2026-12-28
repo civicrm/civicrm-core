@@ -279,7 +279,7 @@ function dm_generate_vendor() {
 
   local repo="$1"
   pushd "$repo"
-    ${DM_COMPOSER:-composer} install
+    ${DM_COMPOSER:-composer} install --no-dev
   popd
 }
 
