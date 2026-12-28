@@ -151,10 +151,11 @@
             <div class="clear"></div>
           </div>
 
-          {if $form.$profileFieldName.type|default:'' eq 'file'}
-            <div class="crm-section file_displayURL-section file_displayURL{$profileFieldName}-section"><div class="content">{$customFiles.$profileFieldName.displayURL}</div></div>
+          {* $customFiles only has entries for custom fields with an attached file, so never for image_URL. *}
+          {if $form.$profileFieldName.type|default:'' eq 'file' && !empty($customFiles.$profileFieldName)}
+            <div class="crm-section file_displayURL-section file_displayURL{$profileFieldName}-section"><div class="content">{$customFiles.$profileFieldName.displayURL|default:''}</div></div>
             {if !$fields.$profileFieldName.is_view}
-               <div class="crm-section file_deleteURL-section file_deleteURL{$profileFieldName}-section"><div class="content">{$customFiles.$profileFieldName.deleteURL}</div></div>
+               <div class="crm-section file_deleteURL-section file_deleteURL{$profileFieldName}-section"><div class="content">{$customFiles.$profileFieldName.deleteURL|default:''}</div></div>
             {/if}
           {/if}
         {/if}

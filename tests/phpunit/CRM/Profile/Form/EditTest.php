@@ -212,6 +212,67 @@ class CRM_Profile_Form_EditTest extends CiviUnitTestCase {
   }
 
   /**
+   * dev/core#7049: the edit form shows file links only for fields with an attached file.
+   *
+   * The Contact Image field is a file element, but it is not a custom field
+   * so it never has these links.
+   */
+  public function testFileLinksOnlyShownForAttachedFiles(): void {
+    $this->createTestEntity('CustomGroup', [
+      'name' => 'documents',
+      'title' => 'Documents',
+      'extends' => 'Individual',
+    ]);
+    $fileFieldID = $this->createTestEntity('CustomField', [
+      'custom_group_id.name' => 'documents',
+      'name' => 'document',
+      'label' => 'Document',
+      'data_type' => 'File',
+      'html_type' => 'File',
+    ])['id'];
+    $fileFieldName = 'custom_' . $fileFieldID;
+    $profileID = $this->createTestEntity('UFGroup', [
+      'group_type' => 'Individual,Contact',
+      'name' => 'file_profile',
+      'title' => 'Files',
+    ])['id'];
+    foreach (['image_URL' => 'Contact', $fileFieldName => 'Individual'] as $fieldName => $fieldType) {
+      $this->createTestEntity('UFField', [
+        'uf_group_id' => $profileID,
+        'field_name' => $fieldName,
+        'field_type' => $fieldType,
+        'label' => $fieldName,
+        'visibility' => 'Public Pages and Listings',
+      ], $fieldName);
+    }
+    $contactID = $this->individualCreate();
+
+    $html = CRM_Core_BAO_UFGroup::getEditHTML($contactID, '', NULL, FALSE, TRUE, $profileID);
+
+    $this->assertStringContainsString('id="editrow-image_URL"', $html);
+    $this->assertStringContainsString('id="editrow-' . $fileFieldName . '"', $html);
+    $this->assertStringNotContainsString('file_displayURL', $html);
+    $this->assertStringNotContainsString('file_deleteURL', $html);
+
+    $fileID = $this->createTestEntity('File', [
+      'file_name' => 'document.txt',
+      'mime_type' => 'text/plain',
+      'content' => 'content',
+    ])['id'];
+    Contact::update(FALSE)
+      ->addWhere('id', '=', $contactID)
+      ->addValue('documents.document', $fileID)
+      ->execute();
+
+    $html = CRM_Core_BAO_UFGroup::getEditHTML($contactID, '', NULL, FALSE, TRUE, $profileID);
+
+    $this->assertStringContainsString('file_displayURL' . $fileFieldName . '-section', $html);
+    $this->assertStringContainsString('Delete Attached File', $html);
+    $this->assertStringNotContainsString('file_displayURLimage_URL', $html);
+    $this->assertStringNotContainsString('file_deleteURLimage_URL', $html);
+  }
+
+  /**
    * Create a profile used for User Registration.
    *
    * @param array $profileValues
