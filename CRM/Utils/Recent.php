@@ -254,10 +254,7 @@ class CRM_Utils_Recent {
     return $tokens;
   }
 
-  /**
-   * @return string|null
-   */
-  private static function getIcon($entityType, $entityId) {
+  private static function getIcon(?string $entityType, $entityId): string {
     $icon = NULL;
     $daoClass = CRM_Core_DAO_AllCoreTables::getDAONameForEntity($entityType);
     if ($daoClass) {

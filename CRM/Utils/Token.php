@@ -1137,9 +1137,10 @@ class CRM_Utils_Token {
   /**
    * Formats a token list for the select2 widget
    *
-   * @return array
+   * @param string[] $tokens
+   * @return array{text: string, children: array{id: string, text: string}[]}[]
    */
-  public static function formatTokensForDisplay($tokens) {
+  public static function formatTokensForDisplay(array $tokens): array {
     $sorted = $output = [];
 
     // Sort in ascending order by ignoring word case

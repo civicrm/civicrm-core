@@ -322,9 +322,11 @@ class GroupTest extends TestCase implements HeadlessInterface, HookInterface, Tr
    *
    * @dataProvider dataProvider
    *
+   * @param array[] $formValues
+   * @param int[] $contactIDs
    * @throws \Exception
    */
-  public function testContactIDs($formValues, $contactIDs): void {
+  public function testContactIDs(array $formValues, array $contactIDs): void {
     $formValues = $this->replaceFormValuesPlaceholders($formValues);
     $contactIDs = $this->replaceIDSPlaceholders($contactIDs);
     $obj = new \CRM_Contact_Form_Search_Custom_Group($formValues);

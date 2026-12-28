@@ -527,7 +527,10 @@ abstract class CRM_Import_Form_MapField extends CRM_Import_Forms {
     return $mapperError;
   }
 
-  protected function getImportKeys($mapper): array {
+  /**
+   * @return array[]
+   */
+  protected function getImportKeys(array $mapper): array {
     $importKeys = [];
     foreach ($mapper as $field) {
       if (is_array($field)) {

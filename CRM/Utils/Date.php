@@ -1693,10 +1693,8 @@ class CRM_Utils_Date {
 
   /**
    * @internal
-   *
-   * @return float|int|mixed|string
    */
-  protected static function replaceTextMonth($date, string $separator, int $monthPlacement) {
+  protected static function replaceTextMonth(string $date, string $separator, int $monthPlacement): string {
     $month = self::getDateElement($date, $separator, $monthPlacement);
     if (!is_numeric($month)) {
       return str_replace($month, self::getNumericMonth($month), $date);

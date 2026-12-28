@@ -28,7 +28,11 @@ class CsvPrinter {
     $this->hasHeader = TRUE;
   }
 
-  public function printRow($test, $values) {
+  /**
+   * @param string $test
+   * @param string[] $values
+   */
+  public function printRow(string $test, array $values): void {
     $this->printHeader();
     $row = $values;
     array_unshift($row, $test);

@@ -272,7 +272,7 @@ class CRM_Batch_Form_EntryTest extends CiviUnitTestCase {
    * @dataProvider getThousandSeparators
    * @throws \CRM_Core_Exception
    */
-  public function testProcessContribution($thousandSeparator): void {
+  public function testProcessContribution(string $thousandSeparator): void {
     $this->setCurrencySeparators($thousandSeparator);
     $this->offsetDefaultPriceSet();
     $this->createTestEntity('Batch', ['name' => 'contributions', 'type_id:name' => 'Contribution', 'status_id:name' => 'Open', 'item_count' => 3, 'total' => 4500.45, 'data' => '{"values":[]}']);

@@ -242,9 +242,9 @@ class CRM_Core_Payment_Elavon extends CRM_Core_Payment {
   }
 
   /**
-   * @return string
+   * @param array<string|null> $requestFields
    */
-  public function buildXML($requestFields) {
+  public function buildXML(array $requestFields): string {
     $xmlFieldLength['ssl_first_name'] = 15;
     // credit card name
     $xmlFieldLength['ssl_last_name'] = 15;

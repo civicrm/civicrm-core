@@ -268,7 +268,7 @@ contact_a.sort_name    as sort_name,
     return 'CRM/Contact/Form/Search/Custom/MultipleValues.tpl';
   }
 
-  public function alterRow(&$row) {
+  public function alterRow(array &$row): void {
     foreach ($row as $fieldName => &$field) {
       if (str_starts_with($fieldName, 'custom_')) {
         $field = CRM_Core_BAO_CustomField::displayValue($field, $fieldName);

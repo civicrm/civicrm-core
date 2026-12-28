@@ -104,10 +104,7 @@ class CRM_Utils_Mail_Incoming {
     return self::formatUnrecognisedPart($part);
   }
 
-  /**
-   * @return string
-   */
-  public static function formatMailMultipartMixed($part, &$attachments) {
+  public static function formatMailMultipartMixed(ezcMailMultipartMixed $part, array &$attachments): string {
     $t = '';
     foreach ($part->getParts() as $key => $alternativePart) {
       $t .= self::formatMailPart($alternativePart, $attachments);
@@ -115,10 +112,7 @@ class CRM_Utils_Mail_Incoming {
     return $t;
   }
 
-  /**
-   * @return string
-   */
-  public static function formatMailMultipartRelated($part, &$attachments) {
+  public static function formatMailMultipartRelated(ezcMailMultipartRelated $part, array &$attachments): string {
     $t = '';
     $t .= "-RELATED MAIN PART-\n";
     $t .= self::formatMailPart($part->getMainPart(), $attachments);
@@ -130,10 +124,7 @@ class CRM_Utils_Mail_Incoming {
     return $t;
   }
 
-  /**
-   * @return string
-   */
-  public static function formatMailMultipartDigest($part, &$attachments) {
+  public static function formatMailMultipartDigest(ezcMailMultipartDigest $part, array &$attachments): string {
     $t = '';
     foreach ($part->getParts() as $key => $alternativePart) {
       $t .= "-DIGEST-$key-\n";
@@ -155,10 +146,7 @@ class CRM_Utils_Mail_Incoming {
     return $t;
   }
 
-  /**
-   * @return string
-   */
-  public static function formatMailMultipartAlternative($part, &$attachments) {
+  public static function formatMailMultipartAlternative(ezcMailMultipartAlternative $part, array &$attachments): string {
     $t = '';
     foreach ($part->getParts() as $key => $alternativePart) {
       $t .= "-ALTERNATIVE ITEM $key-\n";
@@ -176,10 +164,7 @@ class CRM_Utils_Mail_Incoming {
     return $t;
   }
 
-  /**
-   * @return string
-   */
-  public static function formatMailMultipartReport($part, &$attachments) {
+  public static function formatMailMultipartReport(ezcMailMultipartReport $part, array &$attachments): string {
     $t = '';
     foreach ($part->getParts() as $key => $reportPart) {
       $t .= "-REPORT-$key-\n";
@@ -189,10 +174,7 @@ class CRM_Utils_Mail_Incoming {
     return $t;
   }
 
-  /**
-   * @return string
-   */
-  public static function formatMailDeliveryStatus($part) {
+  public static function formatMailDeliveryStatus(ezcMailDeliveryStatus $part): string {
     $t = '';
     $t .= "-DELIVERY STATUS BEGIN-\n";
     $t .= $part->generateBody();
@@ -200,10 +182,7 @@ class CRM_Utils_Mail_Incoming {
     return $t;
   }
 
-  /**
-   * @return string
-   */
-  public static function formatUnrecognisedPart($part) {
+  public static function formatUnrecognisedPart(object $part): string {
     CRM_Core_Error::debug_log_message(ts('CRM_Utils_Mail_Incoming: Unable to handle message part of type "%1".', [1 => get_class($part)]));
     return ts('Unrecognised message part of type "%1".', [1 => get_class($part)]);
   }
@@ -223,9 +202,9 @@ class CRM_Utils_Mail_Incoming {
   }
 
   /**
-   * @return string
+   * @param ezcMailAddress[] $addresses
    */
-  public static function formatAddresses($addresses) {
+  public static function formatAddresses(array $addresses): string {
     $fa = [];
     foreach ($addresses as $address) {
       $fa[] = self::formatAddress($address);

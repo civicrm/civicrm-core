@@ -551,9 +551,10 @@ class Requirements {
   }
 
   /**
-   * @return array
+   * @param string[] $file_paths
+   * @return array{title: string, severity: int, details: string}
    */
-  public function checkFilepathIsWritable($file_paths) {
+  public function checkFilepathIsWritable(array $file_paths): array {
     $results = [
       'title' => 'CiviCRM directories are writable',
       'severity' => $this::REQUIREMENT_OK,

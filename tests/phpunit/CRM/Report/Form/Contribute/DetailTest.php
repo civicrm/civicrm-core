@@ -75,9 +75,11 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    * Test that the pagination widget is present.
    *
    * @dataProvider dataProvider
+   * @param string $reportClass
+   * @param array[] $inputParams
    * @throws \Exception
    */
-  public function testPager($reportClass, $inputParams): void {
+  public function testPager(string $reportClass, array $inputParams): void {
     $contactID = $this->individualCreate();
     for ($i = 1; $i <= 51; $i++) {
       $this->contributionCreate(['contact_id' => $contactID, 'total_amount' => 50 + $i]);

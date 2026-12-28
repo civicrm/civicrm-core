@@ -707,9 +707,10 @@ class CRM_Core_Permission {
   }
 
   /**
-   * @return array
+   * @param string[] $anonymous_perms
+   * @return string[]
    */
-  public static function validateForPermissionWarnings($anonymous_perms) {
+  public static function validateForPermissionWarnings(array $anonymous_perms): array {
     return array_intersect($anonymous_perms, self::getAnonymousPermissionsWarnings());
   }
 

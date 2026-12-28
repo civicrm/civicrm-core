@@ -137,9 +137,9 @@ class CiviReportTestCase extends CiviUnitTestCase {
   }
 
   /**
-   * @return string
+   * @param string[][] $rows
    */
-  public function flattenCsvArray($rows) {
+  public function flattenCsvArray(array $rows): string {
     $result = '';
     foreach ($rows as $row) {
       $result .= implode(',', $row) . "\n";

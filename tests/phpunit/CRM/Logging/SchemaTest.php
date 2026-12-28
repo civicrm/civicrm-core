@@ -182,8 +182,10 @@ class CRM_Logging_SchemaTest extends CiviUnitTestCase {
 
   /**
    * Alter the engine on the log tables.
+   *
+   * @param array[] $logTableSpec
    */
-  public function alterLogTables(&$logTableSpec) {
+  public function alterLogTables(array &$logTableSpec): void {
     foreach (array_keys($logTableSpec) as $tableName) {
       $logTableSpec[$tableName]['engine'] = 'MyISAM';
     }

@@ -2445,9 +2445,18 @@ INNER JOIN  civicrm_membership membership2 ON membership1.membership_type_id = m
   }
 
   /**
+   * @param int $mainId
+   * @param int $otherId
+   * @param array $blockInfo
+   * @param string $blockName
+   * @param array[] $locations
+   * @param array[] $rows
+   * @param array[] $elements
+   * @param array $migrationInfo
+   * @return array[]
    * @throws \CRM_Core_Exception
    */
-  protected static function addLocationFieldInfo($mainId, $otherId, $blockInfo, $blockName, array $locations, array $rows, array $elements, array $migrationInfo): array {
+  protected static function addLocationFieldInfo(int $mainId, int $otherId, array $blockInfo, string $blockName, array $locations, array $rows, array $elements, array $migrationInfo): array {
     // Collect existing fields from both 'main' and 'other' contacts first
     // This allows us to match up location/types when building the table rows
     $locations['main'][$blockName] = self::buildLocationBlockForContact($mainId, $blockInfo);

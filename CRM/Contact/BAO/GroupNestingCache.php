@@ -88,9 +88,9 @@ WHERE  id = $id
   }
 
   /**
-   * @return bool
+   * @param array[] $tree
    */
-  public static function checkCyclicGraph(&$tree) {
+  public static function checkCyclicGraph(array &$tree): bool {
     // lets keep this simple, we should probably use a graph algorithm here at some stage
 
     // foreach group that has a parent or a child, ensure that

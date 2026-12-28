@@ -78,9 +78,9 @@ class CRM_Utils_XML {
   }
 
   /**
-   * @return string
+   * @param LibXMLError[] $errors
    */
-  protected static function formatErrors($errors) {
+  protected static function formatErrors(array $errors): string {
     $messages = [];
 
     foreach ($errors as $error) {

@@ -147,7 +147,7 @@ class CRM_Contact_Form_Search_Custom_Base {
     return $this->_columns;
   }
 
-  public static function includeContactIDs(&$sql, &$formValues) {
+  public static function includeContactIDs(&$sql, array &$formValues): void {
     $contactIDs = [];
     foreach ($formValues as $id => $value) {
       if ($value &&

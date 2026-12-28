@@ -296,9 +296,13 @@ class CiviMailUtils extends PHPUnit\Framework\TestCase {
   }
 
   /**
+   * @param string[] $strings
+   * @param string[] $absentStrings
+   * @param string $prefix
+   * @param string $mail
    * @return mixed
    */
-  public function checkMailForStrings(array $strings, $absentStrings, $prefix, $mail) {
+  public function checkMailForStrings(array $strings, array $absentStrings, $prefix, $mail) {
     foreach ($strings as $string) {
       $this->_ut->assertStringContainsString($string, $mail, "$string .  not found in  $mail  $prefix");
     }

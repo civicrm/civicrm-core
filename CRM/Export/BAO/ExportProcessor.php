@@ -763,9 +763,11 @@ class CRM_Export_BAO_ExportProcessor {
   }
 
   /**
-   * @return array
+   * @param array[] $params
+   * @param string|null $order
+   * @return array{0: CRM_Contact_BAO_Query, 1: string}
    */
-  public function runQuery($params, $order) {
+  public function runQuery(array $params, ?string $order): array {
     $returnProperties = $this->getReturnProperties();
     $params = array_merge($params, $this->getWhereParams());
 
@@ -1605,7 +1607,7 @@ class CRM_Export_BAO_ExportProcessor {
     return $params;
   }
 
-  protected function buildRelationshipFieldsForRow(&$row, $contactID, $value, $field) {
+  protected function buildRelationshipFieldsForRow(array &$row, $contactID, array $value, $field): void {
     foreach (array_keys($value) as $property) {
       if ($property === 'location') {
         // @todo just undo all this nasty location wrangling!

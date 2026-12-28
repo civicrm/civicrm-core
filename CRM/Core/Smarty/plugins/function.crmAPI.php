@@ -19,7 +19,7 @@
 /**
  * @return string|void
  */
-function smarty_function_crmAPI($params, &$smarty) {
+function smarty_function_crmAPI(array $params, &$smarty) {
   CRM_Core_Smarty_UserContentPolicy::assertTagAllowed('crmAPI');
 
   if (!array_key_exists('entity', $params)) {
