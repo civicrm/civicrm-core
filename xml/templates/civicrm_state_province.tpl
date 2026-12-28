@@ -1493,6 +1493,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1213, "M", "MacCarthy Island"),
 (1213, "N", "North Bank"),
 (1213, "U", "Upper River"),
+(1213, "W", "Western"),
 (1091, "BE", "Beyla"),
 (1091, "BF", "Boffa"),
 (1091, "BK", "Boke"),
