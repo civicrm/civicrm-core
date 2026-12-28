@@ -69,6 +69,15 @@ UPDATE IGNORE civicrm_state_province SET name = 'Koulpélogo' WHERE country_id =
 UPDATE IGNORE civicrm_state_province SET name = 'Sissili' WHERE country_id = @country_id AND name = 'Siasili';
 UPDATE IGNORE civicrm_state_province SET name = 'Tuy' WHERE country_id = @country_id AND name = 'Tui';
 
+-- Cambodia
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'KH' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Krong Preah Sihanouk' WHERE country_id = @country_id AND name = 'Xrong Preah Sihanouk';
+UPDATE IGNORE civicrm_state_province SET name = 'Kampong Chaam' WHERE country_id = @country_id AND name = 'Rampong Chaam';
+UPDATE IGNORE civicrm_state_province SET name = 'Kaoh Kong' WHERE country_id = @country_id AND name = 'Kach Kong';
+UPDATE IGNORE civicrm_state_province SET name = 'Kracheh' WHERE country_id = @country_id AND name = 'Krachoh';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '25', 'Tbong Khmum');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
