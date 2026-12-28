@@ -191,7 +191,7 @@ class Test {
    */
   public static function data() {
     if (!isset(self::$singletons['data'])) {
-      self::$singletons['data'] = new \Civi\Test\Data('CiviTesterData');
+      self::$singletons['data'] = new \Civi\Test\Data();
     }
     return self::$singletons['data'];
   }

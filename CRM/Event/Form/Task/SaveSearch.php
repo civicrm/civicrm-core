@@ -50,7 +50,7 @@ class CRM_Event_Form_Task_SaveSearch extends CRM_Event_Form_Task {
   public function buildQuickForm() {
     $this->setTitle(ts('Smart Group'));
     // get the qill
-    $query = new CRM_Event_BAO_Query($this->get('formValues'));
+    $query = new CRM_Event_BAO_Query();
     $qill = $query->qill();
 
     // Values from the search form

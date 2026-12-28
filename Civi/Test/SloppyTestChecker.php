@@ -114,7 +114,7 @@ class SloppyTestChecker {
 
       array_unshift($buf, sprintf("- Environment last configured for '%s'", $lastParty));
       $buf[] = sprintf("- Now preparing environment for '%s'", $currentParty);
-      $buf[] = sprintf("- Reinitialization will be forced", $currentParty);
+      $buf[] = sprintf("- Reinitialization will be forced");
       $buf[] = sprintf("- Recommendations:");
       $buf[] = sprintf("    - Fix the test-case to cleanup its mess, or...");
       $buf[] = sprintf("    - Mark the test-case environment as useOnce()");

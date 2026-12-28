@@ -411,7 +411,7 @@ class CRM_Import_ImportProcessor {
    * @throws \CRM_Core_Exception
    */
   public function getImporterObject() {
-    $importer = new CRM_Contact_Import_Parser_Contact($this->getFieldNames());
+    $importer = new CRM_Contact_Import_Parser_Contact();
     $importer->setUserJobID($this->getUserJobID());
     $importer->init();
     return $importer;
