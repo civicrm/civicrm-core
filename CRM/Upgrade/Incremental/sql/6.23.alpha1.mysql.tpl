@@ -166,6 +166,14 @@ UPDATE IGNORE civicrm_state_province SET name = 'Ali Sabieh' WHERE country_id = 
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'AR', 'Arta');
 
+-- Dominican Republic
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'DO' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'María Trinidad Sánchez' WHERE country_id = @country_id AND name = 'Maroia Trinidad Sánchez';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '22', 'San Juan'),
+(@country_id, '31', 'San José de Ocoa'),
+(@country_id, '32', 'Santo Domingo');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
