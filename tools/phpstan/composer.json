@@ -1,0 +1,15 @@
+{
+  "name": "civicrm/phpstan",
+  "description": "PHPStan setup for CiviCRM core",
+  "type": "project",
+  "license": "AGPL-3.0-or-later",
+  "require": {
+    "php": "^8.2",
+    "phpstan/phpstan": "^2.1"
+  },
+  "config": {
+    "platform": {
+      "php": "8.2"
+    }
+  }
+}

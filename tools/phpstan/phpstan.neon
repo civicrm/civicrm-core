@@ -1,0 +1,37 @@
+# Checks types of params and returns, native or in docblocks. Only the rules below run, no PHPStan level.
+#
+# composer install && composer install -d tools/phpstan
+# tools/phpstan/vendor/bin/phpstan analyse -c tools/phpstan/phpstan.neon [changed files]
+parameters:
+  customRulesetUsed: true
+  # check classes in docblocks too, not only in native types
+  checkThisOnly: false
+  paths:
+    - ../../CRM
+    - ../../Civi
+    - ../../ext
+    - ../../sql/GenerateReportData.php
+    - ../../tests/phpunit
+  scanFiles:
+    - ../../Civi.php
+    - ../../functions.php
+  scanDirectories:
+    - ../../api
+    - ../../setup
+    - ../../vendor
+
+rules:
+  # every param and return has a type, arrays have the type of their items
+  - PHPStan\Rules\Functions\MissingFunctionParameterTypehintRule
+  - PHPStan\Rules\Functions\MissingFunctionReturnTypehintRule
+  - PHPStan\Rules\Methods\MissingMethodParameterTypehintRule
+  - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
+
+  # returned values match the return type
+  - PHPStan\Rules\Functions\ReturnTypeRule
+  - PHPStan\Rules\Methods\ReturnTypeRule
+
+  # docblock types match the native ones, and their classes exist
+  - PHPStan\Rules\PhpDoc\IncompatiblePhpDocTypeRule
+  - PHPStan\Rules\Functions\ExistingClassesInTypehintsRule
+  - PHPStan\Rules\Methods\ExistingClassesInTypehintsRule
