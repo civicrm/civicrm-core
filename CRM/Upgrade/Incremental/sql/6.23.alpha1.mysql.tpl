@@ -294,6 +294,13 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 (@country_id, 'AK', 'Akkar'),
 (@country_id, 'BH', 'Baalbek-Hermel');
 
+-- Liberia
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'LR' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Grand Bassa' WHERE country_id = @country_id AND name = 'Grand Basaa';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'GP', 'Gbarpolu'),
+(@country_id, 'RG', 'River Gee');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
