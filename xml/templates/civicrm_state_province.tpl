@@ -1118,6 +1118,8 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1064, "D", "Orellana"),
 (1064, "Y", "Pastaza"),
 (1064, "P", "Pichincha"),
+(1064, "SE", "Santa Elena"),
+(1064, "SD", "Santo Domingo de los Tsáchilas"),
 (1064, "U", "Sucumbios"),
 (1064, "T", "Tungurahua"),
 (1064, "Z", "Zamora-Chinchipe"),
