@@ -2762,6 +2762,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1155, "CI", "Chinandega"),
 (1155, "CO", "Chontales"),
 (1155, "ES", "Esteli"),
+(1155, "GR", "Granada"),
 (1155, "JI", "Jinotega"),
 (1155, "LE", "Leon"),
 (1155, "MD", "Madriz"),
