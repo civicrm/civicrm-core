@@ -5,7 +5,8 @@
   "license": "AGPL-3.0-or-later",
   "require": {
     "php": "^8.2",
-    "phpstan/phpstan": "^2.1"
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^9.6"
   },
   "config": {
     "platform": {

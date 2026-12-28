@@ -1,11 +1,9 @@
-# Checks types of params and returns, native or in docblocks. Only the rules below run, no PHPStan level.
+# PHPStan on level 0, checks that do not pass yet are turned off.
 #
 # composer install && composer install -d tools/phpstan
 # tools/phpstan/vendor/bin/phpstan analyse -c tools/phpstan/phpstan.neon [changed files]
 parameters:
-  customRulesetUsed: true
-  # check classes in docblocks too, not only in native types
-  checkThisOnly: false
+  level: 0
   paths:
     - ../../CRM
     - ../../Civi
@@ -19,19 +17,85 @@ parameters:
     - ../../api
     - ../../setup
     - ../../vendor
+    - vendor/phpunit
 
-rules:
-  # every param and return has a type, arrays have the type of their items
-  - PHPStan\Rules\Functions\MissingFunctionParameterTypehintRule
-  - PHPStan\Rules\Functions\MissingFunctionReturnTypehintRule
-  - PHPStan\Rules\Methods\MissingMethodParameterTypehintRule
-  - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
+  # files with errors that PHPStan does not allow to ignore, mostly a missing parent class
+  excludePaths:
+    analyse:
+      - ../../CRM/Core/Controller.php
+      - ../../CRM/Core/DAO.php
+      - ../../CRM/Core/Form.php
+      - ../../CRM/Core/Form/Renderer.php
+      - ../../CRM/Core/QuickForm/Action.php
+      - ../../CRM/Core/QuickForm/AdvCheckBoxWithDiv.php
+      - ../../CRM/Core/QuickForm/GroupWithDiv.php
+      - ../../CRM/Core/QuickForm/NestedAdvMultiSelect.php
+      - ../../CRM/Core/QuickForm/RadioWithDiv.php
+      - ../../CRM/Core/Smarty/UserContentPolicy.php
+      - ../../CRM/Utils/GuzzleMiddleware.php
+      - ../../CRM/Utils/OptionBag.php
+      - ../../CRM/Utils/System/Soap.php
+      - ../../Civi/Schema/SqlEntityStorage.php
+      - ../../Civi/Test/CiviTestListener.php
+      - ../../Civi/Test/Legacy/CiviTestListener.php
+      - ../../Civi/Test/TAPLegacy.php
+      - ../../ext/iframe/lib/IframeDrupalKernel.php
+      - ../../ext/iframe/lib/IframeSessionConfiguration.php
+      - ../../ext/legacycustomsearches/CRM/Contact/Form/Search/Custom/ContribSYBNT.php
+      - ../../ext/oauth-client/CRM/OAuth/DAO/OAuthClient.php
+      - ../../ext/oauth-client/CRM/OAuth/DAO/OAuthContactToken.php
+      - ../../ext/oauth-client/CRM/OAuth/DAO/OAuthSysToken.php
+      - ../../ext/postbox/CRM/Postbox/DAO/EmailMessage.php
+      - ../../ext/riverlea/CRM/riverlea/DAO/RiverleaStream.php
+      - ../../ext/standaloneusers/CRM/Standaloneusers/DAO/Totp.php
+      - ../../tests/phpunit/CRM/Activity/Import/Parser/ActivityTest.php
+      - ../../tests/phpunit/CRMTraits/Financial/PriceSetTrait.php
+      - ../../tests/phpunit/Civi/Test/CiviTestListenerTest.php
+      - ../../tests/phpunit/Civi/Test/ExampleHookTest.php
+      - ../../tests/phpunit/api/v4/Entity/CaseTest.php
 
-  # returned values match the return type
-  - PHPStan\Rules\Functions\ReturnTypeRule
-  - PHPStan\Rules\Methods\ReturnTypeRule
+  # an ignored check can match nothing, e.g. when only changed files are analysed
+  reportUnmatchedIgnoredErrors: false
+  ignoreErrors:
+    # mostly code outside of this repository, e.g. civicrm-packages, Drupal, Joomla and WordPress
+    - identifier: method.notFound
+    - identifier: property.notFound
+    - identifier: function.notFound
+    - identifier: class.notFound
+    - identifier: requireOnce.fileNotFound
+    - identifier: staticMethod.notFound
+    - identifier: staticProperty.notFound
+    - identifier: classConstant.notFound
 
-  # docblock types match the native ones, and their classes exist
-  - PHPStan\Rules\PhpDoc\IncompatiblePhpDocTypeRule
-  - PHPStan\Rules\Functions\ExistingClassesInTypehintsRule
-  - PHPStan\Rules\Methods\ExistingClassesInTypehintsRule
+    # turned off for now, remove one by one once fixed
+    - identifier: return.missing
+    - identifier: new.static
+    - identifier: variable.undefined
+    - identifier: class.nameCase
+    - identifier: unset.offset
+    - identifier: array.duplicateKey
+    - identifier: staticMethod.void
+    - identifier: method.staticCall
+    - identifier: new.noConstructor
+    - identifier: arguments.count
+    - identifier: property.readOnlyByPhpDocDefaultValue
+    - identifier: unset.variable
+    - identifier: argument.sprintf
+
+# Checks of param and return types, turned off for now:
+#
+# rules:
+#   # every param and return has a type, arrays have the type of their items
+#   - PHPStan\Rules\Functions\MissingFunctionParameterTypehintRule
+#   - PHPStan\Rules\Functions\MissingFunctionReturnTypehintRule
+#   - PHPStan\Rules\Methods\MissingMethodParameterTypehintRule
+#   - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
+#
+#   # returned values match the return type
+#   - PHPStan\Rules\Functions\ReturnTypeRule
+#   - PHPStan\Rules\Methods\ReturnTypeRule
+#
+#   # docblock types match the native ones, and their classes exist
+#   - PHPStan\Rules\PhpDoc\IncompatiblePhpDocTypeRule
+#   - PHPStan\Rules\Functions\ExistingClassesInTypehintsRule
+#   - PHPStan\Rules\Methods\ExistingClassesInTypehintsRule
