@@ -4,6 +4,13 @@
 SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'ES' LIMIT 1);
 UPDATE IGNORE civicrm_state_province SET name = 'A Coruña' WHERE country_id = @country_id AND name = 'La Coruña';
 
+-- Afghanistan
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'AF' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Nangarhar' WHERE country_id = @country_id AND name = 'Nangrahar';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'DAY', 'Daykundi'),
+(@country_id, 'PAN', 'Panjshayr');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
