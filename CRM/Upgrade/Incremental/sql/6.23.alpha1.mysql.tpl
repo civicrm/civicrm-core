@@ -426,6 +426,13 @@ UPDATE IGNORE civicrm_state_province SET name = 'Zamboanga Sibugay' WHERE countr
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'DVO', 'Davao Occidental');
 
+-- Russian Federation
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'RU' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Kabardino-Balkarskaya Respublika' WHERE country_id = @country_id AND name = 'Kabardino-Balkarskaya';
+UPDATE IGNORE civicrm_state_province SET name = 'Kamchatskiy kray' WHERE country_id = @country_id AND name = "Kamchatka Krai'";
+UPDATE IGNORE civicrm_state_province SET name = 'Permskiy kray' WHERE country_id = @country_id AND name = "Perm krai'";
+UPDATE IGNORE civicrm_state_province SET name = "Zabaykal'skiy kray" WHERE country_id = @country_id AND name = "Zabaykalsky Krai'";
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
