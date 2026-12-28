@@ -97,6 +97,12 @@ SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'CL' LIMIT 1
 INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
 (@country_id, 'NB', 'Ñuble');
 
+-- China
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'CN' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Nei Mongol' WHERE country_id = @country_id AND name = 'Neia Mongol (mn)';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '64', 'Ningxia');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
