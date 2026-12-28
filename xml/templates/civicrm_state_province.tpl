@@ -754,6 +754,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1051, "7", "Likouala"),
 (1051, "9", "Niari"),
 (1051, "14", "Plateaux"),
+(1051, "16", "Pointe-Noire"),
 (1051, "12", "Pool"),
 (1051, "13", "Sangha"),
 (1080, "01", "Estuaire"),
