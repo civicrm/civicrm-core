@@ -160,6 +160,12 @@ UPDATE IGNORE civicrm_state_province SET name = 'Camagüey' WHERE country_id = @
 UPDATE IGNORE civicrm_state_province SET name = 'Ciego de Ávila' WHERE country_id = @country_id AND name = 'Ciego de `vila';
 UPDATE IGNORE civicrm_state_province SET name = 'Holguín' WHERE country_id = @country_id AND name = 'Holquin';
 
+-- Djibouti
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'DJ' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Ali Sabieh' WHERE country_id = @country_id AND name = 'Ali Sabiah';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'AR', 'Arta');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
