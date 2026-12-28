@@ -2745,7 +2745,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1157, "KO", "Kogi"),
 (1157, "KW", "Kwara"),
 (1157, "LA", "Lagos"),
-(1157, "NA", "Nassarawa"),
+(1157, "NA", "Nasarawa"),
 (1157, "NI", "Niger"),
 (1157, "OG", "Ogun"),
 (1157, "ON", "Ondo"),
