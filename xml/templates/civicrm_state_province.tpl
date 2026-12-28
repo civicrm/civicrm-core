@@ -3661,6 +3661,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1209, "DU", "Dushanbe"),
 (1209, "RA", "Nohiyahoi Tobei Jumhurí"),
 (1220, "A", "Ahal"),
+(1220, "S", "Aşgabat"),
 (1220, "B", "Balkan"),
 (1220, "D", "Dasoguz"),
 (1220, "L", "Lebap"),
