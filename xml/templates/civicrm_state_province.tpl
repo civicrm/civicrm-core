@@ -1965,7 +1965,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1109, "38", "Ehime"),
 (1109, "18", "Fukui"),
 (1109, "40", "Fukuoka"),
-(1109, "07", "Fukusima"),
+(1109, "07", "Fukushima"),
 (1109, "21", "Gifu"),
 (1109, "10", "Gunma"),
 (1109, "34", "Hiroshima"),

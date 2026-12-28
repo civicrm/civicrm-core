@@ -250,6 +250,10 @@ UPDATE IGNORE civicrm_state_province SET name = 'An Najaf' WHERE country_id = @c
 SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'IE' LIMIT 1);
 UPDATE civicrm_state_province SET abbreviation = 'CO' WHERE country_id = @country_id AND name = 'Cork' AND abbreviation = 'C';
 
+-- Japan
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'JP' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Fukushima' WHERE country_id = @country_id AND name = 'Fukusima';
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
