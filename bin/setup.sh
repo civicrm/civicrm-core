@@ -145,13 +145,6 @@ if [ -n "$DO_DOWNLOAD" ]; then
       COMPOSER=$(pickcmd composer composer.phar)
       $COMPOSER install
     fi
-
-    if has_commands karma ; then
-      ## dev dependencies have been installed globally; don't force developer to redownload
-      npm install --production
-    else
-      npm install
-    fi
   popd
 fi
 
