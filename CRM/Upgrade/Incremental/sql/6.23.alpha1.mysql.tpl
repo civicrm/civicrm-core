@@ -260,6 +260,15 @@ UPDATE IGNORE civicrm_state_province SET name = "'Ajlun" WHERE country_id = @cou
 UPDATE IGNORE civicrm_state_province SET name = "Az Zarqa'" WHERE country_id = @country_id AND name = 'Az Zarga';
 UPDATE civicrm_state_province SET abbreviation = 'IR' WHERE country_id = @country_id AND name = 'Irbid' AND abbreviation = 'JR';
 
+-- Kazakhstan
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'KZ' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Atyrau oblysy' WHERE country_id = @country_id AND name = 'Atyrau oblyfiy';
+UPDATE IGNORE civicrm_state_province SET name = 'Batys Qazaqstan oblysy' WHERE country_id = @country_id AND name = 'Batys Quzaqstan oblysy';
+UPDATE IGNORE civicrm_state_province SET name = 'Ongtustik Qazaqstan oblysy' WHERE country_id = @country_id AND name = 'Ongtustik Quzaqstan oblysy';
+UPDATE IGNORE civicrm_state_province SET name = 'Shyghys Qazaqstan oblysy' WHERE country_id = @country_id AND name = 'Shyghys Quzaqstan oblysy';
+UPDATE IGNORE civicrm_state_province SET name = 'Soltustik Qazaqstan oblysy' WHERE country_id = @country_id AND name = 'Soltustik Quzaqstan oblysy';
+UPDATE IGNORE civicrm_state_province SET name = 'Zhambyl oblysy' WHERE country_id = @country_id AND name = "Zhambyl oblysy Zhambylskaya oblast'";
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
