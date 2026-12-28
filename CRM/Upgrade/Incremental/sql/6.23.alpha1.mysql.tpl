@@ -477,6 +477,16 @@ SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'LK' LIMIT 1
 UPDATE IGNORE civicrm_state_province SET name = 'Puttalam' WHERE country_id = @country_id AND name = 'Puttalum';
 UPDATE IGNORE civicrm_state_province SET name = 'Vavuniya' WHERE country_id = @country_id AND name = 'VavunLya';
 
+-- Sudan
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'SD' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Al Bahr al Ahmar' WHERE country_id = @country_id AND name = 'Al Bah al Ahmar';
+UPDATE IGNORE civicrm_state_province SET name = 'An Nil al Abyad' WHERE country_id = @country_id AND name = 'An Nil al Abyaq';
+UPDATE IGNORE civicrm_state_province SET name = 'Ash Shamaliyah' WHERE country_id = @country_id AND name = 'Ash Shamallyah';
+UPDATE IGNORE civicrm_state_province SET name = 'Gharb Bahr al Ghazal' WHERE country_id = @country_id AND name = 'Gharb Ba~r al Ghazal';
+UPDATE IGNORE civicrm_state_province SET name = 'Janub Kurdufan' WHERE country_id = @country_id AND name = 'Janub Rurdufan';
+UPDATE IGNORE civicrm_state_province SET name = 'Junqali' WHERE country_id = @country_id AND name = 'Jnqall';
+UPDATE IGNORE civicrm_state_province SET name = 'Shamal Bahr al Ghazal' WHERE country_id = @country_id AND name = 'Shamal Batr al Ghazal';
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
