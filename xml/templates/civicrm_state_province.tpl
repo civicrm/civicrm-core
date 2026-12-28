@@ -827,7 +827,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1038, "ES", "East"),
 (1038, "EN", "Far North"),
 (1038, "NO", "North"),
-(1038, "SW", "South"),
+(1038, "SU", "South"),
 (1038, "SW", "South-West"),
 (1038, "OU", "West"),
 (1038, "LT", "Littoral"),
