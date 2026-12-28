@@ -39,6 +39,13 @@ class SettingsBag {
   protected $contactId;
 
   /**
+   * The manager which holds this bag alongside those of other domains.
+   *
+   * @var \Civi\Core\SettingsManager|null
+   */
+  private ?SettingsManager $manager;
+
+  /**
    * @var array
    *   Array(string $settingName => mixed $value).
    */
@@ -79,10 +86,13 @@ class SettingsBag {
    *   The domain for which we want settings.
    * @param int|null $contactId
    *   The contact for which we want settings. Use NULL for domain settings.
+   * @param \Civi\Core\SettingsManager|null $manager
+   *   The manager to notify when a global setting changes.
    */
-  public function __construct($domainId, $contactId) {
+  public function __construct($domainId, $contactId, ?SettingsManager $manager = NULL) {
     $this->domainId = $domainId;
     $this->contactId = $contactId;
+    $this->manager = $manager;
     $this->values = [];
     $this->combined = NULL;
   }
@@ -499,8 +509,11 @@ class SettingsBag {
       \CRM_Core_DAO::executeQuery(\CRM_Utils_SQL_Insert::dao($dao)->toSQL());
     }
 
-    $this->values[$name] = $value;
-    $this->combined = NULL;
+    $this->setLoadedValue($name, $value);
+    // Global settings are shared by all domains. Update them before calling any 'post_change' listeners.
+    if (!$this->contactId && !$dao->is_domain && $this->manager) {
+      $this->manager->syncGlobalValue($name, $value);
+    }
 
     // Delete old file
     if (($metadata['type'] ?? NULL) === 'File' && $oldValue && $value != $oldValue) {
@@ -523,6 +536,20 @@ class SettingsBag {
         );
       }
     }
+  }
+
+  /**
+   * Update the in-memory value of a setting, without saving it.
+   *
+   * @internal
+   * @param string $name
+   *   The simple name of the setting.
+   * @param mixed $value
+   *   The value, as stored in the database.
+   */
+  public function setLoadedValue(string $name, $value): void {
+    $this->values[$name] = $value;
+    $this->combined = NULL;
   }
 
   /**

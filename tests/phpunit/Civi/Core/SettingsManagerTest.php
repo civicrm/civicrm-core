@@ -13,6 +13,10 @@ class SettingsManagerTest extends \CiviUnitTestCase {
    */
   protected $origExtRepoUrlEnv;
 
+  private static ?SettingsBag $observedBag = NULL;
+
+  private static array $observedValues = [];
+
   protected function setUp(): void {
     $this->origSetting = $GLOBALS['civicrm_setting'];
     $this->origExtRepoUrlEnv = getenv('CIVICRM_SETTING_EXT_REPO_URL');
@@ -47,7 +51,9 @@ class SettingsManagerTest extends \CiviUnitTestCase {
   public function tearDown(): void {
     $GLOBALS['civicrm_setting'] = $this->origSetting;
     putenv($this->origExtRepoUrlEnv === FALSE ? 'CIVICRM_SETTING_EXT_REPO_URL' : "CIVICRM_SETTING_EXT_REPO_URL={$this->origExtRepoUrlEnv}");
+    self::$observedBag = NULL;
     parent::tearDown();
+    \Civi::cache('settings')->flush();
   }
 
   /**
@@ -76,6 +82,48 @@ class SettingsManagerTest extends \CiviUnitTestCase {
     $this->assertSame('un', $daSettingsRedux->get('d1'));
     $this->assertSame('beta', $daSettingsRedux->get('d2'));
     $this->assertSame('GAMMA!', $daSettingsRedux->get('d3'));
+  }
+
+  /**
+   * A global setting changed through one domain is changed in all loaded domains, before listeners are called.
+   */
+  public function testGlobalSettingSyncsLoadedDomains(): void {
+    $domainA = \CRM_Core_DAO::createTestObject('CRM_Core_DAO_Domain');
+    $domainB = \CRM_Core_DAO::createTestObject('CRM_Core_DAO_Domain');
+    \CRM_Utils_Hook::singleton()->setHook('civicrm_alterSettingsMetaData', function(&$metadata) {
+      $metadata['d1'] = [
+        'name' => 'd1',
+        'type' => 'String',
+        'is_domain' => 0,
+        'is_contact' => 0,
+        'post_change' => [self::class . '::recordGlobalSetting'],
+      ];
+      $metadata['d2'] = ['name' => 'd2', 'type' => 'String', 'is_domain' => 1, 'is_contact' => 0];
+    });
+    \Civi::cache('settings')->flush();
+
+    $manager = $this->createManager()->bootComplete();
+    $settingsA = $manager->getBagByDomain($domainA->id);
+    $settingsB = $manager->getBagByDomain($domainB->id);
+    self::$observedBag = $settingsB;
+    self::$observedValues = [];
+    $this->assertSame('alpha', $settingsB->get('d1'));
+
+    $settingsA->set('d1', 'shared');
+    $settingsA->set('d2', 'only A');
+    $this->assertSame('shared', $settingsB->get('d1'));
+    $this->assertSame('beta', $settingsB->get('d2'));
+
+    $settingsB->revert('d1');
+    $this->assertSame('alpha', $settingsA->get('d1'));
+    $this->assertSame(['shared', 'alpha'], self::$observedValues);
+  }
+
+  /**
+   * Listener for the 'post_change' event of the global setting.
+   */
+  public static function recordGlobalSetting(): void {
+    self::$observedValues[] = self::$observedBag->get('d1');
   }
 
   /**
