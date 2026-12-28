@@ -60,7 +60,7 @@ class ServiceListener {
         $c = $this->container ?: \Civi::container();
         $class = $c->findDefinition($this->inertCb[0])->getClass();
       }
-      catch (Throwable $t) {
+      catch (\Throwable $t) {
       }
     }
     return $class;
