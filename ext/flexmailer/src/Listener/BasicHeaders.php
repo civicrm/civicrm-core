@@ -49,17 +49,10 @@ class BasicHeaders extends AutoService {
 
       $mailParams['From'] = "\"{$mailing->from_name}\" <{$mailing->from_email}>";
 
-      // This old behavior for choosing Reply-To feels flawed to me -- if
-      // the user has chosen a Reply-To that matches the From, then it uses VERP?!
-      // $mailParams['Reply-To'] = $verp['reply'];
-      // if ($mailing->replyto_email && ($mailParams['From'] != $mailing->replyto_email)) {
-      //  $mailParams['Reply-To'] = $mailing->replyto_email;
-      // }
-
       if (!$mailing->override_verp) {
         $mailParams['Reply-To'] = $verp['reply'];
       }
-      elseif ($mailing->replyto_email && ($mailParams['From'] != $mailing->replyto_email)) {
+      elseif ($mailing->replyto_email) {
         $mailParams['Reply-To'] = $mailing->replyto_email;
       }
 
