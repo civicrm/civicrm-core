@@ -606,6 +606,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1025, "O", "Oruro"),
 (1025, "N", "Pando"),
 (1025, "P", "Potosi"),
+(1025, "S", "Santa Cruz"),
 (1025, "T", "Tarija"),
 (1029, "AC", "Acre"),
 (1029, "AL", "Alagoas"),
