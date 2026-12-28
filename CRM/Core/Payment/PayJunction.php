@@ -128,7 +128,7 @@ class CRM_Core_Payment_PayJunction extends CRM_Core_Payment {
       $dc_schedule_start = $params['dc_schedule_start'];
 
       // next payment in moneris required format
-      $startDate = date("Y/m/d", $next);
+      $startDate = date("Y/m/d");
 
       $numRecurs = $params['installments'];
 

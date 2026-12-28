@@ -151,7 +151,7 @@ class SKEntitySubscriber {
         break;
 
       default:
-        throw new \LogicException("Search display $event->id has invalid mode ($mode)");
+        throw new \LogicException("Search display $event->id has invalid mode ({$newSettings['data_mode']})");
     }
   }
 

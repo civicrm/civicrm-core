@@ -102,6 +102,7 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     ]);
     $this->setSearchSelection([$contribution1ID, $contribution2ID], $form);
     $form->preProcess();
+    $html = '';
     try {
       $form->postProcess();
     }
@@ -244,6 +245,7 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     /** @var CRM_Contribute_Form_Task_PDFLetter $form */
     $form = $this->getFormObject('CRM_Contribute_Form_Task_PDFLetter', $formValues);
     $form->setContributionIds([$this->createContribution()]);
+    $html = '';
     try {
       $form->postProcess();
     }
@@ -280,6 +282,7 @@ class CRM_Contribute_Form_Task_PDFLetterCommonTest extends CiviUnitTestCase {
     $form = $this->getFormObject('CRM_Contribute_Form_Task_PDFLetter', $formValues);
     $contributionID = $this->createContribution(array_merge(['campaign_id' => $tokens['campaign_id:label']], $tokens));
     $form->setContributionIds([$contributionID]);
+    $html = '';
     try {
       $form->postProcess();
     }
@@ -427,6 +430,7 @@ emo
     $form = $this->getFormObject('CRM_Contribute_Form_Task_PDFLetter', $formValues);
     $form->setContributionIds($contributionIDs);
 
+    $html = '';
     try {
       $form->postProcess();
       $this->fail('exception expected.');

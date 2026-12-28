@@ -1125,7 +1125,7 @@ class CRM_GCD {
         $activityTypeID = mt_rand(7, 10);
 
         $activityDAO->activity_type_id = $activityTypeID;
-        $activityDAO->subject = "Subject for $activity[$activityTypeID]";
+        $activityDAO->subject = "Subject for $activityTypeID";
         $activityDAO->activity_date_time = $this->_getRandomDate();
         $activityDAO->duration = mt_rand(1, 6);
         $activityDAO->status_id = 2;

@@ -873,7 +873,7 @@ class CRM_Contact_Form_Search_Builder extends CRM_Contact_Form_Search {
             $mappingContactType[$x][$i],
             $mappingRelation[$x][$i],
             $locationId,
-            $phoneType,
+            NULL,
             $mappingName[$x][$i],
             $relLocationId,
             $relPhoneType,
@@ -882,9 +882,7 @@ class CRM_Contact_Form_Search_Builder extends CRM_Contact_Form_Search {
           if (!$locationId) {
             $noneArray[] = [$x, $i, 2];
           }
-          if (!$phoneType && !$imProvider) {
-            $noneArray[] = [$x, $i, 3];
-          }
+          $noneArray[] = [$x, $i, 3];
           if (!$mappingName[$x][$i]) {
             $noneArray[] = [$x, $i, 4];
           }

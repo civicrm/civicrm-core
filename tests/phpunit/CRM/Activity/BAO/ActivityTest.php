@@ -493,6 +493,7 @@ class CRM_Activity_BAO_ActivityTest extends CiviUnitTestCase {
     $expectedFilters = [
       'activity_type_filter_id' => 1,
     ];
+    $activityFilter = $activities = [];
 
     try {
       CRM_Activity_Page_AJAX::getContactActivity();

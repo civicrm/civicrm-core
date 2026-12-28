@@ -1274,15 +1274,7 @@ class CRM_Contribute_Form_Contribution_Confirm extends CRM_Contribute_Form_Contr
       // as possible
       $contributionParams['total_amount'] = $params['amount'];
 
-      if (!empty($contribution['id'])) {
-        Contribution::update(FALSE)
-          ->addWhere('id', '=', $contribution['id'])
-          ->setValues($contributionParams)
-          ->execute()->first();
-      }
-      else {
-        $contribution = CRM_Contribute_BAO_Contribution::add($contributionParams);
-      }
+      $contribution = CRM_Contribute_BAO_Contribution::add($contributionParams);
 
       // lets store it in the form variable so postProcess hook can access it via getContributionID()
       $this->_contributionID = $contribution->id;

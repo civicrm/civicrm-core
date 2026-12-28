@@ -1186,8 +1186,8 @@ class CRM_Core_Form extends HTML_QuickForm_Page {
    * @param array $params
    */
   protected function handlePreApproval(&$params) {
+    $payment = Civi\Payment\System::singleton()->getByProcessor($this->_paymentProcessor);
     try {
-      $payment = Civi\Payment\System::singleton()->getByProcessor($this->_paymentProcessor);
       $params['component'] ??= 'contribute';
       $result = $payment->doPreApproval($params);
       if (empty($result)) {

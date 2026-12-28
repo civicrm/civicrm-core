@@ -280,10 +280,9 @@ class CiviEnvBuilder {
     }
     if (file_exists("$dir/info.xml")) {
       $info = \CRM_Extension_Info::loadFromFile("$dir/info.xml");
-      $name = $info->key;
-      return $name;
+      return $info->key;
     }
-    return $name;
+    return NULL;
   }
 
 }

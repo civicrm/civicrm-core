@@ -1784,12 +1784,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     $sel = &$form->addElement('hierselect', "product_name", ts('Premium'), 'onclick="showMinContrib();"');
     $js = "<script type='text/javascript'>\n";
     $formName = 'document.forms.' . $form->getName();
-
-    for ($k = 1; $k < 2; $k++) {
-      if (!isset($defaults['product_name'][$k]) || (!$defaults['product_name'][$k])) {
-        $js .= "{$formName}['product_name[$k]'].style.display = 'none';\n";
-      }
-    }
+    $js .= "{$formName}['product_name[1]'].style.display = 'none';\n";
 
     $sel->setOptions([$sel1, $sel2]);
     $js .= "</script>\n";

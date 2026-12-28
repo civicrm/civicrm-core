@@ -228,7 +228,6 @@ class CRM_Core_DAOTest extends CiviUnitTestCase {
     [$inputSql, $inputParams, $expectSql] = $cases[0];
     $actualSql = CRM_Core_DAO::composeQuery($inputSql, $inputParams);
     $this->assertFalse(($expectSql == $actualSql));
-    unset($scope);
   }
 
   /**

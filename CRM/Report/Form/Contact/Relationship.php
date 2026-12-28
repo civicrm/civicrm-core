@@ -651,10 +651,6 @@ class CRM_Report_Form_Contact_Relationship extends CRM_Report_Form {
     $this->formatDisplay($rows);
     $this->doTemplateAssignment($rows);
 
-    if (!empty($originalRelationshipTypeIdValue)) {
-      // Store its old value, CRM-5837.
-      $this->_params['relationship_type_id_value'] = $originalRelationshipTypeIdValue;
-    }
     $this->endPostProcess($rows);
   }
 

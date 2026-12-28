@@ -142,6 +142,7 @@ class CRM_Utils_FileTest extends CiviUnitTestCase {
     }
 
     // If $abort=TRUE, then it prints+abends.
+    $capture = '';
     try {
       try {
         ob_start();

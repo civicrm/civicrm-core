@@ -42,7 +42,7 @@ class Data {
         throw new RuntimeException("Cannot load test_data.mysql. Aborting.");
       }
 
-      unset($query, $query2, $query3);
+      unset($query2, $query3);
 
       \Civi\Test::schema()->setStrict(TRUE);
       \Civi::reset();

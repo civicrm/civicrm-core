@@ -28,6 +28,7 @@
  * @return string
  */
 function smarty_modifier_print_array($var, $depth = 0, $length = 40) {
+  $results = '';
 
   switch (gettype($var)) {
     case 'array':
