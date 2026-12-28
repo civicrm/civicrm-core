@@ -507,6 +507,18 @@ INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUE
 (@country_id, 'KIN', 'Kinmen County'),
 (@country_id, 'LIE', 'Lienchiang County');
 
+-- Tanzania, United Republic of
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'TZ' LIMIT 1);
+UPDATE IGNORE civicrm_state_province SET name = 'Kigoma' WHERE country_id = @country_id AND name = 'Xigoma';
+UPDATE IGNORE civicrm_state_province SET name = 'Kusini Pemba' WHERE country_id = @country_id AND name = 'Rusini Pemba';
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, '18', 'Mwanza'),
+(@country_id, '27', 'Geita'),
+(@country_id, '28', 'Katavi'),
+(@country_id, '29', 'Njombe'),
+(@country_id, '30', 'Simiyu'),
+(@country_id, '31', 'Songwe');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
