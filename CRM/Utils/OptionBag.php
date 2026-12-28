@@ -81,6 +81,7 @@ class CRM_Utils_OptionBag implements ArrayAccess, IteratorAggregate, Countable {
    *   true on success or false on failure.
    *   The return value will be casted to boolean if non-boolean was returned.
    */
+  #[\ReturnTypeWillChange]
   public function offsetExists($offset) {
     return array_key_exists($offset, $this->data);
   }
@@ -96,6 +97,7 @@ class CRM_Utils_OptionBag implements ArrayAccess, IteratorAggregate, Countable {
    * @return mixed
    *   Can return all value types.
    */
+  #[\ReturnTypeWillChange]
   public function offsetGet($offset) {
     return $this->data[$offset];
   }
@@ -111,6 +113,7 @@ class CRM_Utils_OptionBag implements ArrayAccess, IteratorAggregate, Countable {
    * @param mixed $value
    *   The value to set.
    */
+  #[\ReturnTypeWillChange]
   public function offsetSet($offset, $value) {
     $this->data[$offset] = $value;
   }
@@ -123,6 +126,7 @@ class CRM_Utils_OptionBag implements ArrayAccess, IteratorAggregate, Countable {
    * @param mixed $offset
    *   The offset to unset.
    */
+  #[\ReturnTypeWillChange]
   public function offsetUnset($offset) {
     unset($this->data[$offset]);
   }
@@ -136,6 +140,7 @@ class CRM_Utils_OptionBag implements ArrayAccess, IteratorAggregate, Countable {
    *   An instance of an object implementing Iterator or
    *   Traversable
    */
+  #[\ReturnTypeWillChange]
   public function getIterator() {
     return new ArrayIterator($this->data);
   }
@@ -149,6 +154,7 @@ class CRM_Utils_OptionBag implements ArrayAccess, IteratorAggregate, Countable {
    *   The custom count as an integer.
    *   The return value is cast to an integer.
    */
+  #[\ReturnTypeWillChange]
   public function count() {
     return count($this->data);
   }
