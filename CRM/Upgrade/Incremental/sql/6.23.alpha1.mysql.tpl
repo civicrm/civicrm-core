@@ -227,6 +227,14 @@ UPDATE IGNORE civicrm_state_province SET name = 'Suðurland' WHERE country_id = 
 UPDATE IGNORE civicrm_state_province SET name = 'Suðurnes' WHERE country_id = @country_id AND name = 'Suournes';
 UPDATE IGNORE civicrm_state_province SET name = 'Vestfirðir' WHERE country_id = @country_id AND name = 'Vestfirolr';
 
+-- Indonesia
+SET @country_id := (SELECT id FROM civicrm_country WHERE iso_code = 'ID' LIMIT 1);
+INSERT IGNORE INTO civicrm_state_province (country_id, abbreviation, name) VALUES
+(@country_id, 'PD', 'Papua Barat Daya'),
+(@country_id, 'PE', 'Papua Pengunungan'),
+(@country_id, 'PS', 'Papua Selatan'),
+(@country_id, 'PT', 'Papua Tengah');
+
 -- Ensure OptionValue boolean columns contain no NULLs before making them NOT NULL
 UPDATE `civicrm_option_value` SET `is_default` = 0 WHERE `is_default` IS NULL;
 UPDATE `civicrm_option_value` SET `is_optgroup` = 0 WHERE `is_optgroup` IS NULL;
