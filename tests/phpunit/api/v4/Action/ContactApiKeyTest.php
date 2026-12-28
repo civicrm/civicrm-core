@@ -200,9 +200,6 @@ class ContactApiKeyTest extends Api4TestBase implements TransactionalInterface {
     \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
     $key = \CRM_Utils_String::createRandom(16, \CRM_Utils_String::ALPHANUMERIC);
     $isSafe = function ($mixed) use ($key) {
-      if ($mixed instanceof \Civi\Api4\Generic\Result) {
-        $mixed = $mixed->getArrayCopy();
-      }
       return !str_contains(json_encode($mixed), $key);
     };
 
