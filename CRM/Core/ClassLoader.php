@@ -152,11 +152,13 @@ class CRM_Core_ClassLoader {
   }
 
   public function loadClass($class) {
+    // We are trying to get rid of these deprecated exception aliases!
     if ($class === 'CiviCRM_API3_Exception' || $class === 'API_Exception') {
-      //call internal error class api/Exception first
-      // allow api/Exception class call external error class
-      // CiviCRM_API3_Exception
+      // Load first, in case an error handler converts the deprecation to an exception.
       require_once 'api/Exception.php';
+      if (\Civi\Core\Container::isContainerBooted()) {
+        CRM_Core_Error::deprecatedWarning("Deprecated class $class, use CRM_Core_Exception.");
+      }
     }
     if ($class === 'API_Wrapper') {
       require_once 'api/Wrapper.php';
