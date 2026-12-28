@@ -3239,7 +3239,7 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1204, "X", "Gävleborgs län"),
 (1204, "N", "Hallands län"),
 (1204, "Z", "Jämtlands län"),
-(1204, "F", "Jönkopings län"),
+(1204, "F", "Jönköpings län"),
 (1204, "H", "Kalmar län"),
 (1204, "G", "Kronobergs län"),
 (1204, "BD", "Norrbottens län"),
