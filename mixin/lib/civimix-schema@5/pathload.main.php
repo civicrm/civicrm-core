@@ -21,7 +21,11 @@ if (!interface_exists(__NAMESPACE__ . '\SchemaHelperInterface')) {
 if (!function_exists(__NAMESPACE__ . '\loadClass')) {
 
   function loadClass(string $class) {
-    return $GLOBALS['CiviMixSchema']->loadClass($class);
+    // PHP destroys globals before it runs the destructors of objects held elsewhere,
+    // and those destructors may still trigger autoloading.
+    if (isset($GLOBALS['CiviMixSchema'])) {
+      return $GLOBALS['CiviMixSchema']->loadClass($class);
+    }
   }
 
   spl_autoload_register(__NAMESPACE__ . '\loadClass');

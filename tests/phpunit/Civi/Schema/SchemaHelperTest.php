@@ -5,6 +5,23 @@ namespace Civi\Schema;
 class SchemaHelperTest extends \CiviUnitTestCase {
 
   /**
+   * Autoloading still works after the CiviMixSchema global has been destroyed.
+   *
+   * At shutdown PHP clears globals before running the destructors of objects
+   * held elsewhere, and those destructors can trigger autoloading.
+   */
+  public function testAutoloadWithoutCiviMixSchemaGlobal(): void {
+    $civiMixSchema = $GLOBALS['CiviMixSchema'];
+    unset($GLOBALS['CiviMixSchema']);
+    try {
+      $this->assertFalse(class_exists('CiviMix\\Schema\\NoSuchClass\\DAO'));
+    }
+    finally {
+      $GLOBALS['CiviMixSchema'] = $civiMixSchema;
+    }
+  }
+
+  /**
    * Generating SQL must not alter the database.
    */
   public function testGenerateInstallSqlHasNoSideEffects(): void {
