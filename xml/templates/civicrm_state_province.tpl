@@ -2187,6 +2187,8 @@ INSERT INTO civicrm_state_province (`country_id`, `abbreviation`, `name`) VALUES
 (1118, "XN", "Xaisomboun"),
 (1118, "XE", "Xekong"),
 (1118, "XI", "Xiangkhouang"),
+(1120, "AK", "Akkar"),
+(1120, "BH", "Baalbek-Hermel"),
 (1120, "BA", "Beirut"),
 (1120, "BI", "Beqaa"),
 (1120, "JL", "Mount Lebanon"),
