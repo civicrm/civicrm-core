@@ -59,6 +59,39 @@ class CRM_Core_Payment_PaypalProTest extends CiviUnitTestCase {
   }
 
   /**
+   * Updating billing details sends the country code and postal code in the right fields.
+   *
+   * @throws \Civi\Payment\Exception\PaymentProcessorException
+   */
+  public function testUpdateSubscriptionBillingInfo(): void {
+    $this->createMockHandler(['TIMESTAMP=2026%2d12%2d29T04%3a05%3a11Z&ACK=Success&VERSION=3&PROFILEID=I%2dABC123']);
+    $this->setUpClientWithHistoryContainer();
+    $this->processor->setGuzzleClient($this->getGuzzleClient());
+    $message = '';
+    $this->assertTrue($this->processor->updateSubscriptionBillingInfo($message, [
+      'subscriptionId' => 'I-ABC123',
+      'amount' => 10,
+      'credit_card_type' => 'Visa',
+      'credit_card_number' => '4444333322221111',
+      'month' => 8,
+      'year' => 2032,
+      'cvv2' => '123',
+      'first_name' => 'John',
+      'last_name' => "O'Connor",
+      'street_address' => '8 Hobbitton Road',
+      'city' => 'The Shire',
+      'state_province' => 'Illinois',
+      'postal_code' => '5010',
+      'country_id' => 1228,
+      'country' => 'United States',
+    ]));
+    $request = [];
+    parse_str($this->getRequestBodies()[0], $request);
+    $this->assertSame('US', $request['COUNTRYCODE']);
+    $this->assertSame('5010', $request['ZIP']);
+  }
+
+  /**
    * Get some basic billing parameters.
    *
    * These are what are entered by the form-filler.

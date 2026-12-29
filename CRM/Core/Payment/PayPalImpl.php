@@ -1007,8 +1007,8 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
       $args['STREET'] = $params['street_address'];
       $args['CITY'] = $params['city'];
       $args['STATE'] = $params['state_province'];
-      $args['COUNTRYCODE'] = $params['postal_code'];
-      $args['ZIP'] = $params['country'];
+      $args['COUNTRYCODE'] = empty($params['country_id']) ? NULL : CRM_Core_PseudoConstant::countryIsoCode($params['country_id']);
+      $args['ZIP'] = $params['postal_code'];
 
       $result = $this->invokeAPI($args);
 
