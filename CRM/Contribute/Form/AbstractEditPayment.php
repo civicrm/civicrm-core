@@ -126,13 +126,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
   public $_options;
 
   /**
-   * Stores the honor id
-   *
-   * @var int
-   */
-  public $_honorID = NULL;
-
-  /**
    * Array of payment related fields to potentially display on this form (generally credit card or debit card fields).
    *
    * Note that this is not accessed in core except in a function that could use
