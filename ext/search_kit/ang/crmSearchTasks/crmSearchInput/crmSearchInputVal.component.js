@@ -155,8 +155,10 @@
         }
 
         if (!['>', '<', '>=', '<='].includes(ctrl.op)) {
-          // Only use option list if the field has a "name" suffix
-          if (field.options && (!field.suffixes || field.suffixes.includes('name'))) {
+          // Only use option list if the field has a "name" suffix, or is an extra field (e.g. search segments).
+          // Others with no "name" suffix may be FKs (e.g. country) which use an autocomplete instead.
+          // Keep in sync with searchMeta.loadFieldOptions()
+          if (field.options && (!field.suffixes || field.suffixes.includes('name') || field.type === 'Extra')) {
             return '~/crmSearchTasks/crmSearchInput/select.html';
           }
           if (field.fk_entity || field.name === 'id') {

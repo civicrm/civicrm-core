@@ -583,10 +583,15 @@
               entity.optionsLoaded = false;
               entitiesToLoad[entityName] = [entityName, 'getFields', {
                 loadOptions: ['id', 'name', 'label', 'description', 'color', 'icon'],
-                // For fields with both an FK and an option list, prefer the FK
+                // For FK fields with an option list but no :name suffix (e.g. country), prefer the FK
                 // because it's more efficient to render an autocomplete than to
                 // pre-load potentially thousands of options into a select dropdown.
-                where: [['options', '!=', false], ['suffixes', 'CONTAINS', 'name']],
+                // Extra fields (e.g. search segments) do need their options, even without a :name suffix.
+                // Keep in sync with crmSearchInputVal.getTemplate()
+                where: [
+                  ['options', '!=', false],
+                  ['OR', [['suffixes', 'CONTAINS', 'name'], ['type', '=', 'Extra']]]
+                ],
                 select: ['options']
               }, {name: 'options'}];
             }
