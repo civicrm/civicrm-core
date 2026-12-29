@@ -311,8 +311,8 @@ class CRM_Upgrade_Incremental_Base {
     }
     foreach (array_merge($disabled, $uninstalled) as $key) {
       $info = $system->getMapper()->keyToInfo($key);
-      $path = $system->getMapper()->keyToPath($key);
-      $system->getClassLoader()->installExtension($info, dirname($path));
+      $path = $system->getMapper()->keyToBasePath($key);
+      $system->getClassLoader()->installExtension($info, $path);
     }
     return TRUE;
   }
