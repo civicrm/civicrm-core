@@ -13,6 +13,8 @@ namespace Civi\Api4;
 /**
  * CustomGroup entity.
  *
+ * @method static Action\CustomGroup\GetSearchKit getSearchKit(bool $checkPermissions = TRUE)
+ *
  * @see https://docs.civicrm.org/user/en/latest/organising-your-data/creating-custom-fields/
  * @searchable secondary
  * @orderBy weight

@@ -22,6 +22,8 @@ use Civi\Api4\Action\Mailing\Submit;
  *
  * Mailing entities store the contents and settings for bulk mails.
  *
+ * @method static ProcessQueue processQueue(bool $checkPermissions = TRUE)
+ *
  * @searchable secondary
  * @see https://docs.civicrm.org/user/en/latest/email/what-is-civimail/
  * @since 5.48
