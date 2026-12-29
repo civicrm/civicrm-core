@@ -117,6 +117,7 @@
 
 .crm-container .pagination {
   display: inline-block;
+  isolation: isolate; /* keep the z-index of page buttons from showing over popups */
   padding-left: 0;
   margin: var(--crm-padding-reg) 0;
   border-radius: var(--crm-l-radius);
