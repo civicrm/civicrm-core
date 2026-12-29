@@ -567,7 +567,8 @@ class CRM_Core_Payment_AuthorizeNet extends CRM_Core_Payment {
    * @param string $message
    * @param array $params
    *
-   * @return bool|object
+   * @return bool
+   *   TRUE on success (PaymentProcessorException otherwise)
    *
    * @throws \Civi\Payment\Exception\PaymentProcessorException
    */

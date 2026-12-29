@@ -982,10 +982,14 @@ class CRM_Core_Payment_PayPalImpl extends CRM_Core_Payment {
   }
 
   /**
+   * Update the billing details for a recurring contribution at PayPal.
+   *
    * @param string $message
    * @param array $params
    *
-   * @return array|bool|object
+   * @return bool
+   *   TRUE on success, FALSE if this PayPal type cannot update billing details.
+   *
    * @throws \Civi\Payment\Exception\PaymentProcessorException
    */
   public function updateSubscriptionBillingInfo(&$message = '', $params = []) {
