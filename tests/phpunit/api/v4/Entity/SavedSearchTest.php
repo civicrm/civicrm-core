@@ -381,4 +381,42 @@ class SavedSearchTest extends Api4TestBase implements TransactionalInterface {
     $this->assertArrayHasKey($savedSearch['id'], $getWith);
   }
 
+  /**
+   * Form values are stored as entered, so that they come back unchanged from the api
+   * and mean the same thing to code which reads them straight from the database.
+   */
+  public function testFormValuesAreNotHtmlEncoded(): void {
+    $formValues = [
+      'join' => ['Contact_Email_contact_id_01' => 'Emails <primary> & "other"'],
+      'age' => ['>=' => '<b>18</b>'],
+      'sort_name' => 'a < b > c',
+    ];
+    $id = $this->createTestRecord('SavedSearch', [
+      'api_entity' => 'Contact',
+      'form_values' => $formValues,
+    ])['id'];
+    $this->assertSame($formValues, $this->getStoredFormValues($id));
+    $this->assertSame($formValues, $this->getFormValuesFromApi($id));
+
+    $formValues['sort_name'] = 'c > b < a';
+    SavedSearch::update(FALSE)
+      ->addWhere('id', '=', $id)
+      ->addValue('form_values', $formValues)
+      ->execute();
+    $this->assertSame($formValues, $this->getStoredFormValues($id));
+    $this->assertSame($formValues, $this->getFormValuesFromApi($id));
+  }
+
+  private function getStoredFormValues(int $id): array {
+    $stored = \CRM_Core_DAO::singleValueQuery('SELECT form_values FROM civicrm_saved_search WHERE id = %1', [1 => [$id, 'Integer']]);
+    return \CRM_Utils_String::unserialize($stored);
+  }
+
+  private function getFormValuesFromApi(int $id): array {
+    return SavedSearch::get(FALSE)
+      ->addSelect('form_values')
+      ->addWhere('id', '=', $id)
+      ->execute()->single()['form_values'];
+  }
+
 }
