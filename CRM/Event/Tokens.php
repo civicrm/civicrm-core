@@ -44,6 +44,22 @@ class CRM_Event_Tokens extends CRM_Core_EntityTokens {
         'data_type' => 'String',
         'audience' => 'user',
       ],
+      'start_day' => [
+        'title' => ts('Event Start Day'),
+        'name' => 'start_day',
+        'type' => 'calculated',
+        'options' => NULL,
+        'data_type' => 'String',
+        'audience' => 'user',
+      ],
+      'end_day' => [
+        'title' => ts('Event End Day'),
+        'name' => 'end_day',
+        'type' => 'calculated',
+        'options' => NULL,
+        'data_type' => 'String',
+        'audience' => 'user',
+      ],
       'info_url' => [
         'title' => ts('Event Info URL'),
         'name' => 'info_url',
@@ -196,6 +212,7 @@ class CRM_Event_Tokens extends CRM_Core_EntityTokens {
           'allow_selfcancelxfer:label',
           'selfcancelxfer_time',
           'is_public:label',
+          'event_tz',
           'is_share',
           'is_share:label',
           'requires_approval',
@@ -214,6 +231,12 @@ class CRM_Event_Tokens extends CRM_Core_EntityTokens {
       $tokens['registration_url']['text/html'] = \CRM_Utils_System::url('civicrm/event/register', 'reset=1&id=' . $eventID, TRUE, NULL, FALSE, TRUE);
       $tokens['start_date']['text/html'] = !empty($event['start_date']) ? new DateTime($event['start_date']) : '';
       $tokens['end_date']['text/html'] = !empty($event['end_date']) ? new DateTime($event['end_date']) : '';
+      $tokens['start_day']['text/plain'] = !empty($event['start_date'])
+        ? (new DateTime($event['start_date'], new DateTimeZone($event['event_tz'] ?: date_default_timezone_get())))->format('l')
+        : '';
+      $tokens['end_day']['text/plain'] = !empty($event['end_date'])
+        ? (new DateTime($event['end_date'], new DateTimeZone($event['event_tz'] ?: date_default_timezone_get())))->format('l')
+        : '';
       $tokens['contact_email']['text/html'] = $event['loc_block_id.email_id.email'];
       $tokens['contact_phone']['text/html'] = $event['loc_block_id.phone_id.phone'];
 
