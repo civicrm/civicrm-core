@@ -142,6 +142,8 @@ class CRM_Utils_API_HTMLInputCoder extends CRM_Utils_API_AbstractFieldCoder {
         // Word Replacements
         'find_word',
         'replace_word',
+        // SavedSearch, ReportInstance
+        'form_values',
       ];
       foreach (CRM_Core_BAO_CustomGroup::getAll() as $customGroup) {
         foreach ($customGroup['fields'] as $customField) {
