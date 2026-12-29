@@ -29,6 +29,48 @@
 class CRM_Event_Badge {
 
   /**
+   * @var array
+   */
+  public $style;
+
+  /**
+   * Name of a label format, or its definition.
+   *
+   * @var string|array
+   */
+  public $format;
+
+  /**
+   * @var string
+   */
+  public $imgExtension;
+
+  /**
+   * @var int
+   */
+  public $imgRes;
+
+  /**
+   * @var CRM_Event_BAO_Event|null
+   */
+  public $event;
+
+  /**
+   * @var bool
+   */
+  public $debug;
+
+  /**
+   * @var int|string
+   */
+  public $border;
+
+  /**
+   * @var CRM_Utils_PDF_Label
+   */
+  public $pdf;
+
+  /**
    */
   public function __construct() {
     $this->style = [
