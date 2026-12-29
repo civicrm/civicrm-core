@@ -121,8 +121,8 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * Replace a token with the new preferred option.
    */
   public function replaceTokenInTemplate(string $workflowName, string $old, string $new): void {
-    $oldToken = '{' . $old . '}';
-    $newToken = '{' . $new . '}';
+    $oldToken = $this->wrapToken($old);
+    $newToken = $this->wrapToken($new);
     CRM_Core_DAO::executeQuery("UPDATE civicrm_msg_template
       SET
         msg_text = REPLACE(msg_text, '$oldToken', '$newToken'),
@@ -130,14 +130,15 @@ class CRM_Upgrade_Incremental_MessageTemplates {
         msg_html = REPLACE(msg_html, '$oldToken', '$newToken')
       WHERE workflow_name = '$workflowName'
     ");
+    $this->replaceTokenInTranslations("workflow_name = '$workflowName'", $oldToken, $newToken);
   }
 
   /**
    * Replace a token with the new preferred option in non-workflow templates.
    */
   public function replaceTokenInMessageTemplates(string $old, string $new): void {
-    $oldToken = '{' . $old . '}';
-    $newToken = '{' . $new . '}';
+    $oldToken = $this->wrapToken($old);
+    $newToken = $this->wrapToken($new);
     CRM_Core_DAO::executeQuery("UPDATE civicrm_msg_template
       SET
         msg_text = REPLACE(msg_text, '$oldToken', '$newToken'),
@@ -145,14 +146,55 @@ class CRM_Upgrade_Incremental_MessageTemplates {
         msg_html = REPLACE(msg_html, '$oldToken', '$newToken')
       WHERE workflow_name IS NULL
     ");
+    $this->replaceTokenInTranslations('workflow_name IS NULL', $oldToken, $newToken);
+  }
+
+  /**
+   * Wrap a token, or other Smarty expression, in braces for replacement.
+   *
+   * An empty string stays empty, so the old token is removed. A value that is
+   * already wrapped is left as it is.
+   *
+   * @internal
+   *
+   * @param string $token
+   *
+   * @return string
+   */
+  private function wrapToken(string $token): string {
+    if ($token === '' || (str_starts_with($token, '{') && str_ends_with($token, '}'))) {
+      return $token;
+    }
+    return '{' . $token . '}';
+  }
+
+  /**
+   * Replace a token in the translations of the matching message templates.
+   *
+   * Active and draft translations are both updated.
+   *
+   * @internal
+   *
+   * @param string $templateWhere
+   *   SQL condition on civicrm_msg_template selecting the templates.
+   * @param string $oldToken
+   * @param string $newToken
+   */
+  private function replaceTokenInTranslations(string $templateWhere, string $oldToken, string $newToken): void {
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_translation
+      SET string = REPLACE(string, '$oldToken', '$newToken')
+      WHERE entity_table = 'civicrm_msg_template'
+        AND entity_field IN ('msg_text', 'msg_subject', 'msg_html')
+        AND entity_id IN (SELECT id FROM civicrm_msg_template WHERE $templateWhere)
+    ");
   }
 
   /**
    * Replace a token with the new preferred option.
    */
   public function replaceTokenInActionSchedule(string $old, string $new): void {
-    $oldToken = '{' . $old . '}';
-    $newToken = '{' . $new . '}';
+    $oldToken = $this->wrapToken($old);
+    $newToken = $this->wrapToken($new);
     CRM_Core_DAO::executeQuery("UPDATE civicrm_action_schedule
       SET
         body_text = REPLACE(body_text, '$oldToken', '$newToken'),
@@ -165,8 +207,8 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * Replace a token with the new preferred option in a print label.
    */
   public function replaceTokenInPrintLabel(string $old, string $new): void {
-    $oldToken = '{' . $old . '}';
-    $newToken = '{' . $new . '}';
+    $oldToken = $this->wrapToken($old);
+    $newToken = $this->wrapToken($new);
     CRM_Core_DAO::executeQuery("UPDATE civicrm_print_label
       SET
         data = REPLACE(data, '$oldToken', '$newToken')
@@ -179,8 +221,8 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * @throws \CRM_Core_Exception
    */
   public function replaceTokenInGreetingOptions(string $old, string $new): void {
-    $oldToken = '{' . $old . '}';
-    $newToken = '{' . $new . '}';
+    $oldToken = $this->wrapToken($old);
+    $newToken = $this->wrapToken($new);
     $options = (array) Civi\Api4\OptionValue::get(FALSE)
       ->addWhere('option_group_id:name', 'IN', ['email_greeting', 'postal_greeting', 'addressee'])
       ->setSelect(['id'])->execute()->indexBy('id');

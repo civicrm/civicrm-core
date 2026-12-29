@@ -2,6 +2,7 @@
 
 use Civi\Api4\ActionSchedule;
 use Civi\Api4\MessageTemplate;
+use Civi\Api4\Translation;
 
 /**
  * @group headless
@@ -10,7 +11,10 @@ class CRM_Upgrade_Incremental_BaseTest extends CiviUnitTestCase {
   use CRMTraits_Custom_CustomDataTrait;
 
   public function tearDown(): void {
-    $this->quickCleanup(['civicrm_saved_search', 'civicrm_action_schedule']);
+    $this->quickCleanup(['civicrm_saved_search', 'civicrm_action_schedule', 'civicrm_translation']);
+    if ($this->getTestEntityID('MessageTemplate')) {
+      MessageTemplate::delete(FALSE)->addWhere('id', '=', $this->getTestEntityID('MessageTemplate'))->execute();
+    }
     $this->revertTemplateToReservedTemplate();
     parent::tearDown();
   }
@@ -60,6 +64,129 @@ class CRM_Upgrade_Incremental_BaseTest extends CiviUnitTestCase {
     $messages = $check->checkTokens();
     $this->assertEmpty($messages);
     $this->revertTemplateToReservedTemplate('contribution_invoice_receipt');
+  }
+
+  /**
+   * Test that a token replacement also updates the template's translations.
+   */
+  public function testMessageTemplateTranslationStringReplace(): void {
+    $invoiceTemplateID = MessageTemplate::get(FALSE)
+      ->addWhere('workflow_name', '=', 'contribution_invoice_receipt')
+      ->addWhere('is_default', '=', TRUE)
+      ->execute()->single()['id'];
+    $otherTemplateID = MessageTemplate::get(FALSE)
+      ->addWhere('workflow_name', '=', 'contribution_online_receipt')
+      ->addWhere('is_default', '=', TRUE)
+      ->execute()->single()['id'];
+    Translation::save(FALSE)->setRecords([
+      ['entity_id' => $invoiceTemplateID, 'entity_field' => 'msg_html', 'status_id:name' => 'active', 'string' => 'Bonjour {$display_name}'],
+      ['entity_id' => $invoiceTemplateID, 'entity_field' => 'msg_subject', 'status_id:name' => 'draft', 'string' => 'Facture {$display_name}'],
+      ['entity_id' => $otherTemplateID, 'entity_field' => 'msg_html', 'status_id:name' => 'active', 'string' => 'Merci {$display_name}'],
+    ])->setDefaults([
+      'entity_table' => 'civicrm_msg_template',
+      'language' => 'fr_FR',
+    ])->execute();
+    $check = new CRM_Utils_Check_Component_Tokens();
+    $this->assertNotEmpty($check->checkTokens());
+
+    (new CRM_Upgrade_Incremental_MessageTemplates('5.61.0'))->replaceTokenInTemplate('contribution_invoice_receipt', '$display_name', 'contact.display_name');
+
+    $translations = Translation::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_msg_template')
+      ->addOrderBy('id')
+      ->execute()->column('string');
+    $this->assertSame(['Bonjour {contact.display_name}', 'Facture {contact.display_name}', 'Merci {$display_name}'], $translations);
+    $this->assertEmpty($check->checkTokens());
+  }
+
+  /**
+   * Test a replacement whose arguments already have braces, as in the 6.15 upgrade.
+   */
+  public function testMessageTemplateStringReplaceBracedArguments(): void {
+    $templateID = $this->setDefaultTemplateHtml('contribution_online_receipt', 'Price {contribution_product.price|crmMoney}');
+    $this->createTestEntity('Translation', [
+      'entity_table' => 'civicrm_msg_template',
+      'entity_id' => $templateID,
+      'entity_field' => 'msg_html',
+      'language' => 'fr_FR',
+      'status_id:name' => 'active',
+      'string' => 'Prix {contribution_product.price|crmMoney}',
+    ]);
+
+    (new CRM_Upgrade_Incremental_MessageTemplates('6.15.beta1'))->replaceTokenInTemplate('contribution_online_receipt', '{contribution_product.price|crmMoney}', '{contribution_product.product_id.price|crmMoney}');
+
+    $this->assertSame('Price {contribution_product.product_id.price|crmMoney}', MessageTemplate::get(FALSE)
+      ->addWhere('id', '=', $templateID)
+      ->execute()->single()['msg_html']);
+    $this->assertSame('Prix {contribution_product.product_id.price|crmMoney}', Translation::get(FALSE)
+      ->addWhere('entity_id', '=', $templateID)
+      ->execute()->single()['string']);
+  }
+
+  /**
+   * Test an empty replacement removes the token, as in the 6.13 upgrade.
+   */
+  public function testMessageTemplateStringReplaceEmpty(): void {
+    $templateID = $this->setDefaultTemplateHtml('membership_autorenew_billing', 'Hello {$email} end');
+    $this->createTestEntity('Translation', [
+      'entity_table' => 'civicrm_msg_template',
+      'entity_id' => $templateID,
+      'entity_field' => 'msg_html',
+      'language' => 'fr_FR',
+      'status_id:name' => 'active',
+      'string' => 'Merci {$email} fin',
+    ]);
+
+    (new CRM_Upgrade_Incremental_MessageTemplates('6.13.alpha1'))->replaceTokenInTemplate('membership_autorenew_billing', '$email', '');
+
+    $this->assertSame('Hello  end', MessageTemplate::get(FALSE)
+      ->addWhere('id', '=', $templateID)
+      ->execute()->single()['msg_html']);
+    $this->assertSame('Merci  fin', Translation::get(FALSE)
+      ->addWhere('entity_id', '=', $templateID)
+      ->execute()->single()['string']);
+  }
+
+  /**
+   * Set the html of a workflow's default template.
+   *
+   * @param string $workflowName
+   * @param string $html
+   *
+   * @return int
+   *   The default template's id.
+   */
+  private function setDefaultTemplateHtml(string $workflowName, string $html): int {
+    return MessageTemplate::update(FALSE)
+      ->addWhere('workflow_name', '=', $workflowName)
+      ->addWhere('is_default', '=', TRUE)
+      ->addValue('msg_html', $html)
+      ->execute()->single()['id'];
+  }
+
+  /**
+   * Test that a token replacement in non-workflow templates also updates their translations.
+   */
+  public function testMessageTemplatesTranslationStringReplace(): void {
+    $template = $this->createTestEntity('MessageTemplate', [
+      'msg_title' => 'Newsletter',
+      'msg_subject' => 'News',
+      'msg_html' => '{contribution.status}',
+    ]);
+    $this->createTestEntity('Translation', [
+      'entity_table' => 'civicrm_msg_template',
+      'entity_id' => $template['id'],
+      'entity_field' => 'msg_html',
+      'language' => 'fr_FR',
+      'status_id:name' => 'active',
+      'string' => 'Statut {contribution.status}',
+    ]);
+
+    (new CRM_Upgrade_Incremental_MessageTemplates('5.61.0'))->replaceTokenInMessageTemplates('contribution.status', 'contribution.contribution_status_id:label');
+
+    $this->assertSame('Statut {contribution.contribution_status_id:label}', Translation::get(FALSE)
+      ->addWhere('entity_id', '=', $template['id'])
+      ->execute()->single()['string']);
   }
 
   /**
