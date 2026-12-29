@@ -276,6 +276,10 @@ class Admin {
             // DAO fields: use title instead of label since it represents the id (title usually ends in ID but label does not)
             else {
               $entity['fields'][$index]['label'] = $field['title'];
+              // Multivalued pseudo-fields (e.g. Activity.target_contact_id) do not support implicit joins
+              if (!empty($field['serialize'])) {
+                continue;
+              }
             }
             foreach ($labelFields as $labelField) {
               // Add the label field from the other entity to this entity's list of fields

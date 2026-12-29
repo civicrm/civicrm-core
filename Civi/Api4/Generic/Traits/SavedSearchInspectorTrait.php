@@ -733,7 +733,8 @@ trait SavedSearchInspectorTrait {
       if (!empty($field['implicit_join']) && empty($field['custom_field_id'])) {
         $field = $this->getField(substr($expr->getAlias(), 0, -1 - strlen($field['name'])));
       }
-      return $label . $field['label'];
+      // The search may refer to a field which does not exist, e.g. a deleted custom field
+      return $label . ($field['label'] ?? $expr->getExpr());
     }
     else {
       return NULL;

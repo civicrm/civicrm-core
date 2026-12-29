@@ -638,4 +638,23 @@ class SearchDisplayTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     }
   }
 
+  /**
+   * A saved search may still select a field which cannot be joined.
+   */
+  public function testGetDefaultWithUnknownField(): void {
+    $display = SearchDisplay::getDefault(FALSE)
+      ->setSavedSearch([
+        'api_entity' => 'Activity',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['source_contact_id.sort_name', 'target_contact_id.sort_name'],
+        ],
+      ])
+      ->execute()->single();
+
+    $columns = array_column($display['settings']['columns'], NULL, 'key');
+    $this->assertSame('source_contact_id', $columns['source_contact_id.sort_name']['link']['join']);
+    $this->assertSame('target_contact_id.sort_name', $columns['target_contact_id.sort_name']['label']);
+  }
+
 }
