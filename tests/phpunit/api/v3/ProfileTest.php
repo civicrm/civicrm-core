@@ -526,7 +526,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'contact_id' => $contactId,
     ], $updateParams);
 
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
 
     $getParams = [
       'profile_id' => $this->_profileID,
@@ -539,7 +539,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     }
     unset($params['email-primary']);
     $params['email-Primary'] = 'my@mail.com';
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
     $profileDetails = $this->callAPIV3Success('profile', 'get', $getParams);
     $this->assertSame('my@mail.com', $profileDetails['values']['email-Primary']);
   }
@@ -596,7 +596,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
    */
   public function testProfileSubmitMembershipBatch(): void {
     $this->_contactID = $this->individualCreate();
-    $this->callAPIV3Success('profile', 'submit', [
+    $this->callAPIV3Deprecated('profile', 'submit', [
       'profile_id' => 'membership_batch_entry',
       'financial_type_id' => $this->getFinancialTypeID('Donation'),
       'membership_type' => $this->_membershipTypeID,
@@ -650,7 +650,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     ]);
     $this->_profileID = $profile['id'];
 
-    $this->callAPIV3Success('profile', 'submit', [
+    $this->callAPIV3Deprecated('profile', 'submit', [
       'profile_id' => $this->_profileID,
       'contact_id' => $contactID,
       'membership_type' => $this->_membershipTypeID,
@@ -678,7 +678,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       'activity_status_id' => '2',
     ];
     $profileParams = array_merge($params, $updateParams);
-    $this->callAPIV3Success('profile', 'submit', $profileParams);
+    $this->callAPIV3Deprecated('profile', 'submit', $profileParams);
     $result = $this->callAPIV3Success('profile', 'get', $params)['values'];
 
     foreach ($updateParams as $profileField => $value) {
@@ -706,10 +706,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       "state_province-$homeLocationTypeID" => '1000',
     ];
 
-    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($params, &$result) {
-      $result = $this->callAPIV3Success('profile', 'apply', $params);
-    });
-    $this->assertNotEmpty($deprecations);
+    $result = $this->callAPIV3Deprecated('profile', 'apply', $params);
 
     // Expected field values
     $expected['contact'] = [
@@ -773,19 +770,19 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     $tag_2 = $this->callAPISuccess('tag', 'create', ['name' => 'def'])['id'];
 
     $params['tag'] = "$tag_1,$tag_2";
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
 
     $tags = $this->callAPISuccess('entityTag', 'get', ['entity_id' => $contactId]);
     $this->assertSame(2, $tags['count']);
 
     $params['tag'] = [$tag_1];
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
 
     $tags = $this->callAPISuccess('entityTag', 'get', ['entity_id' => $contactId]);
     $this->assertSame(1, $tags['count']);
 
     $params['tag'] = '';
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
 
     $tags = $this->callAPISuccess('entityTag', 'get', ['entity_id' => $contactId]);
     $this->assertSame(0, $tags['count']);
@@ -813,7 +810,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
     ]);
 
     $params['note'] = 'Hello 123';
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
 
     $note = $this->callAPISuccessGetSingle('note', ['entity_id' => $contactId]);
     $this->assertSame('Hello 123', $note['note']);
@@ -843,10 +840,10 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
 
     $params['email_greeting'] = $emailGreetings['Customized']['value'];
     // Custom greeting should be required
-    $this->callAPIFailure('profile', 'submit', $params);
+    self::captureErrors(E_USER_DEPRECATED, fn() => $this->callAPIFailure('profile', 'submit', $params));
 
     $params['email_greeting_custom'] = 'Hello fool!';
-    $this->callAPIV3Success('profile', 'submit', $params);
+    $this->callAPIV3Deprecated('profile', 'submit', $params);
 
     // Api3 will not return custom greeting field so resorting to this
     $greeting = CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', $contactId, 'email_greeting_custom');
