@@ -22,49 +22,26 @@
  *   Date which needs to converted to human readable format.
  *
  * @param string|null $dateFormat
- *   A string per https://www.php.net/manual/en/function.strftime.php or
- *   one of our configured formats name - eg
- *    - dateformatDatetime
- *    - dateformatFull
- *    - dateformatPartial
- *    - dateformatTime
- *    - dateformatYear
- *    - dateformatFinancialBatch
- *    - dateformatshortdate
+ *   A configured format name, a strftime-style format, or an ICU style or pattern.
+ *   See \Civi\Core\Format::date().
+ * @param bool $onlyTime
+ *   Use the configured time format.
  *
  * @return string
- *   human readable date format | invalid date message
+ *   The formatted date. HTML entities in the format are decoded. An invalid format is logged and the date
+ *   shown in the default format.
  */
 function smarty_modifier_crmDate($dateString, ?string $dateFormat = NULL, bool $onlyTime = FALSE): string {
-  if ($dateFormat === 'Timestamp') {
-    return (string) strtotime($dateString);
+  if ($dateFormat !== NULL) {
+    // A date format never contains HTML entities on purpose, but an HTML editor may have encoded ICU's quotes as '&#39;'.
+    $dateFormat = html_entity_decode($dateFormat, ENT_QUOTES | ENT_HTML5, 'UTF-8');
   }
-  if ($dateString) {
-    $configuredFormats = [
-      'Datetime',
-      'Full',
-      'Partial',
-      'Time',
-      'Year',
-      'FinancialBatch',
-      'shortdate',
-    ];
-    if (in_array($dateFormat, $configuredFormats, TRUE)) {
-      $dateFormat = Civi::settings()->get('dateformat' . $dateFormat);
-    }
-    // this check needs to be type sensitive
-    // CRM-3689, CRM-2441
-    if ($dateFormat === 0) {
-      $dateFormat = NULL;
-    }
-    if ($onlyTime) {
-      $config = CRM_Core_Config::singleton();
-      $dateFormat = $config->dateformatTime;
-    }
-    if (is_int($dateString)) {
-      return CRM_Utils_Date::customFormatTs($dateString, $dateFormat);
-    }
-    return CRM_Utils_Date::customFormat($dateString, $dateFormat);
+  try {
+    return Civi::format()->date($dateString, $onlyTime ? 'Time' : $dateFormat);
   }
-  return '';
+  catch (CRM_Core_Exception $e) {
+    // An invalid format shouldn't stop the template rendering.
+    Civi::log()->warning('Invalid date format in template: {format}', ['format' => $dateFormat]);
+    return Civi::format()->date($dateString);
+  }
 }

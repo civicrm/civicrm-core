@@ -113,11 +113,29 @@ class StandardFilters {
     return (int) ((bool) $value);
   }
 
+  /**
+   * Format a date.
+   *
+   * A date format never contains HTML entities on purpose, but an HTML editor may have encoded ICU's quotes
+   * as `&#39;`, so the format is decoded first.
+   * An invalid format is logged and the date shown in the default format, so one bad token doesn't stop a message.
+   *
+   * @param mixed $value
+   * @param array $filter
+   * @param string $format
+   *
+   * @return mixed
+   */
   public static function crmDate($value, array $filter, string $format) {
     if ($value instanceof \DateTime) {
-      // @todo cludgey.
-      require_once 'CRM/Core/Smarty/plugins/modifier.crmDate.php';
-      return \smarty_modifier_crmDate($value->format('Y-m-d H:i:s'), $filter[1] ?? NULL);
+      $dateFormat = isset($filter[1]) ? html_entity_decode($filter[1], ENT_QUOTES | ENT_HTML5, 'UTF-8') : NULL;
+      try {
+        return \Civi::format()->date($value, $dateFormat);
+      }
+      catch (\CRM_Core_Exception $e) {
+        \Civi::log()->warning('Invalid date format in token: {format}', ['format' => $dateFormat]);
+        return \Civi::format()->date($value);
+      }
     }
     if ($value === '') {
       return $value;
