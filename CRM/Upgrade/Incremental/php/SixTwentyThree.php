@@ -127,10 +127,34 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     // The SMS Providers screen moved to the new civi_sms extension; enable it so existing sites keep it.
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
+    // The cache clear no longer TRUNCATEs civicrm_prevnext_cache, so its AUTO_INCREMENT is no longer
+    // reset and an int id could run out on busy sites. Empty the cache first so the ALTER is instant.
+    $this->addTask('Empty civicrm_prevnext_cache', 'emptyPrevNextCache');
+    $this->addTask('Change PrevNextCache.id to bigint', 'alterSchemaField', 'PrevNextCache', 'id', [
+      'title' => ts('Prev Next Cache ID'),
+      'sql_type' => 'bigint unsigned',
+      'input_type' => 'Number',
+      'required' => TRUE,
+      'add' => '3.4',
+      'primary_key' => TRUE,
+      'auto_increment' => TRUE,
+    ]);
   }
 
   public static function deleteNavigationSettingValues(): bool {
     \CRM_Core_DAO::executeQuery("DELETE FROM civicrm_setting WHERE name = 'navigation' AND contact_id IS NOT NULL;");
+    return TRUE;
+  }
+
+  /**
+   * Empty the prev/next cache, so changing its id column does not copy rows.
+   *
+   * It only holds cached search results, which are rebuilt on the next search.
+   *
+   * @return bool
+   */
+  public static function emptyPrevNextCache(): bool {
+    CRM_Core_DAO::executeQuery('TRUNCATE TABLE civicrm_prevnext_cache');
     return TRUE;
   }
 
