@@ -13,6 +13,8 @@ namespace Civi\Api4;
 /**
  * Contribution entity.
  *
+ * @method static Action\Contribution\ContinueCheckout continueCheckout(bool $checkPermissions = TRUE)
+ *
  * @searchable primary
  * @searchFields receive_date,contact_id.sort_name,total_amount,financial_type_id:label,contribution_status_id:label
  * @since 5.19

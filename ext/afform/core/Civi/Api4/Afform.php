@@ -17,6 +17,8 @@ use CRM_Afform_ExtensionUtil as E;
  *   2. **_Using_ forms:**
  *      The `prefill`, `submit`, `submitFile`, `submitDraft` & `process` actions are used for preparing forms and processing submissions.
  *
+ * @method static Action\Afform\Translate translate(bool $checkPermissions = TRUE)
+ *
  * @see https://lab.civicrm.org/extensions/afform
  * @labelField title
  * @iconField type:icon

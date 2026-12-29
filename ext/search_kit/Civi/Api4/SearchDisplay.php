@@ -6,8 +6,9 @@ namespace Civi\Api4;
  *
  * Provided by the Search Kit extension.
  *
- * @method Action\SearchDisplay\CreateBatch createBatch(bool $checkPemissions)
- * @method Action\SearchDisplay\RunBatch runBatch(bool $checkPemissions)
+ * @method static Action\SearchDisplay\CreateBatch createBatch(bool $checkPermissions = TRUE)
+ * @method static Action\SearchDisplay\ImportBatch importBatch(bool $checkPermissions = TRUE)
+ * @method static Action\SearchDisplay\RunBatch runBatch(bool $checkPermissions = TRUE)
  *
  * @since 5.32
  * @searchable secondary

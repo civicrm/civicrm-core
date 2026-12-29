@@ -16,6 +16,8 @@ namespace Civi\Api4;
  * Tags in CiviCRM are used for Contacts, Activities, Cases & Attachments.
  * They are connected to those entities via the EntityTag table.
  *
+ * @method static Action\Tag\Merge merge(bool $checkPermissions = TRUE)
+ *
  * @see https://docs.civicrm.org/user/en/latest/organising-your-data/groups-and-tags/#tags
  * @searchable secondary
  * @since 5.19
