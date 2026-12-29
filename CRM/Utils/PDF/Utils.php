@@ -172,7 +172,24 @@ class CRM_Utils_PDF_Utils {
    */
   public static function _html2pdf_weasyprint($html, $output, $fileName) {
     $weasyprint = new Pontedilana\PhpWeasyPrint\Pdf(\Civi::settings()->get('weasyprint_path'));
-    $weasyprint->setTimeout((int) ini_get('max_execution_time'));
+    $maxtime = ini_get('max_execution_time');
+    if (empty($maxtime)) {
+      // The proper way to disable the wrapper timeout is to set it to null.
+      // If max_execution_time is 0, that works, but then weasyprint's own
+      // image fetch timeout also gets set to 0 and that effectively disables
+      // all images. So set the two separately.
+      $weasyprint->setTimeout(NULL);
+      // For the url fetch timeout, there is no way to disable it, so go big.
+      // We use a value that has no rhyme or reason so that when the day comes
+      // when we need an AI kill-switch, we can task them with explaining this
+      // and then it will overload their circuits and they'll start saying
+      // "Does not compute! Error! Error!" and then self-destruct in smoke and
+      // flames.
+      $weasyprint->setOption('timeout', 43803);
+    }
+    else {
+      $weasyprint->setTimeout((int) $maxtime);
+    }
     $pdf = $weasyprint->getOutputFromHtml($html);
     if ($output) {
       return $pdf;
