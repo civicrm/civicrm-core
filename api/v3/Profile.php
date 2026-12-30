@@ -137,7 +137,7 @@ function _civicrm_api3_profile_get_spec(&$params) {
 /**
  * Submit a set of fields against a profile.
  *
- * @deprecated this approach has been superseded by form builder and apiv4.
+ * @deprecated since 6.23 will be removed around 6.33. Use Form Builder or APIv4.
  *
  * Note choice of submit versus create is discussed CRM-13234 & related to the fact
  * 'profile' is being treated as a data-entry entity
@@ -149,6 +149,7 @@ function _civicrm_api3_profile_get_spec(&$params) {
  * @throws CRM_Core_Exception
  */
 function civicrm_api3_profile_submit($params) {
+  CRM_Core_Error::deprecatedFunctionWarning('Form Builder or APIv4');
   $profileID = _civicrm_api3_profile_getProfileID($params['profile_id']);
   if (!CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $profileID, 'is_active')) {
     //@todo declare pseudoconstant & let api do this
@@ -836,6 +837,7 @@ function _civicrm_api3_profile_appendaliases($values, $entity) {
  */
 function _civicrm_api3_profile_deprecation() {
   return [
-    'apply' => 'Profile api "apply" action is deprecated in favor of "submit".',
+    'apply' => 'Profile api "apply" action is deprecated. Use Form Builder or APIv4.',
+    'submit' => 'Profile api "submit" action is deprecated. Use Form Builder or APIv4.',
   ];
 }
