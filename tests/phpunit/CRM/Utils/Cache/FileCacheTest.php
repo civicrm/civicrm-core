@@ -50,6 +50,20 @@ class CRM_Utils_Cache_FileCacheTest extends CiviUnitTestCase {
     foreach ($this->caches as $cache) {
       $cache->clear();
     }
+    // Tests that prove clear()/GC leave unrelated files or nested directories
+    // alone add their own; remove them so nothing leaks into the next test.
+    foreach (glob($this->groupDir . '*') ?: [] as $path) {
+      if (is_dir($path)) {
+        foreach (glob($path . '/*') ?: [] as $child) {
+          @unlink($child);
+        }
+        @rmdir($path);
+      }
+      else {
+        @unlink($path);
+      }
+    }
+    @rmdir($this->groupDir);
     parent::tearDown();
   }
 
@@ -186,7 +200,7 @@ class CRM_Utils_Cache_FileCacheTest extends CiviUnitTestCase {
     $this->assertFileDoesNotExist($staleTemp);
   }
 
-  public function testGarbageCollectionRemovesExpiredEntry(): void {
+  public function testGarbageCollectionRemovesExpiredEntryAndEmptyDirectory(): void {
     $cache = $this->createCache();
     $cache->set('foo', 'bar', 1);
     $path = $this->groupDir . 'foo.txt';
@@ -197,6 +211,123 @@ class CRM_Utils_Cache_FileCacheTest extends CiviUnitTestCase {
 
     $this->assertTrue($cache->garbageCollection());
     $this->assertFileDoesNotExist($path);
+    $this->assertDirectoryDoesNotExist($this->groupDir);
+    $this->assertFalse(\Civi\Test\Invasive::get([$cache, 'dirReady']));
+  }
+
+  public function testGarbageCollectionRemovesEmptyDirectory(): void {
+    mkdir($this->groupDir, 0777, TRUE);
+    $cache = $this->createCache();
+
+    $this->assertTrue($cache->garbageCollection());
+    $this->assertDirectoryDoesNotExist($this->groupDir);
+  }
+
+  public function testGarbageCollectionLeavesNestedDirectories(): void {
+    $cache = $this->createCache();
+    $nestedDir = $this->groupDir . 'nested/';
+    $nestedFile = $nestedDir . 'foo.txt';
+    mkdir($nestedDir, 0777, TRUE);
+    $item = [
+      'created' => time(),
+      'expires' => time() - 60,
+      'value' => 'bar',
+      'key' => 'foo',
+    ];
+    file_put_contents($nestedFile, serialize($item));
+
+    $cache->garbageCollection();
+    $this->assertFileExists($nestedFile);
+    $this->assertDirectoryExists($nestedDir);
+  }
+
+  public function testGarbageCollectionKeepsDirectoryWithValidEntry(): void {
+    $cache = $this->createCache();
+    $cache->set('valid', 'bar');
+    $cache->set('expired', 'bar', 1);
+    $expiredPath = $this->groupDir . 'expired.txt';
+    $item = unserialize(file_get_contents($expiredPath));
+    $item['expires'] = time() - 60;
+    file_put_contents($expiredPath, serialize($item));
+
+    $cache->garbageCollection();
+
+    $this->assertFileDoesNotExist($expiredPath);
+    $this->assertFileExists($this->groupDir . 'valid.txt');
+    $this->assertDirectoryExists($this->groupDir);
+  }
+
+  public function testGarbageCollectionKeepsDirectoryWithUnrelatedFile(): void {
+    $cache = $this->createCache();
+    $cache->set('foo', 'bar', 1);
+    $path = $this->groupDir . 'foo.txt';
+    $item = unserialize(file_get_contents($path));
+    $item['expires'] = time() - 60;
+    file_put_contents($path, serialize($item));
+    file_put_contents($this->groupDir . 'keep', 'not a cache entry');
+
+    $cache->garbageCollection();
+
+    $this->assertFileDoesNotExist($path);
+    $this->assertFileExists($this->groupDir . 'keep');
+    $this->assertDirectoryExists($this->groupDir);
+  }
+
+  public function testGarbageCollectionDoesNotCreateMissingDirectory(): void {
+    $cache = $this->createCache();
+
+    $cache->garbageCollection();
+
+    $this->assertDirectoryDoesNotExist($this->groupDir);
+  }
+
+  public function testPrefetchLoadsFlatGroup(): void {
+    $this->createCache()->set('foo', 'bar');
+    $this->createCache()->set('baz', 'qux');
+
+    $cache = $this->createCache(['prefetch' => TRUE]);
+    $values = \Civi\Test\Invasive::get([$cache, 'valueCache']);
+    $prefix = \Civi\Test\Invasive::get([$cache, '_prefix']);
+
+    $this->assertSame('bar', $values[$prefix . 'foo'] ?? NULL);
+    $this->assertSame('qux', $values[$prefix . 'baz'] ?? NULL);
+  }
+
+  public function testEmptyPrefixUsesBaseDirectory(): void {
+    $baseDir = $this->groupDir . 'empty/';
+    $sibling = $this->groupDir . 'empty-sibling.txt';
+    mkdir($this->groupDir, 0777, TRUE);
+    file_put_contents($sibling, 'unrelated');
+
+    $cache = $this->createCache(['prefix' => '']);
+    \Civi\Test\Invasive::set([$cache, 'cacheDir'], rtrim($baseDir, '/'));
+    $this->assertTrue($cache->set('foo', 'bar'));
+    $this->assertFileExists($baseDir . 'foo.txt');
+
+    $prefetched = $this->createCache(['prefix' => '']);
+    \Civi\Test\Invasive::set([$prefetched, 'cacheDir'], rtrim($baseDir, '/'));
+    $prefetched->prefetch();
+    $values = \Civi\Test\Invasive::get([$prefetched, 'valueCache']);
+    $this->assertSame('bar', $values[DIRECTORY_SEPARATOR . 'foo'] ?? NULL);
+
+    $this->assertTrue($cache->clear());
+    $this->assertFileDoesNotExist($baseDir . 'foo.txt');
+    $this->assertFileExists($sibling);
+    $this->assertDirectoryExists($baseDir);
+  }
+
+  public function testHashedKeyStaysFlatInGroup(): void {
+    $cache = $this->createCache();
+    $this->assertTrue($cache->set('foo.bar', 'baz'));
+
+    $files = glob($this->groupDir . '*') ?: [];
+    $this->assertCount(1, $files);
+    $this->assertSame($this->groupDir, dirname($files[0]) . '/');
+    $this->assertStringStartsWith('hash.foobar.', basename($files[0]));
+    $this->assertStringEndsWith('.txt', $files[0]);
+
+    $prefetched = $this->createCache(['prefetch' => TRUE]);
+    $this->assertSame('baz', $prefetched->get('foo.bar'));
   }
 
   public function testGarbageCollectionReturnsTrueWhenItRemovesACorruptFile(): void {
@@ -255,6 +386,18 @@ class CRM_Utils_Cache_FileCacheTest extends CiviUnitTestCase {
 
     $this->assertTrue($cache->clear());
     $this->assertDirectoryDoesNotExist($this->groupDir);
+  }
+
+  public function testClearLeavesUnrelatedFiles(): void {
+    $cache = $this->createCache();
+    $cache->set('foo', 'bar');
+    file_put_contents($this->groupDir . 'keep', 'not a cache entry');
+
+    $this->assertTrue($cache->clear());
+
+    $this->assertFileDoesNotExist($this->groupDir . 'foo.txt');
+    $this->assertFileExists($this->groupDir . 'keep');
+    $this->assertDirectoryExists($this->groupDir);
   }
 
   private function createCache(array $config = []): CRM_Utils_Cache_FileCache {

@@ -26,6 +26,12 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
   use CRM_Utils_Cache_NaiveHasTrait;
 
   const DEFAULT_TIMEOUT = 3600;
+
+  /**
+   * Default configured prefix.
+   *
+   * An empty prefix stores entries directly in the base `filecache/` directory.
+   */
   const DEFAULT_PREFIX = '';
 
   /**
@@ -64,11 +70,14 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
   protected $_timeout = self::DEFAULT_TIMEOUT;
 
   /**
-   * The prefix prepended to cache keys.
+   * The normalized prefix prepended to cache keys, with leading and trailing
+   * directory separators.
    *
    * If we are using the same instance for multiple CiviCRM installs,
    * we must have a unique prefix for each install to prevent
-   * the keys from clobbering each other.
+   * the keys from clobbering each other. An empty configured prefix
+   * normalizes to the base cache directory separator, so entries live
+   * directly in `filecache/`.
    *
    * @var string
    */
@@ -125,9 +134,7 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
     if (isset($config['timeout'])) {
       $this->_timeout = intval($config['timeout']);
     }
-    if (isset($config['prefix'])) {
-      $this->_prefix = $this->cleanPrefix($config['prefix']);
-    }
+    $this->_prefix = $this->cleanPrefix($config['prefix'] ?? self::DEFAULT_PREFIX);
     $this->valueCache = [];
     if ($config['prefetch'] ?? FALSE) {
       $this->prefetch();
@@ -372,15 +379,17 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * {@inheritdoc}
    */
   public function clear() {
-    $groupDir = $this->getCacheDir() . $this->_prefix;
-    $files = \CRM_Utils_File::findFiles($groupDir, '*.txt', TRUE);
-    foreach ($files as $filename) {
-      @unlink($groupDir . $filename);
+    $baseDir = rtrim($this->getCacheDir(), '/\\');
+    $groupDir = $baseDir . $this->_prefix;
+    // Keys are single path segments, so each cache group is a flat directory.
+    foreach (glob($groupDir . '*') ?: [] as $path) {
+      if (str_ends_with($path, '.txt') || str_ends_with($path, '.tmp')) {
+        @unlink($path);
+      }
     }
-    foreach (glob($groupDir . '*.tmp') ?: [] as $tempFile) {
-      @unlink($tempFile);
+    if (rtrim($groupDir, '/\\') !== $baseDir) {
+      @rmdir($groupDir);
     }
-    @rmdir($groupDir);
     $this->dirReady = FALSE;
     $this->valueCache = [];
     $this->expiresCache = [];
@@ -389,46 +398,70 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
   }
 
   /**
-   * Remove expired entries, corrupt entries, and abandoned temporary files.
+   * {@inheritdoc}
+   *
+   * FileCache also removes corrupted entries, abandoned temporary files, and
+   * group directories that are empty after the pass. The base `filecache/`
+   * directory is never removed.
    *
    * @return bool
    *   TRUE if anything was removed.
    */
   public function garbageCollection() {
     $garbage_collected = FALSE;
-    $dir = $this->getCacheDir();
+    $baseDir = $this->getCacheDir();
+    $now = CRM_Utils_Time::time();
 
-    $files = \CRM_Utils_File::findFiles($dir, '*.txt', TRUE);
-    foreach ($files as $filename) {
-      $path = $dir . '/' . $filename;
+    // Entries normally live in filecache/<group>/<key>.txt, or directly in
+    // filecache/ for an empty prefix. Walk the layout directly instead of
+    // using findFiles(), which recurses and stats every entry.
+    foreach (glob($baseDir . '/*') ?: [] as $path) {
+      if (is_dir($path)) {
+        foreach (glob($path . '/*') ?: [] as $entry) {
+          $garbage_collected = $this->collectCacheFile($entry, $now) || $garbage_collected;
+        }
+        // Remove the group dir if it is empty.
+        $garbage_collected = @rmdir($path) || $garbage_collected;
+        continue;
+      }
+      // Root-level entries (empty-prefix caches, or other leftovers).
+      $garbage_collected = $this->collectCacheFile($path, $now) || $garbage_collected;
+    }
+    $this->dirReady = FALSE;
+
+    return $garbage_collected;
+  }
+
+  /**
+   * Remove one cache file if it is corrupt, expired, or an abandoned
+   * temporary file.
+   *
+   * @internal
+   *
+   * @param string $path
+   * @param int $now
+   *
+   * @return bool
+   *   TRUE if the file was removed.
+   */
+  private function collectCacheFile(string $path, int $now): bool {
+    if (str_ends_with($path, '.txt')) {
       $item = $this->readItem($path);
       if ($item === FALSE) {
         // readItem() removed a corrupt entry.
-        $garbage_collected = TRUE;
-        continue;
+        return TRUE;
       }
-      if ($item === NULL) {
-        continue;
+      if ($item !== NULL && $item['expires'] < $now) {
+        return @unlink($path);
       }
-      if ($item['expires'] < CRM_Utils_Time::time()) {
-        if (@unlink($path)) {
-          $garbage_collected = TRUE;
-        }
+      return FALSE;
+    }
+    if (str_ends_with($path, '.tmp')) {
+      if ((@filemtime($path) ?: 0) < $now - self::STALE_TEMP_TIMEOUT) {
+        return @unlink($path);
       }
     }
-
-    // Remove temporary files left behind by a process that died mid-write.
-    $tempFiles = \CRM_Utils_File::findFiles($dir, '*.tmp', TRUE);
-    foreach ($tempFiles as $filename) {
-      $path = $dir . '/' . $filename;
-      if ((@filemtime($path) ?: 0) < CRM_Utils_Time::time() - self::STALE_TEMP_TIMEOUT) {
-        if (@unlink($path)) {
-          $garbage_collected = TRUE;
-        }
-      }
-    }
-
-    return $garbage_collected;
+    return FALSE;
   }
 
   /**
@@ -436,15 +469,15 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    */
   public function prefetch() {
     $groupDir = $this->getCacheDir() . $this->_prefix;
-    $files = \CRM_Utils_File::findFiles($groupDir, '*.txt', TRUE);
     $this->valueCache = [];
     $this->expiresCache = [];
-    foreach ($files as $filename) {
-      $item = $this->readItem($groupDir . $filename);
+    // Keys are single path segments, so each cache group is a flat directory.
+    foreach (glob($groupDir . '*.txt') ?: [] as $path) {
+      $item = $this->readItem($path);
       if (!is_array($item)) {
         continue;
       }
-      $key_path = $this->_prefix . substr($filename, 0, -4);
+      $key_path = $this->_prefix . substr(basename($path), 0, -4);
       $this->valueCache[$key_path] = $item['value'];
       $this->expiresCache[$key_path] = $item['expires'];
     }
@@ -493,12 +526,20 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
   }
 
   /**
+   * Normalize a configured prefix for use as a directory path.
+   *
    * @param string $prefix
+   *   Configured prefix. An empty prefix normalizes to the base cache
+   *   directory separator so entries live directly in `filecache/`.
    *
    * @return string
+   *   Normalized prefix with leading and trailing directory separators.
    */
   protected function cleanPrefix($prefix) {
     $prefix = preg_replace('/\s+|\W+/', '_', trim($prefix, CRM_Utils_Cache::DELIMITER));
+    if ($prefix === '') {
+      return DIRECTORY_SEPARATOR;
+    }
     $prefix = $this->shortenPathSegment($prefix);
 
     return DIRECTORY_SEPARATOR . $prefix . DIRECTORY_SEPARATOR;
