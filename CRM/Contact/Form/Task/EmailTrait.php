@@ -542,7 +542,7 @@ trait CRM_Contact_Form_Task_EmailTrait {
     $emailStrings = [];
     foreach ($emails as $email) {
       $this->contactEmails[$email['id']] = $email;
-      $emailStrings[] = '"' . $email['contact_id.sort_name'] . '" <' . $email['email'] . '>';
+      $emailStrings[] = '"' . addcslashes($email['contact_id.sort_name'], '"\\') . '" <' . $email['email'] . '>';
     }
     return implode(',', $emailStrings);
   }

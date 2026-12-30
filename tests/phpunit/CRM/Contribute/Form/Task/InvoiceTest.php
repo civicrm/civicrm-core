@@ -460,6 +460,52 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
   }
 
   /**
+   * Special characters in the names of CC contacts don't break the Cc header.
+   */
+  public function testEmailEscapesCcNames(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionID = $this->setupContribution(['contact_id' => $contactID]);
+    $ccContacts = [
+      'quoted@example.org' => ['first_name' => 'Quote "Demo"', 'last_name' => 'Review'],
+      'backslash@example.org' => ['first_name' => 'Back\\', 'last_name' => 'Slash (Test'],
+    ];
+    $ccEmailIDs = $expected = [];
+    foreach ($ccContacts as $address => $name) {
+      $ccContact = $this->createTestEntity('Contact', $name + ['contact_type' => 'Individual'], $address);
+      $ccEmailIDs[] = $this->createTestEntity('Email', [
+        'contact_id' => $ccContact['id'],
+        'email' => $address,
+      ], $address)['id'];
+      $expected[$address] = '"' . addcslashes($name['last_name'] . ', ' . $name['first_name'], '"\\') . '"';
+    }
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+      'cc_id' => implode(',', $ccEmailIDs),
+    ], [$contactID]);
+
+    $mails = $mut->getAllMessages('array');
+    $mut->stop();
+    $this->assertCount(1, $mails);
+    $headers = preg_replace('/\r?\n[ \t]+/', ' ', $mails[0]['headers']);
+    $this->assertSame(1, preg_match('/^Cc: (.*)$/m', $headers, $matches));
+    // The SMTP mailer uses this parser to find the recipients.
+    $parsed = (new Mail_RFC822())->parseAddressList(trim($matches[1]), 'localhost', FALSE);
+    $this->assertIsArray($parsed, 'The Cc header is not a valid address list: ' . $matches[1]);
+    $actual = [];
+    foreach ($parsed as $recipient) {
+      $actual[$recipient->mailbox . '@' . $recipient->host] = $recipient->personal;
+    }
+    ksort($expected);
+    ksort($actual);
+    $this->assertSame($expected, $actual);
+  }
+
+  /**
    * An emailed invoice for an event registration is titled after the event.
    */
   public function testEmailedEventInvoiceSubject(): void {
