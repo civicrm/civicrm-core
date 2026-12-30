@@ -48,7 +48,7 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   public static function add(&$params) {
     CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
     // Saves this membership alone: dates, line items and inherited memberships stay the caller's job.
-    return self::writeRecord(['skipStatusCal' => TRUE, 'skipLineItem' => TRUE, 'skipRelatedMemberships' => TRUE, 'skipRecentView' => TRUE] + self::useFieldNames($params));
+    return self::writeRecord(['skipStatusCal' => TRUE, 'skipRelatedMemberships' => TRUE, 'skipRecentView' => TRUE] + self::useFieldNames($params));
   }
 
   /**
@@ -128,7 +128,9 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
    */
   public static function create($params) {
     CRM_Core_Error::deprecatedFunctionWarning('writeRecord');
-    return self::writeRecord(self::useFieldNames($params));
+    $membership = self::writeRecord(self::useFieldNames($params));
+    self::addDefaultLineItem($membership, $params);
+    return $membership;
   }
 
   /**
@@ -329,11 +331,6 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
     $params = $event->params;
     // Past relationships keep (and expire) inherited memberships on edit, see checkMembershipRelationship().
     $params['action'] ??= $event->action === 'edit' ? CRM_Core_Action::UPDATE : CRM_Core_Action::ADD;
-    // APIv4 (which passes 'version' 4, see MembershipSaveTrait) expects callers
-    // to handle line items themselves, e.g. through the Order API.
-    if (($params['version'] ?? 0) !== 4 && CRM_Core_Component::isEnabled('CiviContribute')) {
-      self::addDefaultLineItem($membership, $params);
-    }
 
     if (empty($params['skipRelatedMemberships'])) {
       self::createRelatedMemberships($params, $membership);
@@ -412,14 +409,22 @@ class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
   /**
    * Add the default line item for a membership saved without one.
    *
-   * Use APIv4 and the Order API instead; this serves APIv3 and direct BAO callers.
+   * This only serves APIv3 Membership.create and the deprecated create(). It
+   * must not run from writeRecord() or its listeners: APIv4 and other
+   * writeRecord() callers handle line items themselves, e.g. through the
+   * Order API.
    *
-   * @param CRM_Member_BAO_Membership $membership
+   * @internal
+   *
+   * @param CRM_Member_DAO_Membership $membership
    * @param array $params
    *
    * @throws \CRM_Core_Exception
    */
-  private static function addDefaultLineItem($membership, array $params): void {
+  public static function addDefaultLineItem(CRM_Member_DAO_Membership $membership, array $params): void {
+    if (!CRM_Core_Component::isEnabled('CiviContribute')) {
+      return;
+    }
     $hasContributionLineItem = LineItem::get(FALSE)
       ->addWhere('entity_table', '=', 'civicrm_membership')
       ->addWhere('entity_id', '=', $membership->id)
@@ -2067,7 +2072,6 @@ WHERE {$whereClause}";
           'status_id' => $newStatusId,
           // Keeps the stored dates out of the params passed on to related memberships.
           'skipStatusCal' => TRUE,
-          'skipLineItem' => TRUE,
           'skipRecentView' => TRUE,
         ]);
         $updateCount++;
