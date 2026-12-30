@@ -99,6 +99,13 @@ class ValidateFieldsSubscriber extends Generic\AbstractPrepareSubscriber {
           return TRUE;
 
         default:
+          // Quoted literal, e.g. the '*' in `bool|array|'*'`
+          if (preg_match("/^'.*'$/", $type)) {
+            if (is_string($value) && $type === "'$value'") {
+              return TRUE;
+            }
+            break;
+          }
           throw new \CRM_Core_Exception('Unknown parameter type: ' . $type);
       }
     }

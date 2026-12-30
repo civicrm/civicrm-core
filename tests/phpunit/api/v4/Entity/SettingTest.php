@@ -121,6 +121,17 @@ class SettingTest extends Api4TestBase implements TransactionalInterface {
       'loadOptions' => ['id', 'name', 'label'],
     ], 'name');
     $this->assertTrue(is_array($setting['contact_edit_options']['options'][0]));
+
+    $setting = civicrm_api4('Setting', 'getFields', [
+      'select' => ['options'],
+      'where' => [['name', '=', 'contact_edit_options']],
+      'loadOptions' => '*',
+    ], 'name');
+    $option = $setting['contact_edit_options']['options'][0];
+    $this->assertArrayHasKey('id', $option);
+    $this->assertArrayHasKey('description', $option);
+    // Not a recognized option property
+    $this->assertArrayNotHasKey('weight', $option);
   }
 
   /**

@@ -581,10 +581,10 @@
             }
             if (name === 'loadOptions' && $scope.action === 'getFields') {
               param.options = unflattenOptions([
-                false,
-                true,
+                {id: false, label: 'false (' + ts('none') + ')'},
+                {id: true, label: 'true (' + ts('flat key=>label pairs') + ')'},
                 ['id', 'name', 'label'],
-                CRM.vars.api4.suffixes
+                {id: '*', label: ts('* (load all)')},
               ]);
               format = 'json';
               defaultVal = false;
