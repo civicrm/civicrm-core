@@ -64,6 +64,9 @@ class TokenProcessorTest extends \CiviUnitTestCase {
       '{foo.bar.whiz|bang}' => ['foo', 'bar.whiz', ['bang']],
       '{foo.bar:label}' => ['foo', 'bar:label', NULL],
       '{foo.bar:label|truncate:"10"}' => ['foo', 'bar:label', ['truncate', '10']],
+      '{foo.bar|default:"Ça va"}' => ['foo', 'bar', ['default', 'Ça va']],
+      '{foo.bar|crmDate:"%A à %H:%M"}' => ['foo', 'bar', ['crmDate', '%A à %H:%M']],
+      '{foo.bar|crmDate:"%Y年%m月%d日"}' => ['foo', 'bar', ['crmDate', '%Y年%m月%d日']],
     ];
     foreach ($examples as $input => $expected) {
       array_unshift($expected, $input);
@@ -502,6 +505,7 @@ class TokenProcessorTest extends \CiviUnitTestCase {
         'This is {my_text.empty_string|boolean}!' => 'This is 0!',
         'This is {my_text.whiz_bang|default:"bang"}.' => 'This is Some Text.',
         'This is {my_text.empty_string|default:"bop"}.' => 'This is bop.',
+        'This is {my_text.empty_string|default:"Ça va"}.' => 'This is Ça va.',
       ],
       $exampleTokens,
     ];
@@ -515,6 +519,7 @@ class TokenProcessorTest extends \CiviUnitTestCase {
         'This is {my_rich_text.empty_string|boolean}!' => 'This is 0!',
         'This is {my_rich_text.whiz_bang|default:"bang"}.' => 'This is <b>Some &ldquo;Text&rdquo;</b>.',
         'This is {my_rich_text.empty_string|default:"bop"}.' => 'This is bop.',
+        'This is {my_rich_text.empty_string|default:&quot;日本語&quot;}.' => 'This is 日本語.',
       ],
       $exampleTokens,
     ];
