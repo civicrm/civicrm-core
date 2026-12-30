@@ -2705,20 +2705,15 @@ LEFT JOIN civicrm_email    ON ( civicrm_contact.id = civicrm_email.contact_id )
     $contactArray = array_map(function($v) {
       return $v === 'null' ? NULL : $v;
     }, $contactArray);
-    $tokenProcessor = new TokenProcessor(\Civi::dispatcher(), [
-      'smarty' => TRUE,
-      'class' => __CLASS__,
-      'schema' => ['contactId'],
-    ]);
-    $tokenProcessor->addRow(['contactId' => $contact->id, 'contact' => (array) $contactArray]);
-    foreach ($greetings as $greetingKey => $greetingString) {
-      $tokenProcessor->addMessage($greetingKey, $greetingString, 'text/plain');
+    $renderedGreetings = self::renderGreetings((int) $contact->id, $contactArray, $greetings, TRUE);
+    $unparseableGreetings = array_diff_key($greetings, $renderedGreetings);
+    if ($unparseableGreetings) {
+      // A greeting that is not valid Smarty (e.g. a stray '{' in addressee_custom)
+      // is rendered with tokens only, so the contact save still succeeds.
+      $renderedGreetings += self::renderGreetings((int) $contact->id, $contactArray, $unparseableGreetings, FALSE);
     }
-
-    $tokenProcessor->evaluate();
-    $row = $tokenProcessor->getRow(0);
     foreach ($greetings as $greetingKey => $greetingString) {
-      $parsedGreeting = CRM_Core_DAO::escapeString(CRM_Utils_String::stripSpaces($row->render($greetingKey)));
+      $parsedGreeting = CRM_Core_DAO::escapeString(CRM_Utils_String::stripSpaces($renderedGreetings[$greetingKey]));
       // Check to see if the parsed greeting already matches what is stored in the database. If it is different add in update Query
       if ($contactArray[$greetingKey] !== $parsedGreeting) {
         $updateQueryString[] = " $greetingKey = '$parsedGreeting'";
@@ -2729,6 +2724,52 @@ LEFT JOIN civicrm_email    ON ( civicrm_contact.id = civicrm_email.contact_id )
       $updateQueryString = implode(',', $updateQueryString);
       CRM_Core_DAO::executeQuery("UPDATE civicrm_contact SET $updateQueryString WHERE id = {$contact->id}");
     }
+  }
+
+  /**
+   * Render greeting templates for a contact.
+   *
+   * @param int $contactID
+   * @param array $contactArray
+   *   Known contact values, passed to the token processor to save lookups.
+   * @param array $greetings
+   *   Greeting templates keyed by the display field they populate.
+   * @param bool $useSmarty
+   *
+   * @return array
+   *   Rendered greetings keyed by display field. When using Smarty, any greeting
+   *   that fails to parse is logged and omitted.
+   */
+  private static function renderGreetings(int $contactID, array $contactArray, array $greetings, bool $useSmarty): array {
+    $tokenProcessor = new TokenProcessor(\Civi::dispatcher(), [
+      'smarty' => $useSmarty,
+      'class' => __CLASS__,
+      'schema' => ['contactId'],
+    ]);
+    $tokenProcessor->addRow(['contactId' => $contactID, 'contact' => $contactArray]);
+    foreach ($greetings as $greetingKey => $greetingString) {
+      $tokenProcessor->addMessage($greetingKey, $greetingString, 'text/plain');
+    }
+    $tokenProcessor->evaluate();
+    $row = $tokenProcessor->getRow(0);
+    $renderedGreetings = [];
+    foreach ($greetings as $greetingKey => $greetingString) {
+      try {
+        $renderedGreetings[$greetingKey] = $row->render($greetingKey);
+      }
+      catch (CRM_Core_Exception $e) {
+        if (!$useSmarty) {
+          throw $e;
+        }
+        \Civi::log()->warning('Greeting {greeting} for contact {contact_id} could not be parsed by Smarty and was rendered without it: {message}', [
+          'greeting' => $greetingKey,
+          'contact_id' => $contactID,
+          'template' => $greetingString,
+          'message' => $e->getMessage(),
+        ]);
+      }
+    }
+    return $renderedGreetings;
   }
 
   /**
