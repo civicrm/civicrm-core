@@ -237,4 +237,30 @@ class AbstractActionTest extends Api4TestBase {
     $this->assertInstanceOf(ReplaceResult::class, (new ActionObjectProvider())->invoke($action));
   }
 
+  public static function typedArrayExamples(): array {
+    return [
+      // [$value, $types, $isValid]
+      [[], ['string[]'], TRUE],
+      [['x' => 'a', 'y' => 'b'], ['string[]'], TRUE],
+      [['a', 1], ['string[]'], FALSE],
+      [['a', NULL], ['string[]'], FALSE],
+      [[new \stdClass()], ['string[]'], FALSE],
+      ['a', ['string[]'], FALSE],
+      ['a', ['string[]', 'string'], TRUE],
+      [NULL, ['string[]'], TRUE],
+      [[1, '2'], ['int[]'], TRUE],
+      [[1, 'b'], ['int[]', 'array'], TRUE],
+      [[1, 'b', NULL], ['mixed[]'], TRUE],
+      [[['a'], ['b', 'c']], ['string[][]'], TRUE],
+      [['a'], ['string[][]'], FALSE],
+    ];
+  }
+
+  /**
+   * @dataProvider typedArrayExamples
+   */
+  public function testTypedArray(mixed $value, array $types, bool $isValid): void {
+    $this->assertSame($isValid, ValidateFieldsSubscriber::checkType($value, $types));
+  }
+
 }

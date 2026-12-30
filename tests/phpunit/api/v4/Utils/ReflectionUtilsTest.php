@@ -90,6 +90,11 @@ This is the base class.';
       protected array $shape;
 
       /**
+       * @var string[]
+       */
+      protected array $typedArray;
+
+      /**
        * @var int|null
        */
       protected mixed $mixedWithDocblock;
@@ -117,6 +122,7 @@ This is the base class.';
     $this->assertSame(['array'], $getDocs('shape')['type']);
     $this->assertSame(['id' => ['int']], $getDocs('shape')['shape']);
 
+    $this->assertSame(['string[]'], $getDocs('typedArray')['type']);
     $this->assertSame(['int', 'null'], $getDocs('mixedWithDocblock')['type']);
     $this->assertSame(['mixed'], $getDocs('mixedOnly')['type']);
     $this->assertSame(['string', 'null'], $getDocs('nullWithDocblock')['type']);
