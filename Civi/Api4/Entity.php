@@ -144,7 +144,7 @@ class Entity extends Generic\AbstractEntity {
     [
       'name' => 'ui_join_filters',
       'data_type' => 'Array',
-      'description' => 'When joining entities in the UI, which fields should be presented by default in the ON clause',
+      'description' => 'When joining entities in the UI, which fields (or field=value) should be presented by default in the ON clause',
     ],
     [
       'name' => 'match_fields',

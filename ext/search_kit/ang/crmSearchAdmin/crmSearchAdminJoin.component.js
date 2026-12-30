@@ -92,7 +92,10 @@
           // Immutable conditions cannot be changed in the SK UI
           params.push(... structuredClone(join.conditions || []));
           // Default conditions are user-editable in the SK UI
-          params.push(... structuredClone(join.defaults || []));
+          // Omit them when excluding a directly referenced record, or e.g. "Without Contact" would match deleted contacts
+          if (join.multi || params[1] !== 'EXCLUDE') {
+            params.push(... structuredClone(join.defaults || []));
+          }
           this.apiParams.join.push(params);
           if (entity.search_fields && $scope.controls.joinType !== 'EXCLUDE' && !this.crmSearchAdmin.isEntitySet()) {
             // Add columns for newly-joined entity (not in an EntitySet as these would have to fit into existing rows)
