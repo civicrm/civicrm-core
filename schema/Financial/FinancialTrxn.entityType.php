@@ -86,7 +86,7 @@ return [
       'input_type' => 'Select Date',
       'description' => ts('date transaction occurred'),
       'add' => '1.3',
-      'default' => NULL,
+      'default' => 'CURRENT_TIMESTAMP',
       'input_attrs' => [
         'format_type' => 'activityDateTime',
       ],

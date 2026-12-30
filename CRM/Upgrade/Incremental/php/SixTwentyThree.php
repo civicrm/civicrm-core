@@ -124,6 +124,17 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
         'label' => ts('Enabled'),
       ],
     ]);
+    $this->addTask('Default FinancialTrxn.trxn_date to the current time', 'alterSchemaField', 'FinancialTrxn', 'trxn_date', [
+      'title' => ts('Financial Transaction Date'),
+      'sql_type' => 'datetime',
+      'input_type' => 'Select Date',
+      'description' => ts('date transaction occurred'),
+      'add' => '1.3',
+      'default' => 'CURRENT_TIMESTAMP',
+      'input_attrs' => [
+        'format_type' => 'activityDateTime',
+      ],
+    ]);
     // The SMS Providers screen moved to the new civi_sms extension; enable it so existing sites keep it.
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
