@@ -136,7 +136,6 @@ function civicrm_api3_order_create(array $params): array {
       }
       $entityParams['participant_status_id'] ??= 'Pending from incomplete transaction';
       $entityParams['status_id'] = $entityParams['participant_status_id'];
-      $entityParams['skipLineItem'] = TRUE;
       $entityResult = civicrm_api3('Participant', 'create', $entityParams);
       foreach ($entityParams['line_references'] as $lineIndex) {
         $order->setLineItemValue('entity_id', $entityResult['id'], $lineIndex);
