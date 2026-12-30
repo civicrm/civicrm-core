@@ -87,7 +87,17 @@ class CRM_Mailing_Event_BAO_MailingEventReply extends CRM_Mailing_Event_DAO_Mail
    * @param string $fullEmail
    *   Whole email to forward in one string.
    */
-  public static function send(int $queue_id, $mailing, $bodyTxt, $replyto, $bodyHTML = NULL, $fullEmail = NULL) {
+  public static function send(int $queue_id, $mailing, $bodyTxt, $replyto, $bodyHTML = NULL, $fullEmail = NULL): bool {
+    try {
+      $mailer = \Civi::service('pear_mail');
+    }
+    catch (Exception $e) {
+      return FALSE;
+    }
+    if (!is_object($mailer)) {
+      return FALSE;
+    }
+
     $domain_id = CRM_Core_Config::domainID();
     $domainValues = civicrm_api3('Domain', 'get', ['sequential' => 1, 'id' => $domain_id]);
     $fromEmail = CRM_Core_BAO_Domain::getNoReplyEmailAddress();
@@ -110,7 +120,10 @@ class CRM_Mailing_Event_BAO_MailingEventReply extends CRM_Mailing_Event_DAO_Mail
       // parse the email and set a new destination
       $parser = new ezcMailParser();
       $set = new ezcMailVariableSet($fullEmail);
-      $parsed = array_shift($parser->parseMail($set));
+      $parsed = $parser->parseMail($set)[0] ?? NULL;
+      if (!$parsed) {
+        return FALSE;
+      }
       $parsed->to = [new ezcMailAddress($mailing->replyto_email)];
 
       // CRM-5567: we need to set Reply-To: so that any response
@@ -157,11 +170,15 @@ class CRM_Mailing_Event_BAO_MailingEventReply extends CRM_Mailing_Event_DAO_Mail
     }
 
     CRM_Mailing_BAO_Mailing::addMessageIdHeader($h, 'r', NULL, $queue_id, $eq['hash']);
-    $mailer = \Civi::service('pear_mail');
-
-    if (is_object($mailer)) {
-      $errorScope = CRM_Core_TemporaryErrorScope::ignoreException();
-      $mailer->send($mailing->replyto_email, $h, $b);
+    $errorScope = CRM_Core_TemporaryErrorScope::ignoreException();
+    try {
+      $result = $mailer->send($mailing->replyto_email, $h, $b);
+      return !($result instanceof PEAR_Error || $result instanceof Exception);
+    }
+    catch (Exception $e) {
+      return FALSE;
+    }
+    finally {
       unset($errorScope);
     }
   }

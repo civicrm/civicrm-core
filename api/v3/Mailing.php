@@ -372,8 +372,9 @@ function civicrm_api3_mailing_event_reply($params) {
     return civicrm_api3_create_error('Queue event could not be found');
   }
 
-  CRM_Mailing_Event_BAO_MailingEventReply::
-  send($queue, $mailing, $bodyTxt, $replyto, $bodyHTML, $fullEmail);
+  if (!CRM_Mailing_Event_BAO_MailingEventReply::send($queue, $mailing, $bodyTxt, $replyto, $bodyHTML, $fullEmail)) {
+    return civicrm_api3_create_error(ts('Failed to forward the mailing reply.'), ['error_code' => 'mailing_reply_forward_failed']);
+  }
 
   return civicrm_api3_create_success($params);
 }
