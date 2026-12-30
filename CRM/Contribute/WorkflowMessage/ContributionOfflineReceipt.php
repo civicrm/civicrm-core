@@ -17,7 +17,7 @@ use Civi\WorkflowMessage\GenericWorkflowMessage;
  * @support template-only
  *
  * @see \CRM_Batch_Form_Entry::processContribution()
- * @see \CRM_Contribute_Form_AdditionalInfo::emailReceipt()
+ * @see \CRM_Contribute_Form_Contribution::emailReceipt()
  */
 class CRM_Contribute_WorkflowMessage_ContributionOfflineReceipt extends GenericWorkflowMessage {
   use CRM_Contribute_WorkflowMessage_ContributionTrait;
