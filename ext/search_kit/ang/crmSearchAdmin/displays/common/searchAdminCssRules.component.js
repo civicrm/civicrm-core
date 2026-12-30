@@ -26,6 +26,8 @@
       this.styles['font-italic'] = ts('Italic');
       this.styles.strikethrough = ts('Strikethrough');
 
+      this.getOptionKey = searchMeta.getOptionKey;
+
       this.fields = () => {
         let allFields = this.crmSearchAdmin.getAllFields(this.crmSearchAdmin.savedSearch, ':name', ['Field', 'Custom', 'Extra', 'Pseudo']);
         let selectFields = this.crmSearchAdmin.getSelectFields(this.crmSearchAdmin.savedSearch);

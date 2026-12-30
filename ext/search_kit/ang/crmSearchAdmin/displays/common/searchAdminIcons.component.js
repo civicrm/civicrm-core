@@ -16,6 +16,8 @@
         return searchMeta.getField(fieldName, this.crmSearchAdmin.savedSearch);
       };
 
+      this.getOptionKey = searchMeta.getOptionKey;
+
       this.fields = () => {
         let allFields = this.crmSearchAdmin.getAllFields(this.crmSearchAdmin.savedSearch, ':name', ['Field', 'Custom', 'Extra', 'Pseudo']);
         let selectFields = this.crmSearchAdmin.getSelectFields(this.crmSearchAdmin.savedSearch);
