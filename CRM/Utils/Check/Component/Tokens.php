@@ -40,16 +40,21 @@ class CRM_Utils_Check_Component_Tokens extends CRM_Utils_Check_Component {
           continue;
         }
         // Escape LIKE wildcards: token names contain '_', which would otherwise match any character.
-        if (CRM_Core_DAO::singleValueQuery('
+        if (CRM_Core_DAO::singleValueQuery("
           SELECT COUNT(*)
-          FROM civicrm_msg_template
-          WHERE workflow_name = %1
+          FROM civicrm_msg_template mt
+          LEFT JOIN civicrm_translation t
+            ON t.entity_table = 'civicrm_msg_template'
+            AND t.entity_id = mt.id
+            AND t.entity_field IN ('msg_html', 'msg_subject', 'msg_text')
+          WHERE mt.workflow_name = %1
           AND (
-            msg_html LIKE %2
-            OR msg_subject LIKE %2
-            OR msg_text LIKE %2
+            mt.msg_html LIKE %2
+            OR mt.msg_subject LIKE %2
+            OR mt.msg_text LIKE %2
+            OR t.string LIKE %2
           )
-        ', [
+        ", [
           1 => [$workflowName, 'String'],
           2 => ['%' . addcslashes($old, '\\%_') . '%', 'String'],
         ])) {
