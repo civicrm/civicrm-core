@@ -177,7 +177,7 @@ class Admin {
         }
         try {
           $getFields = civicrm_api4($entity['name'], 'getFields', [
-            'select' => ['name', 'title', 'label', 'description', 'type', 'options', 'input_type', 'input_attrs', 'data_type', 'serialize', 'entity', 'fk_entity', 'fk_column', 'dfk_entities', 'readonly', 'operators', 'suffixes', 'nullable'],
+            'select' => ['name', 'title', 'label', 'description', 'type', 'options', 'input_type', 'input_attrs', 'data_type', 'serialize', 'entity', 'fk_entity', 'fk_column', 'dfk_entities', 'readonly', 'operators', 'suffixes', 'nullable', 'default_value'],
             'where' => [['deprecated', '=', FALSE], ['name', 'NOT IN', ['api_key', 'hash']]],
             'orderBy' => ['label' => 'ASC'],
           ])->indexBy('name');
@@ -189,6 +189,10 @@ class Admin {
         $entity['fields'] = [];
         foreach ($getFields as $field) {
           $field['fieldName'] = $field['name'];
+          // Few fields have a default, so omit it from the rest to keep the metadata small
+          if (!isset($field['default_value'])) {
+            unset($field['default_value']);
+          }
           // Hack for RelationshipCache to make Relationship fields editable
           if ($entity['name'] === 'RelationshipCache') {
             if (in_array($field['name'], ['is_active', 'start_date', 'end_date'])) {
@@ -390,8 +394,7 @@ class Admin {
                   'description' => '',
                   'entity' => $targetEntityName,
                   'conditions' => self::getJoinConditions($keyField['name'], $alias . '.' . $reference->getTargetKey(), $dynamicValue, $dynamicCol),
-                  // No default conditions for straight joins as they ought to be direct 1-1
-                  'defaults' => [],
+                  'defaults' => self::getDirectJoinDefaults($alias, $targetEntity['fields']),
                   'alias' => $alias,
                   'multi' => FALSE,
                 ];
@@ -519,12 +522,17 @@ class Admin {
     // They are the same and it is confusing to have two joins in the SearchKit UI.
     // Aliases: LineItem_Contribution_contribution_id and LineItem_Contribution_entity_id
     if ($alias !== 'LineItem_Contribution_entity_id') {
+      $targetFields = (array) civicrm_api4($targetEntity, 'getFields', [
+        'checkPermissions' => FALSE,
+        'select' => ['name', 'type', 'data_type', 'default_value'],
+        'where' => [['name', '=', 'is_deleted']],
+      ]);
       $joins[$entity['name']] = [
         'label' => $entity['title'] . ' ' . ($dynamicCol ? \Civi\Api4\Utils\CoreUtil::getInfoItem($targetEntity, 'title') : $field['label']),
         'description' => $dynamicCol ? '' : $field['description'],
         'entity' => $targetEntity,
         'conditions' => self::getJoinConditions($field['name'], $alias . '.' . $targetKey, $dynamicValue, $dynamicCol),
-        'defaults' => [],
+        'defaults' => self::getDirectJoinDefaults($alias, $targetFields),
         'alias' => $alias,
         'multi' => FALSE,
       ];
@@ -584,12 +592,16 @@ class Admin {
   }
 
   /**
-   * Calculate default conditions for a join.
+   * Calculate default conditions for a join to multiple records (1-n or n-n).
+   *
+   * These leave out the same records as APIv4 does by default when getting the entity directly (e.g. deleted or test),
+   * plus any `@ui_join_filters` of the entity: a comma-separated list of `field` or `field=value`.
+   * Without a value, a boolean field defaults to TRUE and any other field to the first of its options.
    *
    * @param string $alias
    * @param array ...$entities
    *
-   * @return array
+   * @return array[]
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\NotImplementedException
@@ -597,30 +609,79 @@ class Admin {
   private static function getJoinDefaults(string $alias, ...$entities): array {
     $conditions = [];
     foreach ($entities as $entity) {
-      if (!empty($entity['ui_join_filters'])) {
-        $filterFields = civicrm_api4($entity['name'], 'getFields', [
-          'select' => ['name', 'options', 'data_type'],
-          'where' => [['name', 'IN', $entity['ui_join_filters']]],
-          'loadOptions' => ['name'],
-        ])->indexBy('name');
-        foreach ($filterFields as $fieldName => $field) {
-          $value = '';
-          if ($field['data_type'] === 'Boolean') {
-            $value = TRUE;
-          }
-          elseif (isset($field['options'][0])) {
-            $fieldName .= ':name';
-            $value = json_encode($field['options'][0]['name']);
-          }
-          $conditions[] = [
-            $alias . '.' . $fieldName,
-            '=',
-            $value,
-          ];
+      $fields = array_column($entity['fields'], NULL, 'name');
+      foreach ($entity['ui_join_filters'] ?? [] as $filter) {
+        [$fieldExpr, $value] = array_pad(explode('=', $filter, 2), 2, NULL);
+        [$fieldName, $suffix] = array_pad(explode(':', $fieldExpr), 2, NULL);
+        $field = $fields[$fieldName] ?? NULL;
+        // Fields of a bridge and its target share an alias, so only the first of the same name is usable
+        if (!$field || isset($conditions[$fieldName])) {
+          continue;
         }
+        if ($field['data_type'] === 'Boolean') {
+          $value = ['TRUE' => TRUE, 'FALSE' => FALSE][strtoupper($value ?? 'TRUE')] ?? NULL;
+          if ($value === NULL) {
+            \Civi::log()->warning('Ignoring invalid value in @ui_join_filters: must be TRUE or FALSE', ['entity' => $entity['name'], 'filter' => $filter]);
+            continue;
+          }
+        }
+        elseif ($value !== NULL) {
+          // Quote the value, otherwise the ON clause would treat it as a field name
+          $value = json_encode($value);
+        }
+        elseif (!empty($field['options'])) {
+          $options = civicrm_api4($entity['name'], 'getFields', [
+            'select' => ['options'],
+            'where' => [['name', '=', $fieldName]],
+            'loadOptions' => ['name'],
+          ])->first()['options'] ?? NULL;
+          if (!empty($options[0])) {
+            $suffix = 'name';
+            $value = json_encode($options[0]['name']);
+          }
+        }
+        $conditions[$fieldName] = [
+          $alias . '.' . $fieldName . ($suffix ? ":$suffix" : ''),
+          '=',
+          $value ?? '',
+        ];
+      }
+      foreach (self::getApiDefaultFilters($entity['fields']) as $fieldName => $value) {
+        $conditions[$fieldName] ??= [$alias . '.' . $fieldName, '=', $value];
       }
     }
-    return $conditions;
+    return array_values($conditions);
+  }
+
+  /**
+   * Calculate default conditions for a direct join to a single record (n-1).
+   *
+   * Only `is_deleted` applies. Other filters would hide details of the record being referenced,
+   * e.g. the financial type of an old contribution if that type has since been disabled.
+   *
+   * @param string $alias
+   * @param array[] $targetFields
+   *
+   * @return array[]
+   */
+  private static function getDirectJoinDefaults(string $alias, array $targetFields): array {
+    $filters = self::getApiDefaultFilters($targetFields);
+    return isset($filters['is_deleted']) ? [[$alias . '.is_deleted', '=', $filters['is_deleted']]] : [];
+  }
+
+  /**
+   * Get the boolean filters, e.g. `is_deleted = FALSE`, which APIv4 `get` applies unless told otherwise.
+   *
+   * @see \Civi\Api4\Service\Spec\Provider\GetActionDefaultsProvider
+   *
+   * @param array[] $fields
+   *
+   * @return bool[]
+   *   Default values keyed by field name.
+   */
+  private static function getApiDefaultFilters(array $fields): array {
+    $filters = array_filter($fields, fn($field) => $field['type'] === 'Field' && $field['data_type'] === 'Boolean' && isset($field['default_value']));
+    return array_column($filters, 'default_value', 'name');
   }
 
   /**

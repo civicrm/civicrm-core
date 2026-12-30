@@ -15,6 +15,8 @@ namespace Civi\Api4;
  *
  * @see https://docs.civicrm.org/user/en/latest/organising-your-data/groups-and-tags/#groups
  *
+ * @ui_join_filters is_active
+ *
  * @searchable secondary
  * @parentField parents
  * @since 5.19

@@ -16,7 +16,7 @@ namespace Civi\Api4;
  * @searchable secondary
  * @searchFields near_contact_id.sort_name,near_relation:label,far_contact_id.sort_name
  * @see \Civi\Api4\Relationship
- * @ui_join_filters near_relation
+ * @ui_join_filters near_relation,is_current=true
  * @since 5.29
  * @package Civi\Api4
  */

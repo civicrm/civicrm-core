@@ -4,6 +4,7 @@ namespace Civi\Search;
 use api\v4\Api4TestBase;
 use Civi\API\Event\AuthorizeEvent;
 use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\Contact;
 use Civi\Test\CiviEnvBuilder;
 
 require_once __DIR__ . '/../../../../../../tests/phpunit/api/v4/Api4TestBase.php';
@@ -46,7 +47,10 @@ class AdminTest extends Api4TestBase {
       $groupContactJoin['conditions']
     );
     $this->assertEquals(
-      [['Group_GroupContact_Contact.status:name', '=', '"Added"']],
+      [
+        ['Group_GroupContact_Contact.is_deleted', '=', FALSE],
+        ['Group_GroupContact_Contact.status:name', '=', '"Added"'],
+      ],
       $groupContactJoin['defaults']
     );
 
@@ -63,7 +67,11 @@ class AdminTest extends Api4TestBase {
       $relationshipJoin['conditions']
     );
     $this->assertEquals(
-      [['Contact_RelationshipCache_Contact.near_relation:name', '=', '"Child of"']],
+      [
+        ['Contact_RelationshipCache_Contact.is_deleted', '=', FALSE],
+        ['Contact_RelationshipCache_Contact.near_relation:name', '=', '"Child of"'],
+        ['Contact_RelationshipCache_Contact.is_current', '=', TRUE],
+      ],
       $relationshipJoin['defaults']
     );
 
@@ -329,6 +337,135 @@ class AdminTest extends Api4TestBase {
       [['Contact_Address_contact_id.is_primary', '=', TRUE]],
       $joins['Contact']['defaults']
     );
+    $this->assertSame(
+      [['Address_Contact_contact_id.is_deleted', '=', FALSE]],
+      $joins['Address']['defaults']
+    );
+  }
+
+  /**
+   * @dataProvider getJoinsWithDefaults
+   */
+  public function testJoinDefaults(string $baseEntity, string $alias, array $expected): void {
+    $joins = array_column(Admin::getJoins(Admin::getSchema())[$baseEntity], NULL, 'alias');
+    $defaults = array_map(fn($condition) => [substr($condition[0], strlen("$alias.")), $condition[2]], $joins[$alias]['defaults']);
+    $this->assertSame($expected, $defaults);
+  }
+
+  public static function getJoinsWithDefaults(): array {
+    return [
+      'direct' => ['Contribution', 'Contribution_Contact_contact_id', [['is_deleted', FALSE]]],
+      'direct, to an entity which may be disabled' => ['Contribution', 'Contribution_FinancialType_financial_type_id', []],
+      'direct, to an entity which may be a test' => ['Contribution', 'Contribution_ContributionRecur_contribution_recur_id', []],
+      '1-n' => ['Contact', 'Contact_Contribution_contact_id', [['is_template', FALSE], ['is_test', FALSE]]],
+      '1-n, to an entity which may be disabled' => ['PriceSet', 'PriceSet_PriceField_price_set_id', []],
+      '1-n, with a ui_join_filter' => ['Contact', 'Contact_OpenID_contact_id', [['is_primary', TRUE]]],
+      'bridge' => ['Contact', 'Contact_GroupContact_Group', [['is_active', TRUE], ['status:name', '"Added"']]],
+      'bridge, both ends' => ['Contact', 'Contact_ActivityContact_Activity', [['is_deleted', FALSE], ['is_test', FALSE], ['record_type_id:name', '"Activity Targets"']]],
+    ];
+  }
+
+  /**
+   * Every value in a `@ui_join_filters` annotation must be usable.
+   */
+  public function testDeclaredJoinFiltersAreValid(): void {
+    \CRM_Core_BAO_ConfigSetting::enableAllComponents();
+    $invalid = [];
+    foreach (Admin::getSchema() as $entity) {
+      $fields = array_column($entity['fields'], NULL, 'name');
+      foreach ($entity['ui_join_filters'] ?? [] as $filter) {
+        [$fieldExpr, $value] = array_pad(explode('=', $filter, 2), 2, 'true');
+        $field = $fields[explode(':', $fieldExpr)[0]] ?? NULL;
+        if (!$field || ($field['data_type'] === 'Boolean' && !in_array($value, ['true', 'false'], TRUE))) {
+          $invalid[] = $entity['name'] . ": $filter";
+        }
+      }
+    }
+    $this->assertSame([], $invalid, 'These `@ui_join_filters` have an unknown field or a boolean other than true/false');
+  }
+
+  /**
+   * Joins leave out the records which APIv4 `get` leaves out by default, and no others.
+   */
+  public function testJoinsExcludeSameRecordsAsApi(): void {
+    \CRM_Core_BAO_ConfigSetting::enableAllComponents();
+    $schema = Admin::getSchema();
+    $excluded = [];
+    foreach (Admin::getJoins($schema) as $joins) {
+      foreach ($joins as $join) {
+        foreach ($join['defaults'] as [$field, , $value]) {
+          if ($value === FALSE) {
+            $excluded[$join['multi'] ? 'multi' : 'direct'][substr($field, strlen($join['alias'] . '.'))] = TRUE;
+          }
+        }
+      }
+    }
+    $this->assertSame(['is_deleted'], array_keys($excluded['direct']));
+    $this->assertEqualsCanonicalizing(['is_deleted', 'is_test', 'is_template'], array_keys($excluded['multi']));
+  }
+
+  /**
+   * @dataProvider getJoinFilters
+   */
+  public function testJoinFilterValues(string $filter, array $expected): void {
+    $schema = array_column(Admin::getSchema(), NULL, 'name');
+    $email = ['ui_join_filters' => [$filter]] + $schema['Email'];
+    $contactIdField = array_column($email['fields'], NULL, 'name')['contact_id'];
+
+    $defaults = Admin::getEntityRefJoins($email, $contactIdField)['Contact']['defaults'];
+
+    $this->assertSame($expected, $defaults);
+  }
+
+  public static function getJoinFilters(): array {
+    $alias = 'Contact_Email_contact_id';
+    return [
+      'boolean without value' => ['is_primary', [["$alias.is_primary", '=', TRUE]]],
+      'true' => ['is_primary=true', [["$alias.is_primary", '=', TRUE]]],
+      'false' => ['is_primary=false', [["$alias.is_primary", '=', FALSE]]],
+      'uppercase' => ['is_primary=FALSE', [["$alias.is_primary", '=', FALSE]]],
+      'boolean as number' => ['is_primary=1', []],
+      'boolean as another word' => ['is_primary=no', []],
+      'boolean with empty value' => ['is_primary=', []],
+      'option name' => ['location_type_id:name=Home', [["$alias.location_type_id:name", '=', '"Home"']]],
+      'number which is not a boolean' => ['location_type_id=1', [["$alias.location_type_id", '=', '"1"']]],
+      'field without value or options' => ['email', [["$alias.email", '=', '']]],
+      'unknown field' => ['no_such_field=true', []],
+    ];
+  }
+
+  /**
+   * The default conditions of a relationship join leave out trashed contacts and past relationships.
+   */
+  public function testRelationshipJoinDefaultsInSearch(): void {
+    $contacts = $this->saveTestRecords('Contact', [
+      'records' => [
+        ['first_name' => 'parent'],
+        ['first_name' => 'current'],
+        ['first_name' => 'ended'],
+        ['first_name' => 'trashed', 'is_deleted' => TRUE],
+      ],
+      'defaults' => ['contact_type' => 'Individual'],
+    ])->column('id', 'first_name');
+    $this->saveTestRecords('Relationship', [
+      'records' => [
+        ['contact_id_a' => $contacts['current']],
+        ['contact_id_a' => $contacts['ended'], 'start_date' => '2001-01-01', 'end_date' => '2002-01-01'],
+        ['contact_id_a' => $contacts['trashed']],
+      ],
+      'defaults' => ['contact_id_b' => $contacts['parent'], 'relationship_type_id.name_a_b' => 'Child of'],
+    ]);
+    $alias = 'Contact_RelationshipCache_Contact';
+    $join = array_column(Admin::getJoins(Admin::getSchema())['Contact'], NULL, 'alias')[$alias];
+    $getRelated = fn(array $conditions) => Contact::get(FALSE)
+      ->addSelect("$alias.id")
+      ->addWhere('id', '=', $contacts['parent'])
+      ->setJoin([["Contact AS $alias", 'INNER', ...$join['conditions'], ...$conditions]])
+      ->execute()->column("$alias.id");
+
+    $this->assertCount(3, $getRelated([]));
+    $defaults = array_filter($join['defaults'], fn($condition) => !str_ends_with($condition[0], '.near_relation:name'));
+    $this->assertSame([$contacts['current']], $getRelated(array_values($defaults)));
   }
 
   public function testEntityRefGetJoinsNonDaoEntity(): void {
