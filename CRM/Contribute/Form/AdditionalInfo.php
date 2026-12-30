@@ -165,6 +165,10 @@ class CRM_Contribute_Form_AdditionalInfo {
   /**
    * Send email receipt.
    *
+   * @deprecated since 6.23 will be removed around 6.33. Use
+   *   CRM_Core_BAO_MessageTemplate::sendTemplate() with the
+   *   contribution_offline_receipt workflow.
+   *
    * @param \CRM_Batch_Form_Entry|\CRM_Contribute_Form_Contribution $form
    *   instance of Contribution form.
    * @param array $params
@@ -175,6 +179,7 @@ class CRM_Contribute_Form_AdditionalInfo {
    * @throws \CRM_Core_Exception
    */
   public static function emailReceipt($form, $params) {
+    CRM_Core_Error::deprecatedFunctionWarning('CRM_Core_BAO_MessageTemplate::sendTemplate() with the contribution_offline_receipt workflow');
     [$contributorDisplayName, $contributorEmail] = CRM_Contact_BAO_Contact_Location::getEmailDetails($params['contact_id']);
 
     [$sendReceipt] = CRM_Core_BAO_MessageTemplate::sendTemplate(

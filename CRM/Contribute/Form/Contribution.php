@@ -2064,22 +2064,48 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     //send receipt mail.
     //FIXME: 'payment.create' could send a receipt.
     if ($contribution->id && $this->getSubmittedValue('is_email_receipt')) {
-      $receiptValues = $this->getSubmittedValues() + [
-        'trxn_id' => $result['trxn_id'] ?? NULL,
-        'contact_id' => $this->getContactID(),
-        'contribution_id' => $contribution->id,
-        'from_email_address' => $this->getSubmittedValue('from_email_address'),
-      ];
-
-      $valuesForForm = CRM_Contribute_Form_AbstractEditPayment::formatCreditCardDetails($receiptValues);
-      $this->assignVariables($valuesForForm, ['credit_card_exp_date', 'credit_card_type', 'credit_card_number']);
-
-      if (CRM_Contribute_Form_AdditionalInfo::emailReceipt($this, $receiptValues)) {
-        $this->statusMessage[] = ts('A receipt has been emailed to the contributor.');
-      }
+      $this->emailReceipt($contribution->id);
     }
 
     return $contribution;
+  }
+
+  /**
+   * Send email receipt.
+   *
+   * @internal
+   *
+   * @param int $contributionID
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function emailReceipt(int $contributionID): void {
+    [$contributorDisplayName, $contributorEmail] = CRM_Contact_BAO_Contact_Location::getEmailDetails($this->getContactID());
+
+    // @todo - use tokens instead.
+    $this->assign('credit_card_number', $this->getMungedPanTruncation());
+    $this->assign('credit_card_exp_date', $this->getCreditCardExpiryDate());
+    $this->assign('credit_card_type', $this->getCreditCardType());
+
+    [$sendReceipt] = CRM_Core_BAO_MessageTemplate::sendTemplate(
+      [
+        'workflow' => 'contribution_offline_receipt',
+        'from' => $this->getSubmittedValue('from_email_address'),
+        'toName' => $contributorDisplayName,
+        'toEmail' => $contributorEmail,
+        'isTest' => $this->isTest(),
+        'PDFFilename' => ts('receipt') . '.pdf',
+        'modelProps' => [
+          'contributionID' => $contributionID,
+          'contactID' => $this->getContactID(),
+        ],
+        'isEmailPdf' => Civi::settings()->get('invoice_is_email_pdf'),
+      ]
+    );
+
+    if ($sendReceipt) {
+      $this->statusMessage[] = ts('A receipt has been emailed to the contributor.');
+    }
   }
 
   /**
