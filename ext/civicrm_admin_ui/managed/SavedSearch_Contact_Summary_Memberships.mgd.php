@@ -45,7 +45,6 @@ return [
           ],
           'groupBy' => [
             'id',
-            'Membership_ContributionRecur_contribution_recur_id_01.id',
           ],
           'join' => [
             [
