@@ -139,6 +139,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     $this->addExtensionTask('Enable CiviSMS extension', ['civi_sms']);
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
     $this->addTask('Make "search_mysql_fts" a global setting', 'consolidateFullTextSearchSetting');
+    $this->addTask('Replace Smarty variables with contribution_recur tokens in the recurring notification template', 'replaceRecurringNotifyVariables');
   }
 
   public static function deleteNavigationSettingValues(): bool {
@@ -201,6 +202,45 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
 
     \Civi\Core\Container::getBootService('settings_manager')->flush();
     \Civi\Schema\FullTextSearch::createOrDrop();
+    return TRUE;
+  }
+
+  /**
+   * Replace the recurring notification's Smarty variables with contribution_recur tokens.
+   *
+   * @internal
+   * @return bool
+   */
+  public static function replaceRecurringNotifyVariables(): bool {
+    $messageTemplates = new CRM_Upgrade_Incremental_MessageTemplates('6.23.alpha1');
+    $swaps = [
+      'ts 1=$recur_frequency_interval 2=$recur_frequency_unit 3=$recur_installments' => "ts 1=\\'{contribution_recur.frequency_interval}\\' 2=\\'{contribution_recur.frequency_unit:label}\\' 3=\\'{contribution_recur.installments}\\'",
+      'ts 1=$recur_frequency_interval 2=$recur_frequency_unit' => "ts 1=\\'{contribution_recur.frequency_interval}\\' 2=\\'{contribution_recur.frequency_unit:label}\\'",
+      'if $recur_installments ' => 'if {contribution_recur.installments|boolean}',
+      '$recur_start_date|crmDate' => 'contribution_recur.start_date',
+      '$recur_end_date|crmDate' => 'contribution_recur.end_date',
+      '$recur_amount|crmMoney' => 'contribution_recur.amount',
+      '$displayName' => 'contact.display_name',
+    ];
+    $variableTokens = [
+      '$cancelSubscriptionUrl' => '{contribution_recur.cancel_url}',
+      '$updateSubscriptionBillingUrl' => '{contribution_recur.update_billing_url}',
+      '$updateSubscriptionUrl' => '{contribution_recur.update_url}',
+      '$recur_installments' => '{contribution_recur.installments}',
+      '$recur_frequency_interval' => '{contribution_recur.frequency_interval}',
+      '$recur_frequency_unit' => '{contribution_recur.frequency_unit:label}',
+      '$recur_start_date' => '{contribution_recur.start_date}',
+      '$recur_end_date' => '{contribution_recur.end_date}',
+      '$recur_amount' => '{contribution_recur.amount}',
+    ];
+    foreach ($variableTokens as $variable => $token) {
+      $swaps['if ' . $variable] = 'if ' . substr($token, 0, -1) . '|boolean}';
+      $swaps['ts 1=' . $variable] = "ts 1=\\'" . $token . "\\'";
+      $swaps[$variable] = trim($token, '{}');
+    }
+    foreach ($swaps as $old => $new) {
+      $messageTemplates->replaceTokenInTemplate('contribution_recurring_notify', $old, $new);
+    }
     return TRUE;
   }
 

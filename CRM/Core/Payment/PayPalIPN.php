@@ -135,8 +135,7 @@ class CRM_Core_Payment_PayPalIPN {
         //send recurring Notification email for user
         CRM_Contribute_BAO_ContributionPage::recurringNotify(
           $this->getContributionID(),
-          CRM_Core_Payment::RECURRING_PAYMENT_START,
-          $contributionRecur
+          CRM_Contribute_WorkflowMessage_RecurringNotify::START
         );
         return;
 
@@ -149,8 +148,7 @@ class CRM_Core_Payment_PayPalIPN {
         //send recurring Notification email for user
         CRM_Contribute_BAO_ContributionPage::recurringNotify(
           $this->getContributionID(),
-          CRM_Core_Payment::RECURRING_PAYMENT_END,
-          $contributionRecur
+          CRM_Contribute_WorkflowMessage_RecurringNotify::END
         );
         return;
 
