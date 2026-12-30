@@ -28,13 +28,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
   ];
 
   /**
-   * Skip validating financials as the financial data is not correct in the csvs.
-   *
-   * @var bool
-   */
-  protected $isValidateFinancialsOnPostAssert = FALSE;
-
-  /**
    * @return array
    */
   public static function dataProvider(): array {
