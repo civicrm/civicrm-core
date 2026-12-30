@@ -24,7 +24,16 @@ class EditableSearchTest extends Api4TestBase {
       ->apply();
   }
 
+  /**
+   * @var callable|null
+   */
+  private $authorizeListener;
+
   public function tearDown(): void {
+    if ($this->authorizeListener) {
+      \Civi::dispatcher()->removeListener('civi.api4.authorizeRecord::Email', $this->authorizeListener);
+      $this->authorizeListener = NULL;
+    }
     \CRM_Core_DAO::reenableFullGroupByMode();
     parent::tearDown();
   }
@@ -982,6 +991,62 @@ class EditableSearchTest extends Api4TestBase {
     $this->assertSame('created@example.com', $created[0]['columns'][1]['val']);
     $newEmailId = $created[0]['data']['Contact_Email_contact_id_01.id'];
     $this->assertSame("{$cids[1]},{$newEmailId}", $created[0]['key']);
+  }
+
+  /**
+   * The row returned by an inline edit reflects edit access as it stands after the save.
+   *
+   * Here, editing the contact locks their email, whose own values are unchanged.
+   */
+  public function testInlineEditRefreshesEditAccess(): void {
+    $cid = $this->createTestRecord('Contact', ['first_name' => 'Unlocked', 'last_name' => uniqid(__FUNCTION__)])['id'];
+    $emailId = $this->createTestRecord('Email', ['contact_id' => $cid, 'email' => 'locked-with-contact@example.com'])['id'];
+
+    $this->authorizeListener = function ($event) use ($cid) {
+      if ($event->getActionName() === 'update') {
+        $firstName = \Civi\Api4\Contact::get(FALSE)->addSelect('first_name')->addWhere('id', '=', $cid)->execute()->single()['first_name'];
+        $event->setAuthorized($firstName === 'Unlocked');
+      }
+    };
+    \Civi::dispatcher()->addListener('civi.api4.authorizeRecord::Email', $this->authorizeListener, -100);
+
+    $params = [
+      'checkPermissions' => FALSE,
+      'savedSearch' => [
+        'api_entity' => 'Contact',
+        'api_params' => [
+          'version' => 4,
+          'select' => ['first_name', 'Contact_Email_contact_id_01.email'],
+          'where' => [['id', '=', $cid]],
+          'join' => [
+            ['Email AS Contact_Email_contact_id_01', 'LEFT', ['id', '=', 'Contact_Email_contact_id_01.contact_id']],
+          ],
+        ],
+      ],
+      'display' => [
+        'type' => 'table',
+        'label' => __FUNCTION__,
+        'settings' => [
+          'actions' => TRUE,
+          'actions_entities' => ['', 'Contact_Email_contact_id_01'],
+          'pager' => FALSE,
+          'columns' => [
+            ['key' => 'first_name', 'label' => 'Name', 'type' => 'field', 'editable' => TRUE],
+            ['key' => 'Contact_Email_contact_id_01.email', 'label' => 'Email', 'type' => 'field', 'editable' => TRUE],
+          ],
+        ],
+      ],
+    ];
+
+    $before = civicrm_api4('SearchDisplay', 'run', $params + ['return' => 'page:1'])->single();
+    $this->assertNotEmpty($before['columns'][1]['edit']);
+
+    $after = civicrm_api4('SearchDisplay', 'inlineEdit', $params + [
+      'rowKey' => "$cid,$emailId",
+      'values' => ['first_name' => 'Locked'],
+    ])->single();
+    $this->assertSame('Locked', $after['columns'][0]['val']);
+    $this->assertArrayNotHasKey('edit', $after['columns'][1]);
   }
 
   /**

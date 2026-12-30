@@ -29,4 +29,40 @@ trait LinksProviderTrait {
     return NULL;
   }
 
+  /**
+   * Look up a field of a record, for when the request did not supply it.
+   *
+   * The lookup is cached, because each link of a row is requested separately.
+   *
+   * @internal
+   * @param string $entityName
+   * @param mixed $searchValue
+   * @param string $fieldName
+   * @param string $searchField
+   * @return string|int|null
+   */
+  protected static function lookupField(string $entityName, $searchValue, string $fieldName, string $searchField = 'id') {
+    if (!$searchValue || !is_numeric($searchValue)) {
+      return NULL;
+    }
+    $daoName = \CRM_Core_DAO_AllCoreTables::getDAONameForEntity($entityName);
+    return \CRM_Core_DAO::getFieldValue($daoName, $searchValue, $fieldName, $searchField);
+  }
+
+  /**
+   * Get the name of an option from its id.
+   *
+   * @internal
+   * @param string $entityName
+   * @param string $fieldName
+   * @param mixed $optionId
+   */
+  protected static function getOptionName(string $entityName, string $fieldName, $optionId): ?string {
+    if (!is_numeric($optionId)) {
+      return NULL;
+    }
+    $options = \Civi::entity($entityName)->getOptions($fieldName, [], TRUE);
+    return array_column($options, 'name', 'id')[$optionId] ?? NULL;
+  }
+
 }

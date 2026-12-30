@@ -67,6 +67,11 @@ trait GetSetValueTrait {
     }
     // If exact match not found, try pseudoconstants
     [$fieldName, $suffix] = array_pad(explode(':', $fieldExpr), 2, NULL);
+    // An option is identified by its id or its name. Other forms (e.g. `:label`) are not unique, so are not resolved.
+    $nameKey = "$fieldName:name";
+    if (!array_key_exists($fieldName, $this->values) && !array_key_exists($nameKey, $this->values)) {
+      return NULL;
+    }
     $field = civicrm_api4($this->getEntityName(), 'getFields', [
       'checkPermissions' => FALSE,
       'where' => [['name', '=', $fieldName]],
@@ -74,12 +79,9 @@ trait GetSetValueTrait {
     if (empty($field['options'])) {
       return NULL;
     }
-    foreach ($this->values as $key => $value) {
-      // Resolve pseudoconstant expressions
-      if (!array_key_exists($fieldName, $this->values) && str_starts_with($key, "$fieldName:")) {
-        $options = FormattingUtil::getPseudoconstantList($field, $key, $this->getValues());
-        $this->values[$fieldName] = FormattingUtil::replacePseudoconstant($options, $value, TRUE);
-      }
+    if (!array_key_exists($fieldName, $this->values)) {
+      $options = FormattingUtil::getPseudoconstantList($field, $nameKey, $this->getValues());
+      $this->values[$fieldName] = FormattingUtil::replacePseudoconstant($options, $this->values[$nameKey], TRUE);
     }
     if ($suffix && array_key_exists($fieldName, $this->values)) {
       $options = FormattingUtil::getPseudoconstantList($field, $fieldExpr, $this->getValues());

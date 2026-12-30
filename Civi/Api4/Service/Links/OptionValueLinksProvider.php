@@ -30,9 +30,9 @@ class OptionValueLinksProvider {
     if ($request['version'] == 4 && $request->getEntityName() === 'OptionValue' && is_a($request, '\Civi\Api4\Action\GetLinks')) {
       $optionValueId = $request->getValue('id');
       $optionGroupName = $request->getValue('option_group_id:name');
-      if (!$optionGroupName && $optionValueId) {
-        $optionGroupId = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue', 'option_group_id', $optionValueId, 'id');
-        $optionGroupName = \CRM_Core_PseudoConstant::getName('CRM_Core_DAO_OptionGroup', 'option_group_id', $optionGroupId);
+      if (!$optionGroupName) {
+        $optionGroupId = self::lookupField('OptionValue', $optionValueId, 'option_group_id');
+        $optionGroupName = self::lookupField('OptionGroup', $optionGroupId, 'name');
       }
       // Only existing values have links to change (not e.g. the "add" link)
       if (!$optionGroupName || !$optionValueId) {
@@ -53,14 +53,7 @@ class OptionValueLinksProvider {
       //   'weight' => 80,
       //   'target' => NULL,
       // ];*/
-      $optionValue = \Civi\Api4\OptionValue::get(FALSE)
-        ->addSelect('value')
-        ->addWhere('id', '=', $optionValueId)
-        ->setLimit(1)
-        ->execute()
-        ->first();
-      $optionValue = $optionValue['value'];
-      //$optionValue = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionValue', 'value', $optionValueId, 'id');
+      $optionValue = self::lookupField('OptionValue', $optionValueId, 'value');
       // Change view/edit/delete links depending on the option group
       if (isset($links[$editLinkIndex]['path'])) {
         if ($optionGroupName == 'event_badge') {

@@ -54,11 +54,7 @@ class OptionGroupLinksProvider {
       if (!isset($valuesLinkIndex)) {
         return;
       }
-      $groupName = $request->getValue('name');
-      $groupId = $request->getValue('id');
-      if (!$groupName && $groupId) {
-        $groupName = \CRM_Core_DAO::getFieldValue('CRM_Core_DAO_OptionGroup', $groupId, 'name');
-      }
+      $groupName = $request->getValue('name') ?: self::lookupField('OptionGroup', $request->getValue('id'), 'name');
       if ($groupName && in_array("civicrm/admin/options/$groupName", self::getOptionGroupPaths(), TRUE)) {
         $links[$valuesLinkIndex]['path'] = "civicrm/admin/options/$groupName?reset=1";
         $e->getResponse()->exchangeArray(array_values($links));

@@ -157,28 +157,17 @@ class ActivityLinksProvider {
    * @return array{id: ?int, 'activity_type_id:name': ?string, source_record_id: ?int}
    */
   private static function getActivityValues(GetLinks $request, bool $withSourceRecord): array {
-    $activityId = $request->getValue('id');
-    $values = [
-      'id' => is_numeric($activityId) ? (int) $activityId : NULL,
-      'activity_type_id:name' => $request->getValue('activity_type_id:name'),
-      'source_record_id' => $request->getValue('source_record_id'),
-    ];
-    $needsSourceRecord = $withSourceRecord && isset(self::SOURCE_RECORD_ENTITIES[$values['activity_type_id:name'] ?? '']) && !$values['source_record_id'];
-    // Lookup whatever the request did not supply
-    if ($values['id'] && (!$values['activity_type_id:name'] || $needsSourceRecord)) {
-      $record = \CRM_Core_DAO::executeQuery('SELECT activity_type_id, source_record_id FROM civicrm_activity WHERE id = %1', [
-        1 => [$values['id'], 'Integer'],
-      ])->fetchAll()[0] ?? NULL;
-      if ($record) {
-        $activityTypes = \Civi::entity('Activity')->getOptions('activity_type_id', [], TRUE);
-        $values['activity_type_id:name'] = array_column($activityTypes, 'name', 'id')[$record['activity_type_id']] ?? NULL;
-      }
-      else {
-        $values['activity_type_id:name'] = NULL;
-      }
-      $values['source_record_id'] = $record['source_record_id'] ?? NULL;
+    // Only read the type as supplied: converting it from another form (e.g. `:label`) with getValue()
+    // would make a getFields call for every row. Whatever was not supplied is looked up instead.
+    $supplied = $request->getValues();
+    $activityId = is_numeric($supplied['id'] ?? NULL) ? (int) $supplied['id'] : NULL;
+    $activityTypeId = $supplied['activity_type_id'] ?? self::lookupField('Activity', $activityId, 'activity_type_id');
+    $activityType = $supplied['activity_type_id:name'] ?? self::getOptionName('Activity', 'activity_type_id', $activityTypeId);
+    $sourceRecordId = $supplied['source_record_id'] ?? NULL;
+    if (!$sourceRecordId && $withSourceRecord && isset(self::SOURCE_RECORD_ENTITIES[$activityType ?? ''])) {
+      $sourceRecordId = self::lookupField('Activity', $activityId, 'source_record_id');
     }
-    return $values;
+    return ['id' => $activityId, 'activity_type_id:name' => $activityType, 'source_record_id' => $sourceRecordId];
   }
 
   /**
@@ -188,20 +177,12 @@ class ActivityLinksProvider {
    *   NULL if the record no longer exists or its component is disabled.
    */
   private static function getSourceRecordViewPath(string $entityName, $sourceRecordId): ?string {
-    if (!$sourceRecordId || !CoreUtil::entityExists($entityName)) {
-      return NULL;
-    }
-    $sourceRecord = civicrm_api4($entityName, 'get', [
-      'checkPermissions' => FALSE,
-      'select' => ['id', 'contact_id'],
-      'where' => [['id', '=', $sourceRecordId]],
-    ])->first();
-    if (!$sourceRecord) {
+    if (!self::sourceRecordExists($entityName, $sourceRecordId)) {
       return NULL;
     }
     $viewLink = civicrm_api4($entityName, 'getLinks', [
       'checkPermissions' => FALSE,
-      'values' => $sourceRecord,
+      'values' => ['id' => (int) $sourceRecordId, 'contact_id' => (int) self::lookupField($entityName, $sourceRecordId, 'contact_id')],
       'where' => [['ui_action', '=', 'view']],
     ])->first();
     return $viewLink['path'] ?? NULL;
@@ -211,13 +192,7 @@ class ActivityLinksProvider {
    * Is the record which an activity logs still there?
    */
   private static function sourceRecordExists(string $entityName, $sourceRecordId): bool {
-    if (!$sourceRecordId || !CoreUtil::entityExists($entityName)) {
-      return FALSE;
-    }
-    $tableName = CoreUtil::getTableName($entityName);
-    return (bool) \CRM_Core_DAO::singleValueQuery("SELECT 1 FROM `$tableName` WHERE id = %1", [
-      1 => [$sourceRecordId, 'Integer'],
-    ]);
+    return CoreUtil::entityExists($entityName) && self::lookupField($entityName, $sourceRecordId, 'id');
   }
 
   private static function getActivityTypeAddLinks($contactId, $checkPermissions): array {
