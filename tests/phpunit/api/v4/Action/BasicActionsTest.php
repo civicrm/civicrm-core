@@ -275,6 +275,17 @@ class BasicActionsTest extends Api4TestBase implements HookInterface, Transactio
     // Complex options should give all requested properties
     $this->assertSame('Banana', $getFields['fruit']['options'][2]['label']);
     $this->assertSame('yellow', $getFields['fruit']['options'][2]['color']);
+
+    // Wildcard should load every property that exists in each option list
+    $getFields = MockBasicEntity::getFields()
+      ->addWhere('name', 'IN', ['identifier', 'group', 'fruit'])
+      ->setLoadOptions('*')
+      ->execute()->indexBy('name');
+
+    $this->assertFalse($getFields['identifier']['options']);
+    $this->assertSame(['id' => 'one', 'name' => 'one', 'label' => 'First'], $getFields['group']['options'][0]);
+    $this->assertEqualsCanonicalizing(['id', 'name', 'label', 'color'], array_keys($getFields['fruit']['options'][2]));
+    $this->assertSame('yellow', $getFields['fruit']['options'][2]['color']);
   }
 
   public function testPseudoconstantFallbackIsCached(): void {

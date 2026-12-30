@@ -25,8 +25,8 @@ use Civi\Schema\EntityRepository;
  * By default this will fetch the field list relevant to `get`,
  * but a different list may be returned if you specify another action.
  *
- * @method $this setLoadOptions(bool|array $value)
- * @method bool|array getLoadOptions()
+ * @method $this setLoadOptions(bool|array|string $value)
+ * @method bool|array|string getLoadOptions()
  * @method $this setAction(string $value)
  */
 class BasicGetFieldsAction extends BasicGetAction {
@@ -36,16 +36,17 @@ class BasicGetFieldsAction extends BasicGetAction {
   /**
    * Fetch option lists for fields?
    *
-   * This parameter can be either a boolean or an array of attributes to return from the option list:
+   * This parameter can be a boolean, an array of attributes to return from the option list, or `'*'`:
    *
    * - If `FALSE`, each field's `options` property will be a boolean indicating whether the field has an option list
    * - If `TRUE`, `options` will be returned as a flat array of the option list's `[id => label]`
    * - If an array, `options` will be a non-associative array of requested properties:
-   *   id, name, label, abbr, description, color, icon
+   *   id, name, label, abbr, description, color, icon, grouping, url
    *   e.g. `loadOptions: ['id', 'name', 'label']` will return an array like `[[id: 1, name: 'Meeting', label: 'Meeting'], ...]`
    *   (note that names and labels are generally ONLY the same when the site's language is set to English).
+   * - If `'*'`, `options` will be a non-associative array with all of the above properties that exist in the field's option list
    *
-   * @var bool|array
+   * @var bool|array|'*'
    */
   protected $loadOptions = FALSE;
 
@@ -84,6 +85,11 @@ class BasicGetFieldsAction extends BasicGetAction {
    * @throws \Civi\API\Exception\NotImplementedException
    */
   public function _run(Result $result) {
+    // Expand wildcard up-front so that option callbacks only need to handle a bool or array.
+    // Properties which don't exist in a field's option list will be omitted by `formatOptionList()`.
+    if ($this->loadOptions === '*') {
+      $this->loadOptions = array_merge(['id'], array_keys(\CRM_Core_SelectValues::optionAttributes()));
+    }
     try {
       $actionClass = \Civi\API\Request::create($this->getEntityName(), $this->getAction(), ['version' => 4]);
     }

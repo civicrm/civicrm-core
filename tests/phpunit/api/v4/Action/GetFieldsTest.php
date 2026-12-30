@@ -61,6 +61,42 @@ class GetFieldsTest extends Api4TestBase implements TransactionalInterface {
     $this->assertFalse($fields['first_name']['options']);
   }
 
+  public function testLoadOptionsWildcard(): void {
+    $contactFields = Contact::getFields(FALSE)
+      ->setLoadOptions('*')
+      ->addWhere('name', 'IN', ['first_name', 'contact_type'])
+      ->execute()->indexBy('name');
+    $this->assertFalse($contactFields['first_name']['options']);
+    $this->assertEqualsCanonicalizing(['id', 'name', 'label', 'icon'], array_keys($contactFields['contact_type']['options'][0]));
+
+    // Group names are only fetched by the option callback if requested
+    $group = $this->createTestRecord('Group', ['name' => 'wildcard_group', 'title' => 'Wildcard Title']);
+    $groupField = Contact::getFields(FALSE)
+      ->setLoadOptions('*')
+      ->addWhere('name', '=', 'groups')
+      ->execute()->single();
+    $groupNames = array_column($groupField['options'], 'name', 'id');
+    $this->assertSame('wildcard_group', $groupNames[$group['id']]);
+
+    // Internal option keys (e.g. table_name) are not returned
+    $extends = CustomGroup::getFields(FALSE)
+      ->setLoadOptions('*')
+      ->addWhere('name', '=', 'extends')
+      ->execute()->single();
+    $activity = array_column($extends['options'], NULL, 'id')['Activity'];
+    $this->assertSame('activity_type_id', $activity['grouping']);
+    $this->assertArrayNotHasKey('table_name', $activity);
+    $this->assertArrayNotHasKey('allow_is_multiple', $activity);
+  }
+
+  public function testLoadOptionsRejectsOtherStrings(): void {
+    $this->expectException(\CRM_Core_Exception::class);
+    $this->expectExceptionMessage('Parameter "loadOptions" is not of the correct type');
+    Contact::getFields(FALSE)
+      ->setLoadOptions('label')
+      ->execute();
+  }
+
   public function testContactGetFields(): void {
     $fields = Contact::getFields(FALSE)
       ->setAction('create')

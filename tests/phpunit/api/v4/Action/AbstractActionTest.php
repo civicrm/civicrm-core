@@ -68,6 +68,11 @@ class AbstractActionTest extends Api4TestBase {
        */
       protected $magicBoolOrArray;
 
+      /**
+       * @var bool|array|'*'
+       */
+      protected $magicBoolOrArrayOrWildcard;
+
       public function setSimpleBool(bool $simpleBool) {
         $this->simpleBool = $simpleBool;
         return $this;
@@ -104,7 +109,7 @@ class AbstractActionTest extends Api4TestBase {
     ];
 
     $exs['boolOrArray'] = [
-      ['magicBoolOrArray'],
+      ['magicBoolOrArray', 'magicBoolOrArrayOrWildcard'],
       [
         // Each item is an example: [$inputValue, $expectValue]
         [0, FALSE],
@@ -114,6 +119,7 @@ class AbstractActionTest extends Api4TestBase {
         [TRUE, TRUE],
         [['id', 'label'], ['id', 'label']],
         ['label', 'label'],
+        ['*', '*'],
       ],
     ];
 
