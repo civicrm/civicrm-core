@@ -161,14 +161,15 @@ function afform_civicrm_managed(&$entities, $modules) {
  */
 function _afform_hook_civicrm_angularModules($e) {
   $afforms = \Civi\Api4\Afform::get(FALSE)
-    ->setSelect(['name', 'requires', 'module_name', 'directive_name', 'layout'])
+    ->setSelect(['name', 'requires', 'module_name', 'directive_name', 'layout', 'base_module'])
     ->setLayoutFormat('html')
     ->execute();
 
   // 1st pass, add each Afform as angular module
   foreach ($afforms as $afform) {
     $e->angularModules[$afform['module_name']] = [
-      'ext' => E::LONG_NAME,
+      // The providing extension, so ts() strings use its translation domain.
+      'ext' => ($afform['base_module'] ?? NULL) ?: E::LONG_NAME,
       'js' => ['assetBuilder://afform.js?name=' . urlencode($afform['name'])],
       'requires' => $afform['requires'],
       'basePages' => [],
@@ -253,6 +254,8 @@ function afform_civicrm_buildAsset($asset, $params, &$mimeType, &$content) {
     'camel' => $moduleName,
     'meta' => $formMetaData,
     'templateUrl' => "~/$moduleName/$moduleName.aff.html",
+    // Client-side ts() must read the bucket the module's strings are sent to.
+    'tsDomain' => \Civi::service('angular')->getModule($moduleName)['ext'],
   ]);
   $mimeType = 'text/javascript';
   $content = $smarty->fetch('afform/AfformAngularModule.tpl');

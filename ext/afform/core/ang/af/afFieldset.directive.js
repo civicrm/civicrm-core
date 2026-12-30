@@ -19,7 +19,9 @@
         const localData = [];
         let duplicateCheckTimer;
         const fieldReadyPromises = [];
-        const ts = $scope.ts = CRM.ts('org.civicrm.afform');
+        const ts = CRM.ts('org.civicrm.afform');
+        // Keep the form's own ts(): this directive shares the form's scope.
+        $scope.ts = $scope.ts || ts;
 
         // A search fieldset (`af-fieldset=""`) holds its own filter values, even
         // when it sits inside an <af-form> alongside entity fieldsets.

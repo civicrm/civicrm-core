@@ -2,15 +2,16 @@
   // Declare a list of dependencies.
   angular.module('afCore', CRM.angRequires('afCore'));
 
-  // Use `afCoreDirective(string name)` to generate an AngularJS directive.
+  // Use `afCoreDirective(string name, object meta, object directive, string tsDomain)` to generate
+  // an AngularJS directive. `tsDomain` is the domain the module's translated strings are loaded into.
   angular.module('afCore').service('afCoreDirective', function($location, crmApi4, crmStatus, crmUiAlert) {
-    return function(camelName, meta, d) {
+    return function(camelName, meta, d, tsDomain) {
       d.restrict = 'E';
       d.scope = {};
       d.scope.options = '=';
       d.link = {
         pre: function($scope, $el, $attr) {
-          $scope.ts = CRM.ts(camelName);
+          $scope.ts = CRM.ts(tsDomain || 'org.civicrm.afform');
           $scope.meta = meta;
           $scope.crmApi4 = crmApi4;
           $scope.crmStatus = crmStatus;
