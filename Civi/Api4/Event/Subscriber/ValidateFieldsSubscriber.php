@@ -73,6 +73,16 @@ class ValidateFieldsSubscriber extends Generic\AbstractPrepareSubscriber {
       return FALSE;
     }
     foreach ($types as $type) {
+      // Typed array, e.g. `string[]`
+      if (str_ends_with($type, '[]')) {
+        $itemType = substr($type, 0, -2);
+        // Unlike the param itself, items are not implicitly nullable
+        $isInvalid = fn($item) => ($item === NULL && $itemType !== 'mixed') || !self::checkType($item, [$itemType]);
+        if (is_array($value) && !array_filter($value, $isInvalid)) {
+          return TRUE;
+        }
+        continue;
+      }
       switch ($type) {
         case 'array':
         case 'bool':

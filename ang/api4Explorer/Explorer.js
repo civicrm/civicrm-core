@@ -355,6 +355,9 @@
       }
     };
 
+    // Typed arrays like `string[]` have the same input & format as a plain `array`
+    const getBaseType = (type) => type.endsWith('[]') ? 'array' : type;
+
     // Gets params that should be represented as generic input fields in the explorer
     // This fn doesn't have to be particularly efficient as its output is cached in one-time bindings
     $scope.getGenericParams = function(paramType, defaultNull) {
@@ -372,7 +375,7 @@
         if (
           !specialParams.includes(name) &&
           !param.deprecated &&
-          !(typeof paramType !== 'undefined' && !paramType.includes(param.type[0])) &&
+          !(typeof paramType !== 'undefined' && !paramType.includes(getBaseType(param.type[0]))) &&
           !(typeof defaultNull !== 'undefined' && ((param.default === null) !== defaultNull))
         ) {
           genericParams[name] = param;
@@ -434,7 +437,7 @@
       const params = {};
       Object.entries($scope.params).forEach(([key, param]) => {
         if (param != $scope.availableParams[key].default && !(typeof param === 'object' && !Object.keys(param || {}).length)) {
-          if ($scope.availableParams[key].type.includes('array') && (typeof objectParams[key] === 'undefined')) {
+          if ($scope.availableParams[key].type.map(getBaseType).includes('array') && (typeof objectParams[key] === 'undefined')) {
             params[key] = parseYaml(JSON.parse(angular.toJson(param)));
           } else {
             params[key] = param;
@@ -559,7 +562,7 @@
           let defaultVal = structuredClone(param.default);
 
           if (param.type) {
-            switch (param.type[0]) {
+            switch (getBaseType(param.type[0])) {
               case 'int':
               case 'bool':
                 format = param.type[0];

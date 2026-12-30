@@ -60,7 +60,24 @@ class ReflectionUtils {
         $docs += $additionalDocs;
       }
     }
+
+    // Native types are the fallback, as the docblock can be more specific (e.g. `string[]` rather than `array`)
+    if ($reflection instanceof \ReflectionProperty && $reflection->hasType()) {
+      $docs['type'] ??= self::getNativeTypes($reflection->getType());
+    }
+    elseif ($reflection instanceof \ReflectionMethod && $reflection->hasReturnType()) {
+      $docs['return'] ??= self::getNativeTypes($reflection->getReturnType());
+    }
     return $docs;
+  }
+
+  /**
+   * List the names in a native type, e.g. `?int` => ['int', 'null']
+   *
+   * @internal
+   */
+  private static function getNativeTypes(\ReflectionType $type): array {
+    return explode('|', preg_replace('/^\?(.+)/', '$1|null', (string) $type));
   }
 
   /**

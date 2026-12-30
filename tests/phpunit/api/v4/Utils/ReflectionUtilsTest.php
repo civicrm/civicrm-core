@@ -60,6 +60,101 @@ This is the base class.';
     $this->assertSame("In the child class, foo has been barred.\n\n - In general, you can do nothing with it.", $doc['comment']);
   }
 
+  /**
+   * Test that `@var` has priority and the native type is the fallback
+   */
+  public function testGetPropertyType(): void {
+    $example = new class() {
+
+      /**
+       * @var bool|array
+       */
+      protected $docblockOnly;
+
+      protected bool $nativeOnly;
+
+      protected ?int $nativeNullable;
+
+      protected array|bool $nativeUnion;
+
+      /**
+       * Description is kept.
+       *
+       * @var string
+       */
+      protected int $different;
+
+      /**
+       * @var array{id: int}
+       */
+      protected array $shape;
+
+      /**
+       * @var string[]
+       */
+      protected array $typedArray;
+
+      /**
+       * @var int|null
+       */
+      protected mixed $mixedWithDocblock;
+
+      protected mixed $mixedOnly;
+
+      /**
+       * @var string|null
+       */
+      protected null $nullWithDocblock;
+
+      protected $untyped;
+
+    };
+    $getDocs = fn(string $name): array => ReflectionUtils::getCodeDocs(new \ReflectionProperty($example, $name), 'Property');
+
+    $this->assertSame(['bool', 'array'], $getDocs('docblockOnly')['type']);
+    $this->assertSame(['bool'], $getDocs('nativeOnly')['type']);
+    $this->assertSame(['int', 'null'], $getDocs('nativeNullable')['type']);
+    $this->assertEqualsCanonicalizing(['array', 'bool'], $getDocs('nativeUnion')['type']);
+
+    $this->assertSame(['string'], $getDocs('different')['type']);
+    $this->assertSame('Description is kept.', $getDocs('different')['description']);
+
+    $this->assertSame(['array'], $getDocs('shape')['type']);
+    $this->assertSame(['id' => ['int']], $getDocs('shape')['shape']);
+
+    $this->assertSame(['string[]'], $getDocs('typedArray')['type']);
+    $this->assertSame(['int', 'null'], $getDocs('mixedWithDocblock')['type']);
+    $this->assertSame(['mixed'], $getDocs('mixedOnly')['type']);
+    $this->assertSame(['string', 'null'], $getDocs('nullWithDocblock')['type']);
+
+    $this->assertArrayNotHasKey('type', $getDocs('untyped'));
+  }
+
+  public function testGetReturnType(): void {
+    $example = new class() {
+
+      /**
+       * @return \ArrayObject
+       */
+      public function both(): \Traversable {
+        return new \ArrayObject();
+      }
+
+      public function nativeOnly(): ?string {
+        return NULL;
+      }
+
+      public function untyped() {
+      }
+
+    };
+    $getDocs = fn(string $name): array => ReflectionUtils::getCodeDocs(new \ReflectionMethod($example, $name), 'Method');
+
+    $this->assertSame(['\ArrayObject'], $getDocs('both')['return']);
+    $this->assertSame(['string', 'null'], $getDocs('nativeOnly')['return']);
+    $this->assertArrayNotHasKey('return', $getDocs('untyped'));
+  }
+
   public static function docBlockExamples(): array {
     return [
       'function' => [

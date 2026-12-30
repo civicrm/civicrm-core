@@ -153,6 +153,52 @@ class ExampleWorkflowMessageTest extends \CiviUnitTestCase {
   }
 
   /**
+   * Assert that "getFields()" supports native types, with or without a docblock.
+   */
+  public function testGetFieldsWithNativeTypes(): void {
+    $ex = new class() extends GenericWorkflowMessage {
+
+      const WORKFLOW = 'my_native_wf';
+
+      protected ?string $optional = NULL;
+
+      /**
+       * @required
+       */
+      protected ?string $required = NULL;
+
+      /**
+       * @var int|null
+       * @required
+       */
+      protected ?int $requiredWithVar = NULL;
+
+      protected ?float $float = NULL;
+
+      protected mixed $mixed = NULL;
+
+      protected ?\DateTimeInterface $date = NULL;
+
+    };
+    $fields = $ex->getFields();
+
+    $expected = [
+      // $name => [$type, $dataType, $isRequired]
+      'optional' => [['string'], 'String', FALSE],
+      'required' => [['string'], 'String', TRUE],
+      'requiredWithVar' => [['int'], 'Integer', TRUE],
+      'float' => [['float'], 'Float', FALSE],
+      'mixed' => [['mixed'], NULL, NULL],
+      'date' => [['DateTimeInterface'], NULL, FALSE],
+    ];
+    foreach ($expected as $name => [$type, $dataType, $isRequired]) {
+      $this->assertSame($type, $fields[$name]->getType(), $name);
+      $this->assertSame($dataType, $fields[$name]->getDataType(), $name);
+      $this->assertSame($isRequired, $fields[$name]->isRequired(), $name);
+    }
+  }
+
+  /**
    * Assert that getters/setters work on class fields.
    */
   public function testGetSetClassFields(): void {
