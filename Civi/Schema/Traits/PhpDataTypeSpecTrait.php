@@ -40,12 +40,14 @@ trait PhpDataTypeSpecTrait {
    */
   public function setType($type) {
     $type = (array) $type;
-    if (property_exists(static::CLASS, 'required') && preg_grep('/null/i', $type)) {
+    // A nullable type implies the field is optional, unless it was explicitly marked `@required`
+    if (property_exists(static::CLASS, 'required') && $this->required === NULL && preg_grep('/null/i', $type)) {
       $this->required = FALSE;
     }
     $type = preg_grep('/null/i', $type, PREG_GREP_INVERT);
-    // If there is one `@var` type, then attempt to infer the `dataType` and `serialize` type.
+    // If there is one type, then attempt to infer the `dataType` and `serialize` type.
     if (count($type) === 1) {
+      $autoDataType = $autoSerialize = NULL;
       switch ($type[0]) {
         case 'string[]':
         case 'int[]':
@@ -57,17 +59,17 @@ trait PhpDataTypeSpecTrait {
 
         case 'string':
         case 'int':
+        case 'float':
           $autoDataType = ucfirst($type[0]);
-          $autoSerialize = NULL;
           break;
 
         case 'bool':
           $autoDataType = 'Boolean';
-          $autoSerialize = NULL;
           break;
       }
 
-      if ($this->dataType === NULL) {
+      // Other types (e.g. `mixed` or a class) have no equivalent dataType
+      if ($this->dataType === NULL && $autoDataType) {
         $this->setDataType($autoDataType);
       }
       if ($this->serialize === NULL) {

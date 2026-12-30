@@ -270,6 +270,11 @@ class ConformanceTest extends Api4TestBase implements HookInterface {
       ->indexBy('name');
 
     $this->assertNotEmpty($actions);
+    foreach ($actions as $actionName => $action) {
+      foreach ($action['params'] as $paramName => $param) {
+        $this->assertNotEmpty($param['type'] ?? NULL, "$entityClass::$actionName param \"$paramName\" needs a native type or a @var annotation.");
+      }
+    }
     return (array) $actions;
   }
 

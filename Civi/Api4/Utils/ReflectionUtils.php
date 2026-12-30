@@ -61,17 +61,23 @@ class ReflectionUtils {
       }
     }
 
-    // Native type has priority, `@var` is the fallback, also for `mixed` and `null` that say nothing about the type
+    // Native types are the fallback, as the docblock can be more specific (e.g. `string[]` rather than `array`)
     if ($reflection instanceof \ReflectionProperty && $reflection->hasType()) {
-      $nativeType = (string) $reflection->getType();
-      if ($nativeType[0] === '?') {
-        $nativeType = substr($nativeType, 1) . '|null';
-      }
-      if (empty($docs['type']) || !in_array($nativeType, ['mixed', 'null'], TRUE)) {
-        $docs['type'] = explode('|', $nativeType);
-      }
+      $docs['type'] ??= self::getNativeTypes($reflection->getType());
+    }
+    elseif ($reflection instanceof \ReflectionMethod && $reflection->hasReturnType()) {
+      $docs['return'] ??= self::getNativeTypes($reflection->getReturnType());
     }
     return $docs;
+  }
+
+  /**
+   * List the names in a native type, e.g. `?int` => ['int', 'null']
+   *
+   * @internal
+   */
+  private static function getNativeTypes(\ReflectionType $type): array {
+    return explode('|', preg_replace('/^\?(.+)/', '$1|null', (string) $type));
   }
 
   /**
