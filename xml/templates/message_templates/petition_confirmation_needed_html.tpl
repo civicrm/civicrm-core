@@ -1,4 +1,4 @@
-{assign var="greeting" value="{contact.email_greeting_display}"}{if $greeting}<p>{$greeting},</p>{/if}
+{if {contact.email_greeting_display|boolean}}<p>{contact.email_greeting_display},</p>{/if}
 
 <p>Thank you for signing {$petition.title}.</p>
 

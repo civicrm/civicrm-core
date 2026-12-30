@@ -22,7 +22,7 @@
   <table id="crm-event_receipt" style="font-family: Arial, Verdana, sans-serif; text-align: left; width:100%; max-width:700px; padding:0; margin:0; border:0px;">
   <tr>
     <td>
-      {assign var="greeting" value="{contact.email_greeting_display}"}{if $greeting}<p>{$greeting},</p>{/if}
+      {if {contact.email_greeting_display|boolean}}<p>{contact.email_greeting_display},</p>{/if}
       {if {financial_trxn.total_amount|raw} < 0}
         <p>{ts}A refund has been issued based on changes in your registration selections.{/ts}</p>
       {else}

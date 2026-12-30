@@ -32,7 +32,7 @@ class CRM_Upgrade_Incremental_BaseTest extends CiviUnitTestCase {
 
     foreach ($templates as $template) {
       $msg_html = MessageTemplate::get()->addWhere('id', '=', $template['id'])->execute()->first()['msg_html'];
-      $this->assertStringContainsString('{assign var="greeting" value="{contact.email_greeting_display}"}{if $greeting}<p>{$greeting},</p>{/if}', $msg_html);
+      $this->assertStringContainsString('{if {contact.email_greeting_display|boolean}}<p>{contact.email_greeting_display},</p>{/if}', $msg_html);
     }
   }
 
@@ -108,7 +108,7 @@ class CRM_Upgrade_Incremental_BaseTest extends CiviUnitTestCase {
     foreach ($templates as $template) {
       $msg_html = MessageTemplate::get()->addWhere('id', '=', $template['id'])->execute()->first()['msg_html'];
       if ($template['is_reserved']) {
-        $this->assertStringContainsString('{assign var="greeting" value="{contact.email_greeting_display}"}{if $greeting}<p>{$greeting},</p>{/if}', $msg_html);
+        $this->assertStringContainsString('{if {contact.email_greeting_display|boolean}}<p>{contact.email_greeting_display},</p>{/if}', $msg_html);
       }
       else {
         $this->assertSame('great what a silly sausage you are', $msg_html);
