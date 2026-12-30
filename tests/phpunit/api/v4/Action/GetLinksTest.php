@@ -24,6 +24,7 @@ use Civi\Api4\Activity;
 use Civi\Api4\Contact;
 use Civi\Api4\ContactType;
 use Civi\Api4\Individual;
+use Civi\Api4\Membership;
 use Civi\Api4\OptionGroup;
 use Civi\Api4\RelationshipCache;
 use Civi\Core\Event\GenericHookEvent;
@@ -396,6 +397,52 @@ class GetLinksTest extends Api4TestBase implements HookInterface, TransactionalI
       ->execute();
     $this->assertCount(1, $linksMultiple);
     $this->assertSame('add', $linksMultiple[0]['ui_action']);
+  }
+
+  public static function membershipPaymentProcessorClasses(): array {
+    return [
+      'available' => ['Payment_Dummy', TRUE],
+      // The class cannot be loaded when the extension providing it is disabled.
+      'extension disabled' => ['Payment_DisabledExtension', FALSE],
+    ];
+  }
+
+  /**
+   * @dataProvider membershipPaymentProcessorClasses
+   */
+  public function testMembershipRecurringLinks(string $processorClass, bool $isAvailable): void {
+    $processorTypeId = $this->createTestRecord('PaymentProcessorType', [
+      'name' => 'test_links_type',
+      'title' => 'Test links type',
+      'class_name' => $processorClass,
+      'billing_mode' => 1,
+      'is_recur' => TRUE,
+    ])['id'];
+    $processorId = $this->createTestRecord('PaymentProcessor', [
+      'name' => 'test_links_processor',
+      'payment_processor_type_id' => $processorTypeId,
+      'class_name' => $processorClass,
+    ])['id'];
+    $contactId = $this->createTestRecord('Individual')['id'];
+    $recurId = $this->createTestRecord('ContributionRecur', [
+      'contact_id' => $contactId,
+      'amount' => 10,
+      'payment_processor_id' => $processorId,
+      'contribution_status_id:name' => 'In Progress',
+    ])['id'];
+    $membershipId = $this->createTestRecord('Membership', [
+      'contact_id' => $contactId,
+      'contribution_recur_id' => $recurId,
+    ])['id'];
+
+    $actions = Membership::getLinks(FALSE)
+      ->setValues(['id' => $membershipId, 'contact_id' => $contactId])
+      ->execute()->column('ui_action');
+    $this->assertContains('view', $actions);
+    $this->assertContains('renew', $actions);
+    $this->assertSame($isAvailable, in_array('cancelrecur', $actions, TRUE));
+    $this->assertSame($isAvailable, in_array('changebilling', $actions, TRUE));
+    $this->assertSame($isAvailable, \CRM_Member_BAO_Membership::isCancelSubscriptionSupported($membershipId));
   }
 
   public function testOptionGroupValuesLinks(): void {

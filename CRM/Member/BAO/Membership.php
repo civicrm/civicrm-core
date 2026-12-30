@@ -1667,7 +1667,8 @@ WHERE  civicrm_membership.contact_id = civicrm_contact.id
         if (isset($membership['contribution_recur_id'])) {
           try {
             $paymentObject = CRM_Financial_BAO_PaymentProcessor::getPaymentProcessorForRecurringContribution($membership['contribution_recur_id']);
-            $supportsCancel[$cacheKeyString] = $paymentObject->supports('cancelRecurring');
+            // The processor cannot be loaded if the extension providing it is disabled.
+            $supportsCancel[$cacheKeyString] = $paymentObject && $paymentObject->supports('cancelRecurring');
           }
           catch (CRM_Core_Exception $e) {
             // An error could be thrown because the payment processor id on the contribution recur can be NULL.
