@@ -2488,110 +2488,94 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
     $actionOperations = ['view', 'edit', 'delete'];
     if (in_array($operation, $actionOperations)) {
 
-      // Do cache when user has non-super permission.
-      static $allowOperations;
+      if (!$contactId) {
+        $session = CRM_Core_Session::singleton();
+        $contactId = $session->get('userID');
+      }
 
-      if (!is_array($allowOperations) ||
-        !array_key_exists($operation, $allowOperations)
-      ) {
+      //check for permissions.
+      $permissions = [
+        'view' => [
+          'access my cases and activities',
+          'access all cases and activities',
+        ],
+        'edit' => [
+          'access my cases and activities',
+          'access all cases and activities',
+        ],
+        'delete' => ['delete activities'],
+      ];
 
-        if (!$contactId) {
-          $session = CRM_Core_Session::singleton();
-          $contactId = $session->get('userID');
-        }
-
-        //check for permissions.
-        $permissions = [
-          'view' => [
-            'access my cases and activities',
-            'access all cases and activities',
-          ],
-          'edit' => [
-            'access my cases and activities',
-            'access all cases and activities',
-          ],
-          'delete' => ['delete activities'],
-        ];
-
-        //check for core permission.
-        $hasPermissions = [];
-        $checkPermissions = $permissions[$operation] ?? NULL;
-        if (is_array($checkPermissions)) {
-          foreach ($checkPermissions as $per) {
-            if (CRM_Core_Permission::check($per)) {
-              $hasPermissions[$operation][] = $per;
-            }
+      //check for core permission.
+      $hasPermissions = [];
+      $checkPermissions = $permissions[$operation] ?? NULL;
+      if (is_array($checkPermissions)) {
+        foreach ($checkPermissions as $per) {
+          if (CRM_Core_Permission::check($per)) {
+            $hasPermissions[$operation][] = $per;
           }
-        }
-
-        //has permissions.
-        if (!empty($hasPermissions)) {
-          //need to check activity object specific.
-          if (in_array($operation, ['view', 'edit'])) {
-            // Check for super permission.
-            if (in_array('access all cases and activities', $hasPermissions[$operation])) {
-              $allowOperations[$operation] = $allow = TRUE;
-            }
-            else {
-              //user has only access to my cases and activity.
-              //here object specific permmions come in picture.
-
-              //edit - contact must be source or assignee
-              //view - contact must be source/assignee/target
-              $isTarget = $isAssignee = $isSource = FALSE;
-              $activityContacts = CRM_Activity_BAO_ActivityContact::buildOptions('record_type_id', 'validate');
-              $sourceID = CRM_Utils_Array::key('Activity Source', $activityContacts);
-              $assigneeID = CRM_Utils_Array::key('Activity Assignees', $activityContacts);
-              $targetID = CRM_Utils_Array::key('Activity Targets', $activityContacts);
-
-              $target = new CRM_Activity_DAO_ActivityContact();
-              $target->record_type_id = $targetID;
-              $target->activity_id = $activityId;
-              $target->contact_id = $contactId;
-              if ($target->find(TRUE)) {
-                $isTarget = TRUE;
-              }
-
-              $assignee = new CRM_Activity_DAO_ActivityContact();
-              $assignee->activity_id = $activityId;
-              $assignee->record_type_id = $assigneeID;
-              $assignee->contact_id = $contactId;
-              if ($assignee->find(TRUE)) {
-                $isAssignee = TRUE;
-              }
-
-              $source = new CRM_Activity_DAO_ActivityContact();
-              $source->activity_id = $activityId;
-              $source->record_type_id = $sourceID;
-              $source->contact_id = $contactId;
-              if ($source->find(TRUE)) {
-                $isSource = TRUE;
-              }
-
-              if ($operation == 'edit') {
-                if ($isAssignee || $isSource) {
-                  $allow = TRUE;
-                }
-              }
-              if ($operation == 'view') {
-                if ($isTarget || $isAssignee || $isSource) {
-                  $allow = TRUE;
-                }
-              }
-            }
-          }
-          elseif (is_array($hasPermissions[$operation])) {
-            $allowOperations[$operation] = $allow = TRUE;
-          }
-        }
-        else {
-          //contact do not have permission.
-          $allowOperations[$operation] = FALSE;
         }
       }
-      else {
-        // Use cache; user might have non-super permission.
-        $allow = $allowOperations[$operation];
+
+      //has permissions.
+      if (!empty($hasPermissions)) {
+        //need to check activity object specific.
+        if (in_array($operation, ['view', 'edit'])) {
+          // Check for super permission.
+          if (in_array('access all cases and activities', $hasPermissions[$operation])) {
+            $allow = TRUE;
+          }
+          else {
+            //user has only access to my cases and activity.
+            //here object specific permmions come in picture.
+
+            //edit - contact must be source or assignee
+            //view - contact must be source/assignee/target
+            $isTarget = $isAssignee = $isSource = FALSE;
+            $activityContacts = CRM_Activity_BAO_ActivityContact::buildOptions('record_type_id', 'validate');
+            $sourceID = CRM_Utils_Array::key('Activity Source', $activityContacts);
+            $assigneeID = CRM_Utils_Array::key('Activity Assignees', $activityContacts);
+            $targetID = CRM_Utils_Array::key('Activity Targets', $activityContacts);
+
+            $target = new CRM_Activity_DAO_ActivityContact();
+            $target->record_type_id = $targetID;
+            $target->activity_id = $activityId;
+            $target->contact_id = $contactId;
+            if ($target->find(TRUE)) {
+              $isTarget = TRUE;
+            }
+
+            $assignee = new CRM_Activity_DAO_ActivityContact();
+            $assignee->activity_id = $activityId;
+            $assignee->record_type_id = $assigneeID;
+            $assignee->contact_id = $contactId;
+            if ($assignee->find(TRUE)) {
+              $isAssignee = TRUE;
+            }
+
+            $source = new CRM_Activity_DAO_ActivityContact();
+            $source->activity_id = $activityId;
+            $source->record_type_id = $sourceID;
+            $source->contact_id = $contactId;
+            if ($source->find(TRUE)) {
+              $isSource = TRUE;
+            }
+
+            if ($operation == 'edit') {
+              if ($isAssignee || $isSource) {
+                $allow = TRUE;
+              }
+            }
+            if ($operation == 'view') {
+              if ($isTarget || $isAssignee || $isSource) {
+                $allow = TRUE;
+              }
+            }
+          }
+        }
+        elseif (is_array($hasPermissions[$operation])) {
+          $allow = TRUE;
+        }
       }
     }
 
