@@ -11,14 +11,13 @@
 
 use Civi\Api4\ContributionPage;
 use Civi\Api4\ContributionRecur;
-use Civi\Api4\Order;
-use Civi\Api4\Payment;
 use Civi\Api4\PaymentProcessor;
 
 /**
  * Trait CRMTraits_Contribute_RecurFormsTrait
  */
 trait CRMTraits_Contribute_RecurFormsTrait {
+  use CRMTraits_Financial_OrderTrait;
 
   /**
    * @var int
@@ -51,21 +50,11 @@ trait CRMTraits_Contribute_RecurFormsTrait {
    */
   public function addContribution(): void {
     $this->paymentProcessorId = $this->processorCreate();
-    $order = Order::create(FALSE)
-      ->addLineItem(['unit_price' => 10, 'financial_type_id:name' => 'Donation', 'qty' => 1])
-      ->setContributionValues([
-        'contact_id' => $this->getContactID(),
-        'contribution_recur_id' => $this->getContributionRecurID(),
-        'financial_type_id:name' => 'Donation',
-        'total_amount' => 10,
-        'contribution_page_id' => $this->getContributionPageID(),
-      ])->execute()->single();
-    Payment::create(FALSE)
-      ->addValue('contribution_id', $order['id'])
-      ->addValue('total_amount', 10)
-      ->addValue('payment_processor_id', $this->paymentProcessorId)
-      ->setNotificationForCompleteOrder(FALSE)
-      ->execute();
+    $this->createPaidOrder([
+      'contact_id' => $this->getContactID(),
+      'contribution_recur_id' => $this->getContributionRecurID(),
+      'contribution_page_id' => $this->getContributionPageID(),
+    ], 10, ['payment_processor_id' => $this->paymentProcessorId]);
     CRM_Contribute_BAO_ContributionRecur::ensureTemplateContributionExists($this->getContributionRecurID());
   }
 
