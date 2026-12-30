@@ -9,7 +9,7 @@
     clause="condition"
     field="$ctrl.getField(condition[0])"
     offset="1"
-    option-key="'name'">
+    option-key="$ctrl.getOptionKey(condition[0])">
   </crm-search-condition>
 </div>
 <div ng-if="!$ctrl.item.conditions || $ctrl.item.conditions.length &lt; 1">

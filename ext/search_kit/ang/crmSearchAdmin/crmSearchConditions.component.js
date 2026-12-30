@@ -24,6 +24,8 @@
 
       this.getField = (fieldName) => searchMeta.getField(fieldName, this.crmSearchAdmin.savedSearch);
 
+      this.getOptionKey = searchMeta.getOptionKey;
+
       this.fields = () => {
         let selectFields = this.crmSearchAdmin.getSelectFields(this.crmSearchAdmin.savedSearch);
         // Use machine names not labels for option matching

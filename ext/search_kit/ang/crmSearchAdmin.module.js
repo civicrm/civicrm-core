@@ -489,6 +489,9 @@
           return getFieldAndJoin(fieldName, savedSearch).field;
         },
         getJoin: getJoin,
+        // Option property to store when comparing a field from search results to a chosen option.
+        // The result contains whatever the suffix specifies, or the raw value (id) if there is none.
+        getOptionKey: (fieldName) => fieldName?.split(':')[1] || 'id',
         parseExpr: parseExpr,
         getDefaultLabel: getDefaultLabel,
         fieldToColumn: fieldToColumn,
@@ -582,11 +585,16 @@
             if (!('optionsLoaded' in entity) && entity.fields.length) {
               entity.optionsLoaded = false;
               entitiesToLoad[entityName] = [entityName, 'getFields', {
-                loadOptions: ['id', 'name', 'label', 'description', 'color', 'icon'],
-                // For fields with both an FK and an option list, prefer the FK
+                // Include every suffix, as any of them can be the option key
+                loadOptions: ['id', 'name', 'label', 'description', 'abbr', 'color', 'icon', 'grouping', 'url'],
+                // For FK fields with an option list but no :name suffix (e.g. country), prefer the FK
                 // because it's more efficient to render an autocomplete than to
                 // pre-load potentially thousands of options into a select dropdown.
-                where: [['options', '!=', false], ['suffixes', 'CONTAINS', 'name']],
+                // Keep in sync with crmSearchInputVal.getTemplate()
+                where: [
+                  ['options', '!=', false],
+                  ['OR', [['suffixes', 'CONTAINS', 'name'], ['fk_entity', 'IS NULL']]]
+                ],
                 select: ['options']
               }, {name: 'options'}];
             }

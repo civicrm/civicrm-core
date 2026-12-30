@@ -52,7 +52,7 @@
             const field = this.getSubsearchField(fieldName);
             if (field) {
               const [name, suffix] = fieldName.split(':');
-              // If field has a suffix, change it to :name (option-key passed to crm-search-input)
+              // If field has a suffix, change it to :name (see searchMeta.getOptionKey)
               fields.push({
                 id: name + (suffix ? ':name' : ''),
                 text: field.label,

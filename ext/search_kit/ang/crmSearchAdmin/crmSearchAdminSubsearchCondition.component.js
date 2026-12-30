@@ -29,6 +29,8 @@
         this.inputMode = 'parent_field' in this.filter ? 'field' : 'value';
       };
 
+      this.getOptionKey = searchMeta.getOptionKey;
+
       this.changeInputMode = () => {
         if (this.inputMode === 'value') {
           delete this.filter.parent_field;

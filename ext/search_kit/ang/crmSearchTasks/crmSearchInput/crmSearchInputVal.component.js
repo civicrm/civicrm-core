@@ -66,6 +66,9 @@
         return autocompleteStaticOptions[''];
       };
 
+      // Autocompletes can only return a unique key, which a label isn't, so use the closest match.
+      this.getAutocompleteKey = () => this.input.optionKey === 'label' ? 'name' : (this.input.optionKey || null);
+
       this.isMulti = function() {
         // If there's a search operator, return `true` if the operator takes multiple values, else `false`
         if (ctrl.op) {
@@ -155,11 +158,16 @@
         }
 
         if (!['>', '<', '>=', '<='].includes(ctrl.op)) {
-          // Only use option list if the field has a "name" suffix
-          if (field.options && (!field.suffixes || field.suffixes.includes('name'))) {
+          // Use option list unless the field is an FK with no "name" suffix (e.g. country), which gets an autocomplete.
+          // Keep in sync with searchMeta.loadFieldOptions()
+          if (field.options && (!field.fk_entity || !field.suffixes || field.suffixes.includes('name'))) {
             return '~/crmSearchTasks/crmSearchInput/select.html';
           }
           if (field.fk_entity || field.name === 'id') {
+            // Autocompletes can't return other suffixes (e.g. country_id:abbr)
+            if (!['id', 'name', 'label'].includes(ctrl.input.optionKey || 'id')) {
+              return '~/crmSearchTasks/crmSearchInput/text.html';
+            }
             return '~/crmSearchTasks/crmSearchInput/entityRef.html';
           }
         }
