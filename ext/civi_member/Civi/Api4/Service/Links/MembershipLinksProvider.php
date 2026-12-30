@@ -67,11 +67,17 @@ class MembershipLinksProvider {
           $paymentProcessorID = $membership['contribution_recur_id.payment_processor_id'] ?? NULL;
           if ($paymentProcessorID) {
             $paymentObject = System::singleton()->getById($paymentProcessorID);
-            if (!$paymentObject->supports('updateSubscriptionBillingInfo')) {
-              self::unsetLinks($links, ['changebilling']);
+            // The processor cannot be loaded if the extension providing it is disabled.
+            if (!$paymentObject) {
+              self::unsetLinks($links, ['cancelrecur', 'changebilling']);
             }
-            if ($membership['contribution_recur_id.contribution_status_id:name'] !== 'Cancelled' && !$paymentObject->supports('cancelRecurring')) {
-              self::unsetLinks($links, ['cancelrecur']);
+            else {
+              if (!$paymentObject->supports('updateSubscriptionBillingInfo')) {
+                self::unsetLinks($links, ['changebilling']);
+              }
+              if ($membership['contribution_recur_id.contribution_status_id:name'] !== 'Cancelled' && !$paymentObject->supports('cancelRecurring')) {
+                self::unsetLinks($links, ['cancelrecur']);
+              }
             }
           }
         }
