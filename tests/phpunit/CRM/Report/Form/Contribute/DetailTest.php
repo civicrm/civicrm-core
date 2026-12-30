@@ -15,7 +15,6 @@
  * @package CiviCRM
  */
 class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
-  use CRMTraits_Financial_OrderTrait;
 
   protected $_apiversion = 4;
 
@@ -47,7 +46,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
           ],
           // FIXME: add filters
         ],
-        'fixtures/dataset-ascii.sql',
         'fixtures/report-ascii.csv',
       ],
     ];
@@ -57,9 +55,8 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    * @dataProvider dataProvider
    * @throws \Exception
    */
-  public function testReportOutput($reportClass, $inputParams, $dataSet, $expectedOutputCsvFile): void {
-    $config = CRM_Core_Config::singleton();
-    CRM_Utils_File::sourceSQLFile($config->dsn, __DIR__ . "/{$dataSet}");
+  public function testReportOutput($reportClass, $inputParams, $expectedOutputCsvFile): void {
+    $this->createContributionReportData();
 
     $reportCsvFile = $this->getReportOutputAsCsv($reportClass, $inputParams);
     $reportCsvArray = $this->getArrayFromCsv($reportCsvFile);
@@ -106,7 +103,6 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
             'address_postal_code_op' => 'has',
           ],
         ],
-        'fixtures/dataset-ascii.sql',
         'fixtures/DetailPostalCodeTest-ascii.csv',
       ],
     ];
@@ -117,9 +113,8 @@ class CRM_Report_Form_Contribute_DetailTest extends CiviReportTestCase {
    *
    * @throws \CRM_Core_Exception
    */
-  public function testPostalCodeSearchReportOutput(string $reportClass, array $inputParams, string $dataSet, string $expectedOutputCsvFile): void {
-    $config = CRM_Core_Config::singleton();
-    CRM_Utils_File::sourceSQLFile($config->dsn, __DIR__ . "/{$dataSet}");
+  public function testPostalCodeSearchReportOutput(string $reportClass, array $inputParams, string $expectedOutputCsvFile): void {
+    $this->createContributionReportData();
 
     $reportCsvFile = $this->getReportOutputAsCsv($reportClass, $inputParams);
     $reportCsvArray = $this->getArrayFromCsv($reportCsvFile);
