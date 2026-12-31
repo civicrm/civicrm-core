@@ -1417,6 +1417,59 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test that the ThankYou page can be refreshed, retaining only the values it
+   * needs and without allowing the registration to be submitted again.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/5648
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testThankYouPageRefresh(): void {
+    $paymentProcessorID = $this->processorCreate();
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+    $form = $this->getFormWrapper([
+      'first_name' => 'k',
+      'last_name' => 'p',
+      'email-Primary' => 'demo@example.com',
+      'processor_token' => 'secret-token',
+      'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+    ] + $this->getCreditCardParameters($paymentProcessorID), $event['id'])
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
+    $qfKey = $form->getQFKey();
+
+    $_POST = [];
+    $_GET = $_REQUEST = ['_qf_ThankYou_display' => 'true', 'qfKey' => $qfKey];
+    $controller = new CRM_Event_Controller_Registration();
+    $this->assertEquals($event['id'], $controller->get('id'));
+    $this->assertSame('************1111', $controller->get('params')[0]['credit_card_number']);
+    $this->assertSame('************1111', $controller->exportValues('Register')['credit_card_number']);
+    $session = serialize([$controller->container(), $_SESSION]);
+    foreach (['4111111111111111', 'cvv2', 'credit_card_exp_date', 'secret-token'] as $discarded) {
+      $this->assertStringNotContainsString($discarded, $session);
+    }
+    $thankYou = $controller->getPage('ThankYou');
+    $thankYou->preProcess();
+    $thankYou->buildForm();
+    $this->assertSame('demo@example.com', CRM_Core_Smarty::singleton()->getTemplateVars('email'));
+
+    // FormWrapper does not record that the pages were valid, as submitting them in a browser does.
+    $data = &$controller->container();
+    $data['valid'] = array_fill_keys(['Register', 'Confirm'], TRUE);
+    $_GET = $_REQUEST = ['_qf_Confirm_next' => '1', 'qfKey' => $qfKey];
+    $controller = new CRM_Event_Controller_Registration();
+    $controller->getPage('ThankYou')->updateAttributes(['action' => '/civicrm/event/register']);
+    try {
+      $controller->run();
+      $this->fail('Resubmitting a complete registration should redirect.');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertStringContainsString('_qf_ThankYou_display=true', $e->errorData['url']);
+    }
+    $this->callAPISuccessGetCount('Participant', ['event_id' => $event['id']], 1);
+  }
+
+  /**
    * Test a buildForm hook can call the contribution getters on the ThankYou page.
    *
    * The ThankYou form uses CRM_Contribute_Form_ContributeFormTrait, whose
