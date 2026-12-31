@@ -727,6 +727,49 @@ class CaseTest extends Api4TestBase implements HookInterface {
     $this->assertEquals(['A' => $case1, 'B' => $case1, 'C' => $case1, 'D' => $case1], $result);
   }
 
+  /**
+   * Fields joined with custom sql can be selected when grouping by the record they belong to.
+   */
+  public function testCaseActivityGroupBy(): void {
+    $client = $this->createTestRecord('Contact');
+    $case = $this->createTestRecord('Case', [
+      'subject' => 'Grouped case',
+      'contact_id' => $client['id'],
+    ]);
+    $onCase = $this->createTestRecord('Activity', ['case_id' => $case['id']])['id'];
+    $notOnCase = $this->createTestRecord('Activity')['id'];
+
+    $result = Activity::get(FALSE)
+      ->addSelect('case_id', 'case_id.subject', 'case_id.case_type_id:name', 'GROUP_CONCAT(DISTINCT contact.id) AS contacts')
+      ->addJoin('Contact AS contact', 'LEFT', 'ActivityContact')
+      ->addWhere('id', 'IN', [$onCase, $notOnCase])
+      ->addGroupBy('id')
+      ->execute()->indexBy('id');
+    $this->assertCount(2, $result);
+    $this->assertSame($case['id'], $result[$onCase]['case_id']);
+    $this->assertSame('Grouped case', $result[$onCase]['case_id.subject']);
+    $this->assertNotEmpty($result[$onCase]['case_id.case_type_id:name']);
+    $this->assertNull($result[$notOnCase]['case_id']);
+
+    // From an explicit join
+    $result = CaseActivity::get(FALSE)
+      ->addSelect('activity.id', 'activity.case_id', 'COUNT(id) AS count')
+      ->addJoin('Activity AS activity', 'INNER', ['activity_id', '=', 'activity.id'])
+      ->addWhere('activity_id', '=', $onCase)
+      ->addGroupBy('activity.id')
+      ->execute()->single();
+    $this->assertSame($case['id'], $result['activity.case_id']);
+
+    // Grouping by something else must not be split up by case
+    $result = Activity::get(FALSE)
+      ->addSelect('COUNT(id) AS count', 'COUNT(case_id) AS case_count')
+      ->addWhere('id', 'IN', [$onCase, $notOnCase])
+      ->addGroupBy('is_deleted')
+      ->execute()->single();
+    $this->assertSame(2, $result['count']);
+    $this->assertSame(1, $result['case_count']);
+  }
+
   public function testCaseSoftDelete(): void {
     // Create a case with a relationship and activity
     $case = $this->createTestRecord('Case');
