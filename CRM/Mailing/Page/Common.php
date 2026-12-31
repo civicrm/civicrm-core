@@ -30,16 +30,12 @@ class CRM_Mailing_Page_Common extends CRM_Core_Page {
     $queue_id = CRM_Utils_Request::retrieve('qid', 'Integer');
     $hash = CRM_Utils_Request::retrieve('h', 'String');
 
-    // @todo - stop requiring job - at least for actions where it is not required
-    // as queue_id + hash is expected to be enough now.
-    if (!$job_id ||
-      !$queue_id ||
-      !$hash
-    ) {
+    // The job ID is optional: links in the unsubscribe & resubscribe confirmation emails do not have one.
+    if (!$queue_id || !$hash) {
       throw new CRM_Core_Exception(ts("Missing input parameters"));
     }
 
-    // verify that the three numbers above match
+    // verify that the queue ID and hash match
     $q = CRM_Mailing_Event_BAO_MailingEventQueue::verify(NULL, $queue_id, $hash);
     if (!$q) {
       throw new CRM_Core_Exception(ts("There was an error in your request"));

@@ -204,6 +204,65 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
   }
 
   /**
+   * The resubscribe link in the unsubscribe confirmation email should work.
+   */
+  public function testResubscribeLinkInUnsubscribeEmail() : void {
+    $mailUtil = new CiviMailUtils($this);
+    $this->setUpGroups('group1');
+    $this->addIndivToGroups('group1');
+    $queue = $this->sendMailing('group1');
+    $groups = CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_mailing(NULL, $queue['id'], $queue['hash']);
+    $this->checkGroupContactStatus(['group1' => 'Removed']);
+    CRM_Mailing_Event_BAO_MailingEventUnsubscribe::send_unsub_response($queue['id'], $groups, FALSE);
+
+    $params = $this->getMailingLinkParams('resubscribe', $mailUtil->getMostRecentEmail());
+    $page = $this->getTestPage('CRM_Mailing_Page_Resubscribe', $params);
+    $page->run();
+    $confirmParams = $this->getMailingLinkParams('resubscribe', $page->getTemplateVariable('confirmURL'));
+    // getTestPage() adds to $_REQUEST, which would hide a parameter missing from the confirm link.
+    $_REQUEST = [];
+    $this->getTestPage('CRM_Mailing_Page_Resubscribe', $confirmParams)->run();
+    $this->checkGroupContactStatus(['group1' => 'Added']);
+  }
+
+  /**
+   * The unsubscribe link in the resubscribe confirmation email should work.
+   */
+  public function testUnsubscribeLinkInResubscribeEmail() : void {
+    $mailUtil = new CiviMailUtils($this);
+    $this->setUpGroups('group1');
+    $this->addIndivToGroups('group1');
+    $queue = $this->sendMailing('group1');
+    CRM_Mailing_Event_BAO_MailingEventResubscribe::send_resub_response($queue['id'], [$this->groupIds['group1'] => 'group1'], NULL);
+
+    $params = $this->getMailingLinkParams('unsubscribe', $mailUtil->getMostRecentEmail());
+
+    $this->getTestForm('CRM_Mailing_Form_Unsubscribe', [], $params)->processForm();
+    $this->checkGroupContactStatus(['group1' => 'Removed']);
+  }
+
+  /**
+   * An opt-out link without a job ID should work, but only with the right hash.
+   */
+  public function testOptOutLinkWithoutJobId() : void {
+    $this->setUpGroups('group1');
+    $this->addIndivToGroups('group1');
+    $queue = $this->sendMailing('group1');
+
+    try {
+      $this->getTestForm('CRM_Mailing_Form_Optout', [], ['qid' => $queue['id'], 'h' => 'wrong'])->processForm();
+      $this->fail('A wrong hash should be refused');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertStringContainsString('bad parameters', (string) $e->errorData['response']->getBody());
+      $this->assertFalse($this->isOptedOut());
+    }
+
+    $this->getTestForm('CRM_Mailing_Form_Optout', [], ['qid' => $queue['id'], 'h' => $queue['hash']])->processForm();
+    $this->assertTrue($this->isOptedOut());
+  }
+
+  /**
    *
    * Helper functions
    *
@@ -282,6 +341,23 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
       ->execute()
       ->single();
     return $queue_info;
+  }
+
+  /**
+   * Get the url parameters of the civicrm/mailing/$action link in a text.
+   */
+  private function getMailingLinkParams(string $action, string $text) : array {
+    $this->assertSame(1, preg_match(";civicrm/mailing/{$action}[&?]([^\"'\\s<>]+);", html_entity_decode($text), $matches), "No $action link in: $text");
+    parse_str($matches[1], $params);
+    return $params;
+  }
+
+  private function isOptedOut() : bool {
+    return \Civi\Api4\Contact::get(FALSE)
+      ->addSelect('is_opt_out')
+      ->addWhere('id', '=', $this->indivId)
+      ->execute()
+      ->single()['is_opt_out'];
   }
 
   private function checkNotInSmartGroup($key) : void {
