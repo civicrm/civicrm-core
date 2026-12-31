@@ -1358,7 +1358,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * Index 0 (the default) is the primary participant. An additional
    * participant is retrieved by the 1-based index used in
    * $this->_additionalParticipantIds (see getParticipantIndex()) or, once
-   * the participants have been saved, in $this->_participantIDS.
+   * the participants have been saved, in getParticipantIDs().
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -1366,9 +1366,21 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    */
   public function getParticipantID(int $index = 0): ?int {
     if ($index === 0) {
-      return $this->_participantId ?? $this->_participantIDS[0] ?? NULL;
+      return $this->_participantId ?? $this->getParticipantIDs()[0] ?? NULL;
     }
-    return $this->_additionalParticipantIds[$index] ?? $this->_participantIDS[$index] ?? NULL;
+    return $this->_additionalParticipantIds[$index] ?? $this->getParticipantIDs()[$index] ?? NULL;
+  }
+
+  /**
+   * Get the ids of the participants saved by this registration.
+   *
+   * @return int[]
+   *   Keyed by participant number - 0 for the primary participant.
+   *
+   * @internal
+   */
+  public function getParticipantIDs(): array {
+    return $this->_participantIDS ?? $this->get('participantIDs') ?? [];
   }
 
   /**
@@ -2604,6 +2616,8 @@ SELECT  id, html_type
    * @noinspection PhpDocMissingThrowsInspection
    */
   public function getPriceSetID(): ?int {
+    // Once chosen, the price set stays the same for the rest of the registration.
+    $this->_priceSetId ??= $this->get('priceSetId');
     if ($this->_priceSetId === NULL) {
       if ($this->getDiscountID()) {
         $this->_priceSetId = (int) CRM_Core_DAO::getFieldValue('CRM_Core_BAO_Discount', $this->getDiscountID(), 'price_set_id');

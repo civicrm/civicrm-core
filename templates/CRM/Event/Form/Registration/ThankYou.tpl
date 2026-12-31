@@ -11,12 +11,12 @@
     {include file="CRM/Event/Form/Registration/PreviewHeader.tpl"}
 {/if}
 
-<div class="crm-event-id-{$event.id} crm-block crm-event-thankyou-form-block">
+<div class="crm-event-id-{$eventInfo.id} crm-block crm-event-thankyou-form-block">
     {* Don't use "normal" thank-you message for Waitlist and Approval Required registrations - since it will probably not make sense for those situations. dgg *}
-    {if $thankYouText AND (not $isOnWaitlist AND not $isRequireApproval)}
+    {if $eventInfo.thankyou_text AND (not $isOnWaitlist AND not $isRequireApproval)}
         <div id="intro_text" class="crm-section event_thankyou_text-section">
             <p>
-            {$thankYouText|purify}
+            {$eventInfo.thankyou_text|purify}
             </p>
         </div>
     {/if}
@@ -44,19 +44,19 @@
                 <span class="bold">{ts}Your registration has been submitted.{/ts}</span>
             </p>
         {elseif $is_pay_later and $paidEvent and !$isAmountzero}
-            <div class="bold">{$pay_later_receipt|purify}</div>
-            {if $is_email_confirm}
+            <div class="bold">{$eventInfo.pay_later_receipt|purify}</div>
+            {if $eventInfo.is_email_confirm}
                 <p>{ts 1=$email|escape}An email with event details has been sent to %1.{/ts}</p>
             {/if}
         {* This text is determined by the payment processor *}
         {elseif $eventConfirmText}
             <p>{$eventConfirmText}</p>
-            {if $is_email_confirm}
+            {if $eventInfo.is_email_confirm}
                 <p>{$eventEmailConfirmText}</p>
             {/if}
         {else}
             <p>{ts}Your registration has been processed successfully.{/ts}</p>
-            {if $is_email_confirm}
+            {if $eventInfo.is_email_confirm}
                 <p>{ts 1=$email|escape}A registration confirmation email has also been sent to %1{/ts}</p>
             {/if}
         {/if}
@@ -68,14 +68,14 @@
             {ts}Event Information{/ts}
         </div>
         <div class="display-block">
-            {include file="CRM/Event/Form/Registration/EventInfoBlock.tpl" context="ThankYou"}
+            {include file="CRM/Event/Form/Registration/EventInfoBlock.tpl" context="ThankYou" event=$eventInfo}
         </div>
     </div>
 
-    {if $paidEvent && (!$isRequireApproval || ($event.is_pay_later && $lineItem)) && !$isOnWaitlist}
+    {if $paidEvent && (!$isRequireApproval || ($eventInfo.is_pay_later && $lineItem)) && !$isOnWaitlist}
         <div class="crm-group event_fees-group">
             <div class="header-dark">
-                {$event.fee_label|escape}
+                {$eventInfo.fee_label|escape}
             </div>
             {if $lineItem}
                 {include file="CRM/Price/Page/LineItem.tpl" context="Event" displayLineItemFinancialType=false getTaxDetails=$totalTaxAmount hookDiscount=''}
@@ -168,23 +168,23 @@
       {/crmRegion}
     {/if}
 
-    {if $thankYouFooterText}
+    {if $eventInfo.thankyou_footer_text}
         <div id="footer_text" class="crm-section event_thankyou_footer-section">
-            <p>{$thankYouFooterText|purify}</p>
+            <p>{$eventInfo.thankyou_footer_text|purify}</p>
         </div>
     {/if}
 
     <div class="action-link section event_info_link-section">
-        <a href="{crmURL p='civicrm/event/info' q="reset=1&id=`$event.id`"}"><i class="crm-i fa-chevron-left" role="img" aria-hidden="true"></i> {ts 1=$event.event_title|escape}Back to "%1" event information{/ts}</a>
+        <a href="{crmURL p='civicrm/event/info' q="reset=1&id=`$eventInfo.id`"}"><i class="crm-i fa-chevron-left" role="img" aria-hidden="true"></i> {ts 1=$eventInfo.event_title|escape}Back to "%1" event information{/ts}</a>
     </div>
 
-    {if $event.is_show_calendar_links}
+    {if $eventInfo.is_show_calendar_links}
       <div class="action-link section iCal_links-section">
         {include file="CRM/Event/Page/iCalLinks.tpl"}
       </div>
     {/if}
-    {if $event.is_share}
-      {capture assign=eventUrl}{crmURL p='civicrm/event/info' q="id=`$event.id`&amp;reset=1" a=1 fe=1 h=1}{/capture}
-      {include file="CRM/common/SocialNetwork.tpl" url=$eventUrl title=$event.title pageURL=$eventUrl emailMode=false}
+    {if $eventInfo.is_share}
+      {capture assign=eventUrl}{crmURL p='civicrm/event/info' q="id=`$eventInfo.id`&amp;reset=1" a=1 fe=1 h=1}{/capture}
+      {include file="CRM/common/SocialNetwork.tpl" url=$eventUrl title=$eventInfo.event_title pageURL=$eventUrl emailMode=false}
     {/if}
 </div>

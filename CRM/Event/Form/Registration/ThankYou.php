@@ -86,15 +86,27 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   /**
    * Set variables up before form is built.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function preProcess(): void {
-    parent::preProcess();
-
-    CRM_Event_Form_Registration_Confirm::assignProfiles($this);
-
+    CRM_Contribute_BAO_Contribution_Utils::overrideDefaultCurrency(['currency' => $this->getCurrency()]);
+    if (!$this->getEventValue('is_public')) {
+      CRM_Utils_System::setNoRobotsFlag();
+    }
     $this->setTitle($this->getEventValue('thankyou_title'));
+  }
+
+  /**
+   * Get the payment processor selected for the registration.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  protected function getPaymentProcessorObject(): CRM_Core_Payment {
+    $paymentProcessorID = $this->getSubmittedValue('payment_processor_id');
+    if (!$paymentProcessorID) {
+      return new CRM_Core_Payment_Manual();
+    }
+    return CRM_Financial_BAO_PaymentProcessor::getPayment($paymentProcessorID, $this->isTest() ? 'test' : 'live')['object'];
   }
 
   /**
@@ -102,6 +114,8 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    *
    * The registration has been made, so this comes from the participant
    * rather than the action the wizard was started with.
+   *
+   * @throws \CRM_Core_Exception
    */
   public function isTest(): bool {
     return (bool) $this->getParticipantValue('is_test');
@@ -111,7 +125,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    * Overwrite action, since we are only showing elements in frozen mode
    * no help display needed
    *
-   * @return int
+   * @throws \CRM_Core_Exception
    */
   public function getAction(): int {
     if ($this->isTest()) {
@@ -124,32 +138,52 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   /**
    * Build the form object.
    *
-   * @return void
    * @throws \CRM_Core_Exception
    */
-  public function buildQuickForm() {
+  public function buildQuickForm(): void {
+    // The event. The title & date keys are those used by EventInfoBlock.tpl, which is shared with the Confirm page.
+    $this->assign('eventInfo', [
+      'id' => $this->getEventID(),
+      'event_title' => $this->getEventValue('title'),
+      'event_start_date' => $this->getEventValue('start_date'),
+      'event_end_date' => $this->getEventValue('end_date'),
+      'is_map' => $this->getEventValue('is_map'),
+      'thankyou_text' => $this->getEventValue('thankyou_text'),
+      'thankyou_footer_text' => $this->getEventValue('thankyou_footer_text'),
+      'fee_label' => $this->getEventValue('fee_label'),
+      'is_pay_later' => $this->getEventValue('is_pay_later'),
+      'pay_later_receipt' => $this->getEventValue('pay_later_receipt'),
+      'is_email_confirm' => $this->getEventValue('is_email_confirm'),
+      'is_show_calendar_links' => $this->getEventValue('is_show_calendar_links'),
+      'is_share' => $this->getEventValue('is_share'),
+    ]);
+    $this->assign('displayRecent', FALSE);
+    $this->assign('iCal', CRM_Event_BAO_Event::getICalLinks($this->getEventID()));
+    $this->assign('isShowICalIconsInline', TRUE);
+    $this->assign('isShowLocation', $this->getEventValue('is_show_location'));
+    $this->assign('location', CRM_Core_BAO_Location::getValues(['entity_id' => $this->getEventID(), 'entity_table' => 'civicrm_event'], TRUE));
+    $this->assign('pcpLink', $this->getPCPBlockID() ? CRM_Utils_System::url('civicrm/contribute/campaign', 'action=add&reset=1&pageId=' . $this->getEventID() . '&component=event') : NULL);
+    $this->assign('pcpLinkText', $this->getPCPBlockID() ? $this->getPCPBlockValue('link_text') : NULL);
+    $this->assign('extensionHtml', []);
+
+    // The participants.
     $email = $this->getEmail();
     $this->assign('email', $email);
-    $this->assign('eventConfirmText', $this->isPaidEvent() ? $this->getPaymentProcessorObject()->getText('eventConfirmText', []) : '');
-    $this->assign('eventConfirmEmailText', ($email && $this->isPaidEvent()) ? $this->getPaymentProcessorObject()->getText('eventConfirmEmailText', ['email' => $email]) : '');
+    $participantStatus = $this->getParticipantValue('status_id:name');
+    $this->assign('isOnWaitlist', $participantStatus === 'On waitlist');
+    $this->assign('isRequireApproval', $participantStatus === 'Awaiting approval');
+    $this->assign('participantIDs', $this->getParticipantIDs());
+    $this->assign('participantInfo', $this->getAdditionalParticipantNames());
+    CRM_Event_Form_Registration_Confirm::assignProfiles($this);
 
-    $this->assign('billingName', $this->getContributionValue('address_id.name'));
-    $this->assign('address', $this->getBillingAddress());
-    $panTruncation = $this->getFinancialTrxnValue('pan_truncation');
-    $this->assign('credit_card_type', $this->getFinancialTrxnValue('card_type_id:label'));
-    $this->assign('credit_card_number', $panTruncation ? '************' . $panTruncation : NULL);
-
-    $isPayLater = (bool) $this->getContributionValue('is_pay_later');
-    $this->assign('is_pay_later', $isPayLater);
-    $this->assign('pay_later_text', $isPayLater ? $this->getEventValue('pay_later_text') : FALSE);
-    $this->assign('pay_later_receipt', $isPayLater ? $this->getEventValue('pay_later_receipt') : NULL);
-    $this->assign('is_email_confirm', $this->getEventValue('is_email_confirm'));
-    $this->assign('thankYouText', $this->getEventValue('thankyou_text'));
-    $this->assign('thankYouFooterText', $this->getEventValue('thankyou_footer_text'));
+    // The fees and payment.
+    $isPaidEvent = $this->isPaidEvent();
+    $this->assign('paidEvent', $isPaidEvent);
+    $this->assign('currency', $this->getCurrency());
     $this->assign('currencyID', $this->getCurrency());
-    $this->assign('participantIDs', $this->_participantIDS);
-    $this->assign('amount', $this->getContributionValue('total_amount'));
-    $this->assign('amount_level', $this->getContributionValue('amount_level'));
+    $this->assign('eventConfirmText', $isPaidEvent ? $this->getPaymentProcessorObject()->getText('eventConfirmText', []) : '');
+    $this->assign('eventConfirmEmailText', ($email && $isPaidEvent) ? $this->getPaymentProcessorObject()->getText('eventConfirmEmailText', ['email' => $email]) : '');
+    $this->assign('is_pay_later', (bool) $this->getContributionValue('is_pay_later'));
 
     $totalAmount = 0;
     $lineItems = [];
@@ -168,35 +202,25 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
       }
     }
     $this->assign('participantAmounts', $this->isQuickConfig() ? $this->getParticipantAmounts($lineItems) : []);
+    $this->assign('pricesetFieldsCount', CRM_Price_BAO_PriceSet::getPricesetCount($this->getPriceSetID()));
     $this->assign('totalAmount', $totalAmount);
-
+    $this->assign('isAmountzero', $totalAmount <= 0);
     $hookDiscount = $this->get('hookDiscount');
     if ($hookDiscount) {
       $this->assign('hookDiscount', $hookDiscount);
     }
 
+    $this->assign('amount', $this->getContributionValue('total_amount'));
+    $this->assign('amount_level', $this->getContributionValue('amount_level'));
     $this->assign('receive_date', $this->getContributionValue('contribution_status_id:name') === 'Completed' ? $this->getContributionValue('receive_date') : NULL);
     $this->assign('trxn_id', $this->getContributionValue('trxn_id'));
-    $this->assign('isAmountzero', $totalAmount <= 0);
-
-
-    $extensionHtml = [];
-
-    $this->assign('extensionHtml', $extensionHtml);
-    $this->assign('iCal', CRM_Event_BAO_Event::getICalLinks($this->getEventID()));
-    $this->assign('isShowICalIconsInline', TRUE);
+    $this->assign('billingName', $this->getContributionValue('address_id.name'));
+    $this->assign('address', $this->getBillingAddress());
+    $panTruncation = $this->getFinancialTrxnValue('pan_truncation');
+    $this->assign('credit_card_type', $this->getFinancialTrxnValue('card_type_id:label'));
+    $this->assign('credit_card_number', $panTruncation ? '************' . $panTruncation : NULL);
 
     $this->freeze();
-
-    $participantStatus = $this->getParticipantValue('status_id:name');
-    $this->assign('isOnWaitlist', $participantStatus === 'On waitlist');
-    $this->assign('isRequireApproval', $participantStatus === 'Awaiting approval');
-    $this->assign('participantInfo', $this->getAdditionalParticipantNames());
-    $this->assign('pcpLink', $this->getPCPBlockID() ? CRM_Utils_System::url('civicrm/contribute/campaign', 'action=add&reset=1&pageId=' . $this->getEventID() . '&component=event') : NULL);
-    $this->assign('pcpLinkText', $this->getPCPBlockID() ? $this->getPCPBlockValue('link_text') : NULL);
-
-    // Assign Participant Count to Lineitem Table
-    $this->assign('pricesetFieldsCount', CRM_Price_BAO_PriceSet::getPricesetCount($this->getPriceSetID()));
 
     // can we blow away the session now to prevent hackery
     $contributionID = $this->getContributionID();
@@ -254,8 +278,8 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    */
   private function getParticipantAmounts(array $lineItems): array {
     $participantNames = [];
-    if (count($this->_participantIDS ?? []) > 1) {
-      foreach ($this->_participantIDS as $index => $participantID) {
+    if (count($this->getParticipantIDs()) > 1) {
+      foreach ($this->getParticipantIDs() as $index => $participantID) {
         $participantNames[$participantID] = $this->getParticipantValue('contact_id.display_name', $index);
       }
     }
@@ -279,7 +303,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    */
   private function getAdditionalParticipantNames(): array {
     $names = [];
-    foreach (array_keys(array_diff_key($this->_participantIDS ?? [], [0 => TRUE])) as $index) {
+    foreach (array_keys(array_diff_key($this->getParticipantIDs(), [0 => TRUE])) as $index) {
       $names[] = $this->getParticipantValue('contact_id.email_primary.email', $index) ?: $this->getParticipantValue('contact_id.display_name', $index);
     }
     return $names;
