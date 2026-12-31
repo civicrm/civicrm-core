@@ -73,10 +73,10 @@ return [
               'DESC',
             ],
           ],
-          'limit' => 25,
+          'limit' => 20,
           'pager' => [
             'hide_single' => TRUE,
-            'show_count' => FALSE,
+            'show_count' => TRUE,
             'expose_limit' => TRUE,
           ],
           'placeholder' => 5,

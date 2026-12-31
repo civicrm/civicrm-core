@@ -98,8 +98,12 @@ return [
           'sort' => [
             ['id', 'DESC'],
           ],
-          'limit' => 0,
-          'pager' => FALSE,
+          'limit' => 20,
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [
@@ -366,8 +370,12 @@ return [
           'sort' => [
             ['id', 'DESC'],
           ],
-          'limit' => 0,
-          'pager' => FALSE,
+          'limit' => 20,
+          'pager' => [
+            'show_count' => TRUE,
+            'expose_limit' => TRUE,
+            'hide_single' => TRUE,
+          ],
           'placeholder' => 5,
           'columns' => [
             [

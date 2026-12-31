@@ -18,6 +18,7 @@ Screens in this extension should look and feel consistent, and follow these conv
 
 **SearchKit displays (`managed/*.mgd.php`)**
 - Full-page lists use `limit` 50, classes `table`, `table-striped`, `crm-sticky-header`, pager `show_count`/`expose_limit`/`hide_single`, and `placeholder` 5.
+- Contact summary tabs use `limit` 20, classes `table`, `table-striped`, `crm-sticky-header`, pager `show_count`/`expose_limit`/`hide_single`, and `placeholder` 5.
 - If the entity has an `is_active` field, it should be represented by the conditional css class `disabled` (defined in display settings `cssRules`), not shown in a table column, and `Enable` and `Disable` tasks should be placed in the actions links.
 - Row actions are a right-aligned `menu` column (`btn-xs`, `fa-bars`) with `Edit`, `Enable`, `Disable`, `Delete` (style `danger`); copy is `Copy` (`fa-clone`).
 - Toolbar: a primary `Add <Thing>` button with `fa-plus`; secondary buttons use style `default`.

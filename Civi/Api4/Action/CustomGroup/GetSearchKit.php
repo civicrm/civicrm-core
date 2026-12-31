@@ -149,6 +149,7 @@ class GetSearchKit extends \Civi\Api4\Generic\BasicBatchAction {
           'settings' => [
             'placeholder' => 5,
             'columns' => $columns,
+            'limit' => 20,
             'pager' => [
               'show_count' => TRUE,
               'expose_limit' => TRUE,
