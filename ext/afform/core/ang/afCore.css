@@ -110,6 +110,41 @@ fieldset.af-container.af-layout-inline {
   gap: 4px;
 }
 
+.crm-af-field:has(label.af-radio-style-columns) {
+  display: grid;
+  grid-template-columns: repeat(var(--crm-opts-per-line), 1fr);
+  align-items: start;
+  gap: var(--crm-flex-gap, 0.5rem);
+}
+
+.crm-af-field:has(label.af-radio-style-columns-1) {
+  --crm-opts-per-line: 1;
+}
+
+.crm-af-field:has(label.af-radio-style-columns-2) {
+  --crm-opts-per-line: 2;
+}
+
+.crm-af-field:has(label.af-radio-style-columns-3) {
+  --crm-opts-per-line: 3;
+}
+
+.crm-af-field:has(label.af-radio-style-columns-3-responsive) {
+  --crm-opts-per-line: 3;
+  grid-template-columns: repeat(auto-fit, minmax(max(12rem, (100% - (var(--crm-opts-per-line) - 1) * var(--crm-flex-gap, 0.5rem)) / var(--crm-opts-per-line)), 1fr));
+}
+
+.crm-af-field:has(label.af-radio-style-columns) > a.crm-hover-button {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+label.af-radio-style-columns {
+  font-weight: normal;
+  cursor: var(--crm-link-hover-cursor, pointer);
+  margin-bottom: 0;
+}
+
 label.btn input[type="radio"],
 label.btn input[type="checkbox"] {
   position: absolute;
