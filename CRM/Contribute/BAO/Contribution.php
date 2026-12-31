@@ -271,9 +271,8 @@ class CRM_Contribute_BAO_Contribution extends CRM_Contribute_DAO_Contribution {
         // is likely to break in future and / or cause serious problems in your data.
         // https://github.com/civicrm/civicrm-core/pull/14673
         $financialProcessor = new CRM_Contribute_BAO_FinancialProcessor($params['prevContribution'] ?? NULL, $contribution, $previousLineItems, reset($params['line_item']), $params);
-        $financialProcessor->recordFinancialAccounts($params);
+        $financialProcessor->recordFinancialAccounts();
         unset($params['line_item']);
-        unset($params['trxnParams']);
       }
     }
 
