@@ -92,13 +92,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   public function preProcess(): void {
     parent::preProcess();
     $this->_params = $this->get('params');
-    $finalAmount = $this->get('finalAmount');
-    $this->assign('finalAmount', $finalAmount);
-    $participantInfo = $this->get('participantInfo');
-    $this->assign('part', $this->get('part'));
-    $this->assign('participantInfo', $participantInfo);
-    $customGroup = $this->get('customProfile');
-    $this->assign('customProfile', $customGroup);
 
     CRM_Event_Form_Registration_Confirm::assignProfiles($this);
 
@@ -139,25 +132,41 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $this->assign('eventConfirmText', $this->isPaidEvent() ? $this->getPaymentProcessorObject()->getText('eventConfirmText', []) : '');
     $this->assign('eventConfirmEmailText', ($email && $this->isPaidEvent()) ? $this->getPaymentProcessorObject()->getText('eventConfirmEmailText', ['email' => $email]) : '');
 
-    $this->assignToTemplate();
+    $this->assign('billingName', $this->getContributionValue('address_id.name'));
+    $this->assign('address', $this->getBillingAddress());
+    $panTruncation = $this->getFinancialTrxnValue('pan_truncation');
+    $this->assign('credit_card_type', $this->getFinancialTrxnValue('card_type_id:label'));
+    $this->assign('credit_card_number', $panTruncation ? '************' . $panTruncation : NULL);
 
-    $invoicing = \Civi::settings()->get('invoicing');
+    $isPayLater = (bool) $this->getContributionValue('is_pay_later');
+    $this->assign('is_pay_later', $isPayLater);
+    $this->assign('pay_later_text', $isPayLater ? $this->getEventValue('pay_later_text') : FALSE);
+    $this->assign('pay_later_receipt', $isPayLater ? $this->getEventValue('pay_later_receipt') : NULL);
+    $this->assign('is_email_confirm', $this->getEventValue('is_email_confirm'));
+    $this->assign('thankYouText', $this->getEventValue('thankyou_text'));
+    $this->assign('thankYouFooterText', $this->getEventValue('thankyou_footer_text'));
+    $this->assign('currencyID', $this->getCurrency());
+    $this->assign('participantIDs', $this->_participantIDS);
+    $this->assign('amount', $this->getContributionValue('total_amount'));
+    $this->assign('amount_level', $this->getContributionValue('amount_level'));
 
     $totalAmount = 0;
+    $lineItems = [];
     if ($this->hasOrder()) {
       $order = $this->getOrder();
       $order->setExistingContributionID($this->getContributionID());
       $lineItems = $order->getLineItems();
       $totalAmount = $order->getTotalAmount();
 
-      if ($lineItems && !CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceSet', $order->getPriceSetID(), 'is_quick_config')) {
+      if ($lineItems && !$this->isQuickConfig()) {
         $this->assign('lineItem', [$order->getPriceSetID() => $lineItems]);
       }
-      if ($invoicing) {
+      if (\Civi::settings()->get('invoicing')) {
         $this->assign('taxTerm', \Civi::settings()->get('tax_term'));
         $this->assign('totalTaxAmount', $order->getTotalTaxAmount());
       }
     }
+    $this->assign('participantAmounts', $this->isQuickConfig() ? $this->getParticipantAmounts($lineItems) : []);
     $this->assign('totalAmount', $totalAmount);
 
     $hookDiscount = $this->get('hookDiscount');
@@ -205,16 +214,10 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
 
     $this->freeze();
 
-    //lets give meaningful status message, CRM-4320.
-    $isOnWaitlist = $isRequireApproval = FALSE;
-    if ($this->_allowWaitlist && !$this->_allowConfirmation) {
-      $isOnWaitlist = TRUE;
-    }
-    if ($this->_requireApproval && !$this->_allowConfirmation) {
-      $isRequireApproval = TRUE;
-    }
-    $this->assign('isOnWaitlist', $isOnWaitlist);
-    $this->assign('isRequireApproval', $isRequireApproval);
+    $participantStatus = $this->getParticipantValue('status_id:name');
+    $this->assign('isOnWaitlist', $participantStatus === 'On waitlist');
+    $this->assign('isRequireApproval', $participantStatus === 'Awaiting approval');
+    $this->assign('participantInfo', $this->getAdditionalParticipantNames());
     $this->assign('pcpLink', $this->getPCPBlockID() ? CRM_Utils_System::url('civicrm/contribute/campaign', 'action=add&reset=1&pageId=' . $this->getEventID() . '&component=event') : NULL);
     $this->assign('pcpLinkText', $this->getPCPBlockID() ? $this->getPCPBlockValue('link_text') : NULL);
 
@@ -228,6 +231,69 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     // to NOT blow away everything but to keep a few safe values to allow
     // the thank you page to be refreshed.
     $this->controller->set('contributionID', $contributionID);
+  }
+
+  /**
+   * Get the formatted billing address saved on the contribution.
+   *
+   * @throws \CRM_Core_Exception
+   *
+   * @internal
+   */
+  private function getBillingAddress(): string {
+    if (!$this->getContributionValue('address_id')) {
+      return '';
+    }
+    return (string) CRM_Utils_Address::format([
+      'street_address' => $this->getContributionValue('address_id.street_address'),
+      'city' => $this->getContributionValue('address_id.city'),
+      'postal_code' => $this->getContributionValue('address_id.postal_code'),
+      'state_province' => $this->getContributionValue('address_id.state_province_id:abbr'),
+      'state_province_name' => $this->getContributionValue('address_id.state_province_id:label'),
+      'country' => $this->getContributionValue('address_id.country_id:abbr'),
+    ]);
+  }
+
+  /**
+   * Get the amount and label of each line item, for a quick config price set.
+   *
+   * The label includes the participant's name when there is more than one participant.
+   *
+   * @throws \CRM_Core_Exception
+   *
+   * @internal
+   */
+  private function getParticipantAmounts(array $lineItems): array {
+    $participantNames = [];
+    if (count($this->_participantIDS ?? []) > 1) {
+      foreach ($this->_participantIDS as $index => $participantID) {
+        $participantNames[$participantID] = $this->getParticipantValue('contact_id.display_name', $index);
+      }
+    }
+    $amounts = [];
+    foreach ($lineItems as $lineItem) {
+      $participantName = ($lineItem['entity_table'] ?? NULL) === 'civicrm_participant' ? ($participantNames[$lineItem['entity_id']] ?? NULL) : NULL;
+      $amounts[] = [
+        'amount' => $lineItem['line_total'] + ($lineItem['tax_amount'] ?? 0),
+        'label' => $participantName ? $lineItem['label'] . ' - ' . $participantName : $lineItem['label'],
+      ];
+    }
+    return $amounts;
+  }
+
+  /**
+   * Get the email, or failing that the name, of each additional participant.
+   *
+   * @throws \CRM_Core_Exception
+   *
+   * @internal
+   */
+  private function getAdditionalParticipantNames(): array {
+    $names = [];
+    foreach (array_keys(array_diff_key($this->_participantIDS ?? [], [0 => TRUE])) as $index) {
+      $names[] = $this->getParticipantValue('contact_id.email_primary.email', $index) ?: $this->getParticipantValue('contact_id.display_name', $index);
+    }
+    return $names;
   }
 
   /**

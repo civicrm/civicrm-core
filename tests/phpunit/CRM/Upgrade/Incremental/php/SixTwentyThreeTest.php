@@ -89,6 +89,83 @@ class CRM_Upgrade_Incremental_php_SixTwentyThreeTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test the credit card variables in the event online receipt are swapped for financial_trxn tokens.
+   *
+   * Applying the swaps to the previously shipped template gives the shipped template.
+   */
+  public function testReplaceEventReceiptCardVariables(): void {
+    $previous = '              {if !empty($credit_card_type)}
+                <tr>
+                  <th {$headerStyle}>
+                    {ts}Credit Card Information{/ts}
+                  </th>
+                </tr>
+                <tr>
+                  <td colspan="2" {$valueStyle}>
+                    {$credit_card_type}<br/>
+                    {$credit_card_number}<br/>
+                    {ts}Expires{/ts}: {$credit_card_exp_date|truncate:7:\'\'|crmDate}
+                  </td>
+                </tr>
+              {/if}';
+    MessageTemplate::update(FALSE)
+      ->addWhere('workflow_name', '=', 'event_online_receipt')
+      ->addWhere('is_default', '=', TRUE)
+      ->setValues(['msg_html' => $previous])
+      ->execute();
+    $this->assertNotEmpty((new CRM_Utils_Check_Component_Tokens())->checkTokens());
+
+    CRM_Upgrade_Incremental_php_SixTwentyThree::replaceEventReceiptCardVariables();
+
+    $expected = '              {if {financial_trxn.pan_truncation|boolean}}
+                <tr>
+                  <th {$headerStyle}>
+                    {ts}Credit Card Information{/ts}
+                  </th>
+                </tr>
+                <tr>
+                  <td colspan="2" {$valueStyle}>
+                    {financial_trxn.card_type_id:label}<br/>
+                    ************{financial_trxn.pan_truncation}
+                  </td>
+                </tr>
+              {/if}';
+    $template = MessageTemplate::get(FALSE)
+      ->addWhere('workflow_name', '=', 'event_online_receipt')
+      ->addWhere('is_default', '=', TRUE)
+      ->addSelect('msg_html')
+      ->execute()->single();
+    $this->assertSame($expected, $template['msg_html']);
+    $this->assertStringContainsString($expected, file_get_contents(Civi::paths()->getPath('[civicrm.root]/xml/templates/message_templates/event_online_receipt_html.tpl')));
+    $this->assertEmpty((new CRM_Utils_Check_Component_Tokens())->checkTokens());
+  }
+
+  /**
+   * Test the other forms of the card variables in a customised event online receipt are swapped for tokens.
+   */
+  public function testReplaceEventReceiptCardVariablesCustomised(): void {
+    $customised = "{if \$credit_card_type}{\$credit_card_type} {\$credit_card_number}\n{ts}Expires{/ts}: {\$credit_card_exp_date|truncate:7:''|crmDate}{/if}"
+      . '{if $credit_card_number}Paid by card{/if}';
+    MessageTemplate::update(FALSE)
+      ->addWhere('workflow_name', '=', 'event_online_receipt')
+      ->addWhere('is_default', '=', TRUE)
+      ->setValues(['msg_html' => $customised, 'msg_text' => $customised])
+      ->execute();
+
+    CRM_Upgrade_Incremental_php_SixTwentyThree::replaceEventReceiptCardVariables();
+
+    $expected = "{if {financial_trxn.pan_truncation|boolean}}{financial_trxn.card_type_id:label} ************{financial_trxn.pan_truncation}\n{/if}"
+      . '{if {financial_trxn.pan_truncation|boolean}}Paid by card{/if}';
+    $template = MessageTemplate::get(FALSE)
+      ->addWhere('workflow_name', '=', 'event_online_receipt')
+      ->addWhere('is_default', '=', TRUE)
+      ->addSelect('msg_html', 'msg_text')
+      ->execute()->single();
+    $this->assertSame($expected, $template['msg_html']);
+    $this->assertSame($expected, $template['msg_text']);
+  }
+
+  /**
    * Test displayName inside a Smarty argument is left for the status check.
    *
    * A token in a quoted argument fails to parse if the name contains a quote,

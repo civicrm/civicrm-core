@@ -13,10 +13,10 @@
 
 <div class="crm-event-id-{$event.id} crm-block crm-event-thankyou-form-block">
     {* Don't use "normal" thank-you message for Waitlist and Approval Required registrations - since it will probably not make sense for those situations. dgg *}
-    {if array_key_exists('thankyou_text', $event) AND (not $isOnWaitlist AND not $isRequireApproval)}
+    {if $thankYouText AND (not $isOnWaitlist AND not $isRequireApproval)}
         <div id="intro_text" class="crm-section event_thankyou_text-section">
             <p>
-            {$event.thankyou_text|purify}
+            {$thankYouText|purify}
             </p>
         </div>
     {/if}
@@ -29,7 +29,7 @@
     {* Add button for donor to create their own Personal Campaign page *}
     {if $pcpLink}
       <div class="crm-section create_pcp_link-section">
-            <a href="{$pcpLink}" title="{$pcpLinkText|escape:'html'}" class="button"><span><i class="crm-i fa-chevron-right" role="img" aria-hidden="true"></i> {$pcpLinkText}</span></a>
+            <a href="{$pcpLink}" title="{$pcpLinkText|escape:'html'}" class="button"><span><i class="crm-i fa-chevron-right" role="img" aria-hidden="true"></i> {$pcpLinkText|escape}</span></a>
         </div><br /><br />
     {/if}
 
@@ -44,9 +44,9 @@
                 <span class="bold">{ts}Your registration has been submitted.{/ts}</span>
             </p>
         {elseif $is_pay_later and $paidEvent and !$isAmountzero}
-            <div class="bold">{$pay_later_receipt}</div>
+            <div class="bold">{$pay_later_receipt|purify}</div>
             {if $is_email_confirm}
-                <p>{ts 1=$email}An email with event details has been sent to %1.{/ts}</p>
+                <p>{ts 1=$email|escape}An email with event details has been sent to %1.{/ts}</p>
             {/if}
         {* This text is determined by the payment processor *}
         {elseif $eventConfirmText}
@@ -57,7 +57,7 @@
         {else}
             <p>{ts}Your registration has been processed successfully.{/ts}</p>
             {if $is_email_confirm}
-                <p>{ts 1=$email}A registration confirmation email has also been sent to %1{/ts}</p>
+                <p>{ts 1=$email|escape}A registration confirmation email has also been sent to %1{/ts}</p>
             {/if}
         {/if}
     </div>
@@ -72,22 +72,22 @@
         </div>
     </div>
 
-    {if $paidEvent && (!$isRequireApproval || ({$event.is_pay_later} == 1 && $lineItem)) && !$isOnWaitlist}
+    {if $paidEvent && (!$isRequireApproval || ($event.is_pay_later && $lineItem)) && !$isOnWaitlist}
         <div class="crm-group event_fees-group">
             <div class="header-dark">
-                {$event.fee_label}
+                {$event.fee_label|escape}
             </div>
             {if $lineItem}
                 {include file="CRM/Price/Page/LineItem.tpl" context="Event" displayLineItemFinancialType=false getTaxDetails=$totalTaxAmount hookDiscount=''}
-            {elseif $amount || $amount == 0}
+            {else}
               <div class="crm-section no-label amount-item-section">
-                    {foreach from=$finalAmount item=amount key=level}
+                {foreach from=$participantAmounts item=participantAmount}
                   <div class="content">
-                      {$amount.amount|crmMoney:$currency}&nbsp;&nbsp;{$amount.label}
+                    {$participantAmount.amount|crmMoney:$currency}&nbsp;&nbsp;{$participantAmount.label|escape}
                   </div>
                   <div class="clear"></div>
-                    {/foreach}
-                </div>
+                {/foreach}
+              </div>
                 {if $totalTaxAmount}
                   <div class="content bold">{ts}Tax Total{/ts}:&nbsp;&nbsp;{$totalTaxAmount|crmMoney:$currency}</div>
                   <div class="clear"></div>
@@ -114,7 +114,7 @@
             {/if}
             {if $trxn_id}
                 <div class="crm-section no-label trxn_id-section">
-                    <div class="content bold">{ts}Transaction #{/ts}: {$trxn_id}</div>
+                    <div class="content bold">{ts}Transaction #{/ts}: {$trxn_id|escape}</div>
                 <div class="clear"></div>
               </div>
             {/if}
@@ -128,7 +128,7 @@
             <div class="crm-section no-label participant_info-section">
                 <div class="content">
                     {foreach from=$participantInfo  item=mail key=no}
-                        <strong>{$mail}</strong><br />
+                        <strong>{$mail|escape}</strong><br />
                     {/foreach}
                 </div>
             <div class="clear"></div>
@@ -143,11 +143,11 @@
                 {ts}Billing Name and Address{/ts}
             </div>
           <div class="crm-section no-label billing_name-section">
-            <div class="content">{$billingName}</div>
+            <div class="content">{$billingName|escape}</div>
             <div class="clear"></div>
           </div>
           <div class="crm-section no-label billing_address-section">
-            <div class="content">{$address|nl2br}</div>
+            <div class="content">{$address|escape|nl2br}</div>
             <div class="clear"></div>
           </div>
         </div>
@@ -160,23 +160,22 @@
             {ts}Credit Card Information{/ts}
           </div>
           <div class="crm-section no-label credit_card_details-section">
-            <div class="content credit_card_type">{$credit_card_type}</div>
+            <div class="content credit_card_type">{$credit_card_type|escape}</div>
             <div class="content credit_card_number">{$credit_card_number}</div>
-            <div class="content credit_card_exp_date">{if $credit_card_exp_date}{ts}Expires{/ts}: {$credit_card_exp_date|truncate:7:''|crmDate}{/if}</div>
             <div class="clear"></div>
           </div>
         </div>
       {/crmRegion}
     {/if}
 
-    {if array_key_exists('thankyou_footer_text', $event) && $event.thankyou_footer_text}
+    {if $thankYouFooterText}
         <div id="footer_text" class="crm-section event_thankyou_footer-section">
-            <p>{$event.thankyou_footer_text|purify}</p>
+            <p>{$thankYouFooterText|purify}</p>
         </div>
     {/if}
 
     <div class="action-link section event_info_link-section">
-        <a href="{crmURL p='civicrm/event/info' q="reset=1&id=`$event.id`"}"><i class="crm-i fa-chevron-left" role="img" aria-hidden="true"></i> {ts 1=$event.event_title}Back to "%1" event information{/ts}</a>
+        <a href="{crmURL p='civicrm/event/info' q="reset=1&id=`$event.id`"}"><i class="crm-i fa-chevron-left" role="img" aria-hidden="true"></i> {ts 1=$event.event_title|escape}Back to "%1" event information{/ts}</a>
     </div>
 
     {if $event.is_show_calendar_links}

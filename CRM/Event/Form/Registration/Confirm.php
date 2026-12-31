@@ -50,8 +50,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    */
   protected $submittableMoneyFields = ['total_amount', 'net_amount', 'non_deductible_amount', 'fee_amount', 'tax_amount', 'amount'];
 
-  private $_amount;
-
   /**
    * Provide support for extensions that are used to being able to retrieve _amount
    *
@@ -255,11 +253,9 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
       [$participantDetails, $amountArray] = $this->calculateAmounts();
       $this->assign('totalTaxAmount', $this->getOrderTotalTaxAmount());
-      $this->_amount = $amountArray;
       $this->assign('taxTerm', \Civi::settings()->get('tax_term'));
 
       $this->assign('part', $participantDetails);
-      $this->set('part', $participantDetails);
       $this->assign('amounts', $amountArray);
       $this->assign('totalAmount', $this->getOrderTotalAmount());
 
@@ -401,11 +397,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    */
   public function postProcess() {
     $contactID = $this->getRegistrationContactID($this->getSubmittedParticipantValues(), FALSE);
-    if ($this->isPaidEvent()) {
-      // Used on thank you page, could be calculated there.
-      $this->set('finalAmount', $this->_amount);
-    }
-
     if ($this->isShowPaymentOnConfirm()) {
       // Set the payment processor so that we can submit the payment
       $this->_paymentProcessor = CRM_Financial_BAO_PaymentProcessor::getPayment($this->getSubmittedValue('payment_processor_id'));
@@ -446,7 +437,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       }
     }
 
-    $registerByID = $this->getPrimaryParticipantID();
     $contributionID = $contribution->id ?? NULL;
 
     $this->set('participantIDs', $this->_participantIDS);
@@ -458,7 +448,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       try {
         [$result] = $this->processPayment($payment, []);
         if ($payment->getPaymentStatusFromResult($result) === 'Completed') {
-          Payment::create(FALSE)
+          $financialTrxn = Payment::create(FALSE)
             ->setNotificationForPayment(FALSE)
             ->setNotificationForCompleteOrder(FALSE)
             ->addValue('contribution_id', $contributionID)
@@ -469,7 +459,8 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
             ->addValue('card_type_id', $this->getCardTypeID())
             ->addValue('pan_truncation', $this->getPanTruncation())
             ->addValue('trxn_date', date('Y-m-d H:i:s'))
-            ->execute();
+            ->execute()->first();
+          $this->set('financialTrxnID', $financialTrxn['id']);
         }
       }
       catch (PaymentProcessorException $e) {
@@ -489,12 +480,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       // use case & should probably be removed with a release notes update. It includes calls to legacy code
       // patterns and practices.
 
-      //build an array of custom profile and assigning it to template
-      $customProfile = CRM_Event_BAO_Event::buildCustomProfile($registerByID, $this->_values);
-      if (count($customProfile)) {
-        // @todo - calculate this on the thank you page, where it is used rather than here & passing through.
-        $this->set('customProfile', $customProfile);
-      }
       // do a transfer only if a monetary payment greater than 0
       $primaryParticipant = [];
       if ($this->isPaidEvent() && $this->getOrderTotalAmount() > 0) {
@@ -548,12 +533,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         $this->_values['params'][$participantID] = $this->getSubmittedParticipantValues($participantNum);
       }
 
-      $customProfile = CRM_Event_BAO_Event::buildCustomProfile($this->getParticipantID(), $this->_values);
-
-      if (count($customProfile)) {
-        // @todo - calculate this on the thank you page, where it is used rather than here & passing through.
-        $this->set('customProfile', $customProfile);
-      }
       foreach ($this->_participantIDS as $participantNum => $participantID) {
         //pass these variables since these are run time calculated.
         $this->_values['params']['isRequireApproval'] = $this->_requireApproval;
@@ -568,6 +547,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         }
       }
     }
+    $this->discardCardDetails();
   }
 
   protected function getPanTruncation(): string {

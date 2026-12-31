@@ -121,16 +121,29 @@ class CRM_Upgrade_Incremental_MessageTemplates {
    * Replace a token with the new preferred option.
    */
   public function replaceTokenInTemplate(string $workflowName, string $old, string $new): void {
-    $oldToken = $this->wrapToken($old);
-    $newToken = $this->wrapToken($new);
+    $this->replaceStringInTemplate($workflowName, $this->wrapToken($old), $this->wrapToken($new));
+  }
+
+  /**
+   * Replace a string in the workflow templates, without wrapping it in braces.
+   *
+   * @internal
+   *
+   * @param string $workflowName
+   * @param string $old
+   *   The string to replace, already escaped for SQL.
+   * @param string $new
+   *   The replacement, already escaped for SQL.
+   */
+  public function replaceStringInTemplate(string $workflowName, string $old, string $new): void {
     CRM_Core_DAO::executeQuery("UPDATE civicrm_msg_template
       SET
-        msg_text = REPLACE(msg_text, '$oldToken', '$newToken'),
-        msg_subject = REPLACE(msg_subject, '$oldToken', '$newToken'),
-        msg_html = REPLACE(msg_html, '$oldToken', '$newToken')
+        msg_text = REPLACE(msg_text, '$old', '$new'),
+        msg_subject = REPLACE(msg_subject, '$old', '$new'),
+        msg_html = REPLACE(msg_html, '$old', '$new')
       WHERE workflow_name = '$workflowName'
     ");
-    $this->replaceTokenInTranslations("workflow_name = '$workflowName'", $oldToken, $newToken);
+    $this->replaceTokenInTranslations("workflow_name = '$workflowName'", $old, $new);
   }
 
   /**

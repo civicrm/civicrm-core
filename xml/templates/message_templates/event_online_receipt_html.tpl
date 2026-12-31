@@ -377,7 +377,7 @@
                 </tr>
               {/if}
 
-              {if !empty($credit_card_type)}
+              {if {financial_trxn.pan_truncation|boolean}}
                 <tr>
                   <th {$headerStyle}>
                     {ts}Credit Card Information{/ts}
@@ -385,9 +385,8 @@
                 </tr>
                 <tr>
                   <td colspan="2" {$valueStyle}>
-                    {$credit_card_type}<br/>
-                    {$credit_card_number}<br/>
-                    {ts}Expires{/ts}: {$credit_card_exp_date|truncate:7:''|crmDate}
+                    {financial_trxn.card_type_id:label}<br/>
+                    ************{financial_trxn.pan_truncation}
                   </td>
                 </tr>
               {/if}

@@ -140,6 +140,7 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     $this->addTask('Keep "member_use_civicrm_membership_payment_table" enabled on existing sites', 'keepMembershipPaymentTableEnabled');
     $this->addTask('Make "search_mysql_fts" a global setting', 'consolidateFullTextSearchSetting');
     $this->addTask('Replace Smarty variables with contribution_recur tokens in the recurring notification template', 'replaceRecurringNotifyVariables');
+    $this->addTask('Replace credit card Smarty variables with financial_trxn tokens in the event online receipt', 'replaceEventReceiptCardVariables');
   }
 
   public static function deleteNavigationSettingValues(): bool {
@@ -241,6 +242,32 @@ class CRM_Upgrade_Incremental_php_SixTwentyThree extends CRM_Upgrade_Incremental
     foreach ($swaps as $old => $new) {
       $messageTemplates->replaceTokenInTemplate('contribution_recurring_notify', $old, $new);
     }
+    return TRUE;
+  }
+
+  /**
+   * Replace the event online receipt's credit card Smarty variables with financial_trxn tokens.
+   *
+   * The expiry date is not saved on the payment, so it is removed. Conditions
+   * on either of the other variables, as in previously shipped and
+   * customised templates, become conditions on the payment's card digits.
+   *
+   * @internal
+   * @return bool
+   */
+  public static function replaceEventReceiptCardVariables(): bool {
+    $messageTemplates = new CRM_Upgrade_Incremental_MessageTemplates('6.23.alpha1');
+    $workflow = 'event_online_receipt';
+    $expiryDate = "{ts}Expires{/ts}: {\$credit_card_exp_date|truncate:7:\\'\\'|crmDate}";
+    $messageTemplates->replaceStringInTemplate($workflow, "<br/>\n" . str_repeat(' ', 20) . $expiryDate, '');
+    $messageTemplates->replaceStringInTemplate($workflow, $expiryDate, '');
+    foreach (['$credit_card_type', '$credit_card_number'] as $variable) {
+      foreach (['{if !empty(' . $variable . ')}', '{if ' . $variable . '}'] as $condition) {
+        $messageTemplates->replaceTokenInTemplate($workflow, $condition, '{if {financial_trxn.pan_truncation|boolean}}');
+      }
+    }
+    $messageTemplates->replaceStringInTemplate($workflow, '{$credit_card_number}', '************{financial_trxn.pan_truncation}');
+    $messageTemplates->replaceTokenInTemplate($workflow, '$credit_card_type', 'financial_trxn.card_type_id:label');
     return TRUE;
   }
 
