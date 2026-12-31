@@ -268,7 +268,7 @@ class CRM_Utils_Mail_EmailProcessor {
                   'hash' => $hash,
                   'version' => 3,
                 ];
-                $result = civicrm_api('Mailing', 'event_confirm', $activityParams);
+                $result = civicrm_api('MailingEventConfirm', 'create', $activityParams);
                 break;
 
               case 'o':
@@ -276,9 +276,10 @@ class CRM_Utils_Mail_EmailProcessor {
                   'job_id' => $job,
                   'event_queue_id' => $queue,
                   'hash' => $hash,
+                  'org_unsubscribe' => 1,
                   'version' => 3,
                 ];
-                $result = civicrm_api('MailingGroup', 'event_domain_unsubscribe', $activityParams);
+                $result = civicrm_api('MailingEventUnsubscribe', 'create', $activityParams);
                 break;
 
               case 'r':
@@ -303,7 +304,7 @@ class CRM_Utils_Mail_EmailProcessor {
                   'hash' => $hash,
                   'version' => 3,
                 ];
-                $result = civicrm_api('MailingGroup', 'event_resubscribe', $activityParams);
+                $result = civicrm_api('MailingEventResubscribe', 'create', $activityParams);
                 break;
 
               case 's':
@@ -312,7 +313,7 @@ class CRM_Utils_Mail_EmailProcessor {
                   'group_id' => $job,
                   'version' => 3,
                 ];
-                $result = civicrm_api('MailingGroup', 'event_subscribe', $activityParams);
+                $result = civicrm_api('MailingEventSubscribe', 'create', $activityParams);
                 break;
 
               case 'u':
@@ -322,7 +323,7 @@ class CRM_Utils_Mail_EmailProcessor {
                   'hash' => $hash,
                   'version' => 3,
                 ];
-                $result = civicrm_api('MailingGroup', 'event_unsubscribe', $activityParams);
+                $result = civicrm_api('MailingEventUnsubscribe', 'create', $activityParams);
                 break;
             }
 
