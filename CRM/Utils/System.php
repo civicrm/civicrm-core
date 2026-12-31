@@ -1151,6 +1151,7 @@ class CRM_Utils_System {
    * @return string
    *   civicrm version
    *
+   * @internal
    * @throws CRM_Core_Exception
    */
   public static function version() {
