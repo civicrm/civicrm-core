@@ -174,7 +174,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $this->assign('isRequireApproval', $participantStatus === 'Awaiting approval');
     $this->assign('participantIDs', $this->getParticipantIDs());
     $this->assign('participantInfo', $this->getAdditionalParticipantNames());
-    CRM_Event_Form_Registration_Confirm::assignProfiles($this);
+    $this->assignProfiles();
 
     // The fees and payment.
     $isPaidEvent = $this->isPaidEvent();
@@ -244,6 +244,57 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   private function getEmail(): ?string {
     return CRM_Utils_Array::valueByRegexKey('/^email-/', $this->getSubmittedProfileValues(0))
       ?: $this->getParticipantValue('contact_id.email_primary.email');
+  }
+
+  /**
+   * Assign the submitted profile values of each participant, for DisplayProfile.tpl.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function assignProfiles(): void {
+    $participantProfiles = [];
+    foreach ($this->getSubmittedParticipantNumbers() as $index => $participantNumber) {
+      // Participants are numbered from 1 for display.
+      $participantProfiles[$index + 1] = $this->getParticipantProfiles($participantNumber);
+    }
+    $participantProfiles = array_filter($participantProfiles);
+    $this->assign('primaryParticipantProfile', $participantProfiles[1] ?? []);
+    unset($participantProfiles[1]);
+    $this->assign('addParticipantProfile', $participantProfiles);
+  }
+
+  /**
+   * Get the display values & titles of a participant's profiles.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @return array
+   *   Keyed CustomPre, CustomPreGroupTitle, CustomPost & CustomPostGroupTitle,
+   *   prefixed with 'additional' for an additional participant.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function getParticipantProfiles(int $participantNumber): array {
+    $prefix = $participantNumber ? 'additional' : '';
+    $submittedValues = $this->getSubmittedProfileValues($participantNumber);
+    $profiles = [];
+    $preProfileID = $this->getPreProfileID($participantNumber);
+    if ($preProfileID) {
+      $groupTitle = $values = [];
+      CRM_Event_BAO_Event::displayProfile($submittedValues, $preProfileID, $groupTitle, $values);
+      if ($values) {
+        $profiles[$prefix . 'CustomPre'] = $values;
+      }
+      $profiles[$prefix . 'CustomPreGroupTitle'] = $groupTitle['groupTitle'] ?? NULL;
+    }
+    foreach ($this->getPostProfileIDs($participantNumber) as $profileID) {
+      $groupTitle = $values = [];
+      CRM_Event_BAO_Event::displayProfile($submittedValues, $profileID, $groupTitle, $values);
+      $profiles[$prefix . 'CustomPost'][$profileID] = $values;
+      $profiles[$prefix . 'CustomPostGroupTitle'][$profileID] = $groupTitle;
+    }
+    return $profiles;
   }
 
   /**
