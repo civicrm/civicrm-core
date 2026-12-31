@@ -133,9 +133,10 @@ return [
         'settings' => [
           'description' => NULL,
           'sort' => [],
-          'limit' => 50,
+          'limit' => 20,
           'pager' => [
             'hide_single' => TRUE,
+            'show_count' => TRUE,
             'expose_limit' => TRUE,
           ],
           'placeholder' => 5,
@@ -287,9 +288,10 @@ return [
         'settings' => [
           'description' => '',
           'sort' => [],
-          'limit' => 50,
+          'limit' => 20,
           'pager' => [
             'hide_single' => TRUE,
+            'show_count' => TRUE,
             'expose_limit' => TRUE,
           ],
           'placeholder' => 5,

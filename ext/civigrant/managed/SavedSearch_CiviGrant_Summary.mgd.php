@@ -53,7 +53,7 @@ return [
         'type' => 'table',
         'settings' => [
           'actions' => FALSE,
-          'limit' => 50,
+          'limit' => 20,
           'classes' => ['table', 'table-striped'],
           'pager' => [
             'show_count' => TRUE,

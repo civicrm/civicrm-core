@@ -77,7 +77,7 @@ return [
           'sort' => [
             ['register_date', 'DESC'],
           ],
-          'limit' => 50,
+          'limit' => 20,
           'pager' => [
             'show_count' => TRUE,
             'expose_limit' => TRUE,
