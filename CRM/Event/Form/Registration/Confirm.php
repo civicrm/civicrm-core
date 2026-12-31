@@ -282,7 +282,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     }
 
     //display additional participants profile.
-    self::assignProfiles($this);
+    $this->assignProfiles();
 
     //consider total amount.
     $this->assign('isAmountzero', $this->getOrderTotalAmount() <= 0);
@@ -760,17 +760,15 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
   /**
    * Assign Profiles to the template.
    *
-   * @param CRM_Event_Form_Registration_Confirm $form
-   *
    * @throws \CRM_Core_Exception
    */
-  public static function assignProfiles($form) {
+  private function assignProfiles(): void {
     $formattedValues = [];
     $count = 1;
-    foreach ($form->getSubmittedParticipantNumbers() as $participantNum) {
-      $participantValue = $form->getSubmittedProfileValues($participantNum);
+    foreach ($this->getSubmittedParticipantNumbers() as $participantNum) {
+      $participantValue = $this->getSubmittedProfileValues($participantNum);
       $prefix = $participantNum ? 'additional' : '';
-      $preProfileID = $form->getPreProfileID($participantNum);
+      $preProfileID = $this->getPreProfileID($participantNum);
       if ($preProfileID) {
         $values = $groupName = [];
         CRM_Event_BAO_Event::displayProfile($participantValue,
@@ -784,7 +782,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         }
         $formattedValues[$count][$prefix . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
       }
-      $postProfileIDs = $form->getPostProfileIDs($participantNum);
+      $postProfileIDs = $this->getPostProfileIDs($participantNum);
       if ($postProfileIDs) {
         $values = $groupName = [];
         foreach ($postProfileIDs as $profileID) {
@@ -812,12 +810,12 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       }
       $count++;
     }
-    $form->assign('addParticipantProfile', []);
+    $this->assign('addParticipantProfile', []);
     if (!empty($formattedValues)) {
-      $form->assign('primaryParticipantProfile', $formattedValues[1]);
+      $this->assign('primaryParticipantProfile', $formattedValues[1]);
       if ($count > 2) {
         unset($formattedValues[1]);
-        $form->assign('addParticipantProfile', $formattedValues);
+        $this->assign('addParticipantProfile', $formattedValues);
       }
     }
   }

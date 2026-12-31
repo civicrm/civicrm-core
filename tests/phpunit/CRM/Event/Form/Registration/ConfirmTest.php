@@ -1072,33 +1072,25 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test form profile assignment.
+   * Test the Confirm page displays the submitted profile values.
    *
    * @throws \CRM_Core_Exception
    */
   public function testAssignProfiles(): void {
     $event = $this->eventCreateUnpaid();
-    $this->createJoinedProfile(['entity_table' => 'civicrm_event', 'entity_id' => $event['id']]);
+    $form = $this->getFormWrapper([
+      'email-Primary' => 'demo@example.com',
+      'first_name' => 'Kim',
+      'last_name' => 'Reality',
+      'job_title' => 'Tester',
+    ], $event['id']);
+    $form->processForm();
 
-    $_REQUEST['id'] = $event['id'];
-    /** @var \CRM_Event_Form_Registration_Confirm $form */
-    $form = $this->getFormObject('CRM_Event_Form_Registration_Confirm');
-    $form->set('params', [[]]);
-    $form->set('values', [
-      'event' => $event,
-      'location' => [],
-      'custom_pre_id' => $this->ids['UFGroup']['our profile'],
-    ]);
-    $form->preProcess();
-
-    CRM_Event_Form_Registration_Confirm::assignProfiles($form);
-
-    $smarty = CRM_Core_Smarty::singleton();
-    $tplVar = $smarty->getTemplateVars();
-    $this->assertEquals([
-      'CustomPre' => ['First Name' => NULL],
-      'CustomPreGroupTitle' => 'Public title',
-    ], $tplVar['primaryParticipantProfile']);
+    $profile = $form->getTemplateVariable('primaryParticipantProfile');
+    $this->assertSame(['email' => 'demo@example.com'], $profile['CustomPre']);
+    $this->assertSame('Public Event Pre Profile', $profile['CustomPreGroupTitle']);
+    $this->assertSame(['first_name' => 'Kim', 'last_name' => 'Reality'], $profile['CustomPost'][$this->ids['UFGroup']['event_post_event']]);
+    $this->assertSame(['job_title' => 'Tester'], $profile['CustomPost'][$this->ids['UFGroup']['event_post_post_event']]);
   }
 
   /**
