@@ -1399,7 +1399,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    *
    * Index 0 (the default) is the primary participant. An additional
    * participant is retrieved by the 1-based index used in
-   * $this->_additionalParticipantIds (see getParticipantIndex()).
+   * $this->_additionalParticipantIds (see getParticipantIndex()) or, once
+   * the participants have been saved, in $this->_participantIDS.
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -1409,7 +1410,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     if ($index === 0) {
       return $this->_participantId ?? $this->_participantIDS[0] ?? NULL;
     }
-    return $this->_additionalParticipantIds[$index] ?? NULL;
+    return $this->_additionalParticipantIds[$index] ?? $this->_participantIDS[$index] ?? NULL;
   }
 
   /**
@@ -1905,6 +1906,57 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   }
 
   /**
+   * Get the id of the payment made for this registration, if any.
+   *
+   * @internal
+   */
+  public function getFinancialTrxnID(): ?int {
+    return $this->get('financialTrxnID');
+  }
+
+  /**
+   * Get a value from the payment made for this registration.
+   *
+   * @internal
+   *
+   * @return mixed
+   * @throws \CRM_Core_Exception
+   */
+  public function getFinancialTrxnValue(string $fieldName) {
+    if ($this->isDefined('FinancialTrxn')) {
+      return $this->lookup('FinancialTrxn', $fieldName);
+    }
+    $id = $this->getFinancialTrxnID();
+    if ($id) {
+      $this->define('FinancialTrxn', 'FinancialTrxn', ['id' => $id]);
+      return $this->lookup('FinancialTrxn', $fieldName);
+    }
+    return NULL;
+  }
+
+  /**
+   * Discard the card number, security code & expiry date from the session.
+   *
+   * The card type & last 4 digits are saved on the payment.
+   *
+   * @internal
+   */
+  protected function discardCardDetails(): void {
+    $cardFields = ['credit_card_number', 'cvv2', 'credit_card_exp_date'];
+    $data = &$this->controller->container();
+    foreach ($data['values'] as &$pageValues) {
+      if (is_array($pageValues)) {
+        $pageValues = array_diff_key($pageValues, array_flip($cardFields));
+      }
+    }
+    $params = $this->get('params');
+    if (is_array($params[0] ?? NULL)) {
+      $params[0] = array_diff_key($params[0], array_flip($cardFields));
+      $this->set('params', $params);
+    }
+  }
+
+  /**
    * Get a submitted value for a specific participant.
    *
    * @param string $fieldName
@@ -2148,8 +2200,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @throws \CRM_Core_Exception
    */
   public function processRegistration($params) {
-    $participantInfo = [];
-
     // CRM-4320, lets build array of cancelled additional participant ids
     // those are drop or skip by primary at the time of confirmation.
     // get all in and then unset those are confirmed.
@@ -2163,19 +2213,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
         if (empty($value['is_primary'])) {
           $contactID = NULL;
           $registerByID = $this->getPrimaryParticipantID();
-          // get an email if one exists for the participant
-          $participantEmail = '';
-          foreach (array_keys($value) as $valueName) {
-            if (str_starts_with($valueName, 'email-')) {
-              $participantEmail = $value[$valueName];
-            }
-          }
-          if ($participantEmail) {
-            $participantInfo[] = $participantEmail;
-          }
-          else {
-            $participantInfo[] = $value['first_name'] . ' ' . $value['last_name'];
-          }
         }
         elseif (!empty($value['contact_id'])) {
           $contactID = $value['contact_id'];
@@ -2221,11 +2258,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
       );
       CRM_Event_BAO_Participant::transitionParticipants($cancelledIds, $cancelledId);
     }
-
-    //set information about additional participants if exists
-    if (count($participantInfo)) {
-      $this->set('participantInfo', $participantInfo);
-    }
+    $this->set('participantIDs', $this->_participantIDS);
 
     if (!$this->isPaidEvent() || $this->getPaymentProcessorObject()->supports('noReturn')
     ) {
