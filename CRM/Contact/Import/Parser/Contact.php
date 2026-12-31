@@ -11,7 +11,6 @@
 
 use Civi\Api4\County;
 use Civi\Api4\RelationshipType;
-use Civi\Api4\StateProvince;
 use Civi\Api4\DedupeRuleGroup;
 
 /**
@@ -1096,51 +1095,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
   }
 
   /**
-   * Try to get the correct state province using what country information we have.
-   *
-   * If the state matches more than one possibility then either the imported
-   * country of the site country should help us....
-   *
-   * @param string $stateProvince
-   * @param int|null|string $countryID
-   *
-   * @return int|string
-   * @throws \CRM_Core_Exception
-   * @throws \Civi\API\Exception\UnauthorizedException
-   */
-  private function tryToResolveStateProvince(string $stateProvince, $countryID) {
-    if ($stateProvince === 'invalid_import_value') {
-      return $stateProvince;
-    }
-    // Try to disambiguate since we likely have the country now.
-    // or it might be 'invalid_import_value'
-    $possibleStates = $this->ambiguousOptions['state_province_id'][mb_strtolower($stateProvince)];
-    if (is_numeric($countryID)) {
-      return $this->checkStatesForCountry($countryID, $possibleStates) ?: 'invalid_import_value';
-    }
-    // Try the default country next.
-    $defaultCountryMatch = $this->checkStatesForCountry($this->getSiteDefaultCountry(), $possibleStates);
-    if ($defaultCountryMatch) {
-      return $defaultCountryMatch;
-    }
-
-    if ($this->getAvailableCountries()) {
-      $countryMatches = [];
-      foreach ($this->getAvailableCountries() as $availableCountryID) {
-        $possible = $this->checkStatesForCountry($availableCountryID, $possibleStates);
-        if ($possible) {
-          $countryMatches[] = $possible;
-        }
-      }
-      if (count($countryMatches) === 1) {
-        return reset($countryMatches);
-      }
-
-    }
-    return $stateProvince;
-  }
-
-  /**
    * @param array $params
    *
    * @return array
@@ -1154,14 +1108,7 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
           $countyID = $address['county_id'] ?? NULL;
           $countryID = $address['country_id'] ?? NULL;
           if ($stateProvinceID) {
-            if (!is_numeric($stateProvinceID)) {
-              $params['address'][$index]['state_province_id'] = $stateProvinceID = $this->tryToResolveStateProvince($stateProvinceID, $countryID);
-            }
-            elseif ($countryID && is_numeric($countryID)) {
-              if (!$this->checkStatesForCountry((int) $address['country_id'], [$stateProvinceID])) {
-                $params['address'][$index]['state_province_id'] = 'invalid_import_value';
-              }
-            }
+            $params['address'][$index]['state_province_id'] = $stateProvinceID = $this->resolveStateProvince('state_province_id', $stateProvinceID, $countryID);
           }
           if ($countyID && !is_numeric($countyID)) {
             $params['address'][$index]['county_id'] = $this->tryToResolveCounty($countyID, $stateProvinceID, $countryID);
@@ -1173,39 +1120,6 @@ class CRM_Contact_Import_Parser_Contact extends CRM_Import_Parser {
       }
     }
     return $params;
-  }
-
-  /**
-   * Check is any of the given states correlate to the country.
-   *
-   * @return int|null
-   * @throws \CRM_Core_Exception
-   */
-  private function checkStatesForCountry(int $countryID, array $possibleStates) {
-    foreach ($possibleStates as $index => $state) {
-      if (!empty($this->statesByCountry[$state])) {
-        if ($this->statesByCountry[$state] === $countryID) {
-          return $state;
-        }
-        unset($possibleStates[$index]);
-      }
-    }
-    if (!empty($possibleStates)) {
-      $states = StateProvince::get(FALSE)
-        ->addSelect('country_id')
-        ->addWhere('id', 'IN', $possibleStates)
-        ->execute()
-        ->indexBy('country_id');
-      foreach ($states as $state) {
-        $this->statesByCountry[$state['id']] = $state['country_id'];
-      }
-      foreach ($possibleStates as $state) {
-        if ($this->statesByCountry[$state] === $countryID) {
-          return $state;
-        }
-      }
-    }
-    return FALSE;
   }
 
   /**

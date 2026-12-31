@@ -4,9 +4,11 @@
  * File for the \Civi\Import\ContributionParser class.
  */
 
+use Civi\Api4\Address;
 use Civi\Api4\Contact;
 use Civi\Api4\Contribution;
 use Civi\Api4\ContributionSoft;
+use Civi\Api4\Country;
 use Civi\Api4\DedupeRule;
 use Civi\Api4\DedupeRuleGroup;
 use Civi\Api4\Email;
@@ -14,6 +16,7 @@ use Civi\Api4\Import;
 use Civi\Api4\Note;
 use Civi\Api4\OptionValue;
 use Civi\Api4\Payment;
+use Civi\Api4\StateProvince;
 use Civi\Api4\UserJob;
 use Civi\Import\ContributionParser;
 
@@ -595,6 +598,54 @@ class CRM_Contribute_Import_Parser_ContributionTest extends CiviUnitTestCase {
 
     $row = Import::get($this->userJobID)->execute()->first();
     $this->assertSame('IMPORTED', $row['_status'], $row['_status_message']);
+  }
+
+  /**
+   * Test the contact's state is resolved using the imported country.
+   *
+   * 'ON' is a province in Canada, Namibia and Nigeria, so it is resolved using
+   * the country in the row, or the site default country if there is none. A
+   * state that is not in the imported country is reported as invalid.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportStateProvince(): void {
+    $canadaID = Country::get(FALSE)->addWhere('iso_code', '=', 'CA')->execute()->single()['id'];
+    Civi::settings()->set('defaultContactCountry', $canadaID);
+    $stateIDs = StateProvince::get(FALSE)
+      ->addWhere('country_id', '=', $canadaID)
+      ->addWhere('name', 'IN', ['Ontario', 'British Columbia'])
+      ->execute()->column('id', 'name');
+    $externalIdentifiers = ['ontario', 'british_columbia', 'no_country', 'wrong_country_abbreviation', 'wrong_country_name'];
+    foreach ($externalIdentifiers as $externalIdentifier) {
+      $this->createTestEntity('Contact', [
+        'contact_type' => 'Individual',
+        'first_name' => $externalIdentifier,
+        'external_identifier' => $externalIdentifier,
+      ], $externalIdentifier);
+    }
+
+    $this->importCSV('contributions_state_province.csv', [
+      ['name' => 'Contact.external_identifier'],
+      ['name' => 'Contribution.total_amount'],
+      ['name' => 'Contribution.receive_date'],
+      ['name' => 'Contribution.financial_type_id'],
+      ['name' => 'Contact.address_primary.state_province_id'],
+      ['name' => 'Contact.address_primary.country_id'],
+    ], [], 'create', ['Contact' => ['action' => 'save']]);
+
+    $rows = Import::get($this->userJobID)->addOrderBy('_id')->execute();
+    $this->assertSame(['IMPORTED', 'IMPORTED', 'IMPORTED', 'ERROR', 'ERROR'], $rows->column('_status'));
+    $savedStates = Address::get(FALSE)
+      ->addSelect('state_province_id', 'contact_id.external_identifier')
+      ->addWhere('contact_id.external_identifier', 'IN', $externalIdentifiers)
+      ->addOrderBy('id')
+      ->execute()->column('state_province_id', 'contact_id.external_identifier');
+    $this->assertSame([
+      'ontario' => $stateIDs['Ontario'],
+      'british_columbia' => $stateIDs['British Columbia'],
+      'no_country' => $stateIDs['Ontario'],
+    ], $savedStates);
   }
 
   /**

@@ -13,6 +13,7 @@ use Civi\Api4\Campaign;
 use Civi\Api4\Contact;
 use Civi\Api4\DedupeRuleGroup;
 use Civi\Api4\Event;
+use Civi\Api4\StateProvince;
 use Civi\Api4\UserJob;
 use Civi\UserJob\UserJobInterface;
 
@@ -843,26 +844,26 @@ abstract class CRM_Import_Parser implements UserJobInterface {
 
       $comparisonValue = $this->getComparisonValue($importedValue);
       $resolvedValue = $options[$comparisonValue] ?? 'invalid_import_value';
-      if (in_array($fieldName, ['state_province_id', 'county_id'], TRUE) && $resolvedValue === 'invalid_import_value') {
-        if ($fieldName === 'state_province_id') {
-          $stateID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_state_province WHERE name = %1', [1 => [$comparisonValue, 'String']]);
-          if (!$stateID) {
-            $stateID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_state_province WHERE abbreviation = %1', [1 => [$comparisonValue, 'String']]);
-          }
-          if ($stateID) {
-            $this->importableFieldsMetadata['state_province_id']['options'][$comparisonValue] = $stateID;
-            return $stateID;
-          }
+      // Fields may be prefixed, e.g. Contact.address_primary.state_province_id.
+      $fieldMapName = $this->getOddlyMappedMetadataFields()[$fieldName] ?? $fieldName;
+      if ($resolvedValue === 'invalid_import_value' && str_ends_with($fieldName, 'state_province_id')) {
+        $stateID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_state_province WHERE name = %1', [1 => [$comparisonValue, 'String']]);
+        if (!$stateID) {
+          $stateID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_state_province WHERE abbreviation = %1', [1 => [$comparisonValue, 'String']]);
         }
-        if ($fieldName === 'county_id') {
-          $countyID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_county WHERE name = %1', [1 => [$comparisonValue, 'String']]);
-          if (!$countyID) {
-            $countyID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_county WHERE abbreviation = %1', [1 => [$comparisonValue, 'String']]);
-          }
-          if ($countyID) {
-            $this->importableFieldsMetadata['county_id']['options'][$comparisonValue] = $countyID;
-            return $countyID;
-          }
+        if ($stateID) {
+          $this->importableFieldsMetadata[$fieldMapName]['options'][$comparisonValue] = $stateID;
+          return $stateID;
+        }
+      }
+      if ($resolvedValue === 'invalid_import_value' && str_ends_with($fieldName, 'county_id')) {
+        $countyID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_county WHERE name = %1', [1 => [$comparisonValue, 'String']]);
+        if (!$countyID) {
+          $countyID = CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_county WHERE abbreviation = %1', [1 => [$comparisonValue, 'String']]);
+        }
+        if ($countyID) {
+          $this->importableFieldsMetadata[$fieldMapName]['options'][$comparisonValue] = $countyID;
+          return $countyID;
         }
       }
       return $resolvedValue;
@@ -1150,6 +1151,90 @@ abstract class CRM_Import_Parser implements UserJobInterface {
       $this->siteDefaultCountry = (int) Civi::settings()->get('defaultContactCountry');
     }
     return $this->siteDefaultCountry;
+  }
+
+  /**
+   * Resolve a state/province value using the country it belongs to.
+   *
+   * A value that matches more than one state (e.g. 'ON' is a province in
+   * Canada and Nigeria) is left unresolved by getTransformedFieldValue(). It
+   * is resolved here using the imported country, or failing that the site
+   * default country, or the only available country with a match.
+   *
+   * @internal
+   *
+   * @param string $fieldName
+   *   The mapped field name the value was transformed under.
+   * @param int|string $stateProvince
+   *   The transformed value - a state ID, an unresolved value or 'invalid_import_value'.
+   * @param int|string|null $countryID
+   *   The imported country, if any.
+   *
+   * @return int|string
+   *   The state ID, 'invalid_import_value', or the value unchanged if it cannot be resolved.
+   * @throws \CRM_Core_Exception
+   */
+  protected function resolveStateProvince(string $fieldName, $stateProvince, $countryID) {
+    if ($stateProvince === 'invalid_import_value' || $stateProvince === '' || $stateProvince === NULL) {
+      return $stateProvince;
+    }
+    if (is_numeric($stateProvince)) {
+      if (is_numeric($countryID) && !$this->checkStatesForCountry((int) $countryID, [(int) $stateProvince])) {
+        return 'invalid_import_value';
+      }
+      return $stateProvince;
+    }
+    $possibleStates = $this->ambiguousOptions[$fieldName][$this->getComparisonValue($stateProvince)] ?? [];
+    if (is_numeric($countryID)) {
+      return $this->checkStatesForCountry((int) $countryID, $possibleStates) ?: 'invalid_import_value';
+    }
+    $defaultCountryMatch = $this->checkStatesForCountry($this->getSiteDefaultCountry(), $possibleStates);
+    if ($defaultCountryMatch) {
+      return $defaultCountryMatch;
+    }
+    if ($this->getAvailableCountries()) {
+      $countryMatches = [];
+      foreach (array_keys($this->getAvailableCountries()) as $availableCountryID) {
+        $possible = $this->checkStatesForCountry((int) $availableCountryID, $possibleStates);
+        if ($possible) {
+          $countryMatches[] = $possible;
+        }
+      }
+      if (count($countryMatches) === 1) {
+        return reset($countryMatches);
+      }
+    }
+    return $stateProvince;
+  }
+
+  /**
+   * Get the first of the given states that is in the country.
+   *
+   * @internal
+   *
+   * @param int $countryID
+   * @param int[] $possibleStates
+   *
+   * @return int|false
+   * @throws \CRM_Core_Exception
+   */
+  protected function checkStatesForCountry(int $countryID, array $possibleStates) {
+    $unknownStates = array_diff($possibleStates, array_keys($this->statesByCountry));
+    if ($unknownStates) {
+      $states = StateProvince::get(FALSE)
+        ->addSelect('country_id')
+        ->addWhere('id', 'IN', $unknownStates)
+        ->execute();
+      foreach ($states as $state) {
+        $this->statesByCountry[$state['id']] = $state['country_id'];
+      }
+    }
+    foreach ($possibleStates as $state) {
+      if (($this->statesByCountry[$state] ?? NULL) === $countryID) {
+        return (int) $state;
+      }
+    }
+    return FALSE;
   }
 
   /**
