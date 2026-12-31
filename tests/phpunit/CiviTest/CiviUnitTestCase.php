@@ -4093,6 +4093,24 @@ WHERE table_schema = DATABASE()");
   }
 
   /**
+   * Call a deprecated APIv3 action, asserting it succeeds and raises a deprecation notice.
+   *
+   * @param string $entity
+   * @param string $action
+   * @param array $params
+   *
+   * @return array
+   */
+  protected function callAPIV3Deprecated(string $entity, string $action, array $params = []): array {
+    $result = [];
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($entity, $action, $params, &$result) {
+      $result = $this->callApiV3Success($entity, $action, $params);
+    });
+    $this->assertNotEmpty($deprecations, "$entity.$action did not raise a deprecation notice");
+    return $result;
+  }
+
+  /**
    * Execute a callback. Capture and return any PHP errors (which match the given filter).
    *
    * @param int $errorMask
