@@ -579,7 +579,7 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->assertEquals($contribution['receive_date'], $receiveDate);
 
     $contribution = Contribution::get(FALSE)
-      ->addSelect('invoice_id', 'contribution_recur_id.*')
+      ->addSelect('invoice_id', 'contribution_recur_id.*', 'contribution_recur_id.payment_instrument_id:name')
       ->execute()->single();
     $this->assertSame(50.0, $contribution['contribution_recur_id.amount']);
     $this->assertSame(2, $contribution['contribution_recur_id.frequency_interval']);
@@ -588,7 +588,8 @@ class CRM_Contribute_Form_ContributionTest extends CiviUnitTestCase {
     $this->assertSame($receiveDate, $contribution['contribution_recur_id.start_date']);
     $this->assertSame($this->ids['Contact'][0], $contribution['contribution_recur_id.contact_id']);
     $this->assertSame($this->getFinancialTypeID('Donation'), $contribution['contribution_recur_id.financial_type_id']);
-    $this->assertSame($this->getPaymentInstrumentID('Credit Card'), $contribution['contribution_recur_id.payment_instrument_id']);
+    // A payment through a processor uses the processor's payment instrument, not the submitted one.
+    $this->assertSame('Debit Card', $contribution['contribution_recur_id.payment_instrument_id:name']);
     $this->assertSame((int) $this->paymentProcessorID, $contribution['contribution_recur_id.payment_processor_id']);
     $this->assertSame($contribution['invoice_id'], $contribution['contribution_recur_id.invoice_id']);
     $this->assertFalse($contribution['contribution_recur_id.is_email_receipt']);
