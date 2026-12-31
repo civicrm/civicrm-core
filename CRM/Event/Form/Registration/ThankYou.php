@@ -98,6 +98,16 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
   }
 
   /**
+   * Is this a test registration.
+   *
+   * The registration has been made, so this comes from the participant
+   * rather than the action the wizard was started with.
+   */
+  public function isTest(): bool {
+    return (bool) $this->getParticipantValue('is_test');
+  }
+
+  /**
    * Overwrite action, since we are only showing elements in frozen mode
    * no help display needed
    *
