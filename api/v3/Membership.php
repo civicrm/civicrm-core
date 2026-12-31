@@ -111,6 +111,7 @@ function civicrm_api3_membership_create($params) {
     // is going to contain 'is_error' => "Error Message"
     return civicrm_api3_create_error(ts('The membership can not be saved, no valid membership status for given dates'));
   }
+  CRM_Member_BAO_Membership::addDefaultLineItem($membershipBAO, $params);
 
   $membership = [];
   _civicrm_api3_object_to_array($membershipBAO, $membership[$membershipBAO->id]);

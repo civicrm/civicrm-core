@@ -1530,7 +1530,7 @@ LEFT JOIN  civicrm_country ON (civicrm_address.country_id = civicrm_country.id)
             ) && !empty($values[$mainRelatedContactId]['memberships'][$membershipValues['owner_membership_id']])) {
             $membershipValues['status_id'] = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipStatus', 'Expired', 'id', 'label');
             $type = CRM_Core_DAO::getFieldValue('CRM_Member_DAO_MembershipType', $membershipValues['membership_type_id'], 'name', 'id');
-            CRM_Member_BAO_Membership::writeRecord($membershipValues + ['skipRecentView' => TRUE, 'skipLineItem' => TRUE, 'skipRelatedMemberships' => TRUE]);
+            CRM_Member_BAO_Membership::writeRecord($membershipValues + ['skipRecentView' => TRUE, 'skipRelatedMemberships' => TRUE]);
             CRM_Core_Session::setStatus(ts("Inherited membership %1 status was changed to Expired due to the change in relationship type.", [1 => $type]), ts('Record Updated'), 'alert');
           }
         }
