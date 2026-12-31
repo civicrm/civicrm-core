@@ -150,7 +150,7 @@ CRM.$(function($) {
   });
   // After the pdf downloads, the user has to manually close the dialog (which would be nice to fix)
   // But at least we can trigger the underlying list of activities to refresh
-  $('[name=_qf_PDF_submit]', $form).click(function() {
+  $('[name=_qf_PDF_upload]', $form).click(function() {
     var $dialog = $(this).closest('.ui-dialog-content.crm-ajax-container');
     if ($dialog.length) {
       $dialog.on('dialogbeforeclose', function () {
@@ -163,7 +163,7 @@ CRM.$(function($) {
       }]);
     }
   });
-  $('[name^=_qf_PDF_submit]', $form).click(function() {
+  $('[name^=_qf_PDF_upload]', $form).click(function() {
     CRM.status({/literal}"{ts escape='js'}Downloading...{/ts}"{literal});
   });
   showSaveDetails($('input[name=saveTemplate]', $form)[0]);
