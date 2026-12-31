@@ -203,6 +203,7 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
     ];
 
     $params = [
+      'version' => $version,
       'id' => $id,
       'name' => 'Updated General',
       'member_of_contact_id' => $this->organizationCreate($newMemberOrgParams),
@@ -212,7 +213,7 @@ class api_v3_MembershipTypeTest extends CiviUnitTestCase {
       'domain_id' => 1,
     ];
 
-    $this->callAPISuccess('membership_type', 'update', $params);
+    $this->callAPIV3Deprecated('membership_type', 'update', $params);
 
     $this->getAndCheck($params, $id, $this->_entity);
   }

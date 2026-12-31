@@ -525,7 +525,7 @@ class api_v3_SettingTest extends CiviUnitTestCase {
 
     // The 'fill' operation is no longer necessary, but third parties might still use it, so let's
     // make sure it doesn't do anything weird (crashing or breaking values).
-    $result = $this->callAPISuccess('Setting', 'fill', $params);
+    $result = $this->callAPIV3Deprecated('Setting', 'fill', $params);
     $this->assertAPISuccess($result);
     $result = $this->callAPISuccess('Setting', 'get', $params);
     $this->assertAPISuccess($result);

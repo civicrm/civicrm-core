@@ -237,7 +237,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    * @return void
    */
   protected function submitOnlineContributionForm(array $submittedValues, ?int $contributionPageID = NULL, array $urlParameters = []) {
-    $this->callAPISuccess('ContributionPage', 'submit', $submittedValues + ['id' => $contributionPageID]);
+    $this->callAPIV3Deprecated('ContributionPage', 'submit', $submittedValues + ['id' => $contributionPageID]);
   }
 
   /**
@@ -350,7 +350,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
       'frequency_unit' => 'month',
     ]);
 
-    $this->callAPISuccess('ContributionPage', 'submit', $submitParams);
+    $this->callAPIV3Deprecated('ContributionPage', 'submit', $submitParams);
     $contributions = $this->callAPISuccess('contribution', 'get', [
       'contribution_page_id' => $this->getContributionPageID(),
       'contribution_status_id' => 1,
@@ -388,7 +388,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
       'frequency_interval' => 1,
       'frequency_unit' => 'month',
     ]);
-    $this->callAPISuccess('ContributionPage', 'submit', $submitParams);
+    $this->callAPIV3Deprecated('ContributionPage', 'submit', $submitParams);
     $recur = $this->callAPISuccess('ContributionRecur', 'get', []);
     $this->assertEmpty($recur['count']);
   }
@@ -515,7 +515,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     $this->contributionPageWithPriceSetCreate(['is_confirm_enabled' => FALSE]);
     Civi::$statics['CRM_Utils_System_UnitTests']['header'] = [];
 
-    $this->callAPISuccess('ContributionPage', 'submit', $this->getBasicSubmitParams() + ['email-Primary' => 'billy-goat@the-bridge.net']);
+    $this->callAPIV3Deprecated('ContributionPage', 'submit', $this->getBasicSubmitParams() + ['email-Primary' => 'billy-goat@the-bridge.net']);
 
     $this->callAPISuccessGetCount('Contribution', ['contribution_page_id' => $this->getContributionPageID()], 1);
     $this->assertSame([], preg_grep('/^Location:/', Civi::$statics['CRM_Utils_System_UnitTests']['header'] ?? []));
@@ -541,7 +541,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
    */
   public function testValidate(): void {
     $this->contributionPageWithPriceSetCreate();
-    $errors = $this->callAPISuccess('ContributionPage', 'validate', array_merge($this->getBasicSubmitParams(), ['action' => 'submit']))['values'];
+    $errors = $this->callAPIV3Deprecated('ContributionPage', 'validate', array_merge($this->getBasicSubmitParams(), ['action' => 'submit']))['values'];
     $this->assertEmpty($errors);
   }
 
@@ -557,7 +557,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
   public function testValidatePost(): void {
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $this->contributionPageWithPriceSetCreate();
-    $errors = $this->callAPISuccess('ContributionPage', 'validate', array_merge($this->getBasicSubmitParams(), ['action' => 'submit']))['values'];
+    $errors = $this->callAPIV3Deprecated('ContributionPage', 'validate', array_merge($this->getBasicSubmitParams(), ['action' => 'submit']))['values'];
     $this->assertEmpty($errors);
     unset($_SERVER['REQUEST_METHOD']);
   }
@@ -575,7 +575,7 @@ class api_v3_ContributionPageTest extends CiviUnitTestCase {
     $submitParams['is_recur'] = 1;
     $submitParams['frequency_interval'] = '';
     $submitParams['frequency_unit'] = '';
-    $errors = $this->callAPISuccess('ContributionPage', 'validate', $submitParams)['values'];
+    $errors = $this->callAPIV3Deprecated('ContributionPage', 'validate', $submitParams)['values'];
     $this->assertSame('Please enter a number for how often you want to make this recurring contribution (EXAMPLE: Every 3 months).', $errors['frequency_interval']);
   }
 

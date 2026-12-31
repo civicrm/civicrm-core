@@ -74,7 +74,7 @@ function civicrm_api3_custom_field_create(array $params): array {
   $values = [];
   $customField = CRM_Core_BAO_CustomField::create($params);
   _civicrm_api3_object_to_array_unique_fields($customField, $values[$customField->id]);
-  return civicrm_api3_create_success($values, $params, 'CustomField', $customField);
+  return civicrm_api3_create_success($values, $params, 'CustomField', 'create');
 }
 
 /**

@@ -4093,7 +4093,8 @@ WHERE table_schema = DATABASE()");
   }
 
   /**
-   * Call a deprecated APIv3 action, asserting it succeeds and raises a deprecation notice.
+   * Call an api that's deprecated in APIv3, asserting it succeeds and raises a deprecation notice.
+   * (or if using Api4 it goes through as-is)
    *
    * @param string $entity
    * @param string $action
@@ -4102,6 +4103,9 @@ WHERE table_schema = DATABASE()");
    * @return array
    */
   protected function callAPIV3Deprecated(string $entity, string $action, array $params = []): array {
+    if (($params['version'] ?? 0) == 4) {
+      return $this->callAPISuccess($entity, $action, $params);
+    }
     $result = [];
     $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($entity, $action, $params, &$result) {
       $result = $this->callApiV3Success($entity, $action, $params);

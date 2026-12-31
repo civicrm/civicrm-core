@@ -130,7 +130,6 @@ function civicrm_api3_group_contact_create($params) {
  * @deprecated
  */
 function civicrm_api3_group_contact_delete($params) {
-  CRM_Core_Error::deprecatedFunctionWarning('create with parameter status=Removed');
   $checkParams = $params;
   if (!empty($checkParams['status']) && in_array($checkParams['status'], ['Removed', 'Deleted'])) {
     $checkParams['status'] = ['IN' => ['Added', 'Pending']];

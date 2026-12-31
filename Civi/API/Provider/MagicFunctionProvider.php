@@ -70,6 +70,8 @@ class MagicFunctionProvider implements EventSubscriberInterface, ProviderInterfa
    */
   public function invoke($apiRequest) {
     $function = $apiRequest['function'];
+    $suppressDeprecation = !empty($apiRequest['params']['_suppress_deprecation']);
+    unset($apiRequest['params']['_suppress_deprecation']);
     if ($apiRequest['function'] && $apiRequest['is_generic']) {
       // Unlike normal API implementations, generic implementations require explicit
       // knowledge of the entity and action (as well as $params). Bundle up these bits
@@ -90,7 +92,30 @@ class MagicFunctionProvider implements EventSubscriberInterface, ProviderInterfa
     elseif ($apiRequest['function'] && !$apiRequest['is_generic']) {
       $result = $function($apiRequest['params']);
     }
+    // Don't let a notice obscure an actual error.
+    if (!$suppressDeprecation && !(is_array($result) && !empty($result['is_error']))) {
+      $this->logDeprecation($apiRequest['entity'], $apiRequest['action']);
+    }
     return $result;
+  }
+
+  /**
+   * Log a notice if the api action is deprecated.
+   *
+   * @internal
+   *
+   * @param string $entity
+   * @param string $action
+   */
+  private function logDeprecation(string $entity, string $action): void {
+    // Reading metadata is ok: the api wrapper itself calls getfields for every request.
+    if (in_array($action, ['getactions', 'getfields', 'getfield', 'getoptions'], TRUE)) {
+      return;
+    }
+    $message = _civicrm_api3_get_action_deprecation($entity, $action);
+    if ($message) {
+      \CRM_Core_Error::deprecatedWarning("APIv3 $entity.$action: $message");
+    }
   }
 
   /**

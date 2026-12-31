@@ -110,6 +110,7 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
     }
     elseif (CRM_Price_BAO_LineItem::siteHasMembershipPaymentRecordsNotReflectedInLineItems()) {
       $membershipPayments = civicrm_api3('MembershipPayment', 'get', [
+        '_suppress_deprecation' => TRUE,
         'sequential' => 1,
         'return' => ["contribution_id.receive_date", "contribution_id"],
         'membership_id' => $membershipID,
@@ -136,6 +137,7 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    */
   public static function getMembershipPaymentsWithMissingLineitems(int $contributionID, array $membershipIDsWithLineItems): array {
     $doubleCheckParams = [
+      '_suppress_deprecation' => TRUE,
       'return' => 'membership_id',
       'contribution_id' => $contributionID,
     ];
@@ -192,6 +194,7 @@ class CRM_Member_BAO_MembershipPayment extends CRM_Member_DAO_MembershipPayment 
    */
   public static function legacyMembershipPaymentCreate(int $membershipID, int $contributionID, bool $isSkipLineItem = FALSE) {
     $membershipPaymentParams = [
+      '_suppress_deprecation' => TRUE,
       'membership_id' => $membershipID,
       'contribution_id' => $contributionID,
       'isSkipLineItem' => $isSkipLineItem,

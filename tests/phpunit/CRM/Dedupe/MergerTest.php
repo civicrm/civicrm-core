@@ -2077,7 +2077,7 @@ WHERE
       'end_date' => '2035-01-01',
     ]);
     $contributionID = $this->createOrderForEntity($mainID, 'civicrm_membership', $mainMembershipID, 'Member Dues');
-    $this->callApiV3Success('MembershipPayment', 'create', [
+    $this->callAPIV3Deprecated('MembershipPayment', 'create', [
       'contribution_id' => $contributionID,
       'membership_id' => $otherMembershipID,
     ]);

@@ -127,7 +127,7 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
       'total_amount' => 100,
       'contact_id' => $this->_params['contact_id'],
     ]);
-    $this->callApiV3Success('MembershipPayment', 'create', [
+    $this->callAPIV3Deprecated('MembershipPayment', 'create', [
       'sequential' => 1,
       'contribution_id' => $ContributionCreate['values'][0]['id'],
       'membership_id' => $membershipID,
@@ -556,12 +556,12 @@ class api_v3_MembershipTest extends CiviUnitTestCase {
     $this->assertSame(1, $result['count']);
 
     // Deactivate relationship using setvalue and assert membership is not inherited
-    $this->callAPISuccess('relationship', 'setvalue', ['id' => $relationship1['id'], 'field' => 'is_active', 'value' => 0]);
+    $this->callAPIV3Deprecated('relationship', 'setvalue', ['id' => $relationship1['id'], 'field' => 'is_active', 'value' => 0]);
     $result = $this->callAPISuccess('membership', 'get', $params);
     $this->assertSame(0, $result['count']);
 
     // Re-enable relationship using setvalue and assert membership is inherited
-    $this->callAPISuccess('relationship', 'setvalue', ['id' => $relationship1['id'], 'field' => 'is_active', 'value' => 1]);
+    $this->callAPIV3Deprecated('relationship', 'setvalue', ['id' => $relationship1['id'], 'field' => 'is_active', 'value' => 1]);
     $result = $this->callAPISuccess('membership', 'get', $params);
     $this->assertSame(1, $result['count']);
 

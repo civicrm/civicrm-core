@@ -840,7 +840,7 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
 
     $params['email_greeting'] = $emailGreetings['Customized']['value'];
     // Custom greeting should be required
-    self::captureErrors(E_USER_DEPRECATED, fn() => $this->callAPIFailure('profile', 'submit', $params));
+    $this->callAPIFailure('profile', 'submit', $params);
 
     $params['email_greeting_custom'] = 'Hello fool!';
     $this->callAPIV3Deprecated('profile', 'submit', $params);

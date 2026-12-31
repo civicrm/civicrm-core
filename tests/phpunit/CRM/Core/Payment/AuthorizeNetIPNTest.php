@@ -2,6 +2,7 @@
 
 use Civi\Api4\ContributionRecur;
 use Civi\Api4\Contribution;
+use Civi\Api4\ContributionPage;
 
 /**
  * Class CRM_Core_Payment_PayPalProIPNTest
@@ -57,11 +58,10 @@ class CRM_Core_Payment_AuthorizeNetIPNTest extends CiviUnitTestCase {
     $this->setupMockHandler($this->ids['PaymentProcessor']['test']);
     $mut = new CiviMailUtils($this, TRUE);
     // Turn off receipts in contribution page.
-    $api_params = [
-      'id' => $this->ids['ContributionPage'][0],
-      'is_email_receipt' => FALSE,
-    ];
-    $this->callAPISuccess('ContributionPage', 'update', $api_params);
+    ContributionPage::update(FALSE)
+      ->addWhere('id', '=', $this->ids['ContributionPage'][0])
+      ->addValue('is_email_receipt', FALSE)
+      ->execute();
 
     // Create initial recurring payment and initial contribution.
     // Note - we can't use setupRecurringPaymentProcessorTransaction(), which

@@ -96,7 +96,7 @@ class api_v3_MembershipPaymentTest extends CiviUnitTestCase {
       'contribution_id' => $this->_contribution['id'],
       'membership_id' => $membership['id'],
     ];
-    $result = $this->callAPISuccess('membership_payment', 'create', $params);
+    $result = $this->callAPIV3Deprecated('membership_payment', 'create', $params);
     $this->assertEquals($result['values'][$result['id']]['membership_id'], $membership['id'], 'Check Membership Id in line ' . __LINE__);
     $this->assertEquals($result['values'][$result['id']]['contribution_id'], $this->_contribution['id'], 'Check Contribution Id in line ' . __LINE__);
 
@@ -124,9 +124,9 @@ class api_v3_MembershipPaymentTest extends CiviUnitTestCase {
       'contribution_id' => $this->_contribution['id'],
       'membership_id' => $membership['id'],
     ];
-    $this->callAPISuccess('membership_payment', 'create', $params);
+    $this->callAPIV3Deprecated('membership_payment', 'create', $params);
 
-    $result = $this->callAPISuccess('membership_payment', 'get', $params);
+    $result = $this->callAPIV3Deprecated('membership_payment', 'get', $params);
     $this->assertEquals($result['values'][$result['id']]['membership_id'], $params['membership_id'], 'Check Membership Id');
     $this->assertEquals($result['values'][$result['id']]['contribution_id'], $params['contribution_id'], 'Check Contribution Id');
   }
@@ -177,20 +177,20 @@ class api_v3_MembershipPaymentTest extends CiviUnitTestCase {
     $allowedMembershipId = $allowedMembership['id'];
 
     // Create MembershipPayments
-    $disallowedMembershipPayment = $this->callAPISuccess('MembershipPayment', 'create', [
+    $disallowedMembershipPayment = $this->callAPIV3Deprecated('MembershipPayment', 'create', [
       'membership_id' => $disallowedMembershipId,
       'contribution_id' => $disallowedContributionId,
     ]);
     $disallowedMembershipPaymentId = $disallowedMembershipPayment['id'];
 
-    $allowedMembershipPayment = $this->callAPISuccess('MembershipPayment', 'create', [
+    $allowedMembershipPayment = $this->callAPIV3Deprecated('MembershipPayment', 'create', [
       'membership_id' => $allowedMembershipId,
       'contribution_id' => $allowedContributionId,
     ]);
     $allowedMembershipPaymentId = $allowedMembershipPayment['id'];
 
     // Retrieve MembershipPayments under ACL
-    $membershipPayments = $this->callAPISuccess('MembershipPayment', 'get', [
+    $membershipPayments = $this->callAPIV3Deprecated('MembershipPayment', 'get', [
       'check_permissions' => TRUE,
     ]);
     $membershipPaymentIds = array_keys($membershipPayments['values']);

@@ -525,4 +525,49 @@ class api_v3_UtilsTest extends CiviUnitTestCase {
     $this->fail('Last function call should have thrown an exception');
   }
 
+  /**
+   * Successfully calling a deprecated action logs a single notice.
+   */
+  public function testDeprecatedActionNotice(): void {
+    $contactID = $this->individualCreate();
+    $groupContact = ['contact_id' => $contactID, 'group_id' => $this->groupCreate()];
+    $this->callApiV3Success('GroupContact', 'create', $groupContact);
+
+    $calls = [
+      'an action declared by the entity' => ['GroupContact', 'delete', $groupContact],
+      'actions deprecated for every entity' => ['Contact', 'setvalue', ['id' => $contactID, 'field' => 'first_name', 'value' => 'Bob']],
+      'a delegated action' => ['Contact', 'update', ['id' => $contactID, 'first_name' => 'Jane']],
+      'a deprecated entity' => ['MembershipPayment', 'get', []],
+    ];
+    foreach ($calls as $description => [$entity, $action, $params]) {
+      $deprecations = self::captureErrors(E_USER_DEPRECATED, fn() => $this->callApiV3Success($entity, $action, $params));
+      $this->assertCount(1, $deprecations, $description . ': ' . implode("\n", $deprecations));
+      $this->assertStringContainsString("APIv3 $entity.$action: ", $deprecations[0]);
+    }
+  }
+
+  /**
+   * Metadata lookups, failed calls and the update calls made by "replace" do not log a notice.
+   */
+  public function testNoDeprecationNotice(): void {
+    $contactID = $this->individualCreate();
+    $email = $this->callApiV3Success('Email', 'create', ['contact_id' => $contactID, 'email' => 'a@example.org']);
+    $deprecations = self::captureErrors(E_USER_DEPRECATED, function () use ($contactID, $email) {
+      $fields = $this->callApiV3Success('MembershipPayment', 'getfields');
+      $this->assertSame('Use the LineItem API instead.', $fields['deprecated']);
+      $actions = $this->callApiV3Success('GroupContact', 'getactions');
+      $this->assertArrayHasKey('delete', $actions['deprecated']);
+      $this->assertArrayHasKey('setvalue', $actions['deprecated']);
+      $this->assertContains('MembershipPayment', $this->callApiV3Success('Entity', 'get')['deprecated']);
+
+      $this->callAPIFailure('Contact', 'update', ['first_name' => 'No id']);
+
+      $this->callApiV3Success('Email', 'replace', [
+        'contact_id' => $contactID,
+        'values' => [['id' => $email['id'], 'email' => 'b@example.org']],
+      ]);
+    });
+    $this->assertSame([], $deprecations);
+  }
+
 }
