@@ -1410,6 +1410,9 @@ class CRM_Utils_Token {
           '$custom_pre_id' => 'no longer available/relevant',
           '$custom_post_id' => 'no longer available/relevant',
           '$address' => 'contribution.address_id.display',
+          '$credit_card_type' => 'financial_trxn.card_type_id:label',
+          '$credit_card_number' => 'financial_trxn.pan_truncation',
+          '$credit_card_exp_date' => ts('no longer available / relevant'),
         ],
         'participant_transferred' => [
           '$location' => 'event.location',

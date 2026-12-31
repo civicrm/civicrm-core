@@ -192,7 +192,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->assertMailSentContainingHeaderString('Registration Confirmation - Annual CiviCRM meet');
     $this->assertMailSentContainingStrings([
       'Event Information and Location',
-      'Expires: January ' . (date('Y') + 1),
       'Visa',
       '************1111',
       'This is a confirmation that your registration has been received and your status has been updated to <strong>Registered</strong>',
