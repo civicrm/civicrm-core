@@ -42,6 +42,22 @@ class CRM_Event_Controller_Registration extends CRM_Core_Controller {
     }
   }
 
+  /**
+   * Process the request.
+   *
+   * Once the registration is complete only the thank you page is available.
+   * Going back to (or resubmitting) an earlier page would register the
+   * participant again.
+   *
+   * @return mixed
+   */
+  public function run() {
+    if ($this->get('registrationComplete') && $this->getActionName()[0] !== 'ThankYou') {
+      return $this->_pages['ThankYou']->handle('jump');
+    }
+    return parent::run();
+  }
+
   public function invalidKey() {
     $this->invalidKeyRedirect();
   }

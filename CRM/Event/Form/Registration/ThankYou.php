@@ -102,11 +102,20 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    * @throws \CRM_Core_Exception
    */
   protected function getPaymentProcessorObject(): CRM_Core_Payment {
-    $paymentProcessorID = $this->getSubmittedValue('payment_processor_id');
+    $paymentProcessorID = $this->getSelectedPaymentProcessorID();
     if (!$paymentProcessorID) {
       return new CRM_Core_Payment_Manual();
     }
     return CRM_Financial_BAO_PaymentProcessor::getPayment($paymentProcessorID, $this->isTest() ? 'test' : 'live')['object'];
+  }
+
+  /**
+   * Get the id of the payment processor selected for the registration - 0 for pay later or none.
+   *
+   * @internal
+   */
+  private function getSelectedPaymentProcessorID(): int {
+    return (int) ($this->get('paymentProcessorID') ?? $this->getSubmittedValue('payment_processor_id'));
   }
 
   /**
@@ -221,14 +230,43 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $this->assign('credit_card_number', $panTruncation ? '************' . $panTruncation : NULL);
 
     $this->freeze();
+    $this->completeRegistration();
+  }
 
-    // can we blow away the session now to prevent hackery
-    $contributionID = $this->getContributionID();
+  /**
+   * Mark the registration as complete, keeping only what this page needs to be displayed again.
+   *
+   * Everything else the registration put in the session, including any
+   * payment details, is discarded. The registration controller then only
+   * displays this page.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function completeRegistration(): void {
+    $profileValues = [];
+    foreach (array_keys($this->getParticipantIDs()) as $participantNumber) {
+      $profileValues[$participantNumber] = $this->getSubmittedProfileValues($participantNumber);
+    }
+    $retainedValues = [
+      'id' => $this->getEventID(),
+      'participantIDs' => $this->getParticipantIDs(),
+      'contributionID' => $this->getContributionID(),
+      'financialTrxnID' => $this->getFinancialTrxnID(),
+      'priceSetId' => (int) $this->getPriceSetID(),
+      'paymentProcessorID' => $this->getSelectedPaymentProcessorID(),
+      'hookDiscount' => $this->get('hookDiscount'),
+      'submittedProfileValues' => $profileValues,
+    ];
+    $validPages = $this->controller->container()['valid'] ?? [];
+
     $this->controller->reset();
-    // Re-establish this for unit tests - in the future we hope
-    // to NOT blow away everything but to keep a few safe values to allow
-    // the thank you page to be refreshed.
-    $this->controller->set('contributionID', $contributionID);
+
+    $data = &$this->controller->container();
+    $data['valid'] = $validPages;
+    foreach ($retainedValues as $name => $value) {
+      $this->set($name, $value);
+    }
+    $this->set('registrationComplete', TRUE);
   }
 
   /**
@@ -253,7 +291,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    */
   private function assignProfiles(): void {
     $participantProfiles = [];
-    foreach ($this->getSubmittedParticipantNumbers() as $index => $participantNumber) {
+    foreach (array_keys($this->getParticipantIDs()) as $index => $participantNumber) {
       // Participants are numbered from 1 for display.
       $participantProfiles[$index + 1] = $this->getParticipantProfiles($participantNumber);
     }
