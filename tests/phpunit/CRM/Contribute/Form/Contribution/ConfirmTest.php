@@ -105,7 +105,7 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
     $this->assertSame('Campaign Contribution', $contribution['financial_type_id:label']);
 
     // Based on the processed contribution, complete transaction which update the contribution status based on payment result.
-    $this->callAPISuccess('contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contribution['id'],
       'trxn_date' => date('Y-m-d'),
       'payment_processor_id' => $paymentProcessorID,
@@ -2474,7 +2474,7 @@ class CRM_Contribute_Form_Contribution_ConfirmTest extends CiviUnitTestCase {
     $this->assertSame('civicrm_membership', $line['entity_table']);
     $this->assertEquals($membership['id'], $line['entity_id']);
 
-    $this->callAPISuccess('contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contribution['id'],
       'trxn_id' => 'ipn_called',
       'payment_processor_id' => $this->ids['PaymentProcessor']['dummy'],

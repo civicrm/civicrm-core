@@ -314,7 +314,7 @@ class api_v3_PledgePaymentTest extends CiviUnitTestCase {
       'status_id' => 1,
     ];
 
-    $result = $this->callAPISuccess('PledgePayment', 'update', $updateParams);
+    $result = $this->callAPIV3Deprecated('PledgePayment', 'update', $updateParams);
     $this->getAndCheck(array_merge($params, $updateParams), $result['id'], $this->_entity);
   }
 

@@ -1784,7 +1784,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'home_url' => 'https://www.example.org',
     ];
 
-    $this->callAPISuccess('Contact', 'Update', $params);
+    $this->callAPIV3Deprecated('Contact', 'Update', $params);
     $getResult = $this->callAPISuccess('Contact', 'Get', $params);
     unset($params['contact_id']);
     //Todo - neither API v2 or V3 are testing for home_url - not sure if it is being set.
@@ -1811,7 +1811,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'contact_type' => 'Organization',
     ];
 
-    $this->callAPISuccess('Contact', 'Update', $params);
+    $this->callAPIV3Deprecated('Contact', 'Update', $params);
     $this->getAndCheck($params, $contactID, 'Contact');
   }
 
@@ -1999,13 +1999,14 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $contactID = $this->householdCreate();
 
     $params = [
+      'version' => $version,
       'id' => $contactID,
       'household_name' => 'ABC household',
       'nick_name' => 'ABC House',
       'contact_type' => 'Household',
     ];
 
-    $result = $this->callAPISuccess('Contact', 'Update', $params);
+    $result = $this->callAPIV3Deprecated('Contact', 'update', $params);
 
     $expected = [
       'contact_type' => 'Household',
@@ -2030,7 +2031,8 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   public function testUpdateCreateWithID(int $version): void {
     $this->_apiversion = $version;
     $contactID = $this->individualCreate();
-    $this->callAPISuccess('Contact', 'Update', [
+    $this->callAPIV3Deprecated('Contact', 'update', [
+      'version' => $version,
       'id' => $contactID,
       'first_name' => 'abcd',
       'last_name' => 'wxyz',
@@ -3136,6 +3138,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $result = $this->callAPISuccess('contact', 'create', $params);
     $config = CRM_Core_Config::singleton();
     $params = [
+      'version' => $version,
       'id' => $result['id'],
       'contact_type' => 'Individual',
       'last_name' => 'Bar',
@@ -3158,7 +3161,7 @@ class api_v3_ContactTest extends CiviUnitTestCase {
       'edit all contacts',
       'import contacts',
     ];
-    $this->callAPISuccess('contact', 'update', $params);
+    $this->callAPIV3Deprecated('Contact', 'update', $params);
   }
 
   /**

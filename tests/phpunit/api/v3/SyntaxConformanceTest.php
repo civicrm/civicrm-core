@@ -132,6 +132,33 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
     return [];
   }
 
+  /**
+   * Entities which declare themselves deprecated as a whole, per `Entity.get`.
+   *
+   * @var string[]|null
+   */
+  private static ?array $deprecatedEntities = NULL;
+
+  /**
+   * Suppress deprecation notices when testing an entity that is deprecated as a whole.
+   *
+   * @return mixed
+   *
+   * @throws \Throwable
+   */
+  protected function runTest(): mixed {
+    self::$deprecatedEntities ??= civicrm_api3('Entity', 'get')['deprecated'];
+    $entity = $this->getProvidedData()[0] ?? NULL;
+    if (!in_array($entity, self::$deprecatedEntities, TRUE)) {
+      return parent::runTest();
+    }
+    $result = NULL;
+    self::captureErrors(E_USER_DEPRECATED, function () use (&$result) {
+      $result = parent::runTest();
+    });
+    return $result;
+  }
+
   public function tearDown(): void {
     foreach ($this->deletableTestObjects as $entityName => $entities) {
       foreach ($entities as $entityID) {
@@ -1663,16 +1690,13 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
     $this->assertSame('TheRest <> CiviCRM', $chainResult['values'][$eventId]['api.event.get']['values'][0]['description']);
 
     // Verify that "setvalue" handles encoding for updates
-    $setValueTitleResult = civicrm_api('Event', 'setvalue', [
-      'version' => 3,
+    $setValueTitleResult = $this->callAPIV3Deprecated('Event', 'setvalue', [
       'id' => $eventId,
       'field' => 'title',
       'value' => 'setValueTitle: CiviCRM <> TheRest',
     ]);
-    $this->assertAPISuccess($setValueTitleResult);
     $this->assertSame('setValueTitle: CiviCRM <> TheRest', $setValueTitleResult['values']['title']);
-    $setValueDescriptionResult = civicrm_api('Event', 'setvalue', [
-      'version' => 3,
+    $setValueDescriptionResult = $this->callAPIV3Deprecated('Event', 'setvalue', [
       'id' => $eventId,
       'field' => 'description',
       'value' => 'setValueDescription: TheRest <> CiviCRM',
@@ -1722,24 +1746,20 @@ class api_v3_SyntaxConformanceTest extends CiviUnitTestCase {
     ]);
 
     // Verify that "setvalue" handles encoding for updates
-    $setValueTitleResult = civicrm_api('Event', 'setvalue', [
-      'version' => 3,
+    $setValueTitleResult = $this->callAPIV3Deprecated('Event', 'setvalue', [
       'id' => $eventId,
       'field' => 'title',
       'value' => 'setValueTitle: CiviCRM <> TheRest',
     ]);
-    $this->assertAPISuccess($setValueTitleResult);
     $this->assertDBQuery('setValueTitle: CiviCRM &lt;&gt; TheRest', 'SELECT title FROM civicrm_event WHERE id = %1', [
       1 => [$eventId, 'Integer'],
     ]);
-    $setValueDescriptionResult = civicrm_api('Event', 'setvalue', [
-      'version' => 3,
+    $setValueDescriptionResult = $this->callAPIV3Deprecated('Event', 'setvalue', [
       'id' => $eventId,
       'field' => 'description',
       'value' => 'setValueDescription: TheRest <> CiviCRM',
     ]);
     //$this->assertTrue((bool)$setValueDescriptionResult['is_error']); // not supported by setValue
-    $this->assertAPISuccess($setValueDescriptionResult);
     $this->assertDBQuery('setValueDescription: TheRest <> CiviCRM', 'SELECT description FROM civicrm_event WHERE id = %1', [
       1 => [$eventId, 'Integer'],
     ]);

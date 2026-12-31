@@ -248,25 +248,18 @@ function civicrm_api3_create_success($values = 1, $params = [], $entity = NULL, 
       $result['metadata']['fields'] = $fields['values'];
     }
   }
-  // Report deprecations.
-  $deprecated = _civicrm_api3_deprecation_check($entity, $result);
-  // Always report "setvalue" action as deprecated.
-  if (!is_string($deprecated) && ($action === 'getactions' || $action === 'setvalue')) {
-    $deprecated = ((array) $deprecated) + ['setvalue' => 'The "setvalue" action is deprecated. Use "create" with an id instead.'];
+  // Add deprecations as metadata. MagicFunctionProvider logs calls to deprecated actions.
+  if ($action === 'getactions') {
+    $deprecated = _civicrm_api3_get_deprecations($entity);
   }
-  // Always report "update" action as deprecated.
-  if (!is_string($deprecated) && ($action === 'getactions' || $action === 'update')) {
-    $deprecated = ((array) $deprecated) + ['update' => 'The "update" action is deprecated. Use "create" with an id instead.'];
+  elseif ($entity === 'Entity') {
+    $deprecated = _civicrm_api3_deprecation_check($entity, $result);
+  }
+  else {
+    $deprecated = _civicrm_api3_get_action_deprecation($entity, $action);
   }
   if ($deprecated) {
-    // Metadata-level deprecations or wholesale entity deprecations.
-    if ($entity === 'Entity' || $action === 'getactions' || is_string($deprecated)) {
-      $result['deprecated'] = $deprecated;
-    }
-    // Action-specific deprecations
-    elseif (!empty($deprecated[$action ?? ''])) {
-      $result['deprecated'] = $deprecated[$action];
-    }
+    $result['deprecated'] = $deprecated;
   }
   return array_merge($result, $extraReturnValues);
 }
@@ -1898,7 +1891,11 @@ function _civicrm_api3_generic_replace($entity, $params) {
       // Sugar: Don't force clients to duplicate the 'key' data
       $replacement = array_merge($baseParams, $replacement);
       $action      = (isset($replacement['id']) || isset($replacement[$entity . '_id'])) ? 'update' : 'create';
-      $create      = civicrm_api($entity, $action, $replacement);
+      if ($action === 'update') {
+        // Deprecated for callers, but needed here to merge existing values.
+        $replacement['_suppress_deprecation'] = TRUE;
+      }
+      $create = civicrm_api($entity, $action, $replacement);
       if (civicrm_error($create)) {
         $transaction->rollback();
         return $create;
@@ -2544,6 +2541,46 @@ function _civicrm_api3_deprecation_check($entity, $result = []) {
       return $fnName($result);
     }
   }
+}
+
+/**
+ * Get all deprecations for an entity, including actions which are deprecated for every entity.
+ *
+ * @internal
+ *
+ * @param string|null $entity
+ *
+ * @return string|array
+ *   Message if the whole entity is deprecated, otherwise messages keyed by action.
+ */
+function _civicrm_api3_get_deprecations($entity) {
+  $deprecated = _civicrm_api3_deprecation_check($entity);
+  if (is_string($deprecated)) {
+    return $deprecated;
+  }
+  return (array) $deprecated + [
+    'setvalue' => 'The "setvalue" action is deprecated. Use "create" with an id instead.',
+    'update' => 'The "update" action is deprecated. Use "create" with an id instead.',
+  ];
+}
+
+/**
+ * Get the deprecation message which applies to an action, if any.
+ *
+ * @internal
+ *
+ * @param string|null $entity
+ * @param mixed $action
+ *
+ * @return string|null
+ */
+function _civicrm_api3_get_action_deprecation($entity, $action): ?string {
+  $deprecated = _civicrm_api3_get_deprecations($entity);
+  if (is_string($deprecated)) {
+    return $deprecated;
+  }
+  // Guard against incorrect value for action being passed by buggy api3 functions
+  return is_string($action) ? ($deprecated[$action] ?? NULL) : NULL;
 }
 
 /**

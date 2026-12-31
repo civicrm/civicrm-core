@@ -733,7 +733,7 @@ function _civicrm_api3_contribution_repeattransaction_spec(&$params) {
  */
 function _civicrm_api3_contribution_deprecation() {
   return [
-    'transact' => 'Contribute.transact is ureliable & unsupported - see https://docs.civicrm.org/dev/en/latest/financial/OrderAPI/  for how to move on',
+    'transact' => 'Contribution.transact is unreliable & unsupported - see https://docs.civicrm.org/dev/en/latest/financial/OrderAPI/ for how to move on',
     'completetransaction' => 'Contribution.completetransaction is deprecated. Record the payment with Payment.create, which completes the contribution once it is paid - see https://docs.civicrm.org/dev/en/latest/financial/OrderAPI/',
   ];
 }

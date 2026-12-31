@@ -149,7 +149,6 @@ function _civicrm_api3_profile_get_spec(&$params) {
  * @throws CRM_Core_Exception
  */
 function civicrm_api3_profile_submit($params) {
-  CRM_Core_Error::deprecatedFunctionWarning('Form Builder or APIv4');
   $profileID = _civicrm_api3_profile_getProfileID($params['profile_id']);
   if (!CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $profileID, 'is_active')) {
     //@todo declare pseudoconstant & let api do this
@@ -420,7 +419,6 @@ function _civicrm_api3_profile_submit_spec(&$params, $apirequest) {
  * @todo add test cases
  */
 function civicrm_api3_profile_apply($params) {
-  CRM_Core_Error::deprecatedFunctionWarning();
   $profileFields = CRM_Core_BAO_UFGroup::getFields($params['profile_id'],
     FALSE,
     NULL,

@@ -139,10 +139,10 @@ class CRM_Event_BAO_ParticipantTest extends CiviUnitTestCase {
    * EventFull() method (checking the event for full).
    */
   public function testEventFull(): void {
-    $this->callAPISuccess('Event', 'update', [
-      'max_participants' => 1,
-      'id' => $this->getEventID(),
-    ]);
+    \Civi\Api4\Event::update(FALSE)
+      ->addWhere('id', '=', $this->getEventID())
+      ->addValue('max_participants', 1)
+      ->execute();
 
     $this->participantCreate(['contact_id' => $this->ids['Contact']['individual_0'], 'event_id' => $this->getEventID()]);
     $eventFull = CRM_Event_BAO_Participant::eventFull($this->getEventID());

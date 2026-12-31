@@ -1591,7 +1591,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->swapMessageTemplateForTestTemplate();
     $this->createLoggedInUser();
     $contributionID = $this->createPendingContribution();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
     ]);
     $contribution = $this->getContribution($contributionID);
@@ -1625,7 +1625,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->createLoggedInUser();
     $contributionID = $this->createPendingContribution(['currency' => 'EUR']);
 
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
     ]);
 
@@ -1677,7 +1677,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'invoiceID' => 'f28e1ddc86f8c4a0ff5bcf46393e4bc8',
       'description' => 'Online Contribution: Help Support CiviCRM!',
     ];
-    $this->callApiV3Success('ContributionPage', 'submit', $params);
+    $this->callAPIV3Deprecated('ContributionPage', 'submit', $params);
 
     $mut->checkMailLog([
       'is_pay_later:::1',
@@ -1702,7 +1702,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
 
     //Scenario 1: When Contact don't have any address
     $contributionID = $this->createPendingContribution([], 'no_address');
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
     ]);
     $mut->checkMailLog([
@@ -1716,7 +1716,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contact_id' => $this->ids['Contact']['individual_0'],
     ])['id'];
     $contributionID = $this->createPendingContribution(['address_id' => $addressID], 'contribution_address');
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
     ]);
     $mut->checkMailLog([
@@ -1729,7 +1729,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->addValue('street_address', 'is billing st')
       ->execute();
     $contributionID = $this->createPendingContribution(['address_id' => $addressID], 'updated_address');
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
     ]);
     $mut->checkMailLog([
@@ -1751,7 +1751,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCompleteTransactionFeeAmount(): void {
     $this->createLoggedInUser();
     $contributionID = $this->createPendingContribution();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'fee_amount' => '.56',
       'trxn_id' => '7778888',
@@ -1810,7 +1810,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       ->execute()->single()['id'];
     $contributionPrePayment = $this->getContribution($contributionID);
     $this->validateAllContributions();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'trxn_id' => '777788888',
       'fee_amount' => '6.00',
@@ -2404,7 +2404,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCompleteTransactionNetAmountOK(): void {
     $this->createLoggedInUser();
     $contributionID = $this->createPendingContribution();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
     ]);
     $contribution = $this->getContribution($contributionID);
@@ -2423,7 +2423,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $mut = new CiviMailUtils($this, TRUE);
     $this->createLoggedInUser();
     $contributionID = $this->createPendingContribution(['receipt_date' => date('Y-m-d H:i:s')]);
-    $this->callApiV3Success('Contribution', 'completetransaction', ['id' => $contributionID, 'trxn_date' => date('Y-m-d')]);
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', ['id' => $contributionID, 'trxn_date' => date('Y-m-d')]);
     $contribution = $this->getContribution($contributionID);
     $this->assertSame('Completed', $contribution['contribution_status_id:name']);
     // Make sure receive_date is original date and make sure payment date is today
@@ -2448,7 +2448,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCompleteTransactionWithEmailReceiptInput(): void {
     $contributionID = $this->createPendingContribution(['contribution_page_id' => $this->createReceiptableContributionPage()['id']]);
     // Complete the transaction overriding is_email_receipt to = FALSE
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'trxn_date' => date('2011-04-09'),
       'trxn_id' => 'kazam',
@@ -2474,7 +2474,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contribution_recur_id' => $recurring['contribution_recur_id'],
     ]);
 
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'trxn_date' => date('2011-04-09'),
       'trxn_id' => 'kazam',
@@ -2506,7 +2506,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'amount_level' => 'amount entered',
     ]);
     // Complete the transaction overriding is_email_receipt to = TRUE.
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'is_email_receipt' => 1,
     ]);
@@ -2527,7 +2527,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->hookClass->setHook('civicrm_alterMailParams', function () {
       throw new TypeError('Ruh-roh');
     });
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'is_email_receipt' => 1,
     ]);
@@ -2560,7 +2560,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
   public function testCompleteTransactionWithTestTemplate(): void {
     $this->swapMessageTemplateForTestTemplate();
     $contributionID = $this->setUpForCompleteTransaction();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'trxn_date' => date('2011-04-09'),
       'trxn_id' => 'kazam',
@@ -2593,7 +2593,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'is_pay_later' => 1,
     ]);
     $contributionID = $this->setUpForCompleteTransaction(['contribution_page_id' => $contributionPage['id']]);
-    $this->callApiV3Success('Contribution', 'completetransaction', ['id' => $contributionID]);
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', ['id' => $contributionID]);
     $this->mut->checkMailLog([
       'mickey@mouse.com',
       'Mickey Mouse <',
@@ -2623,7 +2623,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'contribution_recur_id' => $contributionRecurID,
       'receive_date' => $dataSet['receive_date'],
     ]);
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'receive_date' => $dataSet['receive_date'],
     ]);
@@ -2695,7 +2695,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $mut->clearMessages();
     $this->createLoggedInUser();
     $contributionID = $this->createPendingPledgeContribution();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'trxn_date' => '1 Feb 2013',
     ]);
@@ -2736,7 +2736,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
       'id' => $contributionID,
       'contribution_recur_id' => $contributionRecurID,
     ])->execute();
-    $this->callApiV3Success('Contribution', 'completetransaction', [
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', [
       'id' => $contributionID,
       'trxn_date' => '1 Feb 2013',
     ]);
@@ -2778,7 +2778,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->createJoinedProfile(['entity_id' => $this->ids['Event']['PaidEvent'], 'entity_table' => 'civicrm_event', 'weight' => 2], ['name' => 'post_1', 'title' => 'title_post_2', 'frontend_title' => 'public 2']);
     $this->createJoinedProfile(['entity_id' => $this->ids['Event']['PaidEvent'], 'entity_table' => 'civicrm_event', 'weight' => 3], ['name' => 'post_2', 'title' => 'title_post_3', 'frontend_title' => 'public 3']);
 
-    $this->callApiV3Success('Contribution', 'completetransaction', ['id' => $contributionID]);
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', ['id' => $contributionID]);
     $this->assertSame('Online Event Registration: Annual CiviCRM meet', $this->getContribution($contributionID)['source']);
     $participant = Participant::get(FALSE)
       ->addWhere('id', '=', $this->ids['Participant']['default'])
@@ -3740,7 +3740,7 @@ class api_v3_ContributionTest extends CiviUnitTestCase {
     $this->assertCount(2, $this->getMembershipContributions($membership['id']));
 
     $this->assertSame('Expired', $this->getMembership($membership['id'])['status_id:name']);
-    $this->callApiV3Success('Contribution', 'completetransaction', ['id' => $repeatedContribution['id']]);
+    $this->callAPIV3Deprecated('Contribution', 'completetransaction', ['id' => $repeatedContribution['id']]);
     $membership = $this->getMembership($membership['id']);
     $this->assertSame('New', $membership['status_id:name']);
     $this->assertSame(date('Y-m-d', strtotime('yesterday + 1 month')), $membership['end_date']);

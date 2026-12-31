@@ -89,6 +89,7 @@ class CRM_Member_Page_RecurringContributions extends CRM_Core_Page {
 
   private function getLegacyRecurContributionIds($membershipID, array $alreadyFound) {
     $result = civicrm_api3('MembershipPayment', 'get', [
+      '_suppress_deprecation' => TRUE,
       'sequential' => 1,
       'contribution_id.contribution_recur_id.id' => ['IS NOT NULL' => 1],
       'options' => ['limit' => 0],
