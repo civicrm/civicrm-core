@@ -67,4 +67,22 @@ return [
     'help_text' => NULL,
     'pseudoconstant' => ['callback' => 'CRM_Event_BAO_Event::getEventsForSelect2'],
   ],
+  'participant_search_extra_columns' => [
+    'name' => 'participant_search_extra_columns',
+    'settings_pages' => ['event' => ['weight' => 110]],
+    'type' => 'Array',
+    'default' => [],
+    'add' => '6.23',
+    'title' => ts('Extra Columns in Find Participants Results'),
+    'html_type' => 'select',
+    'html_attributes' => [
+      'class' => 'crm-select2',
+      'multiple' => TRUE,
+    ],
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'description' => ts('Participant custom fields to show as extra columns, after Role, in the Find Participants search results.'),
+    'help_text' => NULL,
+    'pseudoconstant' => ['callback' => 'CRM_Event_Selector_Search::getExtraColumnOptions'],
+  ],
 ];

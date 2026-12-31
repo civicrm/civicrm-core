@@ -122,6 +122,15 @@ class CRM_Event_Selector_Search extends CRM_Core_Selector_Base implements CRM_Co
   protected $_query;
 
   /**
+   * Participant custom fields configured as extra result columns.
+   *
+   * Keyed by return property name (e.g. custom_12), value is the column label.
+   *
+   * @var array
+   */
+  protected $_extraColumns = [];
+
+  /**
    * Class constructor.
    *
    * @param array $queryParams
@@ -161,10 +170,16 @@ class CRM_Event_Selector_Search extends CRM_Core_Selector_Base implements CRM_Co
     // type of selector
     $this->_action = $action;
 
+    $returnProperties = CRM_Event_BAO_Query::defaultReturnProperties(CRM_Contact_BAO_Query::MODE_EVENT, FALSE);
+    if ($this->_context === 'search') {
+      $this->_extraColumns = self::getExtraColumns();
+      foreach (array_keys($this->_extraColumns) as $name) {
+        $returnProperties[$name] = 1;
+      }
+    }
+
     $this->_query = new CRM_Contact_BAO_Query($this->_queryParams,
-      CRM_Event_BAO_Query::defaultReturnProperties(CRM_Contact_BAO_Query::MODE_EVENT,
-        FALSE
-      ),
+      $returnProperties,
       NULL, FALSE, FALSE,
       CRM_Contact_BAO_Query::MODE_EVENT
     );
@@ -427,6 +442,14 @@ class CRM_Event_Selector_Search extends CRM_Core_Selector_Base implements CRM_Co
         }
         $row['participant_role_id'] = implode(', ', $viewRoles);
       }
+
+      if ($this->_extraColumns) {
+        $row['extra_columns'] = [];
+        foreach (array_keys($this->_extraColumns) as $name) {
+          $value = $result->$name ?? NULL;
+          $row['extra_columns'][$name] = CRM_Utils_System::isNull($value) ? '' : CRM_Core_BAO_CustomField::displayValue($value, CRM_Core_BAO_CustomField::getKeyID($name), $result->participant_id);
+        }
+      }
       $rows[] = $row;
     }
     CRM_Core_Smarty::singleton()->assign('lineItems', $lineItems ?? []);
@@ -506,7 +529,58 @@ class CRM_Event_Selector_Search extends CRM_Core_Selector_Base implements CRM_Co
         self::$_columnHeaders = array_merge($pre, self::$_columnHeaders);
       }
     }
-    return self::$_columnHeaders;
+    if (!$this->_extraColumns) {
+      return self::$_columnHeaders;
+    }
+
+    // Insert any configured extra columns before the Actions column.
+    $headers = self::$_columnHeaders;
+    $actions = array_pop($headers);
+    foreach ($this->_extraColumns as $label) {
+      $headers[] = ['name' => $label];
+    }
+    $headers[] = $actions;
+    return $headers;
+  }
+
+  /**
+   * Get participant custom fields that can be shown as extra result columns.
+   *
+   * Used as the options for the 'participant_search_extra_columns' setting.
+   *
+   * @return array
+   *   Custom field ID => label.
+   */
+  public static function getExtraColumnOptions(): array {
+    $options = [];
+    foreach (CRM_Core_BAO_CustomField::getFieldsForImport('Participant', FALSE, FALSE, FALSE, FALSE) as $name => $field) {
+      $options[CRM_Core_BAO_CustomField::getKeyID($name)] = $field['groupTitle'] . ': ' . $field['label'];
+    }
+    return $options;
+  }
+
+  /**
+   * Get the extra columns configured for the Find Participants results.
+   *
+   * Only fields the current user may view are returned.
+   *
+   * @return array
+   *   Return property name (e.g. custom_12) => column label.
+   */
+  public static function getExtraColumns(): array {
+    $fieldIDs = (array) Civi::settings()->get('participant_search_extra_columns');
+    if (!$fieldIDs) {
+      return [];
+    }
+    $fields = CRM_Core_BAO_CustomField::getFieldsForImport('Participant', FALSE, FALSE, FALSE, CRM_Core_Permission::VIEW);
+    $columns = [];
+    foreach ($fieldIDs as $fieldID) {
+      $name = 'custom_' . (int) $fieldID;
+      if (isset($fields[$name])) {
+        $columns[$name] = $fields[$name]['label'];
+      }
+    }
+    return $columns;
   }
 
   /**

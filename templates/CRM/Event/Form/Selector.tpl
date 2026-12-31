@@ -66,6 +66,11 @@
     </td>
     <td class="crm-participant-participant_status crm-participant_status_{$row.participant_status_id}">{$row.participant_status|escape}</td>
     <td class="crm-participant-participant_role">{$row.participant_role_id|escape}</td>
+    {if array_key_exists('extra_columns', $row)}
+      {foreach from=$row.extra_columns key=columnName item=columnValue}
+        <td class="crm-participant-{$columnName}">{$columnValue|smarty:nodefaults|purify}</td>
+      {/foreach}
+    {/if}
     <td>{$row.action|replace:'xx':$participant_id}</td>
   </tr>
 {/foreach}
