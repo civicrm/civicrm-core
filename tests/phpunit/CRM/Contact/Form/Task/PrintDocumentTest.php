@@ -72,6 +72,9 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
       '<w:br/>',
       '<w:cr/>',
       '<w:footnoteReference w:id="1"/>',
+      '<w:instrText>PAGE</w:instrText>',
+      '<w:delText>deleted</w:delText>',
+      '<w:rt><w:r><w:t>ka</w:t></w:r></w:rt>',
     ];
     foreach ($docxBoundaries as $boundary) {
       $xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>'
@@ -79,6 +82,8 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
         . '</w:p></w:body></w:document>';
       $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'docx');
       $this->assertStringNotContainsString('{contact.first_name}', $result, $boundary);
+      // Markup text, like a phonetic guide, must survive normalization.
+      $this->assertStringContainsString(strip_tags($boundary), $result, $boundary);
     }
 
     $odtBoundaries = [
@@ -86,16 +91,56 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
       '<text:tab/>',
       '<text:line-break/>',
       '<text:soft-page-break/>',
+      '<office:annotation><dc:creator>Bob</dc:creator></office:annotation>',
+      '<text:ruby><text:ruby-text>ka</text:ruby-text></text:ruby>',
+      '<math:math xmlns:math="urn:oasis:names:experimental:mathml:1.0"><math:annotation>foo</math:annotation></math:math>',
     ];
     foreach ($odtBoundaries as $boundary) {
       $xml = '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"'
         . ' xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"'
+        . ' xmlns:dc="http://purl.org/dc/elements/1.1/"'
         . ' xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0">'
         . '<office:body><office:text><text:p>{contact.' . $boundary . 'first_name}</text:p></office:text></office:body>'
         . '</office:document-content>';
       $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'odt');
       $this->assertStringNotContainsString('{contact.first_name}', $result, $boundary);
+      // Markup text, like a comment author, must survive normalization.
+      $this->assertStringContainsString(strip_tags($boundary), $result, $boundary);
     }
+  }
+
+  /**
+   * Content of ODT comments is not part of the paragraph text.
+   */
+  public function testNormalizeOdtDocumentTokenRunsKeepsComments(): void {
+    $xml = '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"'
+      . ' xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"'
+      . ' xmlns:dc="http://purl.org/dc/elements/1.1/">'
+      . '<office:body><office:text><text:p>Hello {contact.'
+      . '<office:annotation><dc:creator>Bob</dc:creator><text:p>check this</text:p></office:annotation>'
+      . '<text:span>first</text:span>_name}, welcome.</text:p></office:text></office:body>'
+      . '</office:document-content>';
+    $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'odt');
+    // The comment author and the nested comment paragraph are untouched.
+    $this->assertStringContainsString('<dc:creator>Bob</dc:creator>', $result);
+    $this->assertStringContainsString('<text:p>check this</text:p>', $result);
+    // The token parts are not joined across the comment, so the comment does
+    // not end up inside a moved token.
+    $this->assertStringNotContainsString('{contact.first_name}', $result);
+  }
+
+  /**
+   * Content of DOCX ruby phonetic guides is not part of the paragraph text.
+   */
+  public function testNormalizeDocxDocumentTokenRunsKeepsRuby(): void {
+    $xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>'
+      . '<w:r><w:t>{contact.</w:t></w:r>'
+      . '<w:ruby><w:rt><w:r><w:t>ka</w:t></w:r></w:rt>'
+      . '<w:rubyBase><w:r><w:t>placeholder</w:t></w:r></w:rubyBase></w:ruby>'
+      . '<w:r><w:t>first_name}</w:t></w:r></w:p></w:body></w:document>';
+    $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'docx');
+    $this->assertStringContainsString('>ka</w:t>', $result);
+    $this->assertStringNotContainsString('{contact.first_name}', $result);
   }
 
   /**

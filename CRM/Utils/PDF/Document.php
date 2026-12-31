@@ -204,6 +204,8 @@ class CRM_Utils_PDF_Document {
    *
    * @return string
    *   XML with split tokens normalized.
+   * @internal This is public only so tests can call it. It is not recommended
+   *   for extension use.
    */
   public static function normalizeDocumentTokenRuns(string $xml, string $docType): string {
     if (!in_array($docType, ['docx', 'odt'], TRUE) || !str_contains($xml, '{')) {
@@ -228,8 +230,9 @@ class CRM_Utils_PDF_Document {
         $xpath->registerNamespace('text', 'urn:oasis:names:tc:opendocument:xmlns:text:1.0');
         $paragraphs = $xpath->query('//text:p | //text:h');
       }
+      $tokenProcessor = new \Civi\Token\TokenProcessor(\Civi::dispatcher(), []);
       foreach ($paragraphs as $paragraph) {
-        self::normalizeDocumentParagraphTokenRuns($paragraph, $docType);
+        self::normalizeDocumentParagraphTokenRuns($paragraph, $docType, $tokenProcessor);
       }
 
       $result = $document->saveXML();
@@ -248,8 +251,10 @@ class CRM_Utils_PDF_Document {
    *   The paragraph element.
    * @param string $docType
    *   Document type, `docx` or `odt`.
+   * @param \Civi\Token\TokenProcessor $tokenProcessor
+   *   Shared processor used to find tokens in the paragraph text.
    */
-  private static function normalizeDocumentParagraphTokenRuns(DOMElement $paragraph, string $docType): void {
+  private static function normalizeDocumentParagraphTokenRuns(DOMElement $paragraph, string $docType, \Civi\Token\TokenProcessor $tokenProcessor): void {
     // Skip paragraphs that contain no '{' before building anything. Tokens
     // can only start in a text node, so a paragraph without braces cannot
     // contain a token, and this check does not allocate arrays.
@@ -271,7 +276,6 @@ class CRM_Utils_PDF_Document {
       return;
     }
 
-    $tokenProcessor = new \Civi\Token\TokenProcessor(\Civi::dispatcher(), []);
     $spans = [];
     $cursor = 0;
     $tokenProcessor->visitTokens($text, function (?string $fullToken) use (&$spans, &$cursor, $text) {
@@ -318,14 +322,16 @@ class CRM_Utils_PDF_Document {
    *   The node to inspect.
    * @param array $nodes
    *   Collected text nodes.
-   * @param string $text
-   *   Concatenated paragraph text.
    * @param array $lengths
    *   Collected node lengths matching $nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
    */
   private static function collectDocxParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
     $wNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-    $boundaries = ['tab', 'ptab', 'br', 'cr', 'drawing', 'pict', 'object', 'fldChar', 'sym', 'noBreakHyphen', 'softHyphen', 'footnoteReference', 'endnoteReference', 'commentReference', 'separator', 'continuationSeparator'];
+    // Text inside these elements is not part of the flowing paragraph text:
+    // tokens must not be joined across them.
+    $boundaries = ['tab', 'ptab', 'br', 'cr', 'drawing', 'pict', 'object', 'fldChar', 'sym', 'noBreakHyphen', 'softHyphen', 'footnoteReference', 'endnoteReference', 'commentReference', 'separator', 'continuationSeparator', 'instrText', 'delInstrText', 'delText', 'rt'];
     foreach ($node->childNodes as $child) {
       if (!$child instanceof DOMElement) {
         continue;
@@ -361,10 +367,10 @@ class CRM_Utils_PDF_Document {
    *   The node to inspect.
    * @param array $nodes
    *   Collected text nodes.
-   * @param string $text
-   *   Concatenated paragraph text.
    * @param array $lengths
    *   Collected node lengths matching $nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
    */
   private static function collectOdtParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
     $textNamespace = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
@@ -376,18 +382,17 @@ class CRM_Utils_PDF_Document {
       if (!$child instanceof DOMElement) {
         continue;
       }
-      if ($child->namespaceURI === 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0') {
-        // Inline frames and drawings are visible boundaries. Paragraphs inside
-        // text boxes are normalized separately.
-        $nodes[] = NULL;
-        $lengths[] = 1;
-        $text .= "\x00";
-        continue;
-      }
       if ($child->namespaceURI === $textNamespace) {
         $name = $child->localName;
         // Nested paragraphs are normalized on their own.
         if ($name === 'p' || $name === 'h') {
+          continue;
+        }
+        // Phonetic guides must not join their annotation with the base text.
+        if ($name === 'ruby-text') {
+          $nodes[] = NULL;
+          $lengths[] = 1;
+          $text .= "\x00";
           continue;
         }
         if (in_array($name, ['s', 'tab', 'line-break', 'soft-page-break', 'note'], TRUE)) {
@@ -396,8 +401,16 @@ class CRM_Utils_PDF_Document {
           $text .= "\x00";
           continue;
         }
+        self::collectOdtParagraphText($child, $nodes, $lengths, $text);
+        continue;
       }
-      self::collectOdtParagraphText($child, $nodes, $lengths, $text);
+      // Everything outside the text namespace, such as comments in
+      // office:annotation, embedded drawings and formulas, or foreign
+      // elements, must not contribute or join paragraph text. Paragraphs
+      // inside such elements are normalized separately.
+      $nodes[] = NULL;
+      $lengths[] = 1;
+      $text .= "\x00";
     }
   }
 
