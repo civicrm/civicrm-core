@@ -118,16 +118,8 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    * @throws \CRM_Core_Exception
    */
   public function buildQuickForm() {
-    // Assign the email address from a contact id lookup as in CRM_Event_BAO_Event->sendMail()
-    $primaryContactId = $this->getParticipantValue('contact_id');
-    $email = NULL;
-    if ($primaryContactId) {
-      $email = CRM_Utils_Array::valueByRegexKey('/^email-/', $this->getSubmittedProfileValues(0));
-      if (!$email) {
-        $email = CRM_Contact_BAO_Contact::getPrimaryEmail($primaryContactId);
-      }
-    }
-    $this->assign('email', $email ?? NULL);
+    $email = $this->getEmail();
+    $this->assign('email', $email);
     $this->assign('eventConfirmText', $this->isPaidEvent() ? $this->getPaymentProcessorObject()->getText('eventConfirmText', []) : '');
     $this->assign('eventConfirmEmailText', ($email && $this->isPaidEvent()) ? $this->getPaymentProcessorObject()->getText('eventConfirmEmailText', ['email' => $email]) : '');
 
@@ -181,7 +173,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $extensionHtml = [];
 
     $this->assign('extensionHtml', $extensionHtml);
-    $this->assign('iCal', CRM_Event_BAO_Event::getICalLinks($this->_eventId));
+    $this->assign('iCal', CRM_Event_BAO_Event::getICalLinks($this->getEventID()));
     $this->assign('isShowICalIconsInline', TRUE);
 
     $this->freeze();
@@ -194,7 +186,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $this->assign('pcpLinkText', $this->getPCPBlockID() ? $this->getPCPBlockValue('link_text') : NULL);
 
     // Assign Participant Count to Lineitem Table
-    $this->assign('pricesetFieldsCount', CRM_Price_BAO_PriceSet::getPricesetCount($this->_priceSetId));
+    $this->assign('pricesetFieldsCount', CRM_Price_BAO_PriceSet::getPricesetCount($this->getPriceSetID()));
 
     // can we blow away the session now to prevent hackery
     $contributionID = $this->getContributionID();
@@ -203,6 +195,21 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     // to NOT blow away everything but to keep a few safe values to allow
     // the thank you page to be refreshed.
     $this->controller->set('contributionID', $contributionID);
+  }
+
+  /**
+   * Get the email address the confirmation is sent to.
+   *
+   * This is the submitted email, as in CRM_Event_BAO_Event::sendMail(), or
+   * the primary participant's primary email.
+   *
+   * @throws \CRM_Core_Exception
+   *
+   * @internal
+   */
+  private function getEmail(): ?string {
+    return CRM_Utils_Array::valueByRegexKey('/^email-/', $this->getSubmittedProfileValues(0))
+      ?: $this->getParticipantValue('contact_id.email_primary.email');
   }
 
   /**
