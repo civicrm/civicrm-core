@@ -119,6 +119,8 @@ EOHTML;
         ->setName($this->formName)
         ->setValues(['Individual1' => $submission])
         ->execute();
+
+      $this->fail('Submit should fail');
     }
     catch (\CRM_Core_Exception $e) {
     }

@@ -26,7 +26,7 @@ describe('afTabset with conditional tabs', () => {
     form.append(
       '<af-tabset page-nav-buttons="true">' +
         '<af-tab name="one" title="One"></af-tab>' +
-        '<af-tab name="two" title="Two" af-if="showTwo"></af-tab>' +
+        '<af-tab name="two" title="Two" af-if="&quot;showTwo&quot;"></af-tab>' +
         '<af-tab name="three" title="Three"></af-tab>' +
       '</af-tabset>'
     );
