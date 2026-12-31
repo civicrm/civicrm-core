@@ -1424,6 +1424,13 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     // Confirm discards the card details, so the ThankYou page displays them from the payment.
     $this->assertSame('Visa', $form->getTemplateVariable('credit_card_type'));
     $this->assertSame('************1111', $form->getTemplateVariable('credit_card_number'));
+    // Only the profile values are retained to display.
+    $profileValues = $form->getValueSetOnForm('submittedProfileValues');
+    $this->assertSame([0], array_keys($profileValues));
+    $this->assertSame('demo@example.com', $profileValues[0]['email-Primary']);
+    $this->assertArrayNotHasKey('credit_card_number', $profileValues[0]);
+    $this->assertArrayNotHasKey('price_' . $this->getPriceFieldID('PaidEvent'), $profileValues[0]);
+    $this->assertSame('demo@example.com', $form->getTemplateVariable('email'));
   }
 
   /**

@@ -1944,6 +1944,64 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   }
 
   /**
+   * Get the values a participant submitted for the fields in their profiles.
+   *
+   * Once the registration is complete these are the only submitted values
+   * retained to display.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @internal
+   */
+  public function getSubmittedProfileValues(int $participantNumber): array {
+    $retainedProfileValues = $this->get('submittedProfileValues');
+    if (is_array($retainedProfileValues)) {
+      return $retainedProfileValues[$participantNumber] ?? [];
+    }
+    $submittedValues = $this->getSubmittedParticipantValues($participantNumber);
+    $profileValues = [];
+    foreach ($this->getProfileFieldNames($participantNumber) as $name) {
+      // Some fields are displayed along with a related field.
+      foreach ([$name, "{$name}-provider_id", str_replace('phone-', 'phone_ext-', $name)] as $key) {
+        if (array_key_exists($key, $submittedValues)) {
+          $profileValues[$key] = $submittedValues[$key];
+        }
+      }
+    }
+    return $profileValues;
+  }
+
+  /**
+   * Retain the submitted profile values for display once the registration is complete.
+   *
+   * @internal
+   */
+  protected function retainSubmittedProfileValues(): void {
+    $profileValues = [];
+    foreach ($this->getSubmittedParticipantNumbers() as $participantNumber) {
+      $profileValues[$participantNumber] = $this->getSubmittedProfileValues($participantNumber);
+    }
+    $this->set('submittedProfileValues', $profileValues);
+  }
+
+  /**
+   * Get the names of the fields in a participant's profiles.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @internal
+   */
+  private function getProfileFieldNames(int $participantNumber): array {
+    $fieldNames = [];
+    foreach ($this->getProfileIDs($participantNumber) as $profileID) {
+      $fieldNames = array_merge($fieldNames, array_keys(CRM_Core_BAO_UFGroup::getFields($profileID, FALSE, CRM_Core_Action::ADD)));
+    }
+    return $fieldNames;
+  }
+
+  /**
    * Get the id of the payment made for this registration, if any.
    *
    * @internal

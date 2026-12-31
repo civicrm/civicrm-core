@@ -91,7 +91,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
    */
   public function preProcess(): void {
     parent::preProcess();
-    $this->_params = $this->get('params');
 
     CRM_Event_Form_Registration_Confirm::assignProfiles($this);
 
@@ -123,7 +122,7 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $primaryContactId = $this->getParticipantValue('contact_id');
     $email = NULL;
     if ($primaryContactId) {
-      $email = CRM_Utils_Array::valueByRegexKey('/^email-/', current($this->_params));
+      $email = CRM_Utils_Array::valueByRegexKey('/^email-/', $this->getSubmittedProfileValues(0));
       if (!$email) {
         $email = CRM_Contact_BAO_Contact::getPrimaryEmail($primaryContactId);
       }
@@ -178,33 +177,6 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     $this->assign('trxn_id', $this->getContributionValue('trxn_id'));
     $this->assign('isAmountzero', $totalAmount <= 0);
 
-    $defaults = [];
-    $fields = [];
-    if (!empty($this->_fields)) {
-      foreach ($this->_fields as $name => $dontCare) {
-        $fields[$name] = 1;
-      }
-    }
-    $fields['state_province'] = $fields['country'] = $fields['email'] = 1;
-    foreach ($fields as $name => $dontCare) {
-      if (isset($this->_params[0][$name])) {
-        $defaults[$name] = $this->_params[0][$name];
-        if (str_starts_with($name, 'custom_')) {
-          $timeField = "{$name}_time";
-          if (isset($this->_params[0][$timeField])) {
-            $defaults[$timeField] = $this->_params[0][$timeField];
-          }
-        }
-        elseif (in_array($name, CRM_Contact_BAO_Contact::$_greetingTypes)
-          && !empty($this->_params[0][$name . '_custom'])
-        ) {
-          $defaults[$name . '_custom'] = $this->_params[0][$name . '_custom'];
-        }
-      }
-    }
-
-    $this->_submitValues = array_merge($this->_submitValues, $defaults);
-    $this->setDefaults($defaults);
 
     $extensionHtml = [];
 

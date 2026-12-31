@@ -547,6 +547,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         }
       }
     }
+    $this->retainSubmittedProfileValues();
     $this->discardCardDetails();
   }
 
@@ -769,66 +770,62 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    * @throws \CRM_Core_Exception
    */
   public static function assignProfiles($form) {
-    $participantParams = $form->_params;
     $formattedValues = $profileFields = [];
     $count = 1;
-    foreach ($participantParams as $participantNum => $participantValue) {
+    foreach ($form->getSubmittedParticipantNumbers() as $participantNum) {
+      $participantValue = $form->getSubmittedProfileValues($participantNum);
       $prefix = $participantNum ? 'additional' : '';
-      if ($participantValue !== 'skip') {
-        $preProfileID = $form->getPreProfileID($participantNum);
-        if ($preProfileID) {
-          $values = $groupName = [];
+      $preProfileID = $form->getPreProfileID($participantNum);
+      if ($preProfileID) {
+        $values = $groupName = [];
+        CRM_Event_BAO_Event::displayProfile($participantValue,
+          $preProfileID,
+          $groupName,
+          $values,
+          $profileFields
+        );
+
+        if (count($values)) {
+          $formattedValues[$count][$prefix . 'CustomPre'] = $values;
+        }
+        $formattedValues[$count][$prefix . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
+      }
+      $postProfileIDs = $form->getPostProfileIDs($participantNum);
+      if ($postProfileIDs) {
+        $values = $groupName = [];
+        foreach ($postProfileIDs as $profileID) {
+          $val = [];
           CRM_Event_BAO_Event::displayProfile($participantValue,
-            $preProfileID,
-            $groupName,
-            $values,
+            $profileID,
+            $group,
+            $val,
             $profileFields
           );
-
-          if (count($values)) {
-            $formattedValues[$count][$prefix . 'CustomPre'] = $values;
-          }
-          $formattedValues[$count][$prefix . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
+          $values[$profileID] = $val;
+          $groupName[$profileID] = $group;
         }
-        $postProfileIDs = $form->getPostProfileIDs($participantNum);
-        if ($postProfileIDs) {
-          $values = $groupName = [];
-          foreach ($postProfileIDs as $profileID) {
-            $val = [];
-            CRM_Event_BAO_Event::displayProfile($participantValue,
-              $profileID,
-              $group,
-              $val,
-              $profileFields
-            );
-            $values[$profileID] = $val;
-            $groupName[$profileID] = $group;
-          }
 
-          if (count($values)) {
-            $formattedValues[$count][$prefix . 'CustomPost'] = $values;
-          }
-
-          if (isset($formattedValues[$count][$prefix . 'CustomPre'])) {
-            $formattedValues[$count][$prefix . 'CustomPost'] = array_diff_assoc($formattedValues[$count][$prefix . 'CustomPost'],
-              $formattedValues[$count][$prefix . 'CustomPre']
-            );
-          }
-
-          $formattedValues[$count][$prefix . 'CustomPostGroupTitle'] = $groupName;
+        if (count($values)) {
+          $formattedValues[$count][$prefix . 'CustomPost'] = $values;
         }
-        $count++;
+
+        if (isset($formattedValues[$count][$prefix . 'CustomPre'])) {
+          $formattedValues[$count][$prefix . 'CustomPost'] = array_diff_assoc($formattedValues[$count][$prefix . 'CustomPost'],
+            $formattedValues[$count][$prefix . 'CustomPre']
+          );
+        }
+
+        $formattedValues[$count][$prefix . 'CustomPostGroupTitle'] = $groupName;
       }
-      $form->_fields = $profileFields;
+      $count++;
     }
+    $form->_fields = $profileFields;
     $form->assign('addParticipantProfile', []);
     if (!empty($formattedValues)) {
       $form->assign('primaryParticipantProfile', $formattedValues[1]);
-      $form->set('primaryParticipantProfile', $formattedValues[1]);
       if ($count > 2) {
         unset($formattedValues[1]);
         $form->assign('addParticipantProfile', $formattedValues);
-        $form->set('addParticipantProfile', $formattedValues);
       }
     }
   }
