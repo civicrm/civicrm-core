@@ -429,4 +429,16 @@ class Civi {
     return $GLOBALS['CiviMixSchema']->getHelper($key);
   }
 
+  /**
+   * Get the version of the running CiviCRM codebase.
+   *
+   * @return string
+   *   Ex: '7.1.0' or '7.2.alpha1'
+   * @throws \CRM_Core_Exception
+   * @api
+   */
+  public static function version(): string {
+    return CRM_Utils_System::version();
+  }
+
 }
