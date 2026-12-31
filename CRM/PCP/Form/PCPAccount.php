@@ -286,7 +286,7 @@ class CRM_PCP_Form_PCPAccount extends CRM_Core_Form {
    * @return void
    */
   public function postProcess() {
-    $params = $this->controller->exportValues($this->getName());
+    $params = $this->getSubmittedValues();
 
     if (!$this->_contactID && isset($params['cms_create_account'])) {
       foreach ($params as $key => $value) {
