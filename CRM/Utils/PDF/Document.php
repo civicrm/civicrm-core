@@ -250,14 +250,21 @@ class CRM_Utils_PDF_Document {
    *   Document type, `docx` or `odt`.
    */
   private static function normalizeDocumentParagraphTokenRuns(DOMElement $paragraph, string $docType): void {
+    // Skip paragraphs that contain no '{' before building anything. Tokens
+    // can only start in a text node, so a paragraph without braces cannot
+    // contain a token, and this check does not allocate arrays.
+    if (!str_contains($paragraph->textContent, '{')) {
+      return;
+    }
+
     $nodes = [];
+    $lengths = [];
     $text = '';
-    $charMap = [];
     if ($docType === 'docx') {
-      self::collectDocxParagraphText($paragraph, $nodes, $text, $charMap);
+      self::collectDocxParagraphText($paragraph, $nodes, $lengths, $text);
     }
     else {
-      self::collectOdtParagraphText($paragraph, $nodes, $text, $charMap);
+      self::collectOdtParagraphText($paragraph, $nodes, $lengths, $text);
     }
 
     if (!str_contains($text, '{')) {
@@ -283,8 +290,8 @@ class CRM_Utils_PDF_Document {
     // Replace from right to left so earlier byte offsets remain valid when a
     // token and its neighbors share text nodes.
     foreach (array_reverse($spans) as [$offset, $token]) {
-      $start = $charMap[$offset] ?? NULL;
-      $end = $charMap[$offset + strlen($token) - 1] ?? NULL;
+      $start = self::findNodeAtTextOffset($nodes, $lengths, $offset);
+      $end = self::findNodeAtTextOffset($nodes, $lengths, $offset + strlen($token) - 1);
       if ($start === NULL || $end === NULL || $start[0] === $end[0]) {
         continue;
       }
@@ -313,10 +320,10 @@ class CRM_Utils_PDF_Document {
    *   Collected text nodes.
    * @param string $text
    *   Concatenated paragraph text.
-   * @param array $charMap
-   *   Byte offset to [text node index, offset within node].
+   * @param array $lengths
+   *   Collected node lengths matching $nodes.
    */
-  private static function collectDocxParagraphText(DOMNode $node, array &$nodes, string &$text, array &$charMap): void {
+  private static function collectDocxParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
     $wNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     $boundaries = ['tab', 'ptab', 'br', 'cr', 'drawing', 'pict', 'object', 'fldChar', 'sym', 'noBreakHyphen', 'softHyphen', 'footnoteReference', 'endnoteReference', 'commentReference', 'separator', 'continuationSeparator'];
     foreach ($node->childNodes as $child) {
@@ -331,18 +338,19 @@ class CRM_Utils_PDF_Document {
           continue;
         }
         if ($name === 't') {
-          self::appendNodeText($child, $child->textContent, $nodes, $text, $charMap);
+          self::appendNodeText($child, $child->textContent, $nodes, $lengths, $text);
           continue;
         }
         if (in_array($name, $boundaries, TRUE)) {
           // A visible break or non-text object must not allow a token to span
           // across it.
-          $charMap[] = NULL;
+          $nodes[] = NULL;
+          $lengths[] = 1;
           $text .= "\x00";
           continue;
         }
       }
-      self::collectDocxParagraphText($child, $nodes, $text, $charMap);
+      self::collectDocxParagraphText($child, $nodes, $lengths, $text);
     }
   }
 
@@ -355,14 +363,14 @@ class CRM_Utils_PDF_Document {
    *   Collected text nodes.
    * @param string $text
    *   Concatenated paragraph text.
-   * @param array $charMap
-   *   Byte offset to [text node index, offset within node].
+   * @param array $lengths
+   *   Collected node lengths matching $nodes.
    */
-  private static function collectOdtParagraphText(DOMNode $node, array &$nodes, string &$text, array &$charMap): void {
+  private static function collectOdtParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
     $textNamespace = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
     foreach ($node->childNodes as $child) {
       if ($child instanceof DOMText) {
-        self::appendNodeText($child, $child->data, $nodes, $text, $charMap);
+        self::appendNodeText($child, $child->data, $nodes, $lengths, $text);
         continue;
       }
       if (!$child instanceof DOMElement) {
@@ -371,7 +379,8 @@ class CRM_Utils_PDF_Document {
       if ($child->namespaceURI === 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0') {
         // Inline frames and drawings are visible boundaries. Paragraphs inside
         // text boxes are normalized separately.
-        $charMap[] = NULL;
+        $nodes[] = NULL;
+        $lengths[] = 1;
         $text .= "\x00";
         continue;
       }
@@ -382,40 +391,63 @@ class CRM_Utils_PDF_Document {
           continue;
         }
         if (in_array($name, ['s', 'tab', 'line-break', 'soft-page-break', 'note'], TRUE)) {
-          $charMap[] = NULL;
+          $nodes[] = NULL;
+          $lengths[] = 1;
           $text .= "\x00";
           continue;
         }
       }
-      self::collectOdtParagraphText($child, $nodes, $text, $charMap);
+      self::collectOdtParagraphText($child, $nodes, $lengths, $text);
     }
   }
 
   /**
-   * Append a text node and its byte-to-node mapping.
+   * Append a text node, its length and its text to the paragraph scan.
    *
    * @param \DOMNode $node
    *   The text element or text node.
    * @param string $value
    *   The node's text.
    * @param array $nodes
-   *   Collected text nodes.
+   *   Collected nodes, which may include NULL for non-text boundaries.
+   * @param array $lengths
+   *   Collected lengths, in paragraph-text bytes, matching $nodes. A boundary
+   *   contributes a length of 1, for its NUL placeholder.
    * @param string $text
    *   Concatenated paragraph text.
-   * @param array $charMap
-   *   Byte offset to [text node index, offset within node].
    */
-  private static function appendNodeText(DOMNode $node, string $value, array &$nodes, string &$text, array &$charMap): void {
+  private static function appendNodeText(DOMNode $node, string $value, array &$nodes, array &$lengths, string &$text): void {
     if ($value === '') {
       return;
     }
-    $nodeIndex = count($nodes);
     $nodes[] = $node;
-    $length = strlen($value);
-    for ($offset = 0; $offset < $length; $offset++) {
-      $charMap[] = [$nodeIndex, $offset];
-    }
+    $lengths[] = strlen($value);
     $text .= $value;
+  }
+
+  /**
+   * Find the node that contains a byte offset of the concatenated paragraph text.
+   *
+   * @param array $nodes
+   *   Collected nodes, which may include NULL for non-text boundaries.
+   * @param array $lengths
+   *   Collected, byte lengths matching $nodes.
+   * @param int $offset
+   *   Byte offset in the concatenated paragraph text.
+   *
+   * @return array|null
+   *   [node index, offset within node], or NULL when the offset falls inside a
+   *   non-text boundary or past the end of the paragraph text.
+   */
+  private static function findNodeAtTextOffset(array $nodes, array $lengths, int $offset): ?array {
+    foreach ($nodes as $i => $node) {
+      $length = $lengths[$i];
+      if ($offset < $length) {
+        return $node === NULL ? NULL : [$i, $offset];
+      }
+      $offset -= $length;
+    }
+    return NULL;
   }
 
   /**
