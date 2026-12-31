@@ -221,13 +221,9 @@ class CRM_Event_Form_Registration_ThankYou extends CRM_Event_Form_Registration {
     // Assign Participant Count to Lineitem Table
     $this->assign('pricesetFieldsCount', CRM_Price_BAO_PriceSet::getPricesetCount($this->_priceSetId));
 
-    // can we blow away the session now to prevent hackery
-    $contributionID = $this->getContributionID();
-    $this->controller->reset();
-    // Re-establish this for unit tests - in the future we hope
-    // to NOT blow away everything but to keep a few safe values to allow
-    // the thank you page to be refreshed.
-    $this->controller->set('contributionID', $contributionID);
+    // The registration is finished. Keep only the values needed to refresh this
+    // page, and prevent the wizard from being resubmitted.
+    $this->controller->completeRegistration(array_keys($this->_fields ?? []));
   }
 
   /**
