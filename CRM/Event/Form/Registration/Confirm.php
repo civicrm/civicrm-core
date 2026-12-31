@@ -301,11 +301,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
     $defaults = [];
     $fields = [];
-    if (!empty($this->_fields)) {
-      foreach ($this->_fields as $name => $dontCare) {
-        $fields[$name] = 1;
-      }
-    }
     $fields["billing_state_province-{$this->_bltID}"] = $fields["billing_country-{$this->_bltID}"] = $fields["email-{$this->_bltID}"] = 1;
     foreach ($fields as $name => $dontCare) {
       if (isset($this->_params[0][$name])) {
@@ -770,7 +765,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    * @throws \CRM_Core_Exception
    */
   public static function assignProfiles($form) {
-    $formattedValues = $profileFields = [];
+    $formattedValues = [];
     $count = 1;
     foreach ($form->getSubmittedParticipantNumbers() as $participantNum) {
       $participantValue = $form->getSubmittedProfileValues($participantNum);
@@ -781,8 +776,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         CRM_Event_BAO_Event::displayProfile($participantValue,
           $preProfileID,
           $groupName,
-          $values,
-          $profileFields
+          $values
         );
 
         if (count($values)) {
@@ -798,8 +792,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
           CRM_Event_BAO_Event::displayProfile($participantValue,
             $profileID,
             $group,
-            $val,
-            $profileFields
+            $val
           );
           $values[$profileID] = $val;
           $groupName[$profileID] = $group;
@@ -819,7 +812,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       }
       $count++;
     }
-    $form->_fields = $profileFields;
     $form->assign('addParticipantProfile', []);
     if (!empty($formattedValues)) {
       $form->assign('primaryParticipantProfile', $formattedValues[1]);

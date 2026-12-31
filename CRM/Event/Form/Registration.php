@@ -929,14 +929,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @throws \CRM_Core_Exception
    */
   protected function saveContact(?int $contactID, int $participantNumber): int {
-    $fields = [];
-    //add the contact to group, if add to group is selected for a
-    //particular uf group
-    if (!empty($this->_fields)) {
-      foreach ($this->_fields as $name => $dontCare) {
-        $fields[$name] = 1;
-      }
-    }
+    $fields = array_fill_keys($this->getProfileFieldNames($participantNumber), 1);
     $params = $this->getSubmittedParticipantValues($participantNumber);
 
     // If there's no 'first_name' in the profile then overwrite the names from
