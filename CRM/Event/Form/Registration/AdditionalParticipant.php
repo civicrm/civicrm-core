@@ -60,13 +60,7 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
    * @return array
    */
   public function getUFGroupIDs() {
-    $ufGroupIDs = [];
-    foreach (['pre', 'post'] as $keys) {
-      if (isset($this->_values['additional_custom_' . $keys . '_id'])) {
-        $ufGroupIDs[] = $this->_values['additional_custom_' . $keys . '_id'];
-      }
-    }
-    return $ufGroupIDs;
+    return $this->getProfileIDs($this->getParticipantIndex());
   }
 
   /**
@@ -187,12 +181,8 @@ class CRM_Event_Form_Registration_AdditionalParticipant extends CRM_Event_Form_R
     }
     $this->assign('priceSet', $this->_priceSet);
 
-    //Add pre and post profiles on the form.
-    foreach (['pre', 'post'] as $keys) {
-      if (isset($this->_values['additional_custom_' . $keys . '_id'])) {
-        $this->buildCustom($this->_values['additional_custom_' . $keys . '_id'], 'additionalCustom' . ucfirst($keys));
-      }
-    }
+    $this->buildCustom($this->getPreProfileID($this->getParticipantIndex()), 'additionalCustomPre');
+    $this->buildCustom($this->getPostProfileIDs($this->getParticipantIndex()), 'additionalCustomPost');
 
     //add buttons
     if ($this->isLastParticipant(TRUE) && !$this->isPaidEvent()) {

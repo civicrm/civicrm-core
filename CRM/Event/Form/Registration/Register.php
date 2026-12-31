@@ -57,21 +57,7 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
    * @return array
    */
   public function getUFGroupIDs() {
-    $ufGroupIDs = [];
-    if (!empty($this->_values['custom_pre_id'])) {
-      $ufGroupIDs[] = $this->_values['custom_pre_id'];
-    }
-    if (!empty($this->_values['custom_post_id'])) {
-      // custom_post_id can be an array (because we can have multiple for events).
-      // It is handled as array for contribution page as well though they don't support multiple profiles.
-      if (!is_array($this->_values['custom_post_id'])) {
-        $ufGroupIDs[] = $this->_values['custom_post_id'];
-      }
-      else {
-        $ufGroupIDs = array_merge($ufGroupIDs, $this->_values['custom_post_id']);
-      }
-    }
-    return $ufGroupIDs;
+    return $this->getProfileIDs();
   }
 
   /**
@@ -259,11 +245,11 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
   public function buildQuickForm() {
     // build profiles first so that we can determine address fields etc
     // and then show copy address checkbox
-    $this->buildCustom($this->_values['custom_pre_id'], 'customPre');
-    $this->buildCustom($this->_values['custom_post_id'], 'customPost');
+    $this->buildCustom($this->getPreProfileID(), 'customPre');
+    $this->buildCustom($this->getPostProfileIDs(), 'customPost');
 
     // CRM-18399: used by template to pass pre profile id as a url arg
-    $this->assign('custom_pre_id', $this->_values['custom_pre_id']);
+    $this->assign('custom_pre_id', $this->getPreProfileID());
 
     $contactID = $this->getContactID();
     $this->assign('contact_id', $contactID);
@@ -350,33 +336,15 @@ class CRM_Event_Form_Registration_Register extends CRM_Event_Form_Registration {
     $this->assign('bypassPayment', $bypassPayment);
 
     if (!$contactID) {
-      $createCMSUser = FALSE;
-
-      if ($this->_values['custom_pre_id']) {
-        $profileID = $this->_values['custom_pre_id'];
-        $createCMSUser = CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $profileID, 'is_cms_user');
-      }
-
-      if (!$createCMSUser &&
-        $this->_values['custom_post_id']
-      ) {
-        if (!is_array($this->_values['custom_post_id'])) {
-          $profileIDs = [$this->_values['custom_post_id']];
-        }
-        else {
-          $profileIDs = $this->_values['custom_post_id'];
-        }
-        foreach ($profileIDs as $pid) {
-          if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $pid, 'is_cms_user')) {
-            $profileID = $pid;
-            $createCMSUser = TRUE;
-            break;
-          }
+      $cmsUserProfileID = NULL;
+      foreach ($this->getProfileIDs() as $profileID) {
+        if (CRM_Core_DAO::getFieldValue('CRM_Core_DAO_UFGroup', $profileID, 'is_cms_user')) {
+          $cmsUserProfileID = $profileID;
+          break;
         }
       }
-
-      if ($createCMSUser) {
-        CRM_Core_BAO_CMSUser::buildForm($this, $profileID, TRUE);
+      if ($cmsUserProfileID) {
+        CRM_Core_BAO_CMSUser::buildForm($this, $cmsUserProfileID, TRUE);
       }
       else {
         $this->assign('showCMS', FALSE);

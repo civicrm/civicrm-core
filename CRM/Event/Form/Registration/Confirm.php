@@ -773,56 +773,49 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     $formattedValues = $profileFields = [];
     $count = 1;
     foreach ($participantParams as $participantNum => $participantValue) {
-      if ($participantNum) {
-        $prefix1 = 'additional';
-        $prefix2 = 'additional_';
-      }
-      else {
-        $prefix1 = '';
-        $prefix2 = '';
-      }
+      $prefix = $participantNum ? 'additional' : '';
       if ($participantValue !== 'skip') {
-        //get the customPre profile info
-        if (!empty($form->_values[$prefix2 . 'custom_pre_id'])) {
+        $preProfileID = $form->getPreProfileID($participantNum);
+        if ($preProfileID) {
           $values = $groupName = [];
           CRM_Event_BAO_Event::displayProfile($participantValue,
-            $form->_values[$prefix2 . 'custom_pre_id'],
+            $preProfileID,
             $groupName,
             $values,
             $profileFields
           );
 
           if (count($values)) {
-            $formattedValues[$count][$prefix1 . 'CustomPre'] = $values;
+            $formattedValues[$count][$prefix . 'CustomPre'] = $values;
           }
-          $formattedValues[$count][$prefix1 . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
+          $formattedValues[$count][$prefix . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
         }
-        //get the customPost profile info
-        if (!empty($form->_values[$prefix2 . 'custom_post_id'])) {
+        $postProfileIDs = $form->getPostProfileIDs($participantNum);
+        if ($postProfileIDs) {
           $values = $groupName = [];
-          foreach ($form->_values[$prefix2 . 'custom_post_id'] as $gids) {
+          foreach ($postProfileIDs as $profileID) {
             $val = [];
             CRM_Event_BAO_Event::displayProfile($participantValue,
-              $gids,
+              $profileID,
               $group,
               $val,
               $profileFields
             );
-            $values[$gids] = $val;
-            $groupName[$gids] = $group;
+            $values[$profileID] = $val;
+            $groupName[$profileID] = $group;
           }
 
           if (count($values)) {
-            $formattedValues[$count][$prefix1 . 'CustomPost'] = $values;
+            $formattedValues[$count][$prefix . 'CustomPost'] = $values;
           }
 
-          if (isset($formattedValues[$count][$prefix1 . 'CustomPre'])) {
-            $formattedValues[$count][$prefix1 . 'CustomPost'] = array_diff_assoc($formattedValues[$count][$prefix1 . 'CustomPost'],
-              $formattedValues[$count][$prefix1 . 'CustomPre']
+          if (isset($formattedValues[$count][$prefix . 'CustomPre'])) {
+            $formattedValues[$count][$prefix . 'CustomPost'] = array_diff_assoc($formattedValues[$count][$prefix . 'CustomPost'],
+              $formattedValues[$count][$prefix . 'CustomPre']
             );
           }
 
-          $formattedValues[$count][$prefix1 . 'CustomPostGroupTitle'] = $groupName;
+          $formattedValues[$count][$prefix . 'CustomPostGroupTitle'] = $groupName;
         }
         $count++;
       }

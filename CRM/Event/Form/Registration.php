@@ -50,6 +50,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   private array $lineItems;
 
+  private array $eventProfileIDs;
+
   protected function getOrder(): CRM_Financial_BAO_Order {
     if (!isset($this->order)) {
       $this->initializeOrder();
@@ -511,38 +513,12 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
         $this->initEventFee();
       }
 
-      // get the profile ids
-      $ufJoinParams = [
-        'entity_table' => 'civicrm_event',
-        // CRM-4377: CiviEvent for the main participant, CiviEvent_Additional for additional participants
-        'module' => 'CiviEvent',
-        'entity_id' => $this->_eventId,
-      ];
-      [$this->_values['custom_pre_id'], $this->_values['custom_post_id']] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
-
-      // set profiles for additional participants
-      if ($this->_values['event']['is_multiple_registrations']) {
-        // CRM-4377: CiviEvent for the main participant, CiviEvent_Additional for additional participants
-        $ufJoinParams['module'] = 'CiviEvent_Additional';
-
-        [$this->_values['additional_custom_pre_id'], $this->_values['additional_custom_post_id'], $preActive, $postActive] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
-
-        // CRM-4377: we need to maintain backward compatibility, hence if there is profile for main contact
-        // set same profile for additional contacts.
-        if ($this->_values['custom_pre_id'] && !$this->_values['additional_custom_pre_id']) {
-          $this->_values['additional_custom_pre_id'] = $this->_values['custom_pre_id'];
-        }
-
-        if ($this->_values['custom_post_id'] && !$this->_values['additional_custom_post_id']) {
-          $this->_values['additional_custom_post_id'] = $this->_values['custom_post_id'];
-        }
-        // now check for no profile condition, in that case is_active = 0
-        if (isset($preActive) && !$preActive) {
-          unset($this->_values['additional_custom_pre_id']);
-        }
-        if (isset($postActive) && !$postActive) {
-          unset($this->_values['additional_custom_post_id']);
-        }
+      // Shared code (e.g. CRM_Core_Payment_ProcessorForm, CRM_Event_BAO_Event::sendMail()) reads the profile ids from $_values.
+      $this->_values['custom_pre_id'] = $this->getPreProfileID();
+      $this->_values['custom_post_id'] = $this->getPostProfileIDs();
+      if ($this->getEventValue('is_multiple_registrations')) {
+        $this->_values['additional_custom_pre_id'] = $this->getPreProfileID(1);
+        $this->_values['additional_custom_post_id'] = $this->getPostProfileIDs(1);
       }
 
       $this->assignBillingType();
@@ -1006,18 +982,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     }
     // get the add to groups
     $addToGroups = [];
-    if ($participantNumber === 0) {
-      $topProfile = 'custom_pre_id';
-      $additionalProfiles = 'custom_post_id';
-    }
-    else {
-      $topProfile = 'additional_custom_pre_id';
-      $additionalProfiles = 'additional_custom_post_id';
-    }
-    $profiles = $this->_values[$additionalProfiles] ?? [];
-    if (!empty($this->_values[$topProfile])) {
-      $profiles[] = $this->_values[$topProfile];
-    }
+    $profiles = $this->getProfileIDs($participantNumber);
     if (!empty($profiles)) {
       $uFGroups = \Civi\Api4\UFGroup::get(FALSE)
         ->addSelect('add_to_group_id')
@@ -1903,6 +1868,79 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
       }
     }
     return $value;
+  }
+
+  /**
+   * Get the id of the profile at the top of a participant's registration page.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @internal
+   */
+  public function getPreProfileID(int $participantNumber = 0): ?int {
+    return $this->getEventProfileIDs()[$participantNumber ? 'additional' : 'primary']['pre'];
+  }
+
+  /**
+   * Get the ids of the profiles at the bottom of a participant's registration page.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @return int[]
+   *
+   * @internal
+   */
+  public function getPostProfileIDs(int $participantNumber = 0): array {
+    return $this->getEventProfileIDs()[$participantNumber ? 'additional' : 'primary']['post'];
+  }
+
+  /**
+   * Get the ids of all the profiles on a participant's registration page, top first.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @return int[]
+   *
+   * @internal
+   */
+  public function getProfileIDs(int $participantNumber = 0): array {
+    return array_values(array_filter(array_merge([$this->getPreProfileID($participantNumber)], $this->getPostProfileIDs($participantNumber))));
+  }
+
+  /**
+   * Get the event's profile ids, for the primary participant and for additional participants.
+   *
+   * Additional participants use the module CiviEvent_Additional (CRM-4377).
+   * Where there is no top profile for additional participants, they get the
+   * primary participant's, unless it has been switched off with an inactive
+   * profile join.
+   *
+   * @return array
+   *   ['primary' => ['pre' => ?int, 'post' => int[]], 'additional' => [...]]
+   */
+  private function getEventProfileIDs(): array {
+    if (!isset($this->eventProfileIDs)) {
+      $ufJoinParams = ['entity_table' => 'civicrm_event', 'module' => 'CiviEvent', 'entity_id' => $this->getEventID()];
+      [$preProfileID, $postProfileIDs] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
+      $primary = ['pre' => $preProfileID ? (int) $preProfileID : NULL, 'post' => array_map('intval', $postProfileIDs)];
+      $additional = ['pre' => NULL, 'post' => []];
+      if ($this->getEventValue('is_multiple_registrations')) {
+        $ufJoinParams['module'] = 'CiviEvent_Additional';
+        [$preProfileID, $postProfileIDs, $isPreProfileActive] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
+        if (!isset($isPreProfileActive)) {
+          $additional['pre'] = $primary['pre'];
+        }
+        elseif ($isPreProfileActive) {
+          $additional['pre'] = (int) $preProfileID;
+        }
+        $additional['post'] = array_map('intval', $postProfileIDs);
+      }
+      $this->eventProfileIDs = ['primary' => $primary, 'additional' => $additional];
+    }
+    return $this->eventProfileIDs;
   }
 
   /**
