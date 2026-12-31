@@ -15,6 +15,11 @@
  */
 class CRM_Contribute_BAO_ContributionPageTest extends CiviUnitTestCase {
 
+  public function tearDown(): void {
+    $this->quickCleanUpFinancialEntities();
+    parent::tearDown();
+  }
+
   /**
    * Test setValues() method
    */
@@ -67,6 +72,103 @@ class CRM_Contribute_BAO_ContributionPageTest extends CiviUnitTestCase {
     $this->assertSame('400.00', $copyContributionPage->goal_amount, 'Check for goal amount.');
     $this->callAPISuccess('ContributionPage', 'delete', ['id' => $contributionPage->id]);
     $this->callAPISuccess('ContributionPage', 'delete', ['id' => $copyContributionPage->id]);
+  }
+
+  /**
+   * Test the recurring contribution start notification.
+   */
+  public function testRecurringNotifyStart(): void {
+    $html = $this->sendRecurringNotification(CRM_Contribute_WorkflowMessage_RecurringNotify::START)['html'];
+    $this->assertStringContainsString('This recurring contribution will be automatically processed every 2 month(s) for a total of 12 installment(s).', $html);
+    $this->assertStringContainsString('Start Date: ' . CRM_Utils_Date::customFormat('2021-07-23 15:39:20'), $html);
+    foreach (['civicrm/contribute/unsubscribe', 'civicrm/contribute/updatebilling', 'civicrm/contribute/updaterecur'] as $path) {
+      $this->assertStringContainsString(htmlentities($this->getExpectedSubscriptionUrl($path), ENT_QUOTES), $html);
+    }
+    $this->assertNull(CRM_Core_Smarty::singleton()->getTemplateVars('cancelSubscriptionUrl'));
+  }
+
+  /**
+   * Test the recurring contribution end notification.
+   */
+  public function testRecurringNotifyEnd(): void {
+    $html = $this->sendRecurringNotification(CRM_Contribute_WorkflowMessage_RecurringNotify::END)['html'];
+    $this->assertStringContainsString('You have successfully completed 12 recurring contributions.', $html);
+    $this->assertStringContainsString(CRM_Utils_Date::customFormat('2021-07-23 15:39:20'), $html);
+    $this->assertStringContainsString(CRM_Utils_Date::customFormat('2022-07-23 15:39:20'), $html);
+    $this->assertStringNotContainsString('civicrm/contribute/unsubscribe', $html);
+  }
+
+  /**
+   * Test the recurring notification is copied to the contribution page's cc and bcc addresses.
+   */
+  public function testRecurringNotifyCcAndBcc(): void {
+    $this->createTestEntity('ContributionPage', [
+      'title' => 'Monthly giving',
+      'financial_type_id:name' => 'Donation',
+      'is_email_receipt' => TRUE,
+      'receipt_from_email' => 'from@example.org',
+      'cc_receipt' => 'cc@example.org',
+      'bcc_receipt' => 'bcc@example.org',
+    ]);
+    $mailParams = $this->sendRecurringNotification(CRM_Contribute_WorkflowMessage_RecurringNotify::START, [
+      'contribution_page_id' => $this->ids['ContributionPage']['default'],
+    ]);
+    $this->assertSame('cc@example.org', $mailParams['cc']);
+    $this->assertSame('bcc@example.org', $mailParams['bcc']);
+  }
+
+  /**
+   * Send the recurring notification for a recurring contribution, returning the mail params.
+   *
+   * @param string $type
+   * @param array $contributionValues
+   *
+   * @return array
+   */
+  private function sendRecurringNotification(string $type, array $contributionValues = []): array {
+    putenv('TIME_FUNC=frozen');
+    CRM_Utils_Time::setTime('2021-09-18 23:58:00');
+    $contactID = $this->individualCreate();
+    $recur = $this->createTestEntity('ContributionRecur', [
+      'contact_id' => $contactID,
+      'amount' => 10,
+      'frequency_unit' => 'month',
+      'frequency_interval' => 2,
+      'installments' => 12,
+      'start_date' => '2021-07-23 15:39:20',
+      'end_date' => '2022-07-23 15:39:20',
+      'is_email_receipt' => TRUE,
+      'payment_processor_id' => $this->processorCreate(),
+      'financial_type_id:name' => 'Donation',
+    ]);
+    $contribution = $this->createTestEntity('Contribution', $contributionValues + [
+      'contact_id' => $contactID,
+      'financial_type_id:name' => 'Donation',
+      'total_amount' => 10,
+      'contribution_recur_id' => $recur['id'],
+    ]);
+    $mailParams = NULL;
+    Civi::dispatcher()->addListener('hook_civicrm_alterMailParams', function($e) use (&$mailParams) {
+      if ($e->context === 'singleEmail') {
+        $mailParams = $e->params;
+      }
+    });
+    CRM_Contribute_BAO_ContributionPage::recurringNotify($contribution['id'], $type);
+    $this->assertNotNull($mailParams, 'Recurring notification not sent');
+    return $mailParams;
+  }
+
+  /**
+   * Get the url the payment processor gives for the recurring contribution.
+   *
+   * @param string $path
+   *
+   * @return string
+   */
+  private function getExpectedSubscriptionUrl(string $path): string {
+    $contactID = $this->ids['Contact']['individual_0'];
+    $checksum = CRM_Contact_BAO_Contact_Utils::generateChecksum($contactID, NULL, 'inf');
+    return CRM_Utils_System::url($path, 'reset=1&crid=' . $this->ids['ContributionRecur']['default'] . '&cs=' . $checksum, TRUE, NULL, FALSE, TRUE);
   }
 
 }

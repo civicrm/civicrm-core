@@ -1271,6 +1271,20 @@ class CRM_Utils_Token {
           '$receiptFromEmail' => 'no longer used',
           '$is_pay_later' => 'contribution.is_pay_later|bool',
         ],
+        'contribution_recurring_notify' => [
+          '$cancelSubscriptionUrl' => 'contribution_recur.cancel_url',
+          '$updateSubscriptionBillingUrl' => 'contribution_recur.update_billing_url',
+          '$updateSubscriptionUrl' => 'contribution_recur.update_url',
+          '$recur_installments' => 'contribution_recur.installments',
+          '$recur_frequency_interval' => 'contribution_recur.frequency_interval',
+          '$recur_frequency_unit' => 'contribution_recur.frequency_unit:label',
+          '$recur_start_date' => 'contribution_recur.start_date',
+          '$recur_end_date' => 'contribution_recur.end_date',
+          '$recur_amount' => 'contribution_recur.amount',
+          '$displayName' => 'contact.display_name',
+          '$receipt_from_name' => ts('no longer available / relevant'),
+          '$receipt_from_email' => ts('no longer available / relevant'),
+        ],
         'membership_offline_receipt' => [
           // receipt_text_renewal appears to be long gone.
           'receipt_text_renewal' => 'receipt_text',

@@ -33,20 +33,20 @@
        <tr>
         <td>
          <p>{ts}Thanks for your auto renew membership sign-up.{/ts}</p>
-         <p>{ts 1=$recur_frequency_interval 2=$recur_frequency_unit}This membership will be automatically renewed every %1 %2(s). {/ts}</p>
+         <p>{ts 1='{contribution_recur.frequency_interval}' 2='{contribution_recur.frequency_unit:label}'}This membership will be automatically renewed every %1 %2(s). {/ts}</p>
         </td>
        </tr>
-       {if $cancelSubscriptionUrl}
+       {if {contribution_recur.cancel_url|boolean}}
        <tr>
          <td {$labelStyle}>
-           {ts 1=$cancelSubscriptionUrl}You can cancel the auto-renewal option by <a href="%1">visiting this web page</a>.{/ts}
+           {ts 1='{contribution_recur.cancel_url}'}You can cancel the auto-renewal option by <a href="%1">visiting this web page</a>.{/ts}
          </td>
        </tr>
        {/if}
-       {if $updateSubscriptionBillingUrl}
+       {if {contribution_recur.update_billing_url|boolean}}
          <tr>
           <td {$labelStyle}>
-           {ts 1=$updateSubscriptionBillingUrl}You can update billing details for this automatically renewed membership by <a href="%1">visiting this web page</a>.{/ts}
+           {ts 1='{contribution_recur.update_billing_url}'}You can update billing details for this automatically renewed membership by <a href="%1">visiting this web page</a>.{/ts}
           </td>
          </tr>
        {/if}
@@ -54,28 +54,28 @@
       <tr>
        <td>
         <p>{ts}Thanks for your recurring contribution sign-up.{/ts}</p>
-        <p>{ts 1=$recur_frequency_interval 2=$recur_frequency_unit}This recurring contribution will be automatically processed every %1 %2(s){/ts}{if $recur_installments}{ts 1=$recur_installments} for a total of %1 installment(s){/ts}{/if}.</p>
-        <p>{ts}Start Date{/ts}: {$recur_start_date|crmDate}</p>
+        <p>{ts 1='{contribution_recur.frequency_interval}' 2='{contribution_recur.frequency_unit:label}'}This recurring contribution will be automatically processed every %1 %2(s){/ts}{if {contribution_recur.installments|boolean}}{ts 1='{contribution_recur.installments}'} for a total of %1 installment(s){/ts}{/if}.</p>
+        <p>{ts}Start Date{/ts}: {contribution_recur.start_date}</p>
        </td>
       </tr>
-      {if $cancelSubscriptionUrl}
+      {if {contribution_recur.cancel_url|boolean}}
       <tr>
         <td {$labelStyle}>
-          {ts 1=$cancelSubscriptionUrl} You can cancel the recurring contribution option by <a href="%1">visiting this web page</a>.{/ts}
+          {ts 1='{contribution_recur.cancel_url}'} You can cancel the recurring contribution option by <a href="%1">visiting this web page</a>.{/ts}
         </td>
       </tr>
       {/if}
-      {if $updateSubscriptionBillingUrl}
+      {if {contribution_recur.update_billing_url|boolean}}
         <tr>
           <td {$labelStyle}>
-            {ts 1=$updateSubscriptionBillingUrl}You can update billing details for this recurring contribution by <a href="%1">visiting this web page</a>.{/ts}
+            {ts 1='{contribution_recur.update_billing_url}'}You can update billing details for this recurring contribution by <a href="%1">visiting this web page</a>.{/ts}
           </td>
         </tr>
       {/if}
-      {if $updateSubscriptionUrl}
+      {if {contribution_recur.update_url|boolean}}
       <tr>
         <td {$labelStyle}>
-          {ts 1=$updateSubscriptionUrl}You can update recurring contribution amount or change the number of installments details for this recurring contribution by <a href="%1">visiting this web page</a>.{/ts}
+          {ts 1='{contribution_recur.update_url}'}You can update recurring contribution amount or change the number of installments details for this recurring contribution by <a href="%1">visiting this web page</a>.{/ts}
         </td>
       </tr>
       {/if}
@@ -93,7 +93,7 @@
       <tr>
        <td>
         <p>{ts}Your recurring contribution term has ended.{/ts}</p>
-        <p>{ts 1=$recur_installments}You have successfully completed %1 recurring contributions. Thank you.{/ts}</p>
+        <p>{ts 1='{contribution_recur.installments}'}You have successfully completed %1 recurring contributions. Thank you.{/ts}</p>
        </td>
       </tr>
       <tr>
@@ -101,7 +101,7 @@
      <table style="border: 1px solid #999; margin: 1em 0em 1em; border-collapse: collapse; width:100%;">
       <tr>
        <th {$headerStyle}>
-        {ts 1=$recur_installments}Interval of Subscription for %1 installment(s){/ts}
+        {ts 1='{contribution_recur.installments}'}Interval of Subscription for %1 installment(s){/ts}
        </th>
       </tr>
       <tr>
@@ -109,7 +109,7 @@
         {ts}Start Date{/ts}
        </td>
        <td {$valueStyle}>
-        {$recur_start_date|crmDate}
+        {contribution_recur.start_date}
        </td>
       </tr>
       <tr>
@@ -117,7 +117,7 @@
         {ts}End Date{/ts}
        </td>
        <td {$valueStyle}>
-        {$recur_end_date|crmDate}
+        {contribution_recur.end_date}
        </td>
       </tr>
      </table>

@@ -61,10 +61,13 @@ abstract class CRM_Core_Payment {
   /**
    * Subscription / Recurring payment Status
    * START, END
+   *
+   * @deprecated since 6.23 will be removed around 6.35. Use
+   *   CRM_Contribute_WorkflowMessage_RecurringNotify::START and ::END.
    */
   const
-    RECURRING_PAYMENT_START = 'START',
-    RECURRING_PAYMENT_END = 'END';
+    RECURRING_PAYMENT_START = CRM_Contribute_WorkflowMessage_RecurringNotify::START,
+    RECURRING_PAYMENT_END = CRM_Contribute_WorkflowMessage_RecurringNotify::END;
 
   /**
    * @var array

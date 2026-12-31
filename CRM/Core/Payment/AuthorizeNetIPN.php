@@ -118,22 +118,20 @@ class CRM_Core_Payment_AuthorizeNetIPN {
     if ($this->isSuccess()) {
       // Approved
       if ($this->getContributionStatus() !== 'Completed') {
-        $isFirstOrLastRecurringPayment = CRM_Core_Payment::RECURRING_PAYMENT_START;
+        $isFirstOrLastRecurringPayment = CRM_Contribute_WorkflowMessage_RecurringNotify::START;
       }
 
       if (($recur->installments > 0) &&
         ($input['subscription_paynum'] >= $recur->installments)
       ) {
         // this is the last payment
-        $isFirstOrLastRecurringPayment = CRM_Core_Payment::RECURRING_PAYMENT_END;
+        $isFirstOrLastRecurringPayment = CRM_Contribute_WorkflowMessage_RecurringNotify::END;
       }
     }
 
     if ($isFirstOrLastRecurringPayment) {
       //send recurring Notification email for user
-      CRM_Contribute_BAO_ContributionPage::recurringNotify($this->getContributionID(), TRUE,
-        $this->getContributionRecur()
-      );
+      CRM_Contribute_BAO_ContributionPage::recurringNotify($this->getContributionID(), $isFirstOrLastRecurringPayment);
     }
   }
 

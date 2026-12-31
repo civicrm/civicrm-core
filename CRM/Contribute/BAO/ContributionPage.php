@@ -17,7 +17,6 @@ use Civi\Core\Attribute\CiviEventListener;
  */
 
 use Civi\Api4\Contribution;
-use Civi\Api4\LineItem;
 use Civi\Api4\UFJoin;
 use Civi\Core\Event\PostEvent;
 
@@ -330,13 +329,11 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
    *
    * @param int $contributionID
    * @param string $type
-   *   TxnType.
-   *   Contribution page id.
-   * @param object $recur
+   *   CRM_Contribute_WorkflowMessage_RecurringNotify::START or CRM_Contribute_WorkflowMessage_RecurringNotify::END.
    *
    * @throws \CRM_Core_Exception
    */
-  public static function recurringNotify($contributionID, $type, $recur): void {
+  public static function recurringNotify($contributionID, $type): void {
     $contribution = Contribution::get(FALSE)
       ->addWhere('id', '=', $contributionID)
       ->setSelect([
@@ -353,11 +350,6 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
       ])
       ->execute()->first();
 
-    $isMembership = !empty(LineItem::get(FALSE)
-      ->addWhere('contribution_id', '=', $contributionID)
-      ->addWhere('entity_table', '=', 'civicrm_membership')
-      ->addSelect('id')->execute()->first());
-
     if ($contribution['contribution_recur_id.is_email_receipt'] || $contribution['contribution_page_id.is_email_receipt']) {
       if ($contribution['contribution_page_id.receipt_from_email']) {
         $receiptFromName = $contribution['contribution_page_id.receipt_from_name'];
@@ -373,18 +365,9 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
         'groupName' => 'msg_tpl_workflow_contribution',
         'workflow' => 'contribution_recurring_notify',
         'contactId' => $contribution['contact_id'],
-        'tplParams' => [
-          'recur_frequency_interval' => $recur->frequency_interval,
-          'recur_frequency_unit' => $recur->frequency_unit,
-          'recur_installments' => $recur->installments,
-          'recur_start_date' => $recur->start_date,
-          'recur_end_date' => $recur->end_date,
-          'recur_amount' => $recur->amount,
-          'recur_txnType' => $type,
-          'displayName' => $displayName,
-          'receipt_from_name' => $receiptFromName,
-          'receipt_from_email' => $receiptFromEmail,
-          'auto_renew_membership' => $isMembership,
+        'modelProps' => [
+          'contributionRecurId' => $contribution['contribution_recur_id'],
+          'recurTxnType' => $type,
         ],
         'from' => $receiptFrom,
         'toName' => $displayName,
@@ -392,22 +375,7 @@ class CRM_Contribute_BAO_ContributionPage extends CRM_Contribute_DAO_Contributio
       ];
       //CRM-13811
       $templatesParams['cc'] = $contribution['contribution_page_id.cc_receipt'];
-      $templatesParams['bcc'] = $contribution['contribution_page_id.cc_receipt'];
-      if ($recur->id) {
-        // in some cases its just recurringNotify() thats called for the first time and these urls don't get set.
-        // like in PaypalPro, & therefore we set it here additionally.
-        $template = CRM_Core_Smarty::singleton();
-        $paymentProcessor = CRM_Financial_BAO_PaymentProcessor::getPaymentProcessorForRecurringContribution($recur->id);
-        $url = $paymentProcessor->subscriptionURL($recur->id, 'recur', 'cancel');
-        $template->assign('cancelSubscriptionUrl', $url);
-
-        $url = $paymentProcessor->subscriptionURL($recur->id, 'recur', 'billing');
-        $template->assign('updateSubscriptionBillingUrl', $url);
-
-        $url = $paymentProcessor->subscriptionURL($recur->id, 'recur', 'update');
-        $template->assign('updateSubscriptionUrl', $url);
-      }
-
+      $templatesParams['bcc'] = $contribution['contribution_page_id.bcc_receipt'];
       [$sent] = CRM_Core_BAO_MessageTemplate::sendTemplate($templatesParams);
 
       if ($sent) {
