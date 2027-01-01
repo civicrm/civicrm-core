@@ -877,7 +877,7 @@ abstract class CRM_Core_Payment {
         'attributes' => [
           'size' => 20,
           'maxlength' => 20,
-          'autocomplete' => 'off',
+          'autocomplete' => CRM_Core_Form_Autofill::getCardToken('cc-number', $this->isBackOffice()),
           'class' => 'creditcard required',
         ],
         'is_required' => TRUE,
@@ -890,7 +890,7 @@ abstract class CRM_Core_Payment {
         'attributes' => [
           'size' => 5,
           'maxlength' => 10,
-          'autocomplete' => 'off',
+          'autocomplete' => CRM_Core_Form_Autofill::getCardToken('cc-csc', $this->isBackOffice()),
           'class' => ($isCVVRequired ? 'required' : ''),
         ],
         'is_required' => $isCVVRequired,
@@ -916,6 +916,7 @@ abstract class CRM_Core_Payment {
           ],
         ],
         'extra' => ['class' => 'crm-form-select required'],
+        'part_attributes' => CRM_Core_Form_Autofill::getCardExpiryAttributes($this->isBackOffice()),
       ],
       'credit_card_type' => [
         'htmlType' => 'select',
@@ -1085,7 +1086,7 @@ abstract class CRM_Core_Payment {
       'attributes' => [
         'size' => 30,
         'maxlength' => 60,
-        'autocomplete' => 'off',
+        'autocomplete' => CRM_Core_Form_Autofill::getBillingToken('given-name', $this->isBackOffice()),
         'class' => 'required',
       ],
       'is_required' => TRUE,
@@ -1099,7 +1100,7 @@ abstract class CRM_Core_Payment {
       'attributes' => [
         'size' => 30,
         'maxlength' => 60,
-        'autocomplete' => 'off',
+        'autocomplete' => CRM_Core_Form_Autofill::getBillingToken('additional-name', $this->isBackOffice()),
       ],
       'is_required' => FALSE,
     ];
@@ -1112,7 +1113,7 @@ abstract class CRM_Core_Payment {
       'attributes' => [
         'size' => 30,
         'maxlength' => 60,
-        'autocomplete' => 'off',
+        'autocomplete' => CRM_Core_Form_Autofill::getBillingToken('family-name', $this->isBackOffice()),
         'class' => 'required',
       ],
       'is_required' => TRUE,
@@ -1126,7 +1127,7 @@ abstract class CRM_Core_Payment {
       'attributes' => [
         'size' => 30,
         'maxlength' => 60,
-        'autocomplete' => 'off',
+        'autocomplete' => CRM_Core_Form_Autofill::getBillingToken('address-line1', $this->isBackOffice()),
         'class' => 'required',
       ],
       'is_required' => TRUE,
@@ -1140,7 +1141,7 @@ abstract class CRM_Core_Payment {
       'attributes' => [
         'size' => 30,
         'maxlength' => 60,
-        'autocomplete' => 'off',
+        'autocomplete' => CRM_Core_Form_Autofill::getBillingToken('address-level2', $this->isBackOffice()),
         'class' => 'required',
       ],
       'is_required' => TRUE,
@@ -1153,6 +1154,7 @@ abstract class CRM_Core_Payment {
       'cc_field' => TRUE,
       'is_required' => TRUE,
       'extra' => ['class' => 'required'],
+      'attributes' => CRM_Core_Form_Autofill::getBillingSelectAttributes('address-level1', $this->isBackOffice()),
     ];
 
     $metadata["billing_postal_code-{$billingLocationID}"] = [
@@ -1163,7 +1165,7 @@ abstract class CRM_Core_Payment {
       'attributes' => [
         'size' => 30,
         'maxlength' => 60,
-        'autocomplete' => 'off',
+        'autocomplete' => CRM_Core_Form_Autofill::getBillingToken('postal-code', $this->isBackOffice()),
         'class' => 'required',
       ],
       'is_required' => TRUE,
@@ -1178,7 +1180,7 @@ abstract class CRM_Core_Payment {
         '' => ts('- select -'),
       ] + CRM_Core_PseudoConstant::country(),
       'is_required' => TRUE,
-      'extra' => ['class' => 'required crm-form-select2 crm-select2'],
+      'extra' => ['class' => 'required crm-form-select2 crm-select2'] + CRM_Core_Form_Autofill::getBillingSelectAttributes('country', $this->isBackOffice()),
     ];
     return $metadata;
   }
