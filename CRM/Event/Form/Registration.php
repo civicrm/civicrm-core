@@ -50,6 +50,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
 
   private array $lineItems;
 
+  private array $eventProfileIDs;
+
   protected function getOrder(): CRM_Financial_BAO_Order {
     if (!isset($this->order)) {
       $this->initializeOrder();
@@ -511,38 +513,12 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
         $this->initEventFee();
       }
 
-      // get the profile ids
-      $ufJoinParams = [
-        'entity_table' => 'civicrm_event',
-        // CRM-4377: CiviEvent for the main participant, CiviEvent_Additional for additional participants
-        'module' => 'CiviEvent',
-        'entity_id' => $this->_eventId,
-      ];
-      [$this->_values['custom_pre_id'], $this->_values['custom_post_id']] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
-
-      // set profiles for additional participants
-      if ($this->_values['event']['is_multiple_registrations']) {
-        // CRM-4377: CiviEvent for the main participant, CiviEvent_Additional for additional participants
-        $ufJoinParams['module'] = 'CiviEvent_Additional';
-
-        [$this->_values['additional_custom_pre_id'], $this->_values['additional_custom_post_id'], $preActive, $postActive] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
-
-        // CRM-4377: we need to maintain backward compatibility, hence if there is profile for main contact
-        // set same profile for additional contacts.
-        if ($this->_values['custom_pre_id'] && !$this->_values['additional_custom_pre_id']) {
-          $this->_values['additional_custom_pre_id'] = $this->_values['custom_pre_id'];
-        }
-
-        if ($this->_values['custom_post_id'] && !$this->_values['additional_custom_post_id']) {
-          $this->_values['additional_custom_post_id'] = $this->_values['custom_post_id'];
-        }
-        // now check for no profile condition, in that case is_active = 0
-        if (isset($preActive) && !$preActive) {
-          unset($this->_values['additional_custom_pre_id']);
-        }
-        if (isset($postActive) && !$postActive) {
-          unset($this->_values['additional_custom_post_id']);
-        }
+      // Shared code (e.g. CRM_Core_Payment_ProcessorForm, CRM_Event_BAO_Event::sendMail()) reads the profile ids from $_values.
+      $this->_values['custom_pre_id'] = $this->getPreProfileID();
+      $this->_values['custom_post_id'] = $this->getPostProfileIDs();
+      if ($this->getEventValue('is_multiple_registrations')) {
+        $this->_values['additional_custom_pre_id'] = $this->getPreProfileID(1);
+        $this->_values['additional_custom_post_id'] = $this->getPostProfileIDs(1);
       }
 
       $this->assignBillingType();
@@ -953,14 +929,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @throws \CRM_Core_Exception
    */
   protected function saveContact(?int $contactID, int $participantNumber): int {
-    $fields = [];
-    //add the contact to group, if add to group is selected for a
-    //particular uf group
-    if (!empty($this->_fields)) {
-      foreach ($this->_fields as $name => $dontCare) {
-        $fields[$name] = 1;
-      }
-    }
+    $fields = array_fill_keys($this->getProfileFieldNames($participantNumber), 1);
     $params = $this->getSubmittedParticipantValues($participantNumber);
 
     // If there's no 'first_name' in the profile then overwrite the names from
@@ -1006,18 +975,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
     }
     // get the add to groups
     $addToGroups = [];
-    if ($participantNumber === 0) {
-      $topProfile = 'custom_pre_id';
-      $additionalProfiles = 'custom_post_id';
-    }
-    else {
-      $topProfile = 'additional_custom_pre_id';
-      $additionalProfiles = 'additional_custom_post_id';
-    }
-    $profiles = $this->_values[$additionalProfiles] ?? [];
-    if (!empty($this->_values[$topProfile])) {
-      $profiles[] = $this->_values[$topProfile];
-    }
+    $profiles = $this->getProfileIDs($participantNumber);
     if (!empty($profiles)) {
       $uFGroups = \Civi\Api4\UFGroup::get(FALSE)
         ->addSelect('add_to_group_id')
@@ -1399,7 +1357,8 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    *
    * Index 0 (the default) is the primary participant. An additional
    * participant is retrieved by the 1-based index used in
-   * $this->_additionalParticipantIds (see getParticipantIndex()).
+   * $this->_additionalParticipantIds (see getParticipantIndex()) or, once
+   * the participants have been saved, in getParticipantIDs().
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -1407,9 +1366,21 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    */
   public function getParticipantID(int $index = 0): ?int {
     if ($index === 0) {
-      return $this->_participantId ?? $this->_participantIDS[0] ?? NULL;
+      return $this->_participantId ?? $this->getParticipantIDs()[0] ?? NULL;
     }
-    return $this->_additionalParticipantIds[$index] ?? NULL;
+    return $this->_additionalParticipantIds[$index] ?? $this->getParticipantIDs()[$index] ?? NULL;
+  }
+
+  /**
+   * Get the ids of the participants saved by this registration.
+   *
+   * @return int[]
+   *   Keyed by participant number - 0 for the primary participant.
+   *
+   * @internal
+   */
+  public function getParticipantIDs(): array {
+    return $this->_participantIDS ?? $this->get('participantIDs') ?? [];
   }
 
   /**
@@ -1905,6 +1876,188 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
   }
 
   /**
+   * Get the id of the profile at the top of a participant's registration page.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @internal
+   */
+  public function getPreProfileID(int $participantNumber = 0): ?int {
+    return $this->getEventProfileIDs()[$participantNumber ? 'additional' : 'primary']['pre'];
+  }
+
+  /**
+   * Get the ids of the profiles at the bottom of a participant's registration page.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @return int[]
+   *
+   * @internal
+   */
+  public function getPostProfileIDs(int $participantNumber = 0): array {
+    return $this->getEventProfileIDs()[$participantNumber ? 'additional' : 'primary']['post'];
+  }
+
+  /**
+   * Get the ids of all the profiles on a participant's registration page, top first.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @return int[]
+   *
+   * @internal
+   */
+  public function getProfileIDs(int $participantNumber = 0): array {
+    return array_values(array_filter(array_merge([$this->getPreProfileID($participantNumber)], $this->getPostProfileIDs($participantNumber))));
+  }
+
+  /**
+   * Get the event's profile ids, for the primary participant and for additional participants.
+   *
+   * Additional participants use the module CiviEvent_Additional (CRM-4377).
+   * Where there is no top profile for additional participants, they get the
+   * primary participant's, unless it has been switched off with an inactive
+   * profile join.
+   *
+   * @return array
+   *   ['primary' => ['pre' => ?int, 'post' => int[]], 'additional' => [...]]
+   */
+  private function getEventProfileIDs(): array {
+    if (!isset($this->eventProfileIDs)) {
+      $ufJoinParams = ['entity_table' => 'civicrm_event', 'module' => 'CiviEvent', 'entity_id' => $this->getEventID()];
+      [$preProfileID, $postProfileIDs] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
+      $primary = ['pre' => $preProfileID ? (int) $preProfileID : NULL, 'post' => array_map('intval', $postProfileIDs)];
+      $additional = ['pre' => NULL, 'post' => []];
+      if ($this->getEventValue('is_multiple_registrations')) {
+        $ufJoinParams['module'] = 'CiviEvent_Additional';
+        [$preProfileID, $postProfileIDs, $isPreProfileActive] = CRM_Core_BAO_UFJoin::getUFGroupIds($ufJoinParams);
+        if (!isset($isPreProfileActive)) {
+          $additional['pre'] = $primary['pre'];
+        }
+        elseif ($isPreProfileActive) {
+          $additional['pre'] = (int) $preProfileID;
+        }
+        $additional['post'] = array_map('intval', $postProfileIDs);
+      }
+      $this->eventProfileIDs = ['primary' => $primary, 'additional' => $additional];
+    }
+    return $this->eventProfileIDs;
+  }
+
+  /**
+   * Get the values a participant submitted for the fields in their profiles.
+   *
+   * Once the registration is complete these are the only submitted values
+   * retained to display.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @internal
+   */
+  public function getSubmittedProfileValues(int $participantNumber): array {
+    $retainedProfileValues = $this->get('submittedProfileValues');
+    if (is_array($retainedProfileValues)) {
+      return $retainedProfileValues[$participantNumber] ?? [];
+    }
+    $submittedValues = $this->getSubmittedParticipantValues($participantNumber);
+    $profileValues = [];
+    foreach ($this->getProfileFieldNames($participantNumber) as $name) {
+      // Some fields are displayed along with a related field.
+      foreach ([$name, "{$name}-provider_id", str_replace('phone-', 'phone_ext-', $name)] as $key) {
+        if (array_key_exists($key, $submittedValues)) {
+          $profileValues[$key] = $submittedValues[$key];
+        }
+      }
+    }
+    return $profileValues;
+  }
+
+  /**
+   * Retain the submitted profile values for display once the registration is complete.
+   *
+   * @internal
+   */
+  protected function retainSubmittedProfileValues(): void {
+    $profileValues = [];
+    foreach ($this->getSubmittedParticipantNumbers() as $participantNumber) {
+      $profileValues[$participantNumber] = $this->getSubmittedProfileValues($participantNumber);
+    }
+    $this->set('submittedProfileValues', $profileValues);
+  }
+
+  /**
+   * Get the names of the fields in a participant's profiles.
+   *
+   * @param int $participantNumber
+   *   0 for the primary participant, 1+ for an additional participant.
+   *
+   * @internal
+   */
+  private function getProfileFieldNames(int $participantNumber): array {
+    $fieldNames = [];
+    foreach ($this->getProfileIDs($participantNumber) as $profileID) {
+      $fieldNames = array_merge($fieldNames, array_keys(CRM_Core_BAO_UFGroup::getFields($profileID, FALSE, CRM_Core_Action::ADD)));
+    }
+    return $fieldNames;
+  }
+
+  /**
+   * Get the id of the payment made for this registration, if any.
+   *
+   * @internal
+   */
+  public function getFinancialTrxnID(): ?int {
+    return $this->get('financialTrxnID');
+  }
+
+  /**
+   * Get a value from the payment made for this registration.
+   *
+   * @internal
+   *
+   * @return mixed
+   * @throws \CRM_Core_Exception
+   */
+  public function getFinancialTrxnValue(string $fieldName) {
+    if ($this->isDefined('FinancialTrxn')) {
+      return $this->lookup('FinancialTrxn', $fieldName);
+    }
+    $id = $this->getFinancialTrxnID();
+    if ($id) {
+      $this->define('FinancialTrxn', 'FinancialTrxn', ['id' => $id]);
+      return $this->lookup('FinancialTrxn', $fieldName);
+    }
+    return NULL;
+  }
+
+  /**
+   * Discard the card number, security code & expiry date from the session.
+   *
+   * The card type & last 4 digits are saved on the payment.
+   *
+   * @internal
+   */
+  protected function discardCardDetails(): void {
+    $cardFields = ['credit_card_number', 'cvv2', 'credit_card_exp_date'];
+    $data = &$this->controller->container();
+    foreach ($data['values'] as &$pageValues) {
+      if (is_array($pageValues)) {
+        $pageValues = array_diff_key($pageValues, array_flip($cardFields));
+      }
+    }
+    $params = $this->get('params');
+    if (is_array($params[0] ?? NULL)) {
+      $params[0] = array_diff_key($params[0], array_flip($cardFields));
+      $this->set('params', $params);
+    }
+  }
+
+  /**
    * Get a submitted value for a specific participant.
    *
    * @param string $fieldName
@@ -2148,8 +2301,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
    * @throws \CRM_Core_Exception
    */
   public function processRegistration($params) {
-    $participantInfo = [];
-
     // CRM-4320, lets build array of cancelled additional participant ids
     // those are drop or skip by primary at the time of confirmation.
     // get all in and then unset those are confirmed.
@@ -2163,19 +2314,6 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
         if (empty($value['is_primary'])) {
           $contactID = NULL;
           $registerByID = $this->getPrimaryParticipantID();
-          // get an email if one exists for the participant
-          $participantEmail = '';
-          foreach (array_keys($value) as $valueName) {
-            if (str_starts_with($valueName, 'email-')) {
-              $participantEmail = $value[$valueName];
-            }
-          }
-          if ($participantEmail) {
-            $participantInfo[] = $participantEmail;
-          }
-          else {
-            $participantInfo[] = $value['first_name'] . ' ' . $value['last_name'];
-          }
         }
         elseif (!empty($value['contact_id'])) {
           $contactID = $value['contact_id'];
@@ -2221,11 +2359,7 @@ class CRM_Event_Form_Registration extends CRM_Core_Form {
       );
       CRM_Event_BAO_Participant::transitionParticipants($cancelledIds, $cancelledId);
     }
-
-    //set information about additional participants if exists
-    if (count($participantInfo)) {
-      $this->set('participantInfo', $participantInfo);
-    }
+    $this->set('participantIDs', $this->_participantIDS);
 
     if (!$this->isPaidEvent() || $this->getPaymentProcessorObject()->supports('noReturn')
     ) {
@@ -2482,6 +2616,8 @@ SELECT  id, html_type
    * @noinspection PhpDocMissingThrowsInspection
    */
   public function getPriceSetID(): ?int {
+    // Once chosen, the price set stays the same for the rest of the registration.
+    $this->_priceSetId ??= $this->get('priceSetId');
     if ($this->_priceSetId === NULL) {
       if ($this->getDiscountID()) {
         $this->_priceSetId = (int) CRM_Core_DAO::getFieldValue('CRM_Core_BAO_Discount', $this->getDiscountID(), 'price_set_id');

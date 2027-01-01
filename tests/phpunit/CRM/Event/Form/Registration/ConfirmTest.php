@@ -139,6 +139,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
     ] + $this->getCreditCardParameters($paymentProcessorID), $event['id']);
     $form->processForm();
+    $this->assertCardDetailsDiscarded();
     $this->assertNotEmpty($form->getLineItems());
     $this->assertSame(300.0, $form->getTotalAmount());
     $this->callAPISuccessGetCount('Participant', [], 1);
@@ -191,7 +192,6 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     $this->assertMailSentContainingHeaderString('Registration Confirmation - Annual CiviCRM meet');
     $this->assertMailSentContainingStrings([
       'Event Information and Location',
-      'Expires: January ' . (date('Y') + 1),
       'Visa',
       '************1111',
       'This is a confirmation that your registration has been received and your status has been updated to <strong>Registered</strong>',
@@ -288,7 +288,7 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     // would process Confirm before the additional participant's own
     // postProcess() has run (FormWrapper runs subsequent forms in the order
     // they were added), which can't happen in the real wizard.
-    $this->getTestForm('CRM_Event_Form_Registration_Register', [
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [
       'first_name' => 'Kim',
       'last_name' => 'Reality',
       'email-Primary' => 'demo@example.com',
@@ -305,7 +305,8 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
         $this->getPriceFieldFormLabel('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_free'],
       ])
       ->addSubsequentForm('CRM_Event_Form_Registration_Confirm')
-      ->processForm();
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
 
     $sources = array_unique(Participant::get(FALSE)->addSelect('source')->execute()->column('source'));
     $this->assertEquals(['Online Event Registration: ' . $event['title']], $sources);
@@ -315,6 +316,8 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       'Online Event Registration: ' . $event['title'],
       Contribution::get(FALSE)->addSelect('source')->execute()->single()['source']
     );
+    // The ThankYou page gets the additional participant from the saved participant ids.
+    $this->assertSame(['pat@example.com'], $form->getTemplateVariable('participantInfo'));
   }
 
   /**
@@ -1069,33 +1072,25 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
   }
 
   /**
-   * Test form profile assignment.
+   * Test the Confirm page displays the submitted profile values.
    *
    * @throws \CRM_Core_Exception
    */
   public function testAssignProfiles(): void {
     $event = $this->eventCreateUnpaid();
-    $this->createJoinedProfile(['entity_table' => 'civicrm_event', 'entity_id' => $event['id']]);
+    $form = $this->getFormWrapper([
+      'email-Primary' => 'demo@example.com',
+      'first_name' => 'Kim',
+      'last_name' => 'Reality',
+      'job_title' => 'Tester',
+    ], $event['id']);
+    $form->processForm();
 
-    $_REQUEST['id'] = $event['id'];
-    /** @var \CRM_Event_Form_Registration_Confirm $form */
-    $form = $this->getFormObject('CRM_Event_Form_Registration_Confirm');
-    $form->set('params', [[]]);
-    $form->set('values', [
-      'event' => $event,
-      'location' => [],
-      'custom_pre_id' => $this->ids['UFGroup']['our profile'],
-    ]);
-    $form->preProcess();
-
-    CRM_Event_Form_Registration_Confirm::assignProfiles($form);
-
-    $smarty = CRM_Core_Smarty::singleton();
-    $tplVar = $smarty->getTemplateVars();
-    $this->assertEquals([
-      'CustomPre' => ['First Name' => NULL],
-      'CustomPreGroupTitle' => 'Public title',
-    ], $tplVar['primaryParticipantProfile']);
+    $profile = $form->getTemplateVariable('primaryParticipantProfile');
+    $this->assertSame(['email' => 'demo@example.com'], $profile['CustomPre']);
+    $this->assertSame('Public Event Pre Profile', $profile['CustomPreGroupTitle']);
+    $this->assertSame(['first_name' => 'Kim', 'last_name' => 'Reality'], $profile['CustomPost'][$this->ids['UFGroup']['event_post_event']]);
+    $this->assertSame(['job_title' => 'Tester'], $profile['CustomPost'][$this->ids['UFGroup']['event_post_post_event']]);
   }
 
   /**
@@ -1281,11 +1276,13 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
     ]);
     $this->participantCreate(['event_id' => $event['id']]);
 
-    $this->getTestForm('CRM_Event_Form_Registration_Register', [
+    $form = $this->getTestForm('CRM_Event_Form_Registration_Register', [
       'first_name' => 'Waitlisted',
       'last_name' => 'Person',
       'email-Primary' => 'waitlisted@example.com',
-    ], ['id' => $event['id']])->processForm();
+    ], ['id' => $event['id']])
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
 
     $participant = Participant::get(FALSE)
       ->addWhere('event_id', '=', $event['id'])
@@ -1294,6 +1291,8 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       ->execute()->single();
 
     $this->assertSame('On waitlist', $participant['status_id:name']);
+    // processRegistration() saves the participant ids for the ThankYou page.
+    $this->assertTrue($form->getTemplateVariable('isOnWaitlist'));
   }
 
   /**
@@ -1414,6 +1413,72 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
 
     $lineItem = $this->callAPISuccessGetSingle('LineItem', ['contribution_id' => $contribution['id']]);
     $this->assertSame('300.00', $lineItem['line_total']);
+    // Confirm discards the card details, so the ThankYou page displays them from the payment.
+    $this->assertSame('Visa', $form->getTemplateVariable('credit_card_type'));
+    $this->assertSame('************1111', $form->getTemplateVariable('credit_card_number'));
+    // Only the profile values are retained to display.
+    $profileValues = $form->getValueSetOnForm('submittedProfileValues');
+    $this->assertSame([0], array_keys($profileValues));
+    $this->assertSame('demo@example.com', $profileValues[0]['email-Primary']);
+    $this->assertArrayNotHasKey('credit_card_number', $profileValues[0]);
+    $this->assertArrayNotHasKey('price_' . $this->getPriceFieldID('PaidEvent'), $profileValues[0]);
+    $this->assertSame('demo@example.com', $form->getTemplateVariable('email'));
+  }
+
+  /**
+   * Test the ThankYou page can be refreshed, without the registration being submitted again.
+   *
+   * Only the values the page needs are kept in the session.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/5648
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testThankYouPageRefresh(): void {
+    $paymentProcessorID = $this->processorCreate();
+    $event = $this->eventCreatePaid(['payment_processor' => [$paymentProcessorID]]);
+    $form = $this->getFormWrapper([
+      'first_name' => 'k',
+      'last_name' => 'p',
+      'email-Primary' => 'demo@example.com',
+      'processor_token' => 'secret-token',
+      'price_' . $this->getPriceFieldID('PaidEvent') => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+    ] + $this->getCreditCardParameters($paymentProcessorID), $event['id'])
+      ->addSubsequentForm('CRM_Event_Form_Registration_ThankYou');
+    $form->processForm();
+    $qfKey = $form->getQFKey();
+    $session = serialize($_SESSION);
+    foreach (['4111111111111111', 'cvv2', 'credit_card_exp_date', 'secret-token', 'billing_street_address'] as $discarded) {
+      $this->assertStringNotContainsString($discarded, $session);
+    }
+
+    $_POST = [];
+    $_GET = $_REQUEST = ['_qf_ThankYou_display' => 'true', 'qfKey' => $qfKey];
+    $controller = new CRM_Event_Controller_Registration();
+    $this->assertEquals($event['id'], $controller->get('id'));
+    $thankYou = $controller->getPage('ThankYou');
+    $thankYou->preProcess();
+    $thankYou->buildForm();
+    $smarty = CRM_Core_Smarty::singleton();
+    $this->assertSame('demo@example.com', $smarty->getTemplateVars('email'));
+    $this->assertSame('************1111', $smarty->getTemplateVars('credit_card_number'));
+    $this->assertSame(300.0, $smarty->getTemplateVars('totalAmount'));
+    $this->assertSame(['email' => 'demo@example.com'], $smarty->getTemplateVars('primaryParticipantProfile')['CustomPre']);
+
+    // FormWrapper does not record that the pages were valid, as submitting them in a browser does.
+    $data = &$controller->container();
+    $data['valid'] = array_fill_keys(['Register', 'Confirm'], TRUE);
+    $_GET = $_REQUEST = ['_qf_Confirm_next' => '1', 'qfKey' => $qfKey];
+    $controller = new CRM_Event_Controller_Registration();
+    $controller->getPage('ThankYou')->updateAttributes(['action' => '/civicrm/event/register']);
+    try {
+      $controller->run();
+      $this->fail('Resubmitting a complete registration should redirect to the ThankYou page.');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertStringContainsString('_qf_ThankYou_display=true', $e->errorData['url']);
+    }
+    $this->callAPISuccessGetCount('Participant', ['event_id' => $event['id']], 1);
   }
 
   /**
@@ -1533,6 +1598,24 @@ class CRM_Event_Form_Registration_ConfirmTest extends CiviUnitTestCase {
       $form->addSubsequentForm('CRM_Event_Form_Registration_AdditionalParticipant', $participantValues);
     }
     return $form->addSubsequentForm('CRM_Event_Form_Registration_Confirm');
+  }
+
+  /**
+   * Assert the card number, security code & expiry date are not left in the session.
+   */
+  private function assertCardDetailsDiscarded(): void {
+    $cardFields = array_flip(['credit_card_number', 'cvv2', 'credit_card_exp_date']);
+    foreach ($_SESSION as $key => $container) {
+      if (str_ends_with($key, '_container')) {
+        // The values of each page, and the primary participant's params.
+        $submittedValues = $container['values'] ?? [];
+        $submittedValues[] = $container['params'][0] ?? [];
+        foreach ($submittedValues as $values) {
+          $this->assertEmpty(array_intersect_key((array) $values, $cardFields));
+        }
+      }
+    }
+    $this->assertStringNotContainsString('4111111111111111', serialize($_SESSION));
   }
 
   /**

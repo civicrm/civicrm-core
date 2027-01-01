@@ -28,6 +28,11 @@ class CRM_Event_StateMachine_Registration extends CRM_Core_StateMachine {
       $id = CRM_Utils_Request::retrieve('id', 'Positive', $controller, TRUE);
     }
     catch (CRM_Core_Exception $e) {
+      // Without an id, a request for a page of an existing wizard means the session has expired.
+      // Do not redirect to a blank form, as the registration may already be complete.
+      if (CRM_Utils_Request::retrieveValue('qfKey', 'String')) {
+        $controller->invalidKeyCommon();
+      }
       CRM_Utils_System::sendInvalidRequestResponse(ts('Missing Event ID'));
     }
     $is_monetary = CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Event', $id, 'is_monetary');

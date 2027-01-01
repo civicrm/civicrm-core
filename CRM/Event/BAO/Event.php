@@ -1105,7 +1105,7 @@ WHERE civicrm_event.is_active = 1
     }
 
     if ($eventValues['is_email_confirm'] || $returnMessageText) {
-      $contributionID = NULL;
+      $contributionID = $financialTrxnID = NULL;
       if (array_key_exists('Contribution', \Civi::service('action_object_provider')->getEntities())) {
         $contributionID = \Civi\Api4\LineItem::get(FALSE)
           ->addWhere('entity_table', '=', 'civicrm_participant')
@@ -1125,6 +1125,14 @@ WHERE civicrm_event.is_active = 1
             ->execute()
             ->first()['contribution_id'] ?? NULL;
         }
+        if ($contributionID) {
+          $financialTrxnID = \Civi\Api4\Payment::get(FALSE)
+            ->addWhere('contribution_id', '=', $contributionID)
+            ->addSelect('id')
+            ->addOrderBy('id', 'DESC')
+            ->setLimit(1)
+            ->execute()->first()['id'] ?? NULL;
+        }
       }
       [$displayName, $email] = CRM_Contact_BAO_Contact_Location::getEmailDetails($contactID);
       $notifyEmail = CRM_Utils_Array::valueByRegexKey('/^email-/', $participantParams) ?? $email;
@@ -1134,9 +1142,6 @@ WHERE civicrm_event.is_active = 1
           'email' => $notifyEmail,
           'confirm_email_text' => $eventValues['confirm_email_text'] ?? NULL,
           'isShowLocation' => $eventValues['is_show_location'] ?? NULL,
-          'credit_card_number' => CRM_Utils_System::mungeCreditCard($participantParams['credit_card_number'] ?? NULL),
-          'credit_card_exp_date' => CRM_Utils_Date::mysqlToIso(CRM_Utils_Date::format($participantParams['credit_card_exp_date'] ?? NULL)),
-          'credit_card_type' => $participantParams['credit_card_type'] ?? NULL,
           'currency' => $values['currency'] ?? NULL,
           'selfcancelxfer_time' => abs($eventValues['selfcancelxfer_time']),
           'selfservice_preposition' => $eventValues['selfcancelxfer_time'] < 0 ? ts('after') : ts('before'),
@@ -1152,6 +1157,7 @@ WHERE civicrm_event.is_active = 1
             'eventID' => (int) $eventID,
             'contactID' => (int) $contactID,
             'contributionID' => (int) $contributionID,
+            'financialTrxnID' => $financialTrxnID,
             'note' => $participantParams['note'] ?? '',
           ],
         ];
@@ -1530,9 +1536,11 @@ WHERE  id = $cfID
    *   array of Additional participant's info OR array of Ids.
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
+   *
+   * @deprecated since 6.23 will be removed around 6.29. No longer called by core.
    */
   public static function buildCustomProfile($participantId, $values) {
-
+    CRM_Core_Error::deprecatedFunctionWarning('no alternative');
     $customProfile = $additionalIDs = [];
     if (!$participantId) {
       throw new CRM_Core_Exception(ts('Cannot find participant ID'));

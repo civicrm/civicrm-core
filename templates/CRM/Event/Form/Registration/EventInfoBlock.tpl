@@ -12,9 +12,9 @@
   <tr>
     <td colspan="2">
     {if $context EQ 'ThankYou'} {* Provide link back to event info page from Thank-you page *}
-        <a href="{crmURL p='civicrm/event/info' q="reset=1&id=`$event.id`"}"title="{ts escape='htmlattribute'}View complete event information.{/ts}"><strong>{$event.event_title}</strong></a>
+        <a href="{crmURL p='civicrm/event/info' q="reset=1&id=`$event.id`"}"title="{ts escape='htmlattribute'}View complete event information.{/ts}"><strong>{$event.event_title|escape}</strong></a>
     {else}
-        <strong>{$event.event_title}</strong>
+        <strong>{$event.event_title|escape}</strong>
     {/if}
     </td>
   </tr>

@@ -50,8 +50,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    */
   protected $submittableMoneyFields = ['total_amount', 'net_amount', 'non_deductible_amount', 'fee_amount', 'tax_amount', 'amount'];
 
-  private $_amount;
-
   /**
    * Provide support for extensions that are used to being able to retrieve _amount
    *
@@ -255,11 +253,9 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
       [$participantDetails, $amountArray] = $this->calculateAmounts();
       $this->assign('totalTaxAmount', $this->getOrderTotalTaxAmount());
-      $this->_amount = $amountArray;
       $this->assign('taxTerm', \Civi::settings()->get('tax_term'));
 
       $this->assign('part', $participantDetails);
-      $this->set('part', $participantDetails);
       $this->assign('amounts', $amountArray);
       $this->assign('totalAmount', $this->getOrderTotalAmount());
 
@@ -286,7 +282,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
     }
 
     //display additional participants profile.
-    self::assignProfiles($this);
+    $this->assignProfiles();
 
     //consider total amount.
     $this->assign('isAmountzero', $this->getOrderTotalAmount() <= 0);
@@ -305,11 +301,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
 
     $defaults = [];
     $fields = [];
-    if (!empty($this->_fields)) {
-      foreach ($this->_fields as $name => $dontCare) {
-        $fields[$name] = 1;
-      }
-    }
     $fields["billing_state_province-{$this->_bltID}"] = $fields["billing_country-{$this->_bltID}"] = $fields["email-{$this->_bltID}"] = 1;
     foreach ($fields as $name => $dontCare) {
       if (isset($this->_params[0][$name])) {
@@ -401,11 +392,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
    */
   public function postProcess() {
     $contactID = $this->getRegistrationContactID($this->getSubmittedParticipantValues(), FALSE);
-    if ($this->isPaidEvent()) {
-      // Used on thank you page, could be calculated there.
-      $this->set('finalAmount', $this->_amount);
-    }
-
     if ($this->isShowPaymentOnConfirm()) {
       // Set the payment processor so that we can submit the payment
       $this->_paymentProcessor = CRM_Financial_BAO_PaymentProcessor::getPayment($this->getSubmittedValue('payment_processor_id'));
@@ -446,7 +432,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       }
     }
 
-    $registerByID = $this->getPrimaryParticipantID();
     $contributionID = $contribution->id ?? NULL;
 
     $this->set('participantIDs', $this->_participantIDS);
@@ -458,7 +443,7 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       try {
         [$result] = $this->processPayment($payment, []);
         if ($payment->getPaymentStatusFromResult($result) === 'Completed') {
-          Payment::create(FALSE)
+          $financialTrxn = Payment::create(FALSE)
             ->setNotificationForPayment(FALSE)
             ->setNotificationForCompleteOrder(FALSE)
             ->addValue('contribution_id', $contributionID)
@@ -469,7 +454,8 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
             ->addValue('card_type_id', $this->getCardTypeID())
             ->addValue('pan_truncation', $this->getPanTruncation())
             ->addValue('trxn_date', date('Y-m-d H:i:s'))
-            ->execute();
+            ->execute()->first();
+          $this->set('financialTrxnID', $financialTrxn['id']);
         }
       }
       catch (PaymentProcessorException $e) {
@@ -489,12 +475,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
       // use case & should probably be removed with a release notes update. It includes calls to legacy code
       // patterns and practices.
 
-      //build an array of custom profile and assigning it to template
-      $customProfile = CRM_Event_BAO_Event::buildCustomProfile($registerByID, $this->_values);
-      if (count($customProfile)) {
-        // @todo - calculate this on the thank you page, where it is used rather than here & passing through.
-        $this->set('customProfile', $customProfile);
-      }
       // do a transfer only if a monetary payment greater than 0
       $primaryParticipant = [];
       if ($this->isPaidEvent() && $this->getOrderTotalAmount() > 0) {
@@ -548,12 +528,6 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         $this->_values['params'][$participantID] = $this->getSubmittedParticipantValues($participantNum);
       }
 
-      $customProfile = CRM_Event_BAO_Event::buildCustomProfile($this->getParticipantID(), $this->_values);
-
-      if (count($customProfile)) {
-        // @todo - calculate this on the thank you page, where it is used rather than here & passing through.
-        $this->set('customProfile', $customProfile);
-      }
       foreach ($this->_participantIDS as $participantNum => $participantID) {
         //pass these variables since these are run time calculated.
         $this->_values['params']['isRequireApproval'] = $this->_requireApproval;
@@ -568,6 +542,8 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
         }
       }
     }
+    $this->retainSubmittedProfileValues();
+    $this->discardCardDetails();
   }
 
   protected function getPanTruncation(): string {
@@ -784,78 +760,62 @@ class CRM_Event_Form_Registration_Confirm extends CRM_Event_Form_Registration {
   /**
    * Assign Profiles to the template.
    *
-   * @param CRM_Event_Form_Registration_Confirm|\CRM_Event_Form_Registration_ThankYou $form
-   *
    * @throws \CRM_Core_Exception
    */
-  public static function assignProfiles($form) {
-    $participantParams = $form->_params;
-    $formattedValues = $profileFields = [];
+  private function assignProfiles(): void {
+    $formattedValues = [];
     $count = 1;
-    foreach ($participantParams as $participantNum => $participantValue) {
-      if ($participantNum) {
-        $prefix1 = 'additional';
-        $prefix2 = 'additional_';
+    foreach ($this->getSubmittedParticipantNumbers() as $participantNum) {
+      $participantValue = $this->getSubmittedProfileValues($participantNum);
+      $prefix = $participantNum ? 'additional' : '';
+      $preProfileID = $this->getPreProfileID($participantNum);
+      if ($preProfileID) {
+        $values = $groupName = [];
+        CRM_Event_BAO_Event::displayProfile($participantValue,
+          $preProfileID,
+          $groupName,
+          $values
+        );
+
+        if (count($values)) {
+          $formattedValues[$count][$prefix . 'CustomPre'] = $values;
+        }
+        $formattedValues[$count][$prefix . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
       }
-      else {
-        $prefix1 = '';
-        $prefix2 = '';
-      }
-      if ($participantValue !== 'skip') {
-        //get the customPre profile info
-        if (!empty($form->_values[$prefix2 . 'custom_pre_id'])) {
-          $values = $groupName = [];
+      $postProfileIDs = $this->getPostProfileIDs($participantNum);
+      if ($postProfileIDs) {
+        $values = $groupName = [];
+        foreach ($postProfileIDs as $profileID) {
+          $val = [];
           CRM_Event_BAO_Event::displayProfile($participantValue,
-            $form->_values[$prefix2 . 'custom_pre_id'],
-            $groupName,
-            $values,
-            $profileFields
+            $profileID,
+            $group,
+            $val
           );
-
-          if (count($values)) {
-            $formattedValues[$count][$prefix1 . 'CustomPre'] = $values;
-          }
-          $formattedValues[$count][$prefix1 . 'CustomPreGroupTitle'] = $groupName['groupTitle'] ?? NULL;
+          $values[$profileID] = $val;
+          $groupName[$profileID] = $group;
         }
-        //get the customPost profile info
-        if (!empty($form->_values[$prefix2 . 'custom_post_id'])) {
-          $values = $groupName = [];
-          foreach ($form->_values[$prefix2 . 'custom_post_id'] as $gids) {
-            $val = [];
-            CRM_Event_BAO_Event::displayProfile($participantValue,
-              $gids,
-              $group,
-              $val,
-              $profileFields
-            );
-            $values[$gids] = $val;
-            $groupName[$gids] = $group;
-          }
 
-          if (count($values)) {
-            $formattedValues[$count][$prefix1 . 'CustomPost'] = $values;
-          }
-
-          if (isset($formattedValues[$count][$prefix1 . 'CustomPre'])) {
-            $formattedValues[$count][$prefix1 . 'CustomPost'] = array_diff_assoc($formattedValues[$count][$prefix1 . 'CustomPost'],
-              $formattedValues[$count][$prefix1 . 'CustomPre']
-            );
-          }
-
-          $formattedValues[$count][$prefix1 . 'CustomPostGroupTitle'] = $groupName;
+        if (count($values)) {
+          $formattedValues[$count][$prefix . 'CustomPost'] = $values;
         }
-        $count++;
+
+        if (isset($formattedValues[$count][$prefix . 'CustomPre'])) {
+          $formattedValues[$count][$prefix . 'CustomPost'] = array_diff_assoc($formattedValues[$count][$prefix . 'CustomPost'],
+            $formattedValues[$count][$prefix . 'CustomPre']
+          );
+        }
+
+        $formattedValues[$count][$prefix . 'CustomPostGroupTitle'] = $groupName;
       }
-      $form->_fields = $profileFields;
+      $count++;
     }
-    $form->assign('addParticipantProfile', []);
+    $this->assign('addParticipantProfile', []);
     if (!empty($formattedValues)) {
-      $form->assign('primaryParticipantProfile', $formattedValues[1]);
-      $form->set('primaryParticipantProfile', $formattedValues[1]);
+      $this->assign('primaryParticipantProfile', $formattedValues[1]);
       if ($count > 2) {
         unset($formattedValues[1]);
-        $form->assign('addParticipantProfile', $formattedValues);
-        $form->set('addParticipantProfile', $formattedValues);
+        $this->assign('addParticipantProfile', $formattedValues);
       }
     }
   }
