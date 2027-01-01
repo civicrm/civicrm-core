@@ -12,6 +12,13 @@ class CRM_Mailing_Service_ListUnsubscribe extends \Civi\Core\Service\AutoService
 
   private ?string $urlFlags = NULL;
 
+  /**
+   * The unsubscribe mode of each job's mailing.
+   *
+   * @var string[]
+   */
+  private array $unsubscribeModes = [];
+
   public static function getMethods(): array {
     return [
       'mailto' => ts('Mailto'),
@@ -51,7 +58,7 @@ class CRM_Mailing_Service_ListUnsubscribe extends \Civi\Core\Service\AutoService
       return;
     }
 
-    $mailing_unsubscribe_mode = CRM_Core_DAO::singleValueQuery("SELECT m.unsubscribe_mode
+    $mailing_unsubscribe_mode = $this->unsubscribeModes[$m[1]] ??= CRM_Core_DAO::singleValueQuery("SELECT m.unsubscribe_mode
       FROM civicrm_mailing_event_queue mq
       INNER JOIN civicrm_mailing m ON m.id = mq.mailing_id
       WHERE mq.id = %1", [1 => [$m[2], 'Positive']]);

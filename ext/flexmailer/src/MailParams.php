@@ -71,6 +71,7 @@ class MailParams {
     }
 
     // 2. Apply the other fields.
+    $headers = [];
     foreach ($mailParams as $key => $value) {
       if (empty($value)) {
         continue;
@@ -99,9 +100,11 @@ class MailParams {
           break;
 
         default:
-          $message->headers([$key => $value], TRUE);
+          $headers[$key] = $value;
       }
     }
+    // Mail_mime::headers() encodes every header on each call, so add them in one.
+    $message->headers($headers, TRUE);
 
     \CRM_Utils_Mail::setMimeParams($message);
 
