@@ -1,0 +1,6 @@
+External Identifier,Total Amount,Receive Date,Financial Type,State,Country
+ontario,10,2026-01-01,Donation,ON,Canada
+british_columbia,20,2026-01-01,Donation,British Columbia,Canada
+no_country,30,2026-01-01,Donation,ON,
+wrong_country_abbreviation,40,2026-01-01,Donation,ON,United States
+wrong_country_name,50,2026-01-01,Donation,British Columbia,United States

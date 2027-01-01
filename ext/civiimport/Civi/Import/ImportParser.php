@@ -510,6 +510,7 @@ abstract class ImportParser extends \CRM_Import_Parser {
    */
   public function getMappedRow(array $values): array {
     $params = [];
+    $stateProvinceFields = [];
     foreach ($this->getFieldMappings() as $i => $mappedField) {
       if (empty($mappedField['name']) || $mappedField['name'] === 'do_not_import') {
         continue;
@@ -531,7 +532,23 @@ abstract class ImportParser extends \CRM_Import_Parser {
       if (!isset($params[$entity])) {
         $params[$entity] = $this->getStaticValuesForEntity($entity);
       }
-      $params[$entity][$this->getFieldMetadata($mappedField['name'])['name']] = $this->getTransformedFieldValue($mappedField['name'], $fieldValue);
+      $fieldName = $this->getFieldMetadata($mappedField['name'])['name'];
+      $params[$entity][$fieldName] = $this->getTransformedFieldValue($mappedField['name'], $fieldValue);
+      if (str_ends_with($fieldName, 'state_province_id')) {
+        $stateProvinceFields[] = [$entity, $fieldName, $mappedField['name']];
+      }
+    }
+    // A state can only be resolved once the country is known, so this is done
+    // after the whole row is mapped, e.g. address_primary.state_province_id
+    // uses address_primary.country_id.
+    foreach ($stateProvinceFields as [$entity, $fieldName, $mappedFieldName]) {
+      $countryFieldName = substr($fieldName, 0, -strlen('state_province_id')) . 'country_id';
+      $stateProvince = $this->resolveStateProvince($mappedFieldName, $params[$entity][$fieldName], $params[$entity][$countryFieldName] ?? NULL);
+      // A value that still matches more than one state is reported rather than saved.
+      if ($stateProvince !== '' && $stateProvince !== NULL && !is_numeric($stateProvince)) {
+        $stateProvince = 'invalid_import_value';
+      }
+      $params[$entity][$fieldName] = $stateProvince;
     }
     return $this->removeEmptyValues($params);
   }
