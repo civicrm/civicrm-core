@@ -135,6 +135,39 @@ class SearchDisplayTest extends \PHPUnit\Framework\TestCase implements HeadlessI
     $this->assertSame("'civicrm/task/register-participants'", $task['crmPopup']['path']);
   }
 
+  /**
+   * Contribution tasks with a standalone url are offered as SearchKit tasks.
+   */
+  public function testGetSearchTasksIncludesStandaloneContributionTasks(): void {
+    $invoicing = \Civi::settings()->get('invoicing');
+    \Civi::settings()->set('invoicing', 1);
+    \CRM_Contribute_Task::$_tasks = [];
+    try {
+      $tasks = SearchDisplay::getSearchTasks(FALSE)
+        ->setSavedSearch([
+          'api_entity' => 'Contribution',
+          'api_params' => ['version' => 4, 'select' => ['id']],
+        ])
+        ->setDisplay(['type' => 'table', 'label' => __FUNCTION__, 'settings' => ['actions' => TRUE]])
+        ->execute()->indexBy('name');
+    }
+    finally {
+      \Civi::settings()->set('invoicing', $invoicing);
+      \CRM_Contribute_Task::$_tasks = [];
+    }
+
+    $expected = [
+      \CRM_Contribute_Task::BATCH_UPDATE => 'update',
+      \CRM_Contribute_Task::TASK_EMAIL => 'email',
+      \CRM_Contribute_Task::UPDATE_STATUS => 'payment',
+      \CRM_Contribute_Task::PDF_INVOICE => 'invoice',
+    ];
+    foreach ($expected as $taskId => $key) {
+      $this->assertArrayHasKey('contribution.' . $taskId, (array) $tasks);
+      $this->assertSame("'civicrm/contribute/task?reset=1&task_item=$key'", $tasks['contribution.' . $taskId]['crmPopup']['path']);
+    }
+  }
+
   public function testGetSearchTasksForFacadeIncludesParentTasks(): void {
     $this->tasksListener = function ($e) {
       $e->tasks['Contact']['testContactTask'] = ['title' => 'Test Contact Task'];
