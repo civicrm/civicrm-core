@@ -60,13 +60,15 @@ class CRM_Contact_Import_Form_Preview extends CRM_Import_Form_Preview {
     $this->addElement('text', 'newTagName', ts('Tag'), CRM_Core_DAO::getAttribute('CRM_Core_DAO_Tag', 'name'));
     $this->addElement('text', 'newTagDesc', ts('Description'), CRM_Core_DAO::getAttribute('CRM_Core_DAO_Tag', 'description'));
 
-    $tag = CRM_Core_DAO_EntityTag::buildOptions('tag_id', 'get');
-    if (!empty($tag)) {
-      $this->addElement('select', 'tag', ts('Tag imported records'), $tag, [
-        'multiple' => 'multiple',
-        'class' => 'crm-select2',
+    $tags = CRM_Core_BAO_Tag::getColorTags('civicrm_contact');
+    if (!empty($tags)) {
+      $this->add('select2', 'tag', ts('Tag imported records'), $tags, FALSE, [
+        'placeholder' => ts('- select -'),
+        'multiple' => TRUE,
       ]);
     }
+    // Tags in tagsets are offered in separate fields, as on the contact edit form.
+    CRM_Core_Form_Tag::buildQuickForm($this, CRM_Core_BAO_Tag::getTagSet('civicrm_contact'), 'civicrm_contact', NULL, TRUE, FALSE, 'contact_taglist');
 
     $this->addFormRule(['CRM_Contact_Import_Form_Preview', 'formRule'], $this);
 
@@ -106,6 +108,30 @@ class CRM_Contact_Import_Form_Preview extends CRM_Import_Form_Preview {
     }
 
     return empty($errors) ? TRUE : $errors;
+  }
+
+  /**
+   * Get the IDs of the existing tags selected for the imported contacts.
+   *
+   * Combines the main tag field with the tagset fields. Both are select2
+   * elements, which submit comma-separated strings of tag IDs.
+   *
+   * @return int[]
+   */
+  private function getSelectedTagIDs(): array {
+    $values = array_merge(
+      [(string) $this->getSubmittedValue('tag')],
+      array_values((array) $this->getSubmittedValue('contact_taglist'))
+    );
+    $tagIDs = [];
+    foreach ($values as $value) {
+      foreach (explode(',', (string) $value) as $tagID) {
+        if ((int) $tagID > 0) {
+          $tagIDs[(int) $tagID] = (int) $tagID;
+        }
+      }
+    }
+    return array_values($tagIDs);
   }
 
   /**
@@ -149,7 +175,7 @@ class CRM_Contact_Import_Form_Preview extends CRM_Import_Form_Preview {
         'notAdded' => 0,
       ];
     }
-    $tagsToAdd = (array) $this->getSubmittedValue('tag');
+    $tagsToAdd = $this->getSelectedTagIDs();
     foreach ($tagsToAdd as $tagID) {
       // This is a convenience for now - really url & name should be determined at
       // presentation stage - ie the summary screen. The only info we are really
