@@ -1,3 +1,9 @@
 <div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="label" defn="{label: 'Label', search_operator: 'CONTAINS', input_attrs: {}}" />
+    <af-field name="name" defn="{label: 'Name', search_operator: 'CONTAINS', input_attrs: {}}" />
+    <af-field name="value" defn="{label: 'Value', search_operator: '=', expose_operator: true, operators: ['=', '!=', 'CONTAINS', 'NOT CONTAINS', 'LIKE'], input_attrs: {}}" />
+    <af-field name="is_active" defn="{input_type: 'Radio', label: 'Enabled'}" />
+  </div>
   <crm-search-display-table search-name="Administer_Option_Values" display-name="Option_Values_Table" filters="{option_group_id: routeParams.gid}"></crm-search-display-table>
 </div>
