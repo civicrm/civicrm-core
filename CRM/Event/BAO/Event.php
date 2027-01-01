@@ -2328,4 +2328,17 @@ WHERE  ce.loc_block_id = $locBlockId";
     return $val;
   }
 
+  /**
+   * Are the participant statuses needed for the approval flow all enabled?
+   *
+   * They ship disabled, so events can only be set to require approval once
+   * they have been enabled.
+   *
+   * @internal
+   */
+  public static function isApprovalFlowEnabled(): bool {
+    $activeStatuses = array_column(\Civi::entity('Participant')->getOptions('status_id'), 'name');
+    return !array_diff(['Awaiting approval', 'Pending from approval', 'Rejected'], $activeStatuses);
+  }
+
 }
