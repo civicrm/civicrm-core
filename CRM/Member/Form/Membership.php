@@ -1071,6 +1071,8 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    * @throws \CRM_Core_Exception
    */
   public function submit(): void {
+    // Check before any writes (billing address, contribution, etc.) can happen.
+    $this->assertMembershipContactIsConsistent();
     $this->storeContactFields($this->getSubmittedValues());
     $this->beginPostProcess();
 
@@ -1539,6 +1541,40 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   }
 
   /**
+   * Ensure the submitted member contact is consistent with the given membership.
+   *
+   * The membership id (CRM/Member/Form.php::getMembershipID) comes from the
+   * url while the member contact comes from the submitted values. If the
+   * given id belongs to a different contact then they refer to different
+   * records, and treating the submission as an update would silently
+   * reassign an existing membership to an unrelated contact and overwrite
+   * its dates and status (dev/core#7051).
+   *
+   * Only users who may edit all contacts may deliberately reassign the
+   * member of an existing membership, mirroring the rule that applies when
+   * contact_id is altered through the api (CRM_Contact_AccessTrait).
+   *
+   * @internal
+   * @return void
+   * @throws \CRM_Core_Exception
+   */
+  protected function assertMembershipContactIsConsistent(): void {
+    $id = $this->getMembershipID();
+    if (!$id) {
+      return;
+    }
+    $storedContactID = (int) CRM_Core_DAO::getFieldValue('CRM_Member_DAO_Membership', $id, 'contact_id');
+    if (!$storedContactID || $storedContactID === $this->getMembershipContactID()) {
+      return;
+    }
+    if (!CRM_Core_Permission::check('edit all contacts')) {
+      throw new CRM_Core_Exception(ts('Membership %1 already belongs to contact %2 and cannot be reassigned to %3 without "edit all contacts" permission. If the intention is to add a new membership, submit the form without the out-of-date membership id in the url.', [
+        1 => $id, 2 => $storedContactID, 3 => $this->getMembershipContactID(),
+      ]));
+    }
+  }
+
+  /**
    * Get values that should be passed to all membership create actions.
    *
    * These parameters are generic to all memberships created from the form,
@@ -1673,6 +1709,12 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    * is only given where there is specific test cover.
    */
   public function getMembershipID(): ?int {
+    // An add request must never reuse a membership id from the request, even if
+    // one is present in the url (eg. a stale link or browser history). Otherwise
+    // the add would silently update that existing membership instead.
+    if ($this->_action & CRM_Core_Action::ADD) {
+      return $this->_membershipIDs[0] ?? NULL;
+    }
     return parent::getMembershipID() ?: ($this->_membershipIDs[0] ?? NULL);
   }
 
