@@ -75,6 +75,19 @@ class CRM_Utils_MoneyTest extends CiviUnitTestCase {
   }
 
   /**
+   * Test formatting when no thousand separator is configured.
+   *
+   * @see https://lab.civicrm.org/dev/core/-/work_items/7016
+   */
+  public function testFormatNoThousandSeparator(): void {
+    Civi::settings()->set('partial_locales', FALSE);
+    $this->setMonetaryThousandSeparator('');
+    $this->setMonetaryDecimalPoint(',');
+    $this->assertSame('8950,37', CRM_Utils_Money::formatLocaleNumericRoundedByCurrency(8950.3678, 'NZD'));
+    $this->assertStringContainsString('8950,37', CRM_Utils_Money::format(8950.3678, 'USD'));
+  }
+
+  /**
    * Test rounded by currency function with specified precision.
    *
    * @param string $thousandSeparator
