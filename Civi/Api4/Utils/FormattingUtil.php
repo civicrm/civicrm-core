@@ -341,7 +341,7 @@ class FormattingUtil {
         // Evaluate pseudoconstant suffixes
         $fieldOptions = NULL;
         if (isset($value) && $columnMeta[$key]['suffix']) {
-          $fieldOptions = self::getPseudoconstantList($field, $fieldName, $rawValues, $action);
+          $fieldOptions = self::getColumnOptions($columnMeta[$key], $rawValues, $action);
           $dataType = NULL;
         }
         // Store contact_type value before replacing pseudoconstant (e.g. transforming it to contact_type:label)
@@ -380,6 +380,16 @@ class FormattingUtil {
    * @throws \CRM_Core_Exception
    */
   public static function getFieldOptions(array $field, array $values = [], bool $includeDisabled = FALSE, bool $checkPermissions = FALSE, ?int $userId = NULL): ?array {
+    [$entityName, $fieldName] = self::getOptionsSource($field);
+    return \Civi::entity($entityName)->getOptions($fieldName, $values, $includeDisabled, $checkPermissions, $userId);
+  }
+
+  /**
+   * Get the entity and field which hold the options of an api field.
+   *
+   * @return string[]
+   */
+  private static function getOptionsSource(array $field): array {
     $fieldName = $field['name'];
     $entityName = $field['entity'];
     $customGroupName = CoreUtil::getCustomGroupName($entityName);
@@ -391,9 +401,57 @@ class FormattingUtil {
     else {
       $entityName = CoreUtil::resolveFacade($entityName);
     }
+    return [$entityName, $fieldName];
+  }
 
-    $entity = \Civi::entity($entityName);
-    return $entity->getOptions($fieldName, $values, $includeDisabled, $checkPermissions, $userId);
+  /**
+   * Get the option list for one column of one row of output.
+   *
+   * Gives what getPseudoconstantList() does, without loading the list again for every row.
+   *
+   * @param array $columnMeta
+   *   Holds what is reused from one row to the next.
+   * @param array $rawValues
+   *   Values of the row
+   * @param string $action
+   * @return array
+   * @throws \CRM_Core_Exception
+   */
+  private static function getColumnOptions(array &$columnMeta, array $rawValues, string $action): array {
+    $field = $columnMeta['field'];
+    $fieldName = $columnMeta['name'];
+    $valueType = $columnMeta['suffix'];
+    if (!isset($columnMeta['optionsLoader'])) {
+      $columnMeta['optionsLoader'] = FALSE;
+      // Suffixes which cannot be written are left to getPseudoconstantList() to refuse
+      if ($action !== 'create' || isset(self::$pseudoConstantContexts[$valueType])) {
+        try {
+          [$optionsEntity, $optionsField] = self::getOptionsSource($field);
+          $columnMeta['optionsLoader'] = \Civi::entity($optionsEntity)->getOptionsLoader($optionsField, TRUE);
+        }
+        catch (\CRM_Core_Exception $e) {
+          // Entity not in Civi (api-only)
+        }
+      }
+    }
+    $options = NULL;
+    if ($columnMeta['optionsLoader']) {
+      $entityValues = self::filterByPath($rawValues, self::removeSuffix($fieldName), $field['name']);
+      try {
+        $options = $columnMeta['optionsLoader']->getOptions($entityValues);
+      }
+      catch (\CRM_Core_Exception $e) {
+        // Fallback below
+      }
+    }
+    if (!isset($options)) {
+      return self::getPseudoconstantList($field, $fieldName, $rawValues, $action);
+    }
+    // Most rows get the very same list, so its id => label map is not rebuilt each time
+    if (!isset($columnMeta['optionsMap']) || $columnMeta['optionsMap'][0] !== $options) {
+      $columnMeta['optionsMap'] = [$options, array_column($options, $valueType, 'id')];
+    }
+    return $columnMeta['optionsMap'][1];
   }
 
   /**

@@ -113,6 +113,16 @@ final class EntityProvider {
     return $this->getMetaProvider()->getOptions($fieldName, $values, $includeDisabled, $checkPermissions, $userId, $isView);
   }
 
+  /**
+   * Get the options of a field for many records, e.g. for every row of a query.
+   *
+   * @see \Civi\Schema\OptionsLoader
+   * @internal
+   */
+  public function getOptionsLoader(string $fieldName, bool $includeDisabled = FALSE, bool $checkPermissions = FALSE, ?int $userId = NULL, bool $isView = FALSE): OptionsLoader {
+    return new OptionsLoader($this->getMetaProvider(), $fieldName, $includeDisabled, $checkPermissions, $userId, $isView);
+  }
+
   public function writeRecords(array $records): array {
     return $this->getStorageProvider()->writeRecords($records);
   }

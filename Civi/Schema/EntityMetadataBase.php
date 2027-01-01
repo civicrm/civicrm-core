@@ -32,9 +32,16 @@ abstract class EntityMetadataBase implements EntityMetadataInterface {
   }
 
   public function getOptions(string $fieldName, array $values = [], bool $includeDisabled = FALSE, bool $checkPermissions = FALSE, ?int $userId = NULL, bool $isView = FALSE): ?array {
-    $field = \Civi::entity($this->entityName)->getField($fieldName);
-    $options = NULL;
-    $hookParams = [
+    $loaded = $this->loadOptions($fieldName, $values, $includeDisabled, $checkPermissions, $userId, $isView);
+    $options = $this->applyOptionsHook($fieldName, $loaded, $values, $includeDisabled, $checkPermissions, $userId, $isView);
+    return $this->finishOptions($fieldName, $options, $options !== $loaded);
+  }
+
+  /**
+   * The parameters given to option callbacks, condition providers and `hook_civicrm_fieldOptions`.
+   */
+  private function getOptionsParams(array $values, bool $includeDisabled, bool $checkPermissions, ?int $userId, bool $isView): array {
+    return [
       'entity' => $this->entityName,
       'context' => 'full',
       'values' => $values,
@@ -43,6 +50,20 @@ abstract class EntityMetadataBase implements EntityMetadataInterface {
       'user_id' => $userId,
       'is_view' => $isView,
     ];
+  }
+
+  /**
+   * First step of getOptions(): get the list from where the field says it is.
+   *
+   * @return array|null
+   *   Options keyed by id, as yet unseen by `hook_civicrm_fieldOptions`.
+   *
+   * @internal
+   */
+  public function loadOptions(string $fieldName, array $values, bool $includeDisabled, bool $checkPermissions, ?int $userId, bool $isView): ?array {
+    $field = \Civi::entity($this->entityName)->getField($fieldName);
+    $options = NULL;
+    $hookParams = $this->getOptionsParams($values, $includeDisabled, $checkPermissions, $userId, $isView);
     $field['pseudoconstant']['condition'] = (array) ($field['pseudoconstant']['condition'] ?? []);
     if (!empty($field['pseudoconstant']['condition_provider'])) {
       $this->addOptionConditionsFromProvider($fieldName, $field, $hookParams);
@@ -63,14 +84,96 @@ abstract class EntityMetadataBase implements EntityMetadataInterface {
     elseif (\CRM_Utils_Schema::getDataType($field) === 'Boolean') {
       $options = self::formatOptionValues(\CRM_Core_SelectValues::boolean());
     }
-    $preHookOptions = $options;
-    // Allow hooks to alter or overwrite the option list
+    return $options;
+  }
+
+  /**
+   * Second step of getOptions(): allow hooks to alter or overwrite the option list.
+   *
+   * @internal
+   */
+  public function applyOptionsHook(string $fieldName, ?array $options, array $values, bool $includeDisabled, bool $checkPermissions, ?int $userId, bool $isView): ?array {
+    $hookParams = $this->getOptionsParams($values, $includeDisabled, $checkPermissions, $userId, $isView);
     \CRM_Utils_Hook::fieldOptions($this->entityName, $fieldName, $options, $hookParams);
+    return $options;
+  }
+
+  /**
+   * Last step of getOptions(): put the list in its returned form.
+   *
+   * @param string $fieldName
+   * @param array|null $options
+   * @param bool $wasAltered
+   *   Did a hook change the list?
+   *
+   * @internal
+   */
+  public function finishOptions(string $fieldName, ?array $options, bool $wasAltered): ?array {
+    if (!isset($options)) {
+      return NULL;
+    }
     // If options were altered via hook, re-normalize the format
-    if ($preHookOptions !== $options && is_array($options)) {
+    if ($wasAltered) {
       $options = self::formatOptionValues($options);
     }
-    return isset($options) ? array_values($options) : NULL;
+    return $this->postProcessOptions($fieldName, array_values($options));
+  }
+
+  /**
+   * Allows an entity to reorder or relabel a finished option list.
+   *
+   * @param string $fieldName
+   * @param array $options
+   * @return array
+   */
+  protected function postProcessOptions(string $fieldName, array $options): array {
+    return $options;
+  }
+
+  /**
+   * Which other values of a record does loadOptions() read to get the options of this field?
+   *
+   * Only a `callback` or `condition_provider` can read them, and only if its signature
+   * accepts the parameters holding them. What such a function reads is then taken from:
+   * - `depends_on` in the field's pseudoconstant: the names of the values it reads,
+   *   e.g. `[]` if it only reads settings.
+   * - Otherwise the chain of control fields: e.g. a state depends on the country, and so
+   *   a county depends on both. These functions may look up a value which is not given.
+   *
+   * Records with the same values for these get the same list from loadOptions().
+   * This says nothing of `hook_civicrm_fieldOptions`, which may read anything.
+   *
+   * @return array<string, bool>|null
+   *   [name of value => is it looked up from the record when not given].
+   *   NULL if what the list depends on is unknown.
+   *
+   * @internal
+   */
+  public function getOptionsDependencies(string $fieldName): ?array {
+    $entity = \Civi::entity($this->entityName);
+    $field = $entity->getField($fieldName);
+    $pseudoconstant = $field['pseudoconstant'] ?? [];
+    $readsValues = FALSE;
+    // The values are in the 2nd argument of a callback and in the 3rd of a condition_provider
+    foreach (['callback' => 2, 'condition_provider' => 3] as $type => $position) {
+      if (!empty($pseudoconstant[$type])) {
+        $function = new \ReflectionFunction(\Closure::fromCallable(Resolver::singleton()->get($pseudoconstant[$type])));
+        $readsValues = $readsValues || $function->isVariadic() || $function->getNumberOfParameters() >= $position;
+      }
+    }
+    if (!$readsValues) {
+      return [];
+    }
+    if (isset($pseudoconstant['depends_on'])) {
+      return array_fill_keys($pseudoconstant['depends_on'], FALSE);
+    }
+    $controlFields = [];
+    while (!empty($field['input_attrs']['control_field']) && !isset($controlFields[$field['input_attrs']['control_field']])) {
+      $controlFieldName = $field['input_attrs']['control_field'];
+      $controlFields[$controlFieldName] = TRUE;
+      $field = $entity->getField($controlFieldName);
+    }
+    return $controlFields ?: NULL;
   }
 
   private function addOptionConditionsFromACL(array &$field, ?int $userId): void {

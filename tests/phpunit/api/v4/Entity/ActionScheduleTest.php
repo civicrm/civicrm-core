@@ -106,4 +106,39 @@ class ActionScheduleTest extends Api4TestBase {
     $this->assertSame('Changed by an administrator', ActionSchedule::get(FALSE)->addWhere('id', '=', $activityReminder['id'])->execute()->single()['title']);
   }
 
+  /**
+   * The statuses of a reminder depend on what it is a reminder of, so rows of one result have different lists.
+   */
+  public function testStatusLabelsFollowTheMappingOfEachRow(): void {
+    $mappingOfStatus = [
+      'Scheduled' => \CRM_Activity_ActionMapping::ACTIVITY_MAPPING_ID,
+      'Registered' => \CRM_Event_ActionMapping::EVENT_TYPE_MAPPING_ID,
+    ];
+    $idOfStatus = [];
+    foreach ($mappingOfStatus as $statusLabel => $mappingId) {
+      $getOptions = fn(string $fieldName) => \Civi::entity('ActionSchedule')->getOptions($fieldName, ['mapping_id' => $mappingId], TRUE);
+      $idOfStatus[$statusLabel] = $this->createTestRecord('ActionSchedule', [
+        'mapping_id' => $mappingId,
+        'entity_value' => [$getOptions('entity_value')[0]['id']],
+        'entity_status' => [array_column($getOptions('entity_status'), 'id', 'label')[$statusLabel]],
+        'absolute_date' => '2026-12-01',
+        'is_active' => FALSE,
+      ])['id'];
+    }
+    $expected = [];
+    foreach ($idOfStatus as $statusLabel => $id) {
+      $expected[$id] = [$statusLabel];
+    }
+
+    // With the mapping in the row, and with it left for the option callback to look up
+    foreach ([['mapping_id', 'entity_value', 'entity_status:label'], ['entity_status:label']] as $select) {
+      $labels = ActionSchedule::get(FALSE)
+        ->addWhere('id', 'IN', $idOfStatus)
+        ->setSelect($select)
+        ->addSelect('id')
+        ->execute()->column('entity_status:label', 'id');
+      $this->assertSame($expected, $labels, implode(', ', $select));
+    }
+  }
+
 }

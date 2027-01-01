@@ -64,6 +64,7 @@ return [
       'serialize' => CRM_Core_DAO::SERIALIZE_SEPARATOR_BOOKEND,
       'pseudoconstant' => [
         'callback' => ['CRM_Core_SelectValues', 'permissions'],
+        'depends_on' => [],
       ],
     ],
     'is_active' => [
