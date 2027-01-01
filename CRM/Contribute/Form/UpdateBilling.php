@@ -195,11 +195,8 @@ class CRM_Contribute_Form_UpdateBilling extends CRM_Contribute_Form_Contribution
     $processorParams['amount'] = $this->getSubscriptionDetails()->amount;
     $processorParams['contributionRecurID'] = $this->getContributionRecurID();
     $message = '';
-    $updateSubscription = $this->getPaymentProcessorObject()->updateSubscriptionBillingInfo($message, $processorParams);
-    if (is_a($updateSubscription, 'CRM_Core_Error')) {
-      CRM_Core_Error::displaySessionError($updateSubscription);
-    }
-    elseif ($updateSubscription) {
+    $isUpdated = $this->getPaymentProcessorObject()->updateSubscriptionBillingInfo($message, $processorParams) === TRUE;
+    if ($isUpdated) {
       $ctype = CRM_Core_DAO::getFieldValue('CRM_Contact_DAO_Contact', $this->getSubscriptionDetails()->contact_id, 'contact_type');
       CRM_Contact_BAO_Contact::createProfileContact($params,
         $fields,
@@ -336,7 +333,7 @@ class CRM_Contribute_Form_UpdateBilling extends CRM_Contribute_Form_Contribution
       CRM_Core_Session::setStatus($status, $msgTitle, $msgType);
     }
     elseif (!$userID) {
-      $result = (int) ($updateSubscription && isset($ctype));
+      $result = (int) $isUpdated;
       if (isset($tplParams)) {
         $tplParams['status'] = $status ?? '';
         $session->set('resultParams', $tplParams);

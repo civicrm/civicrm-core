@@ -368,6 +368,14 @@ class CRM_Core_Payment_Dummy extends CRM_Core_Payment {
     return $string . '_' . $trxn_id . '_' . uniqid();
   }
 
+  /**
+   * Update the billing details for a recurring contribution.
+   *
+   * @param string $message
+   * @param array $params
+   *
+   * @return bool
+   */
   public function updateSubscriptionBillingInfo(&$message = '', $params = []) {
     $message = ts('Recurring Contribution Updated');
     return TRUE;

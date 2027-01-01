@@ -437,6 +437,10 @@ abstract class CRM_Core_Payment {
    * If the processor returns true then it must be possible to update billing info from within CiviCRM
    * that will be updated at the payment processor.
    *
+   * Processors support this by implementing
+   * updateSubscriptionBillingInfo(&$message, $params), which returns TRUE if
+   * the details were updated, or throws a PaymentProcessorException.
+   *
    * @return bool
    */
   protected function supportsUpdateSubscriptionBillingInfo() {
