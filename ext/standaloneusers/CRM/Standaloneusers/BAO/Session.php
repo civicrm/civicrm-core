@@ -11,8 +11,25 @@ class CRM_Standaloneusers_BAO_Session extends CRM_Standaloneusers_DAO_Session {
    */
   public static function deleteExpired($db, $expiration_date) {
     $table_name = self::getTableName();
-    $stmt = $db->prepare("DELETE FROM $table_name WHERE last_accessed < ?");
-    $db->execute($stmt, $expiration_date);
+    // last_accessed has no index, so a DELETE by date locks every row and
+    // deadlocks with requests that store their session. Lock expired rows only.
+    // From 1000 IDs on, MariaDB turns an IN list into a join that scans the table.
+    $batch_size = 500;
+    $last_id = 0;
+    do {
+      $stmt = $db->prepare("SELECT id FROM $table_name WHERE id > ? AND last_accessed < ? ORDER BY id LIMIT $batch_size");
+      $result = $db->execute($stmt, [$last_id, $expiration_date]);
+      $ids = [];
+      while ($row = $result->fetchRow(DB_FETCHMODE_ASSOC)) {
+        $ids[] = $last_id = (int) $row['id'];
+      }
+      if ($ids) {
+        // The optimizer may prefer a full scan, which locks every row. Index
+        // hints are only allowed in the multi-table form of DELETE.
+        $stmt = $db->prepare("DELETE s FROM $table_name s FORCE INDEX (PRIMARY) WHERE s.id IN (" . implode(',', $ids) . ") AND s.last_accessed < ?");
+        $db->execute($stmt, $expiration_date);
+      }
+    } while (count($ids) === $batch_size);
   }
 
   /**
