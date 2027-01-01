@@ -217,7 +217,7 @@ class CRM_Mailing_MailingUnsubscribeTest extends CiviUnitTestCase {
     $params = $this->getMailingLinkParams('resubscribe', $mailUtil->getMostRecentEmail());
     $page = $this->getTestPage('CRM_Mailing_Page_Resubscribe', $params);
     $page->run();
-    $confirmParams = $this->getMailingLinkParams('resubscribe', $page->getTemplateVariable('confirmURL'));
+    $confirmParams = $this->getMailingLinkParams('resubscribe', CRM_Core_Smarty::singleton()->getTemplateVars('confirmURL'));
     // getTestPage() adds to $_REQUEST, which would hide a parameter missing from the confirm link.
     $_REQUEST = [];
     $this->getTestPage('CRM_Mailing_Page_Resubscribe', $confirmParams)->run();
