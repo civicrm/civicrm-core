@@ -91,19 +91,16 @@ class ContributionRecurUpdateAmountTest extends \CiviUnitTestCase {
       $orderAPI = Order::create(FALSE)
         ->setContributionValues([
           'receive_date' => date('YmdHis'),
-          // trxn_date is necessary for membership date calcs.
-          'trxn_date' => date('YmdHis'),
           'trxn_id' => 'testtrxnid' . $recur['id'],
           'total_amount' => $recur['amount'],
           'contact_id' => $contactID,
           'payment_instrument_id' => $paymentInstrumentID,
           'currency' => 'USD',
           'financial_type_id' => $financialTypeID,
-          'is_email_receipt' => FALSE,
           'is_test' => FALSE,
           'contribution_recur_id' => $recurID,
           'contribution_status_id' => 'Pending',
-          'contribution_source' => 'my test description',
+          'source' => 'my test description',
         ]);
 
       $lineItem = [

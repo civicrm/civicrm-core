@@ -322,18 +322,26 @@ class api_v3_EventTest extends CiviUnitTestCase {
     $this->_apiversion = $version;
     // create a loc block and an event for that loc block.
     $eventParams = $this->_params;
-    $eventParams['loc_bloc_id'] = '$value.id';
+    $eventParams['loc_block_id'] = '$value.id';
+    $address = [
+      'street_address' => 'Kipdorp 24',
+      'postal_code' => '2000',
+      'city' => 'Antwerpen',
+      'country_id' => '1020',
+      'location_type_id' => $this->getLocationTypeID('Home'),
+    ];
     $locBlockParams = [
-      'address' => [
-        'street_address' => 'Kipdorp 24',
-        'postal_code' => '2000',
-        'city' => 'Antwerpen',
-        'country_id' => '1020',
-        'location_type_id' => $this->getLocationTypeID('Home'),
-      ],
       'api.Event.create' => $eventParams,
       'sequential' => 1,
     ];
+    if ($version === 3) {
+      $locBlockParams['address'] = $address;
+    }
+    else {
+      foreach ($address as $field => $value) {
+        $locBlockParams['address_id.' . $field] = $value;
+      }
+    }
     $createResult = $this->callAPISuccess('LocBlock', 'create', $locBlockParams);
     $locBlockId = $createResult['id'];
     $eventId = $createResult['values'][0]['api.Event.create']['id'];
@@ -726,13 +734,12 @@ class api_v3_EventTest extends CiviUnitTestCase {
   public function testDeleteWithExistingParticipant($version) {
     $this->_apiversion = $version;
     $contactID = $this->individualCreate();
-    $this->participantCreate(
-      [
-        'contactID' => $contactID,
-        'eventID' => $this->_eventIds[0],
-      ]
-    );
+    $participantID = $this->participantCreate([
+      'contact_id' => $contactID,
+      'event_id' => $this->_eventIds[0],
+    ]);
     $this->callAPISuccess('Event', 'Delete', ['id' => $this->_eventIds[0]]);
+    $this->assertSame(0, \Civi\Api4\Participant::get(FALSE)->addWhere('id', '=', $participantID)->execute()->count());
   }
 
   /**

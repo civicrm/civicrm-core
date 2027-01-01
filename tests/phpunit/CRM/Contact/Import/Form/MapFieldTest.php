@@ -402,7 +402,6 @@ class CRM_Contact_Import_Form_MapFieldTest extends CiviUnitTestCase {
     $this->createCustomGroupWithFieldOfType(['title' => 'My Field']);
     $mapping = $this->createTestEntity('Mapping', [
       'name' => 'my test',
-      'label' => 'Special custom',
       'mapping_type_id:name' => 'Import Contact',
     ]);
     foreach (

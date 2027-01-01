@@ -428,7 +428,6 @@ class CRM_Contact_Page_AjaxTest extends CiviUnitTestCase {
     $groupId1 = $this->groupCreate();
     $groupId2 = $this->groupCreate([
       'name' => 'Test Group 2',
-      'domain_id' => 1,
       'title' => 'New Test Group2 Created',
       'description' => 'New Test Group2 Created',
       'is_active' => 1,

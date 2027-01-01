@@ -235,7 +235,7 @@ class SiteEmailLegacyOptionValueAdapter {
         $values['email'] = \CRM_Utils_Mail::pluckEmailFromHeader(rtrim($values['label']));
         $values['display_name'] = trim(explode('"', $values['label'])[1]);
       }
-      unset($values['label'], $values['value'], $values['option_group_id:name'], $values['option_group_id.name']);
+      unset($values['label'], $values['name'], $values['value'], $values['option_group_id:name'], $values['option_group_id.name']);
       $apiRequest->setValues($values);
     }
   }

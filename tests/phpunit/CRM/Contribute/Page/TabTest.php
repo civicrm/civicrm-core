@@ -84,13 +84,11 @@ class CRM_Contribute_Page_TabTest extends CiviUnitTestCase {
       'amount' => 10,
       'frequency_interval' => 'week',
       'start_date' => 'now',
-      'is_active' => TRUE,
       'contribution_status_id:name' => 'Pending',
     ], $recurParams))
       ->addChain(
         'contribution',
         Contribution::create()->setValues([
-          'contribution_id' => '$id',
           'financial_type_id:name' => 'Donation',
           'total_amount' => 60,
           'receive_date' => 'now',

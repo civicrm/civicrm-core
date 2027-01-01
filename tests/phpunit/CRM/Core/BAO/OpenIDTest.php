@@ -40,7 +40,6 @@ class CRM_Core_BAO_OpenIDTest extends CiviUnitTestCase {
       'id' => $openId,
       'contact_id' => $contactId,
       'openid' => $openIdURL,
-      'is_bulkmail' => 1,
       'allowed_to_login' => 1,
     ];
 

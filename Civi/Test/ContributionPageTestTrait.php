@@ -83,13 +83,13 @@ trait ContributionPageTestTrait {
     if (!array_key_exists('payment_processor', $contributionPageValues)) {
       $this->createTestEntity('PaymentProcessor', [
         'name' => 'dummy',
-        'label' => 'Dummy',
+        'title' => 'Dummy',
         'payment_processor_type_id:name' => 'Dummy',
         'frontend_title' => 'Dummy Front end',
       ], 'dummy');
       $this->createTestEntity('PaymentProcessor', [
         'name' => 'dummy',
-        'label' => 'Dummy Test',
+        'title' => 'Dummy Test',
         'payment_processor_type_id:name' => 'Dummy',
         'frontend_title' => 'Dummy Front end (test)',
         'is_test' => TRUE,
@@ -354,7 +354,6 @@ trait ContributionPageTestTrait {
           'domain_id' => 1,
           'financial_type_id:name' => 'Member Dues',
           'is_active' => 1,
-          'sequential' => 1,
           'minimum_fee' => 100,
           'visibility' => 'Public',
         ]);
@@ -367,7 +366,6 @@ trait ContributionPageTestTrait {
           'label' => 'Membership Amount',
           'amount' => $membershipType['minimum_fee'],
           'financial_type_id:name' => 'Member Dues',
-          'format.only_id' => TRUE,
           'membership_type_id' => $membershipType['id'],
           'price_field_id' => $priceField['id'],
         ], $name);
@@ -537,7 +535,7 @@ trait ContributionPageTestTrait {
    */
   protected function membershipTypeCreateFree(): void {
     $this->createTestEntity('MembershipType', [
-      'min_amount' => 0,
+      'minimum_fee' => 0,
       'name' => 'Free',
       'duration_unit' => 'year',
       'duration_interval' => 1,
@@ -545,7 +543,6 @@ trait ContributionPageTestTrait {
       'member_of_contact_id' => \CRM_Core_BAO_Domain::getDomain()->contact_id,
       'financial_type_id:name' => 'Member Dues',
       'is_active' => 1,
-      'sequential' => 1,
       'visibility' => 'Public',
     ], 'free');
   }

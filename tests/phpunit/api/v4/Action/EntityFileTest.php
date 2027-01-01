@@ -140,11 +140,11 @@ class EntityFileTest extends Api4TestBase implements TransactionalInterface, Hoo
 
     $fileTag = $this->createTestRecord('Tag', [
       'used_for' => 'civicrm_file',
-      'title' => uniqid(),
+      'label' => uniqid(),
     ]);
     $activityTag = $this->createTestRecord('Tag', [
       'used_for' => 'civicrm_activity',
-      'title' => uniqid(),
+      'label' => uniqid(),
     ]);
 
     $activityEntityTag = $this->createTestRecord('EntityTag', [

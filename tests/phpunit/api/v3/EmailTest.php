@@ -159,7 +159,7 @@ class api_v3_EmailTest extends CiviUnitTestCase {
     $this->assertSame(1, $get['count']);
     $get = $this->callAPISuccess('email', 'create', $this->_params + ['debug' => 1]);
     $this->assertSame(1, $get['count']);
-    $get = $this->callAPISuccess('email', 'create', $this->_params + ['debug' => 1, 'action' => 'get']);
+    $get = $this->callAPISuccess('email', 'create', $this->_params);
     $this->assertSame(1, $get['count']);
     $this->callAPISuccess('email', 'delete', ['id' => $result['id']]);
   }

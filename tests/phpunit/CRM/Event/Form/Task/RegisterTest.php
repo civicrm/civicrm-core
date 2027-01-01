@@ -59,7 +59,7 @@ class CRM_Event_Form_Task_RegisterTest extends CiviUnitTestCase {
         'duplicate' => FALSE,
       ],
       'cancelled' => [
-        'participant_values' => ['participant_status_id.name' => 'Cancelled'],
+        'participant_values' => ['status_id:name' => 'Cancelled'],
         // @todo - TRUE is existing behaviour but it might be better to change the behaviour.
         'duplicate' => TRUE,
       ],

@@ -128,7 +128,6 @@ class CRM_Member_Form_MembershipView extends CRM_Core_Form {
           'campaign_id' => $owner['campaign_id'] ?? NULL,
           'status_id' => $owner['status_id'],
           'skipStatusCal' => TRUE,
-          'createActivity' => TRUE,
         ];
         Membership::save(FALSE)->addRecord($params)->execute();
         $relatedDisplayName = CRM_Contact_BAO_Contact::displayName($params['contact_id']);

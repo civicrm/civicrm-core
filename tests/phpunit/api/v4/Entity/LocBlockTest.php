@@ -67,6 +67,12 @@ class LocBlockTest extends Api4TestBase implements TransactionalInterface {
       ->execute()->column('id');
 
     $this->assertEquals([$locBlock1['email_id']], $email1);
+
+    // Block 1 no longer shows either email; block 2 keeps the shared one
+    $voidedBlock = $this->getTestRecord('LocBlock', $locBlock1['id']);
+    $this->assertNull($voidedBlock['email_id']);
+    $this->assertNull($voidedBlock['email_2_id']);
+    $this->assertSame($locBlock1['email_id'], $this->getTestRecord('LocBlock', $locBlock2['id'])['email_id']);
   }
 
   public function testLocBlockWithBlankValues(): void {
@@ -86,7 +92,7 @@ class LocBlockTest extends Api4TestBase implements TransactionalInterface {
     // Update with a 2nd blank email & an address
     LocBlock::update(FALSE)
       ->addWhere('id', '=', $locBlockId)
-      ->addValue('email2_id.email', '')
+      ->addValue('email_2_id.email', '')
       ->addValue('address_id.street_address', '123')
       ->execute();
 
@@ -96,6 +102,7 @@ class LocBlockTest extends Api4TestBase implements TransactionalInterface {
     $this->assertSame('123', $updatedLocBlock['address_id.street_address']);
     $this->assertNull($updatedLocBlock['phone_id.phone']);
     $this->assertNull($updatedLocBlock['email_id.email']);
+    $this->assertNull($updatedLocBlock['email_2_id']);
   }
 
 }

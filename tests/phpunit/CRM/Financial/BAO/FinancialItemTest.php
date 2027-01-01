@@ -44,7 +44,6 @@ class CRM_Financial_BAO_FinancialItemTest extends CiviUnitTestCase {
       'contact_id' => $this->individualCreate(),
       'total_amount' => $price,
       'financial_type_id:name' => 'Donation',
-      'is_active' => 1,
     ]);
 
     $lineItem = new CRM_Price_BAO_LineItem();

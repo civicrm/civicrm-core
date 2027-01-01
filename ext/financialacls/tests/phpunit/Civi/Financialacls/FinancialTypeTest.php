@@ -101,7 +101,6 @@ class FinancialTypeTest extends BaseTestClass {
       'options_per_line' => 1,
       'price_set_id' => $priceSetID,
       'is_enter_qty' => 1,
-      'financial_type_id:name' => 'Donation',
     ];
     $priceFieldID = PriceField::create()
       ->setValues($paramsField)
