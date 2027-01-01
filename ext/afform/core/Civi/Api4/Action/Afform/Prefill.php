@@ -9,9 +9,20 @@ namespace Civi\Api4\Action\Afform;
  */
 class Prefill extends AbstractProcessor {
 
+  /**
+   * When the draft used to fill this form was saved, if any.
+   *
+   * @var string|null
+   */
+  private $_draftDate;
+
   protected function processForm() {
     $entityValues = $this->_entityValues;
-    return \CRM_Utils_Array::makeNonAssociative($entityValues, 'name', 'values');
+    $result = \CRM_Utils_Array::makeNonAssociative($entityValues, 'name', 'values');
+    if ($this->_draftDate) {
+      $result[] = ['name' => '_draft', 'date' => $this->_draftDate];
+    }
+    return $result;
   }
 
   protected function loadEntities() {
@@ -26,11 +37,17 @@ class Prefill extends AbstractProcessor {
       // Restore saved draft
       elseif (\CRM_Core_Session::getLoggedInContactID()) {
         $afformSubmission = \Civi\Api4\AfformSubmission::get(FALSE)
-          ->addSelect('data')
+          ->addSelect('data', 'submission_date')
           ->addWhere('contact_id', '=', \CRM_Core_Session::getLoggedInContactID())
           ->addWhere('afform_name', '=', $this->name)
           ->addWhere('status_id:name', '=', 'Draft')
           ->execute()->first();
+        // Ignore a draft started with other args, e.g. an activity for a different contact.
+        // Loose comparison, as key order and int vs string are not significant.
+        if (($afformSubmission['data']['_args'] ?? []) != $this->args) {
+          $afformSubmission = NULL;
+        }
+        $this->_draftDate = $afformSubmission['submission_date'] ?? NULL;
       }
     }
     parent::loadEntities();
