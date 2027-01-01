@@ -92,17 +92,8 @@ class CRM_Contribute_Form_UpdateBilling extends CRM_Contribute_Form_Contribution
       }
       $fields["state_province-{$billingLocationID}"] = 1;
       $fields["country-{$billingLocationID}"] = 1;
-      $fields["email-{$billingLocationID}"] = 1;
-      $fields['email-Primary'] = 1;
 
       CRM_Core_BAO_UFGroup::setProfileDefaults($this->getSubscriptionDetails()->contact_id, $fields, $this->_defaults);
-
-      // use primary email address if billing email address is empty
-      if (empty($this->_defaults["email-{$billingLocationID}"]) &&
-        !empty($this->_defaults['email-Primary'])
-      ) {
-        $this->_defaults["email-{$billingLocationID}"] = $this->_defaults['email-Primary'];
-      }
 
       foreach ($names as $name) {
         if (!empty($this->_defaults[$name])) {

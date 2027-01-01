@@ -485,7 +485,6 @@ function _civicrm_api3_profile_getbillingpseudoprofile(&$params) {
       'billing_middle_name' => '',
       'billing_last_name' => '',
       'email-' . $locationTypeID => '',
-      'billing_email-' . $locationTypeID => '',
       'billing_city-' . $locationTypeID => '',
       'billing_postal_code-' . $locationTypeID => '',
       'billing_street_address-' . $locationTypeID => '',
@@ -530,16 +529,14 @@ function _civicrm_api3_profile_getbillingpseudoprofile(&$params) {
   }
 
   if (!empty($result['api.email.get.1']['count'])) {
-    $values['billing-email-' . $locationTypeID] = $result['api.email.get.1']['values'][0]['email'];
+    $values['email-' . $locationTypeID] = $result['api.email.get.1']['values'][0]['email'];
   }
   elseif (!empty($result['api.email.get.2']['count'])) {
-    $values['billing-email-' . $locationTypeID] = $result['api.email.get.2']['values'][0]['email'];
+    $values['email-' . $locationTypeID] = $result['api.email.get.2']['values'][0]['email'];
   }
   else {
-    $values['billing-email-' . $locationTypeID] = $result['email'];
+    $values['email-' . $locationTypeID] = $result['email'];
   }
-  // return both variants of email to reflect inconsistencies in form layer
-  $values['email-' . $locationTypeID] = $values['billing-email-' . $locationTypeID];
   return $values;
 }
 

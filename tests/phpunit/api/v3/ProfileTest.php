@@ -122,7 +122,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       "billing_state_province_id-$billingLocationTypeID" => '1021',
       "billing_country_id-$billingLocationTypeID" => '1228',
       "billing_postal_code-$billingLocationTypeID" => '90210',
-      "billing-email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
       "email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
     ], $result['Billing']);
   }
@@ -157,7 +156,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       "billing_city-$billingLocationTypeID" => '',
       "billing_state_province_id-$billingLocationTypeID" => '',
       "billing_country_id-$billingLocationTypeID" => '',
-      "billing-email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
       "email-$billingLocationTypeID" => 'abc1.xyz1@yahoo.com',
       "billing_postal_code-$billingLocationTypeID" => '',
     ], $result['Billing']);
@@ -199,7 +197,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       "billing_city-$billingLocationTypeID" => 'big city',
       "billing_state_province_id-$billingLocationTypeID" => '',
       "billing_country_id-$billingLocationTypeID" => '',
-      "billing-email-$billingLocationTypeID" => 'big@once.com',
       "email-$billingLocationTypeID" => 'big@once.com',
       "billing_postal_code-$billingLocationTypeID" => '',
     ], $result['values']['Billing']);
@@ -225,7 +222,6 @@ class api_v3_ProfileTest extends CiviUnitTestCase {
       "billing_city-$billingLocationTypeID" => '',
       "billing_state_province_id-$billingLocationTypeID" => '',
       "billing_country_id-$billingLocationTypeID" => '1228',
-      "billing_email-$billingLocationTypeID" => '',
       "email-$billingLocationTypeID" => '',
       "billing_postal_code-$billingLocationTypeID" => '',
     ], $result['Billing']);

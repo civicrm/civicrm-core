@@ -359,7 +359,7 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
 
     $defaults = [];
 
-    $contactID = $defaults['contact_id'] = $this->getContactID();
+    $defaults['contact_id'] = $this->getContactID();
     if ($this->getParticipantID()) {
       $ids = [];
       $params = ['id' => $this->_id];
@@ -404,21 +404,6 @@ class CRM_Event_Form_Participant extends CRM_Contribute_Form_AbstractEditPayment
         );
         if ($financialTypeID) {
           $defaults['financial_type_id'] = $financialTypeID;
-        }
-      }
-
-      if ($this->_mode) {
-        $fields["email-{$this->_bltID}"] = 1;
-        $fields['email-Primary'] = 1;
-
-        if ($contactID) {
-          CRM_Core_BAO_UFGroup::setProfileDefaults($contactID, $fields, $defaults);
-        }
-
-        if (empty($defaults["email-{$this->_bltID}"]) &&
-          !empty($defaults['email-Primary'])
-        ) {
-          $defaults["email-{$this->_bltID}"] = $defaults['email-Primary'];
         }
       }
 
