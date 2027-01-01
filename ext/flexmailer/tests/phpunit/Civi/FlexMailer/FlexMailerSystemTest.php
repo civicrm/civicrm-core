@@ -278,6 +278,23 @@ class FlexMailerSystemTest extends \CRM_Mailing_MailingSystemTestBase {
     ]);
   }
 
+  /**
+   * The mailing's Reply-To is sent even when it is the same as the From address.
+   */
+  public function testReplyToSameAsFrom(): void {
+    // _mut is private to the parent.
+    $mut = new \CiviMailUtils($this, TRUE);
+    $this->runMailingSuccess([
+      'subject' => 'Reply-To same as From',
+      'body_text' => 'Please just {action.unsubscribeUrl}',
+      'from_name' => 'Reply Test',
+      'from_email' => 'reply-test@example.org',
+      'replyto_email' => '"Reply Test" <reply-test@example.org>',
+      'override_verp' => TRUE,
+    ]);
+    $mut->checkAllMailLog(['Reply-To: "Reply Test" <reply-test@example.org>']);
+  }
+
   // ---- Boilerplate ----
 
   // The remainder of this class contains dummy stubs which make it easier to
