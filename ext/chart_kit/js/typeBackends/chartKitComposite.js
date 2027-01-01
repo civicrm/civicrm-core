@@ -15,7 +15,7 @@
       'x': {
         label: ts('X-Axis'),
         // prefer date/categorical
-        scaleTypes: ['date', 'numeric', 'categorical', 'integer'],
+        scaleTypes: ['date', 'numeric', 'categorical', 'integer', 'band'],
         reduceTypes: [],
         isDimension: true,
       },
