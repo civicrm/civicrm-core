@@ -12,7 +12,9 @@
 use Civi\Api4\Activity;
 use Civi\Api4\Address;
 use Civi\Api4\Domain;
+use Civi\Api4\Email;
 use Civi\Api4\EntityFile;
+use Civi\Api4\Order;
 
 /**
  *  Test APIv3 civicrm_contribute_* functions
@@ -415,6 +417,131 @@ class CRM_Contribute_Form_Task_InvoiceTest extends CiviUnitTestCase {
       ob_end_clean();
     }
     return FALSE;
+  }
+
+  /**
+   * Emailing a contribution's invoice copies the CC chosen on the form,
+   * in place of the contribution page's own cc and bcc.
+   */
+  public function testEmailCopiesFormCc(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionPage = $this->createTestEntity('ContributionPage', [
+      'title' => 'Invoice page',
+      'financial_type_id:name' => 'Donation',
+      'cc_receipt' => 'page.cc@example.org',
+      'bcc_receipt' => 'page.bcc@example.org',
+    ]);
+    $contributionID = $this->setupContribution([
+      'contact_id' => $contactID,
+      'contribution_page_id' => $contributionPage['id'],
+    ]);
+    $ccContactID = $this->individualCreate(['email' => 'cc.invoice@example.org'], 1);
+    $ccEmailID = Email::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('contact_id', '=', $ccContactID)
+      ->execute()->single()['id'];
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+      'cc_id' => (string) $ccEmailID,
+    ], [$contactID]);
+
+    $mails = $mut->getAllMessages('array');
+    $mut->stop();
+    $this->assertCount(1, $mails);
+    $this->assertMatchesRegularExpression('/^Cc: .*cc\.invoice@example\.org/m', $mails[0]['headers']);
+    $recipients = $mails[0]['headers'] . $mails[0]['recipient_email'];
+    $this->assertStringNotContainsString('page.cc@example.org', $recipients);
+    $this->assertStringNotContainsString('page.bcc@example.org', $recipients);
+  }
+
+  /**
+   * Special characters in the names of CC contacts don't break the Cc header.
+   */
+  public function testEmailEscapesCcNames(): void {
+    $this->createLoggedInUser();
+    $contactID = $this->individualCreate();
+    $contributionID = $this->setupContribution(['contact_id' => $contactID]);
+    $ccContacts = [
+      'quoted@example.org' => ['first_name' => 'Quote "Demo"', 'last_name' => 'Review'],
+      'backslash@example.org' => ['first_name' => 'Back\\', 'last_name' => 'Slash (Test'],
+    ];
+    $ccEmailIDs = $expected = [];
+    foreach ($ccContacts as $address => $name) {
+      $ccContact = $this->createTestEntity('Contact', $name + ['contact_type' => 'Individual'], $address);
+      $ccEmailIDs[] = $this->createTestEntity('Email', [
+        'contact_id' => $ccContact['id'],
+        'email' => $address,
+      ], $address)['id'];
+      $expected[$address] = '"' . addcslashes($name['last_name'] . ', ' . $name['first_name'], '"\\') . '"';
+    }
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+      'cc_id' => implode(',', $ccEmailIDs),
+    ], [$contactID]);
+
+    $mails = $mut->getAllMessages('array');
+    $mut->stop();
+    $this->assertCount(1, $mails);
+    $headers = preg_replace('/\r?\n[ \t]+/', ' ', $mails[0]['headers']);
+    $this->assertSame(1, preg_match('/^Cc: (.*)$/m', $headers, $matches));
+    // The SMTP mailer uses this parser to find the recipients.
+    $parsed = (new Mail_RFC822())->parseAddressList(trim($matches[1]), 'localhost', FALSE);
+    $this->assertIsArray($parsed, 'The Cc header is not a valid address list: ' . $matches[1]);
+    $actual = [];
+    foreach ($parsed as $recipient) {
+      $actual[$recipient->mailbox . '@' . $recipient->host] = $recipient->personal;
+    }
+    ksort($expected);
+    ksort($actual);
+    $this->assertSame($expected, $actual);
+  }
+
+  /**
+   * An emailed invoice for an event registration is titled after the event.
+   */
+  public function testEmailedEventInvoiceSubject(): void {
+    $this->createLoggedInUser();
+    $event = $this->eventCreatePaid(['title' => 'Annual Gala']);
+    $contactID = $this->individualCreate();
+    $contributionID = Order::create(FALSE)
+      ->setContributionValues([
+        'contact_id' => $contactID,
+        'financial_type_id:name' => 'Event Fee',
+      ])
+      ->addLineItem([
+        'entity_table' => 'civicrm_participant',
+        'entity_id.event_id' => $event['id'],
+        'entity_id.contact_id' => $contactID,
+        'price_field_value_id' => $this->ids['PriceFieldValue']['PaidEvent_standard'],
+      ])
+      ->execute()->single()['id'];
+    $mut = new CiviMailUtils($this, TRUE);
+
+    CRM_Contribute_Form_Task_Invoice::printPDF([$contributionID], [
+      'output' => 'email_invoice',
+      'from_email_address' => array_key_first(CRM_Core_BAO_Email::getFromEmail()),
+      'email_comment' => '',
+    ], [$contactID]);
+
+    $mails = $mut->getAllMessages('array');
+    $mut->stop();
+    $this->assertCount(1, $mails);
+    $this->assertMatchesRegularExpression('/^Subject: Event Registration Invoice: Annual Gala\s+- /m', $mails[0]['headers']);
+    $activity = Activity::get(FALSE)
+      ->addSelect('subject')
+      ->addWhere('activity_type_id:name', '=', 'Emailed Invoice')
+      ->addWhere('source_record_id', '=', $contributionID)
+      ->execute()->single();
+    $this->assertStringContainsString('Event Registration Invoice: Annual Gala', $activity['subject']);
   }
 
 }
