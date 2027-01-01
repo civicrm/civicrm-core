@@ -43,6 +43,7 @@ function _civicrm_api3_membership_delete_spec(&$params) {
  * @throws CRM_Core_Exception
  */
 function civicrm_api3_membership_delete($params) {
+  _civicrm_api3_check_edit_permissions('CRM_Member_BAO_Membership', $params);
   if (isset($params['preserve_contribution'])) {
     if (CRM_Member_BAO_Membership::del($params['id'], $params['preserve_contribution'])) {
       return civicrm_api3_create_success(TRUE, $params);

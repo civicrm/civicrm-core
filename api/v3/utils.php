@@ -2752,6 +2752,7 @@ function _civicrm_api3_check_edit_permissions($bao_name, $params) {
     'CRM_Core_BAO_IM',
     'CRM_Core_BAO_Website',
     'CRM_Core_BAO_OpenID',
+    'CRM_Member_BAO_Membership',
   ];
   $bao_name = CRM_Core_DAO_AllCoreTables::getBAOClassName($bao_name) ?: $bao_name;
   if (!empty($params['check_permissions'])) {

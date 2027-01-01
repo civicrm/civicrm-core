@@ -1569,7 +1569,9 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
     }
     if (!CRM_Core_Permission::check('edit all contacts')) {
       throw new CRM_Core_Exception(ts('Membership %1 already belongs to contact %2 and cannot be reassigned to %3 without "edit all contacts" permission. If the intention is to add a new membership, submit the form without the out-of-date membership id in the url.', [
-        1 => $id, 2 => $storedContactID, 3 => $this->getMembershipContactID(),
+        1 => $id,
+        2 => $storedContactID,
+        3 => $this->getMembershipContactID(),
       ]));
     }
   }
