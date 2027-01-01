@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<menu>
+  <item>
+    <path>civicrm/automate</path>
+    <page_callback>CRM_Civiautomate_Page_Automate</page_callback>
+    <title>Automate</title>
+    <access_arguments>access CiviCRM</access_arguments>
+  </item>
+</menu>
