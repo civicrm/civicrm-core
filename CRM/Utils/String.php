@@ -65,10 +65,13 @@ class CRM_Utils_String {
    *   returns the manipulated string
    */
   public static function munge($name, $char = '_', $len = 63) {
+    // Fold accented and other Latin letters to ASCII first, so they are kept rather than replaced.
+    $name = self::transliterateToAscii(trim($name));
+
     // Replace all white space and non-alpha numeric with $char
     // we only use the ascii character set since mysql does not create table names / field names otherwise
     // CRM-11744
-    $name = preg_replace('/[^a-zA-Z0-9]+/', $char, trim($name));
+    $name = preg_replace('/[^a-zA-Z0-9]+/', $char, $name);
 
     // If there are no ascii characters present.
     if (!strlen(trim($name, $char))) {
@@ -82,6 +85,25 @@ class CRM_Utils_String {
     else {
       return $name;
     }
+  }
+
+  /**
+   * Transliterate Latin letters to ASCII using the Unicode CLDR "Latin-ASCII" transform.
+   *
+   * Letters lose their diacritics, and letters such as ash, o with stroke, thorn and
+   * sharp s are spelled out as "ae", "o", "th" and "ss". Text in other scripts, such
+   * as Cyrillic or Greek, is returned unchanged.
+   *
+   * @see https://github.com/unicode-org/cldr/blob/main/common/transforms/Latin-ASCII.xml
+   *
+   * @param string $str
+   *
+   * @return string
+   */
+  public static function transliterateToAscii(string $str): string {
+    static $transliterator = NULL;
+    $transliterator ??= \Transliterator::create('Latin-ASCII');
+    return $transliterator->transliterate($str);
   }
 
   /**
