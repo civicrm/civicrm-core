@@ -217,7 +217,7 @@ class CRM_Utils_PDF_Document {
       $document = new DOMDocument();
       $document->preserveWhiteSpace = TRUE;
       $document->formatOutput = FALSE;
-      if (!$document->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT)) {
+      if (!$document->loadXML($xml, LIBXML_NONET)) {
         return $xml;
       }
 
@@ -329,32 +329,40 @@ class CRM_Utils_PDF_Document {
    */
   private static function collectDocxParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
     $wNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-    // Text inside these elements is not part of the flowing paragraph text:
-    // tokens must not be joined across them.
+    // Text inside these wordprocessing elements is not part of the flowing
+    // paragraph text: tokens must not be joined across them.
     $boundaries = ['tab', 'ptab', 'br', 'cr', 'drawing', 'pict', 'object', 'fldChar', 'sym', 'noBreakHyphen', 'softHyphen', 'footnoteReference', 'endnoteReference', 'commentReference', 'separator', 'continuationSeparator', 'instrText', 'delInstrText', 'delText', 'rt'];
     foreach ($node->childNodes as $child) {
       if (!$child instanceof DOMElement) {
         continue;
       }
-      if ($child->namespaceURI === $wNamespace) {
-        $name = $child->localName;
-        // Nested paragraphs (for example in text boxes) are normalized on
-        // their own so their text is not joined with the parent paragraph.
-        if ($name === 'p') {
-          continue;
-        }
-        if ($name === 't') {
-          self::appendNodeText($child, $child->textContent, $nodes, $lengths, $text);
-          continue;
-        }
-        if (in_array($name, $boundaries, TRUE)) {
-          // A visible break or non-text object must not allow a token to span
-          // across it.
-          $nodes[] = NULL;
-          $lengths[] = 1;
-          $text .= "\x00";
-          continue;
-        }
+      if ($child->namespaceURI !== $wNamespace) {
+        // Everything outside the wordprocessing namespace, such as equations
+        // in m:oMath, embedded drawings and foreign elements, must not
+        // contribute or join paragraph text. Paragraphs inside such elements
+        // are normalized separately.
+        $nodes[] = NULL;
+        $lengths[] = 1;
+        $text .= "\x00";
+        continue;
+      }
+      $name = $child->localName;
+      // Nested paragraphs (for example in text boxes) are normalized on
+      // their own so their text is not joined with the parent paragraph.
+      if ($name === 'p') {
+        continue;
+      }
+      if ($name === 't') {
+        self::appendNodeText($child, $child->textContent, $nodes, $lengths, $text);
+        continue;
+      }
+      if (in_array($name, $boundaries, TRUE)) {
+        // A visible break or non-text object must not allow a token to span
+        // across it.
+        $nodes[] = NULL;
+        $lengths[] = 1;
+        $text .= "\x00";
+        continue;
       }
       self::collectDocxParagraphText($child, $nodes, $lengths, $text);
     }

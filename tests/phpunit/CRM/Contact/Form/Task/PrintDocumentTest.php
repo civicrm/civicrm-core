@@ -75,6 +75,7 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
       '<w:instrText>PAGE</w:instrText>',
       '<w:delText>deleted</w:delText>',
       '<w:rt><w:r><w:t>ka</w:t></w:r></w:rt>',
+      '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>',
     ];
     foreach ($docxBoundaries as $boundary) {
       $xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>'
