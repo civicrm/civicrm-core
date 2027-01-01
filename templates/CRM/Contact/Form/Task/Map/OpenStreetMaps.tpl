@@ -15,6 +15,7 @@
   {assign var=width  value="100%"}
 {/if}
 {assign var=defaultZoom value=12}
+{crmScript file='js/crm.mapMarker.js'}
 {literal}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/openlayers/2.13.1/OpenLayers.js" type="text/javascript"></script>
 <script type="text/javascript">
@@ -98,21 +99,10 @@
                         new OpenLayers.Projection("EPSG:4326"),
                         map.getProjectionObject()
                 );
-                {if $location.image && ($location.marker_class neq 'Event')}
-                    var image = '{$location.image}';
-                {else}
-                    {if $location.marker_class eq 'Individual'}
-                        var image = "{$config->resourceBase}i/contact_ind.gif";
-                    {/if}
-                    {if $location.marker_class eq 'Household'}
-                        var image = "{$config->resourceBase}i/contact_house.png";
-                    {/if}
-                    {if $location.marker_class eq 'Organization' || $location.marker_class eq 'Event'}
-                        var image = "{$config->resourceBase}i/contact_org.gif";
-                    {/if}
-                {/if}
+                var image = {if $location.image}'{$location.image|escape:'javascript'}'{else}null{/if};
+                var icon = '{$location.icon|escape:'javascript'}';
                 {literal}
-                createMarker(map, markers, point, data, image);
+                createMarker(map, markers, point, data, image, icon);
                 bounds.extend(point);
                 {/literal}
             {/if}
@@ -128,22 +118,27 @@
         jQuery('.olControlAttribution').css('bottom','0px');
     }
 
-    function createMarker(map, markers, point, data, image) {
-        var marker = new OpenLayers.Marker(point);
+    function createMarker(map, markers, point, data, image, icon) {
+        const imageLoaded = image ? Promise.resolve({url: image, width: 20, height: 20}) : CRM.mapMarkerIcon(icon);
+        imageLoaded.then((markerImage) => {
+            var marker = new OpenLayers.Marker(point);
 
-        var size = new OpenLayers.Size(20,20);
-        var offset = new OpenLayers.Pixel(-(size.w/2), -size.h);
-        marker.icon.size = size;
-        marker.icon.offset = offset;
-        marker.icon.url = image;
+            if (markerImage) {
+                var size = new OpenLayers.Size(markerImage.width, markerImage.height);
+                var offset = new OpenLayers.Pixel(-(size.w/2), -size.h);
+                marker.icon.size = size;
+                marker.icon.offset = offset;
+                marker.icon.url = markerImage.url;
+            }
 
-        marker.customContent = data;
-        marker.customLonLat = point;
-        marker.customMarkers = markers;
+            marker.customContent = data;
+            marker.customLonLat = point;
+            marker.customMarkers = markers;
 
-        marker.events.register('mousedown', marker, markerClick);
+            marker.events.register('mousedown', marker, markerClick);
 
-        markers.addMarker(marker);
+            markers.addMarker(marker);
+        });
     }
 
     function markerClick(evt) {
@@ -151,7 +146,7 @@
     }
 
     var checkExist = setInterval(function() {
-      if (typeof OpenLayers !== 'undefined') {
+      if (typeof OpenLayers !== 'undefined' && CRM.mapMarkerIcon) {
         clearInterval(checkExist);
         initMap();
       }

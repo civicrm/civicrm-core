@@ -155,9 +155,30 @@ AND civicrm_contact.id IN $idString ";
       $location['location_type'] = $dao->location_type;
       $location['image'] = CRM_Contact_BAO_Contact_Utils::getImage($dao->contact_sub_type ?? $dao->contact_type, $imageUrlOnly, $dao->contact_id
       );
+      $location['icon'] = self::getContactTypeIcon($dao->contact_type, $dao->contact_sub_type);
       $locations[] = $location;
     }
     return $locations;
+  }
+
+  /**
+   * Get the icon of the first sub-type that has one, else that of the contact type.
+   *
+   * @param string $contactType
+   * @param string|null $contactSubType
+   *   Separator-padded list of sub-types.
+   *
+   * @return string
+   * @internal
+   */
+  private static function getContactTypeIcon(string $contactType, ?string $contactSubType): string {
+    $contactTypes = CRM_Contact_BAO_ContactType::getAllContactTypes();
+    foreach ((array) CRM_Utils_Array::explodePadded($contactSubType) as $subType) {
+      if (!empty($contactTypes[$subType]['icon'])) {
+        return $contactTypes[$subType]['icon'];
+      }
+    }
+    return $contactTypes[$contactType]['icon'] ?? CRM_Contact_BAO_Contact::getEntityIcon('Contact');
   }
 
 }
