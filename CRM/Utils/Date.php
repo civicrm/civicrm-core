@@ -330,169 +330,36 @@ class CRM_Utils_Date {
 
   /**
    * Create a date and time string in a provided format.
-   * %A - Full day name ('Saturday'..'Sunday')
-   * %a - abbreviated day name ('Sat'..'Sun')
-   * %b - abbreviated month name ('Jan'..'Dec')
-   * %B - full month name ('January'..'December')
-   * %d - day of the month as a decimal number, 0-padded ('01'..'31')
-   * %e - day of the month as a decimal number, blank-padded (' 1'..'31')
-   * %E - day of the month as a decimal number ('1'..'31')
-   * %f - English ordinal suffix for the day of the month ('st', 'nd', 'rd', 'th')
-   * %H - hour in 24-hour format, 0-padded ('00'..'23')
-   * %I - hour in 12-hour format, 0-padded ('01'..'12')
-   * %k - hour in 24-hour format, blank-padded (' 0'..'23')
-   * %l - hour in 12-hour format, blank-padded (' 1'..'12')
-   * %m - month as a decimal number, 0-padded ('01'..'12')
-   * %M - minute, 0-padded ('00'..'60')
-   * %p - lowercase ante/post meridiem ('am', 'pm')
-   * %P - uppercase ante/post meridiem ('AM', 'PM')
-   * %Y - year as a decimal number including the century ('2005')
+   *
+   * @deprecated since 6.23 will be removed around 6.35. Use Civi::format()->date(), which takes the
+   *   same strftime-style codes and configured format names, as well as ICU styles and patterns.
    *
    * @param string $dateString
-   *   Date and time in 'YYYY-MM-DD hh:mm:ss' format.
+   *   Date and time in 'YYYY-MM-DD hh:mm:ss' or 'YYYYMMDDhhmmss' format.
    * @param string $format
    *   The output format.
    * @param array $dateParts
-   *   An array with the desired date parts.
+   *   An array with the desired date parts, used to pick a configured format if $format is empty.
    *
    * @return string
    *   the $format-formatted $date
    */
   public static function customFormat($dateString, $format = NULL, $dateParts = NULL) {
-    // 1-based (January) month names arrays
-    $abbrMonths = self::getAbbrMonthNames();
-    $fullMonths = self::getFullMonthNames();
-    $fullWeekdayNames = self::getFullWeekdayNames();
-    $abbrWeekdayNames = self::getAbbrWeekdayNames();
-
-    // backwards compatibility with %D being the equivalent of %m/%d/%y
-    $format = str_replace('%D', '%m/%d/%y', ($format ?? ''));
-
-    if (!$format) {
-      $config = CRM_Core_Config::singleton();
-
-      if ($dateParts) {
-        if (array_intersect(['h', 'H'], $dateParts)) {
-          $format = $config->dateformatDatetime;
-        }
-        elseif (array_intersect(['d', 'j'], $dateParts)) {
-          $format = $config->dateformatFull;
-        }
-        elseif (array_intersect(['m', 'M'], $dateParts)) {
-          $format = $config->dateformatPartial;
-        }
-        else {
-          $format = $config->dateformatYear;
-        }
+    if (!$format && $dateParts) {
+      if (array_intersect(['h', 'H'], $dateParts)) {
+        $format = 'Datetime';
+      }
+      elseif (array_intersect(['d', 'j'], $dateParts)) {
+        $format = 'Full';
+      }
+      elseif (array_intersect(['m', 'M'], $dateParts)) {
+        $format = 'Partial';
       }
       else {
-        if (strpos(($dateString ?? ''), '-')) {
-          $month = (int) substr($dateString, 5, 2);
-          $day = (int) substr($dateString, 8, 2);
-        }
-        else {
-          $month = (int) substr(($dateString ?? ''), 4, 2);
-          $day = (int) substr(($dateString ?? ''), 6, 2);
-        }
-
-        if (strlen(($dateString ?? '')) > 10) {
-          $format = $config->dateformatDatetime;
-        }
-        elseif ($day > 0) {
-          $format = $config->dateformatFull;
-        }
-        elseif ($month > 0) {
-          $format = $config->dateformatPartial;
-        }
-        else {
-          $format = $config->dateformatYear;
-        }
+        $format = 'Year';
       }
     }
-
-    if (!CRM_Utils_System::isNull($dateString)) {
-      if (strpos($dateString, '-')) {
-        $year = (int) substr($dateString, 0, 4);
-        $month = (int) substr($dateString, 5, 2);
-        $day = (int) substr($dateString, 8, 2);
-
-        $hour24 = (int) substr($dateString, 11, 2);
-        $minute = (int) substr($dateString, 14, 2);
-        $second = (int) substr($dateString, 17, 2);
-      }
-      else {
-        $year = (int) substr($dateString, 0, 4);
-        $month = (int) substr($dateString, 4, 2);
-        $day = (int) substr($dateString, 6, 2);
-
-        $hour24 = (int) substr($dateString, 8, 2);
-        $minute = (int) substr($dateString, 10, 2);
-        $second = (int) substr($dateString, 12, 2);
-      }
-
-      $dayInt = date('w', strtotime($dateString));
-
-      if ($day % 10 == 1 and $day != 11) {
-        $suffix = 'st';
-      }
-      elseif ($day % 10 == 2 and $day != 12) {
-        $suffix = 'nd';
-      }
-      elseif ($day % 10 == 3 and $day != 13) {
-        $suffix = 'rd';
-      }
-      else {
-        $suffix = 'th';
-      }
-
-      if ($hour24 < 12) {
-        if ($hour24 == 00) {
-          $hour12 = 12;
-        }
-        else {
-          $hour12 = $hour24;
-        }
-        $type = 'AM';
-      }
-      else {
-        if ($hour24 == 12) {
-          $hour12 = 12;
-        }
-        else {
-          $hour12 = $hour24 - 12;
-        }
-        $type = 'PM';
-      }
-
-      $date = [
-        '%A' => $fullWeekdayNames[$dayInt] ?? NULL,
-        '%a' => $abbrWeekdayNames[$dayInt] ?? NULL,
-        '%b' => $abbrMonths[$month] ?? NULL,
-        '%B' => $fullMonths[$month] ?? NULL,
-        '%d' => $day > 9 ? $day : '0' . $day,
-        '%e' => $day > 9 ? $day : ' ' . $day,
-        '%E' => $day,
-        '%f' => $suffix,
-        '%H' => $hour24 > 9 ? $hour24 : '0' . $hour24,
-        '%h' => $hour12 > 9 ? $hour12 : '0' . $hour12,
-        '%I' => $hour12 > 9 ? $hour12 : '0' . $hour12,
-        '%k' => $hour24 > 9 ? $hour24 : ' ' . $hour24,
-        '%l' => $hour12 > 9 ? $hour12 : ' ' . $hour12,
-        '%m' => $month > 9 ? $month : '0' . $month,
-        '%M' => $minute > 9 ? $minute : '0' . $minute,
-        '%i' => $minute > 9 ? $minute : '0' . $minute,
-        '%p' => strtolower($type),
-        '%P' => $type,
-        '%Y' => $year,
-        '%y' => substr($year, 2),
-        '%s' => str_pad($second, 2, 0, STR_PAD_LEFT),
-        '%S' => str_pad($second, 2, 0, STR_PAD_LEFT),
-        '%Z' => date('T', strtotime($dateString)),
-      ];
-
-      return strtr($format, $date);
-    }
-    return '';
+    return Civi::format()->date(is_int($dateString) ? (string) $dateString : $dateString, $format ?: NULL);
   }
 
   /**
@@ -505,7 +372,7 @@ class CRM_Utils_Date {
    * @return string
    */
   public static function formatDateOnlyLong(string $date):string {
-    return CRM_Utils_Date::customFormat($date, Civi::settings()->get('dateformatFull'));
+    return Civi::format()->date($date, 'Full');
   }
 
   /**
@@ -520,6 +387,8 @@ class CRM_Utils_Date {
    *
    * @return string
    *   the $format-formatted $date
+   *
+   * @deprecated since 6.23 will be removed around 6.35. Use Civi::format()->date(), which accepts a timestamp.
    */
   public static function customFormatTs($timestamp, $format = NULL, $dateParts = NULL) {
     return CRM_Utils_Date::customFormat(date("Y-m-d H:i:s", $timestamp), $format, $dateParts);

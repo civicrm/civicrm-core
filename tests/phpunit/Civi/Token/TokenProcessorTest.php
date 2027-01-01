@@ -64,6 +64,7 @@ class TokenProcessorTest extends \CiviUnitTestCase {
       '{foo.bar.whiz|bang}' => ['foo', 'bar.whiz', ['bang']],
       '{foo.bar:label}' => ['foo', 'bar:label', NULL],
       '{foo.bar:label|truncate:"10"}' => ['foo', 'bar:label', ['truncate', '10']],
+      '{foo.bar|crmDate:"EEEE \'at\' HH:mm"}' => ['foo', 'bar', ['crmDate', "EEEE 'at' HH:mm"]],
     ];
     foreach ($examples as $input => $expected) {
       array_unshift($expected, $input);
