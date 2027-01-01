@@ -126,4 +126,122 @@ class CRM_Utils_Check_Component_EnvTest extends CiviUnitTestCase {
     }
   }
 
+  /**
+   * If the check stops before looking at updates, it doesn't need temporary storage.
+   */
+  public function testCheckExtensionsReturnsEarlyWithoutTemporaryStorage(): void {
+    $system = $this->createExtensionSystemWithUpdate(FALSE);
+    $this->makeTemporaryStorageUnavailable($system);
+
+    $messages = $this->runCheckExtensions($system, TRUE);
+
+    $this->assertSame(['Extensions check disabled'], $this->getMessageTitles($messages));
+  }
+
+  /**
+   * If downloads are disabled, updates are reported without needing temporary storage.
+   */
+  public function testCheckExtensionsDownloadsDisabledWithoutTemporaryStorage(): void {
+    $system = $this->createExtensionSystemWithUpdate(TRUE);
+    $this->makeTemporaryStorageUnavailable($system);
+    $system->getMapper()->expects($this->once())
+      ->method('getUpgradeLink')
+      ->with($this->anything(), $this->anything(), $this->identicalTo(FALSE))
+      ->willReturn('Version 2.0 available');
+
+    $messages = $this->runCheckExtensions($system, FALSE);
+
+    $this->assertSame(['Extension Update Available'], $this->getMessageTitles($messages));
+    $this->assertStringContainsString('Version 2.0 available', $messages[0]->getMessage());
+  }
+
+  /**
+   * If downloads are enabled, the downloader decides whether to offer an upgrade link.
+   */
+  public function testCheckExtensionsDownloadsEnabledUsesDownloaderForUpdates(): void {
+    $system = $this->createExtensionSystemWithUpdate(TRUE);
+    $downloader = $this->createMock('CRM_Extension_Downloader');
+    $downloader->method('extensionDirectoryWritable')->willReturn(TRUE);
+    $system->expects($this->once())->method('getDownloader')->willReturn($downloader);
+    $system->getMapper()->expects($this->once())
+      ->method('getUpgradeLink')
+      ->with($this->anything(), $this->anything(), $this->identicalTo(TRUE))
+      ->willReturn('Upgrade to version 2.0');
+
+    $messages = $this->runCheckExtensions($system, TRUE);
+
+    $this->assertSame(['Extension Update Available'], $this->getMessageTitles($messages));
+    $this->assertStringContainsString('Upgrade to version 2.0', $messages[0]->getMessage());
+  }
+
+  /**
+   * Mock an extension system with one installed extension, for which the remote repository has an update.
+   *
+   * @return CRM_Extension_System&\PHPUnit\Framework\MockObject\MockObject
+   */
+  private function createExtensionSystemWithUpdate(bool $isBrowserEnabled): CRM_Extension_System {
+    $installed = new CRM_Extension_Info('my_ext', 'module', 'My Extension', 'my_ext');
+    $installed->version = '1.0';
+    $remote = new CRM_Extension_Info('my_ext', 'module', 'My Extension', 'my_ext');
+    $remote->version = '2.0';
+
+    $mapper = $this->createMock('CRM_Extension_Mapper');
+    $mapper->method('keyToInfo')->willReturn($installed);
+    $mapper->method('getKeysByTag')->willReturn([]);
+
+    $manager = $this->createMock('CRM_Extension_Manager');
+    $manager->method('getStatuses')->willReturn(['my_ext' => CRM_Extension_Manager::STATUS_INSTALLED]);
+    $manager->method('getStatus')->willReturn(CRM_Extension_Manager::STATUS_INSTALLED);
+
+    $browser = $this->createMock('CRM_Extension_Browser');
+    $browser->method('isEnabled')->willReturn($isBrowserEnabled);
+    $browser->method('getExtensions')->willReturn(['my_ext' => $remote]);
+
+    $system = $this->createMock('CRM_Extension_System');
+    $system->method('getMapper')->willReturn($mapper);
+    $system->method('getManager')->willReturn($manager);
+    $system->method('getBrowser')->willReturn($browser);
+    $system->method('getDefaultContainer')->willReturn(
+      new CRM_Extension_Container_Basic($this->createTempDir(), 'http://example.com/ext')
+    );
+    return $system;
+  }
+
+  /**
+   * Creating the downloader creates a temporary directory, so it fails if there is nowhere to put one.
+   *
+   * @param CRM_Extension_System $system
+   *   Mock from createExtensionSystemWithUpdate().
+   */
+  private function makeTemporaryStorageUnavailable(CRM_Extension_System $system): void {
+    $system->method('getDownloader')
+      ->willThrowException(new \Symfony\Component\Filesystem\Exception\IOException('Failed to create temporary directory'));
+  }
+
+  /**
+   * @return CRM_Utils_Check_Message[]
+   */
+  private function runCheckExtensions(CRM_Extension_System $system, bool $isDownloadEnabled): array {
+    $originalSystem = CRM_Extension_System::singleton();
+    $originalDownloadSetting = Civi::settings()->get('ext_repo_download');
+    CRM_Extension_System::setSingleton($system);
+    Civi::settings()->updateConstant('ext_repo_download', $isDownloadEnabled);
+    try {
+      return (new CRM_Utils_Check_Component_Env())->checkExtensions();
+    }
+    finally {
+      Civi::settings()->updateConstant('ext_repo_download', $originalDownloadSetting);
+      CRM_Extension_System::setSingleton($originalSystem);
+    }
+  }
+
+  /**
+   * @param CRM_Utils_Check_Message[] $messages
+   *
+   * @return string[]
+   */
+  private function getMessageTitles(array $messages): array {
+    return array_map(fn($message) => $message->getTitle(), $messages);
+  }
+
 }
