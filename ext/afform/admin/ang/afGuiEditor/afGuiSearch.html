@@ -1,6 +1,10 @@
 <div class="af-gui-columns crm-flex-box">
   <fieldset class="af-gui-entity-values">
     <legend>{{:: ts('Hidden Filters:') }}</legend>
+    <div ng-if="$ctrl.hasFilterExpression">
+      <input class="form-control" ng-model="$ctrl.display.element.filters" title="{{:: ts('Filter expression') }}" />
+      <p class="help-block">{{:: ts('These filters are too complex for the visual editor.') }}</p>
+    </div>
     <div class="form-inline" ng-repeat="filter in $ctrl.filters">
       <input class="form-control" ng-model="filter.name" ng-change="$ctrl.onChangeFilter($index)" crm-ui-select="{data: $ctrl.getFilterFields, placeholder: ' '}" />
       <div class="input-group">
@@ -25,12 +29,12 @@
         </div>
         <input ng-if="filter.mode === 'routeParams'" class="form-control" ng-model="filter.value" title="{{ ts('Append %1 to the URL to pass a parameter value to the form' , {1: '\'#/?' + filter.value + '=value\''}) }}" />
         <span ng-if="filter.mode === 'val'">
-          <input class="form-control" af-gui-field-value="getField($ctrl.getFieldEntity(filter.name), filter.name)" ng-model="filter.value" />
+          <input class="form-control" af-gui-field-value="getField($ctrl.getFieldEntity(filter.name), filter.name)" op="$ctrl.isList(filter.value) ? 'IN' : null" ng-model="filter.value" />
         </span>
       </div>
     </div>
-    <hr />
-    <div class="form-inline">
+    <hr ng-if="!$ctrl.hasFilterExpression" />
+    <div class="form-inline" ng-if="!$ctrl.hasFilterExpression">
       <input class="form-control" on-crm-ui-select="$ctrl.addFilter(selection)" crm-ui-select="{data: $ctrl.getFilterFields, placeholder: ts('Add filter')}" />
     </div>
   </fieldset>
