@@ -25,7 +25,7 @@
     // usage: approve('Approved')
     $scope.approve = function approve(status, options) {
       $scope.mailing.approval_status_id = APPROVAL_STATUSES[status];
-      return myAutosave.suspend($scope.submit(options));
+      return $scope.submit(options);
     };
 
     // @return Promise
@@ -66,7 +66,7 @@
             }
           })
         ;
-      return block(crmStatus({start: ts('Submitting...'), success: ts('Submitted')}, promise));
+      return block(crmStatus({start: ts('Submitting...'), success: ts('Submitted')}, myAutosave.suspend(promise)));
     };
 
     // @return Promise
