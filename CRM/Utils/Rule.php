@@ -478,6 +478,27 @@ class CRM_Utils_Rule {
    * @return bool
    */
   public static function numberInternational(float|int|string|null $value): bool {
+    return self::isLocaleFormattedNumber($value);
+  }
+
+  /**
+   * Is the value a whole number, with or without the configured thousand separator.
+   *
+   * @param float|int|string|null $value
+   *
+   * @return bool
+   */
+  public static function integerInternational(float|int|string|null $value): bool {
+    return self::isLocaleFormattedNumber($value, FALSE);
+  }
+
+  /**
+   * @param float|int|string|null $value
+   * @param bool $allowDecimals
+   *
+   * @return bool
+   */
+  private static function isLocaleFormattedNumber(float|int|string|null $value, bool $allowDecimals = TRUE): bool {
     $escapedThousand = preg_quote((string) \Civi::settings()->get('monetaryThousandSeparator'));
     $escapedDecimal = preg_quote((string) \Civi::settings()->get('monetaryDecimalPoint'));
     // This pattern supports:
@@ -496,7 +517,8 @@ class CRM_Utils_Rule {
       // Plain number
       "\d+" .
       ")" .
-      "(?:{$escapedDecimal}\d+)?$/";
+      ($allowDecimals ? "(?:{$escapedDecimal}\d+)?" : '') .
+      "$/";
     return preg_match($pattern, (string) $value) === 1;
   }
 
