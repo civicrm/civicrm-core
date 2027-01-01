@@ -10,6 +10,7 @@
  */
 
 use Civi\Api4\Contribution;
+use Civi\Api4\ContributionRecur;
 use Civi\Api4\FinancialType;
 use Civi\Api4\LineItem;
 use Civi\Api4\Payment;
@@ -1252,8 +1253,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     $contribution = $this->processFormContribution(
       $this->_params,
       $contributionParams,
-      $financialType,
-      $this->_params['is_recur'] ?? NULL
+      $financialType
     );
 
     $paymentParams['contributionID'] = $contribution->id;
@@ -1341,8 +1341,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
    *
    * @param CRM_Financial_DAO_FinancialType $financialType
    *   ID of billing location type.
-   * @param bool $isRecur
-   *   Is this recurring?
    *
    * @return \CRM_Contribute_DAO_Contribution
    *
@@ -1351,12 +1349,10 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
   private function processFormContribution(
     $params,
     $contributionParams,
-    $financialType,
-    $isRecur
+    $financialType
   ) {
     $form = $this;
     $transaction = new CRM_Core_Transaction();
-    $contactID = $contributionParams['contact_id'];
 
     $isEmailReceipt = !empty($form->_values['is_email_receipt']);
     $pledgeID = !empty($params['pledge_id']) ? $params['pledge_id'] : $form->_values['pledge_id'] ?? NULL;
@@ -1366,9 +1362,6 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     else {
       $isPledge = FALSE;
     }
-
-    // add these values for the recurringContrib function ,CRM-10188
-    $params['financial_type_id'] = $financialType->id;
 
     $contributionParams['address_id'] = CRM_Contribute_BAO_Contribution::createAddress($params);
 
@@ -1381,13 +1374,7 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
     if (!isset($params['is_email_receipt']) && $isEmailReceipt) {
       $params['is_email_receipt'] = $isEmailReceipt;
     }
-    // We may no longer need to set params['is_recur'] - it used to be used in processRecurringContribution
-    $params['is_recur'] = $isRecur;
-    $params['payment_instrument_id'] = $this->getPaymentInstrumentID();
-    $recurringContributionID = !$isRecur ? NULL : $this->processRecurringContribution($form, $params, [
-      'contact_id' => $contactID,
-      'financial_type_id' => $financialType->id,
-    ]);
+    $recurringContributionID = $this->processRecurringContribution();
 
     $now = date('YmdHis');
     $receiptDate = $params['receipt_date'] ?? NULL;
@@ -1574,41 +1561,39 @@ class CRM_Contribute_Form_Contribution extends CRM_Contribute_Form_AbstractEditP
   }
 
   /**
-   * Create the recurring contribution record.
-   *
-   * @param self $form
-   * @param array $params
-   * @param array $recurParams
+   * Create the recurring contribution record, if the contribution is recurring.
    *
    * @return int|null
+   *   The recurring contribution ID, or NULL if the contribution is not recurring.
+   * @throws \CRM_Core_Exception
    */
-  private function processRecurringContribution($form, $params, $recurParams) {
-    // @todo - previously shared code - many items may be irrelevant.
-    $recurParams['amount'] = $params['amount'] ?? NULL;
-    $recurParams['auto_renew'] = $params['auto_renew'] ?? NULL;
-    $recurParams['frequency_unit'] = $params['frequency_unit'] ?? NULL;
-    $recurParams['frequency_interval'] = $params['frequency_interval'] ?? NULL;
-    $recurParams['installments'] = $params['installments'] ?? NULL;
-    $recurParams['currency'] = $params['currency'] ?? NULL;
-    $recurParams['payment_instrument_id'] = $this->getPaymentInstrumentID();
-
-    $recurParams['is_test'] = $this->isTest();
-    $recurParams['start_date'] = $recurParams['create_date'] = $recurParams['modified_date'] = date('YmdHis');
-    if (!empty($params['receive_date'])) {
-      $recurParams['start_date'] = date('YmdHis', strtotime($params['receive_date']));
+  private function processRecurringContribution(): ?int {
+    if (!$this->getSubmittedValue('is_recur')) {
+      return NULL;
     }
-    $recurParams['invoice_id'] = $this->getInvoiceID();
-    $recurParams['contribution_status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_ContributionRecur', 'contribution_status_id', 'Pending');
-    $recurParams['payment_processor_id'] = $params['payment_processor_id'] ?? NULL;
-    $recurParams['is_email_receipt'] = (bool) ($params['is_email_receipt'] ?? FALSE);
-    // We set trxn_id=invoiceID specifically for paypal IPN. It is reset this when paypal sends us the real trxn id, CRM-2991
-    $recurParams['processor_id'] = $recurParams['trxn_id'] = ($params['trxn_id'] ?? $this->getInvoiceID());
-
-    $recurParams['campaign_id'] = $this->getSubmittedValue('campaign_id');
-    $recurring = CRM_Contribute_BAO_ContributionRecur::add($recurParams);
-    $form->_params['contributionRecurID'] = $recurring->id;
-
-    return $recurring->id;
+    return ContributionRecur::create(FALSE)
+      ->setValues([
+        'contact_id' => $this->getContactID(),
+        'campaign_id' => $this->getSubmittedValue('campaign_id') ?: NULL,
+        'financial_type_id' => $this->getFinancialTypeID(),
+        'payment_instrument_id' => $this->getPaymentInstrumentID(),
+        'payment_processor_id' => $this->_paymentProcessor['id'],
+        'is_test' => $this->isTest(),
+        'currency' => $this->getCurrency(),
+        'amount' => $this->getOrder()->getTotalAmount(),
+        'frequency_unit' => $this->getSubmittedValue('frequency_unit') ?: 'month',
+        'frequency_interval' => $this->getSubmittedValue('frequency_interval') ?: 1,
+        'installments' => $this->getSubmittedValue('installments') ?: NULL,
+        'invoice_id' => $this->getInvoiceID(),
+        // We set trxn_id=invoiceID specifically for paypal IPN. It is reset when paypal sends us the real trxn id, CRM-2991
+        // @todo check whether this is still needed - the PayPal IPN may no longer rely on it.
+        'trxn_id' => $this->getInvoiceID(),
+        'processor_id' => $this->getInvoiceID(),
+        'is_email_receipt' => (bool) $this->getSubmittedValue('is_email_receipt'),
+        'start_date' => $this->getSubmittedValue('receive_date') ?: 'now',
+        'contribution_status_id:name' => 'Pending',
+      ])
+      ->execute()->single()['id'];
   }
 
   /**
