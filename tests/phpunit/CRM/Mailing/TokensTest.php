@@ -246,4 +246,20 @@ class CRM_Mailing_TokensTest extends \CiviUnitTestCase {
     );
   }
 
+  /**
+   * The per-mailing stats fields have no title, and aren't values to merge into a mailing.
+   */
+  public function testListTokensSkipsStats(): void {
+    $tokenProcessor = new TokenProcessor(\Civi::dispatcher(), [
+      'controller' => __CLASS__,
+      'smarty' => FALSE,
+      'schema' => ['mailingId'],
+    ]);
+    $listedTokens = $tokenProcessor->listTokens();
+    $this->assertArrayNotHasKey('{mailing.stats_intended_recipients}', $listedTokens);
+    foreach ($listedTokens as $token => $label) {
+      $this->assertNotEmpty($label, "$token has no label");
+    }
+  }
+
 }
