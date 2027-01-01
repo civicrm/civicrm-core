@@ -335,24 +335,25 @@ class CRM_Utils_Mail {
         // Eg. testbcc@test.com,testanotherbcc@test.com
         'bcc' => $headers['Bcc'] ?? NULL,
       ];
-      $mailer->send($to, $headers, $message, $originalValues);
-
-      if (defined('CIVICRM_MAIL_LOG') && defined('CIVICRM_MAIL_LOG_AND_SEND')) {
-        $testMailStatusMsg .= '<br />' . ts('You have defined CIVICRM_MAIL_LOG_AND_SEND - mail will be logged.') . '<br /><br />';
-      }
-      if (defined('CIVICRM_MAIL_LOG') && !defined('CIVICRM_MAIL_LOG_AND_SEND')) {
-        CRM_Core_Session::setStatus($testMailStatusMsg . ts('You have defined CIVICRM_MAIL_LOG - no mail will be sent.  Your %1 settings have not been tested.', [1 => strtoupper($mailerName)]), ts("Mail not sent"), "warning");
-      }
-      else {
-        CRM_Core_Session::setStatus($testMailStatusMsg . ts('Your %1 settings are correct. A test email has been sent to your email address.', [1 => strtoupper($mailerName)]), ts("Mail Sent"), "success");
-      }
+      $result = $mailer->send($to, $headers, $message, $originalValues);
     }
     catch (Exception $e) {
       $result = $e;
-      Civi::log()->error($e->getMessage());
-      $errorMessage = CRM_Utils_Mail::errorMessage($mailer, $result);
+    }
+    if ($result instanceof PEAR_Error || $result instanceof Exception) {
+      Civi::log()->error($result->getMessage());
+      $errorMessage = self::errorMessage($mailer, $result);
       CRM_Core_Session::setStatus($testMailStatusMsg . ts('Oops. Your %1 settings are incorrect. No test mail has been sent.', [1 => strtoupper($mailerName)]) . $errorMessage, ts("Mail Not Sent"), "error");
       return FALSE;
+    }
+    if (defined('CIVICRM_MAIL_LOG') && defined('CIVICRM_MAIL_LOG_AND_SEND')) {
+      $testMailStatusMsg .= '<br />' . ts('You have defined CIVICRM_MAIL_LOG_AND_SEND - mail will be logged.') . '<br /><br />';
+    }
+    if (defined('CIVICRM_MAIL_LOG') && !defined('CIVICRM_MAIL_LOG_AND_SEND')) {
+      CRM_Core_Session::setStatus($testMailStatusMsg . ts('You have defined CIVICRM_MAIL_LOG - no mail will be sent.  Your %1 settings have not been tested.', [1 => strtoupper($mailerName)]), ts("Mail not sent"), "warning");
+    }
+    else {
+      CRM_Core_Session::setStatus($testMailStatusMsg . ts('Your %1 settings are correct. A test email has been sent to your email address.', [1 => strtoupper($mailerName)]), ts("Mail Sent"), "success");
     }
     return TRUE;
   }

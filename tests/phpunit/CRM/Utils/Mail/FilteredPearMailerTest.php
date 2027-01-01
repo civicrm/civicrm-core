@@ -97,4 +97,19 @@ class CRM_Utils_Mail_FilteredPearMailerTest extends CiviUnitTestCase {
     $this->assertSame('all the fruits in the basket', $r);
   }
 
+  public function testSend_rethrowsExceptionWithoutPearError(): void {
+    $mock = new class() extends \Mail {
+
+      public function send($recipients, $headers, $body) {
+        throw new CRM_Core_Exception('no basket');
+      }
+
+    };
+
+    $fm = new CRM_Utils_Mail_FilteredPearMailer('mock', [], $mock);
+    $this->expectException(CRM_Core_Exception::class);
+    $this->expectExceptionMessage('no basket');
+    $fm->send(['recip'], ['Subject' => 'Fruit loops'], 'body');
+  }
+
 }
