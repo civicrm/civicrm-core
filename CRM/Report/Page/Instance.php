@@ -37,7 +37,7 @@ class CRM_Report_Page_Instance extends CRM_Core_Page {
       return CRM_Utils_System::redirect($reportUrl);
     }
 
-    if (is_numeric($instanceId)) {
+    if (is_numeric($instanceId) && !CRM_Core_Resources::isAjaxMode()) {
       $instanceURL = CRM_Utils_System::url("civicrm/report/instance/{$instanceId}", 'reset=1');
       CRM_Core_Session::singleton()->replaceUserContext($instanceURL);
     }
