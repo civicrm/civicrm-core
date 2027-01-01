@@ -727,6 +727,79 @@ class CaseTest extends Api4TestBase implements HookInterface {
     $this->assertEquals(['A' => $case1, 'B' => $case1, 'C' => $case1, 'D' => $case1], $result);
   }
 
+  public function testFileActivityOnInaccessibleCase(): void {
+    $otherCase = $this->createTestRecord('Case')['id'];
+    $userId = $this->createLoggedInUser();
+    $myCases = $this->saveTestRecords('Case', [
+      'records' => [[], []],
+      'defaults' => ['creator_id' => $userId],
+    ])->column('id');
+    $activity = $this->createTestRecord('Activity', [
+      'source_contact_id' => $userId,
+      'case_id' => $myCases[0],
+    ])['id'];
+    $otherActivity = $this->createTestRecord('Activity', [
+      'source_contact_id' => $userId,
+      'case_id' => [$otherCase, $myCases[0]],
+    ])['id'];
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = [
+      'access CiviCRM',
+      'view all contacts',
+      'edit all contacts',
+      'view all activities',
+      'access my cases and activities',
+    ];
+
+    Activity::update()
+      ->addWhere('id', '=', $activity)
+      ->addValue('case_id', $myCases[1])
+      ->execute();
+    $this->assertSame([$myCases[1]], $this->getCaseIds($activity));
+
+    $writes = [
+      'update by id' => Activity::update()->addWhere('id', '=', $activity)->addValue('case_id', $otherCase),
+      'batch update' => Activity::update()->addWhere('id', 'IN', [$activity])->addValue('case_id', $otherCase),
+      'multiple cases' => Activity::update()->addWhere('id', '=', $activity)->addValue('case_id', [$myCases[0], $otherCase]),
+      'save' => Activity::save()->addRecord(['id' => $activity, 'case_id' => $otherCase]),
+      'create' => Activity::create()->setValues([
+        'activity_type_id:name' => 'Meeting',
+        'source_contact_id' => $userId,
+        'case_id' => $otherCase,
+      ]),
+    ];
+    foreach ($writes as $description => $write) {
+      try {
+        $write->execute();
+        $this->fail("Expected UnauthorizedException: $description");
+      }
+      catch (UnauthorizedException $e) {
+        $this->assertSame([$myCases[1]], $this->getCaseIds($activity), $description);
+      }
+    }
+
+    // Saving other values with the existing cases is not blocked
+    Activity::update()
+      ->addWhere('id', '=', $otherActivity)
+      ->addValue('case_id', [$otherCase, $myCases[0]])
+      ->addValue('subject', 'Changed')
+      ->execute();
+    $this->assertCount(2, $this->getCaseIds($otherActivity));
+
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions[] = 'access all cases and activities';
+    Activity::update()
+      ->addWhere('id', '=', $activity)
+      ->addValue('case_id', $otherCase)
+      ->execute();
+    $this->assertSame([$otherCase], $this->getCaseIds($activity));
+  }
+
+  private function getCaseIds(int $activityId): array {
+    return CaseActivity::get(FALSE)
+      ->addWhere('activity_id', '=', $activityId)
+      ->execute()->column('case_id');
+  }
+
   public function testCaseSoftDelete(): void {
     // Create a case with a relationship and activity
     $case = $this->createTestRecord('Case');

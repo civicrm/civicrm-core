@@ -44,6 +44,23 @@ class CaseTasksProvider {
         'values' => [],
         'relationshipTypes' => [],
       ];
+      $event->tasks['Activity']['activity.moveToCase'] = [
+        'title' => E::ts('Move to Case'),
+        'icon' => 'fa-folder-open',
+        'module' => 'crmSearchTasks',
+        'apiBatch' => [
+          'action' => 'update',
+          'params' => [
+            'where' => [['activity_type_id:name', 'NOT IN', \CRM_Case_BAO_Case::getUnmovableActivityTypes()]],
+          ],
+          'fields' => [
+            ['name' => 'case_id', 'label' => E::ts('To Case'), 'required' => TRUE],
+          ],
+          'runMsg' => E::ts('Moving %1 %2...'),
+          'successMsg' => E::ts('%1 %2 moved to case.'),
+          'errorMsg' => E::ts('An error occurred while attempting to move %1 %2.'),
+        ],
+      ];
       // In search mode, load relationship types enabled in case roles
       if (!empty($event->search) && $hasCaseTasks) {
         $apiParams = ($event->search['api_entity'] ?? NULL) === 'Case' ? ($event->search['api_params'] ?? []) : [];

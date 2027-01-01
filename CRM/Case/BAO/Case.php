@@ -2903,6 +2903,26 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
   }
 
   /**
+   * Get activity types which record the history of a case, so cannot be filed on a different one.
+   *
+   * @internal
+   *
+   * @return string[]
+   */
+  public static function getUnmovableActivityTypes(): array {
+    return [
+      'Open Case',
+      'Change Case Type',
+      'Change Case Status',
+      'Change Case Start Date',
+      'Reassigned Case',
+      'Merge Case',
+      'Link Cases',
+      'Assign Case Role',
+    ];
+  }
+
+  /**
    * Determine if an action can be taken on a case activity
    *
    * Function was extracted but still in need of cleanup as the logic is unnecessarily convoluted.
@@ -2939,16 +2959,7 @@ WHERE id IN (' . implode(',', $copiedActivityIds) . ')';
     }
 
     // do not allow File on Case
-    $doNotFileNames = [
-      'Open Case',
-      'Change Case Type',
-      'Change Case Status',
-      'Change Case Start Date',
-      'Reassigned Case',
-      'Merge Case',
-      'Link Cases',
-      'Assign Case Role',
-    ];
+    $doNotFileNames = self::getUnmovableActivityTypes();
 
     if (in_array($actTypeName, $singletonNames)) {
       $allow = FALSE;
