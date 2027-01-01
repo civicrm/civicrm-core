@@ -1771,6 +1771,9 @@ class CRM_Contribute_Form_Contribution_Main extends CRM_Contribute_Form_Contribu
           ->addSelect('*', 'membership_type_id.duration_unit:name')
           ->addWhere('contact_id', '=', $this->_membershipContactID)
           ->addWhere('membership_type_id', 'IN', $availableMembershipTypeIDs)
+          // An inherited membership belongs to its owner, so it is only
+          // renewed here when the renewal link asks for it.
+          ->addClause('OR', ['owner_membership_id', 'IS NULL'], ['id', '=', (int) $this->getRenewalMembershipID()])
           ->addWhere('status_id:name', 'NOT IN', ['Cancelled', 'Pending'])
           ->addWhere('is_test', '=', $this->isTest())
           ->addOrderBy('end_date', 'DESC')
