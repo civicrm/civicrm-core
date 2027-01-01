@@ -83,6 +83,91 @@ class CRM_Utils_HookTest extends CiviUnitTestCase {
     );
   }
 
+  /**
+   * Verify CRM_Utils_Hook_DrupalBase includes CiviCRM modules whether or not
+   * Drupal's module list includes 'civicrm', and rebuilds cleanly after CMS boot.
+   */
+  public function testDrupalBaseBuildModuleList(): void {
+    $makeHook = function (?array $drupalModules, array $civiModules) {
+      return new class($drupalModules, $civiModules) extends CRM_Utils_Hook_DrupalBase {
+
+        public ?array $drupalModuleList;
+
+        public array $civiModuleList;
+
+        public ?array $invokedModules = NULL;
+
+        public function __construct(?array $drupalModules, array $civiModules) {
+          parent::__construct();
+          $this->drupalModuleList = $drupalModules;
+          $this->civiModuleList = $civiModules;
+        }
+
+        protected function getDrupalModules() {
+          return $this->drupalModuleList;
+        }
+
+        public function requireCiviModules(&$moduleList) {
+          foreach ($this->civiModuleList as $module) {
+            $moduleList[$module] = $module;
+          }
+        }
+
+        public function runHooks(
+          $civiModules, $fnSuffix, $numParams,
+          &$arg1, &$arg2, &$arg3, &$arg4, &$arg5, &$arg6
+        ) {
+          $this->invokedModules = $civiModules;
+          return TRUE;
+        }
+
+      };
+    };
+
+    $null = NULL;
+
+    // Drupal booted with 'civicrm' enabled: CiviCRM modules inserted after 'civicrm'.
+    $hook = $makeHook(['system', 'civicrm', 'user'], ['flexmailer', 'search_kit']);
+    $hook->invokeViaUF(0, $null, $null, $null, $null, $null, $null, 'civicrm_scanClasses');
+    $this->assertSame([
+      'system' => 'system',
+      'civicrm' => 'civicrm',
+      'flexmailer' => 'flexmailer',
+      'search_kit' => 'search_kit',
+      'user' => 'user',
+    ], $hook->invokedModules);
+
+    // Drupal booted before 'civicrm' module is enabled (e.g. during installation):
+    // CiviCRM modules must still be included.
+    $hook = $makeHook(['system', 'user'], ['flexmailer', 'search_kit']);
+    $hook->invokeViaUF(0, $null, $null, $null, $null, $null, $null, 'civicrm_scanClasses');
+    $this->assertSame([
+      'system' => 'system',
+      'user' => 'user',
+      'flexmailer' => 'flexmailer',
+      'search_kit' => 'search_kit',
+    ], $hook->invokedModules);
+
+    // Pre-CMS boot (drupalModules === NULL) followed by post-CMS boot:
+    // rebuilds in CRM-12370 order once Drupal modules become available.
+    $hook = $makeHook(NULL, ['flexmailer', 'search_kit']);
+    $hook->invokeViaUF(0, $null, $null, $null, $null, $null, $null, 'civicrm_scanClasses');
+    $this->assertSame([
+      'flexmailer' => 'flexmailer',
+      'search_kit' => 'search_kit',
+    ], $hook->invokedModules);
+
+    $hook->drupalModuleList = ['system', 'civicrm', 'user'];
+    $hook->invokeViaUF(0, $null, $null, $null, $null, $null, $null, 'civicrm_scanClasses');
+    $this->assertSame([
+      'system' => 'system',
+      'civicrm' => 'civicrm',
+      'flexmailer' => 'flexmailer',
+      'search_kit' => 'search_kit',
+      'user' => 'user',
+    ], $hook->invokedModules);
+  }
+
 }
 
 /* --- Library of test hook implementations --- */
