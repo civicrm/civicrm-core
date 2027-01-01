@@ -187,6 +187,30 @@ class TokenProcessorTest extends \CiviUnitTestCase {
     }
   }
 
+  /**
+   * Token values in the context override evaluated values, in text and html.
+   */
+  public function testTokenOverridesReplaceEvaluatedTokens(): void {
+    $p = new TokenProcessor($this->dispatcher, [
+      'controller' => __CLASS__,
+      'tokenOverrides' => [
+        'custom' => ['foobar' => 'Tom & Jerry'],
+        'other' => [
+          'unevaluated' => 'on',
+          'date' => new \DateTime('2020-01-02 13:45:00'),
+        ],
+      ],
+    ]);
+    $template = '{custom.foobar} {other.unevaluated} {other.date|crmDate:"%Y-%m-%d"}';
+    $p->addMessage('text', $template, 'text/plain');
+    $p->addMessage('html', $template, 'text/html');
+    $p->addRow(['contact_id' => 123]);
+    $p->evaluate();
+    $row = $p->getRow(0);
+    $this->assertSame('Tom & Jerry on 2020-01-02', $p->render('text', $row));
+    $this->assertSame('Tom &amp; Jerry on 2020-01-02', $p->render('html', $row));
+  }
+
   public static function getPartialNonPartial(): array {
     return [
       'no-partial' => [['partial_locales' => FALSE]],

@@ -82,6 +82,17 @@ class GenericWorkflowMessage implements WorkflowMessageInterface {
   protected $contact;
 
   /**
+   * Token values to use directly, overriding those evaluated by token providers.
+   *
+   * This allows WorkflowMessage examples to use specific values,
+   * e.g. ['contact' => ['checksum' => 'cs=abc']]
+   *
+   * @var array
+   * @scope tokenContext
+   */
+  protected $tokenOverrides = [];
+
+  /**
    * Must provide either 'int $contactId' or 'array $contact'
    *
    * @param array $errors
