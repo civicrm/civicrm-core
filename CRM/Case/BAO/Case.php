@@ -1991,18 +1991,36 @@ HERESQL;
   }
 
   /**
-   * Merge two duplicate contacts' cases - follow CRM-5758 rules.
+   * Move the cases of a duplicate contact to the contact being kept.
+   *
+   * Cases keep their id; only the client is changed.
    *
    * @param int $mainContactId
    * @param int $otherContactId
+   * @param array $sqls
+   * @param array $tables
+   *   Tables the merge is moving.
    *
    * @see CRM_Dedupe_Merger::cpTables()
-   *
-   * TODO: use the 3rd $sqls param to append sql statements rather than executing them here
-   *
    */
-  public static function mergeContacts($mainContactId, $otherContactId) {
-    self::mergeCases($mainContactId, NULL, $otherContactId);
+  public static function mergeContacts(int $mainContactId, int $otherContactId, array &$sqls = [], array $tables = []): void {
+    // Case activities and roles must follow the case even when the merge does not move
+    // activities or relationships. These run before the client update, which changes the join.
+    if (!in_array('civicrm_activity_contact', $tables, TRUE)) {
+      $caseActivityJoin = "civicrm_activity_contact ac
+        INNER JOIN civicrm_case_activity ca ON ca.activity_id = ac.activity_id
+        INNER JOIN civicrm_case_contact cc ON cc.case_id = ca.case_id AND cc.contact_id = $otherContactId";
+      $sqls[] = "UPDATE IGNORE $caseActivityJoin SET ac.contact_id = $mainContactId WHERE ac.contact_id = $otherContactId";
+      $sqls[] = "DELETE ac FROM $caseActivityJoin WHERE ac.contact_id = $otherContactId";
+    }
+    if (!in_array('civicrm_relationship', $tables, TRUE)) {
+      $otherCaseIds = "SELECT case_id FROM civicrm_case_contact WHERE contact_id = $otherContactId";
+      $sqls[] = "UPDATE civicrm_relationship SET contact_id_a = $mainContactId WHERE contact_id_a = $otherContactId AND case_id IN ($otherCaseIds)";
+      $sqls[] = "UPDATE civicrm_relationship SET contact_id_b = $mainContactId WHERE contact_id_b = $otherContactId AND case_id IN ($otherCaseIds)";
+    }
+    // IGNORE skips cases where both contacts are already clients; the leftover rows are then deleted.
+    $sqls[] = "UPDATE IGNORE civicrm_case_contact SET contact_id = $mainContactId WHERE contact_id = $otherContactId";
+    $sqls[] = "DELETE FROM civicrm_case_contact WHERE contact_id = $otherContactId";
   }
 
   /**
