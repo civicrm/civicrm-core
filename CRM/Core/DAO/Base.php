@@ -11,6 +11,8 @@
 
 /**
  * Base for concrete DAO/BAO classes which are defined with a schema/entityType.php file.
+ *
+ * @api
  */
 abstract class CRM_Core_DAO_Base extends CRM_Core_DAO {
 

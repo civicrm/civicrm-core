@@ -22,7 +22,11 @@ trait CRM_Extension_Upgrader_QueueTrait {
   protected $queue;
 
   /**
+   * Context of the currently-running task, e.g. `$this->ctx->log->info(...)`.
+   *
    * @var \CRM_Queue_TaskContext
+   *
+   * @api
    */
   protected $ctx;
 
@@ -52,6 +56,13 @@ trait CRM_Extension_Upgrader_QueueTrait {
     }
   }
 
+  /**
+   * Enqueue a task based on a method in this class.
+   *
+   * @see prependTask()
+   *
+   * @api
+   */
   public function addTask(string $title, string $funcName, ...$options) {
     return $this->prependTask($title, $funcName, ...$options);
   }
