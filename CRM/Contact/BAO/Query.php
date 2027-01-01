@@ -1722,7 +1722,7 @@ class CRM_Contact_BAO_Query {
    * Fix values from query from/to something no-one cared enough to document.
    *
    * @param int $id
-   * @param array $values
+   * @param mixed $values
    * @param int $wildcard
    * @param bool $useEquals
    *
@@ -1769,6 +1769,10 @@ class CRM_Contact_BAO_Query {
       (!str_starts_with($id, 'custom_'))
     ) {
       $id = $apiEntity . '_' . $id;
+    }
+
+    if (is_string($values) && in_array($id, ['postal_code', 'postal_code_low', 'postal_code_high'], TRUE)) {
+      $values = trim($values);
     }
 
     if (!$likeNames) {
@@ -3786,6 +3790,9 @@ WHERE  $smartGroupClause
     [$name, $op, $value, $grouping, $wildcard] = $values;
 
     // Handle numeric postal code range searches properly by casting the column as numeric
+    if (is_string($value)) {
+      $value = trim($value);
+    }
     if (is_numeric($value)) {
       $field = "IF (civicrm_address.postal_code REGEXP '^[0-9]{1,10}$', CAST(civicrm_address.postal_code AS UNSIGNED), 0)";
       $val = CRM_Utils_Type::escape($value, 'Integer');
