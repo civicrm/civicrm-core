@@ -125,8 +125,6 @@ interface CRM_Core_Resources_CollectionInterface {
 
   /**
    * Get a list of all snippets in this collection.
-   *
-   * @return iterable
    */
   public function getAll(): iterable;
 

@@ -640,8 +640,6 @@ class CRM_Utils_Type {
    * WHERE display_name = '' is valid
    * WHERE id = '' is not and in some mysql configurations and queries
    * could cause an error.
-   *
-   * @return array
    */
   public static function getTextTypes(): array {
     return [

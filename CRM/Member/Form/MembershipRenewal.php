@@ -570,15 +570,11 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
     }
   }
 
-  /**
-   * @return string
-   */
   protected function getPaymentDescription(): string {
     return ts("Contribution submitted by a staff person using member's credit card for renewal");
   }
 
   /**
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   protected function getFrequencyInterval(): ?int {
@@ -587,7 +583,6 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
   }
 
   /**
-   * @return string|null
    * @throws \CRM_Core_Exception
    */
   protected function getFrequencyUnit(): ?string {
@@ -700,8 +695,6 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
    *
    * Pending and cancelled memberships keep their current dates - CRM-2395.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private function getRenewalDates(): array {
@@ -738,8 +731,6 @@ class CRM_Member_Form_MembershipRenewal extends CRM_Member_Form {
 
   /**
    * Get the source to record against the contribution.
-   *
-   * @return string
    */
   protected function getSource(): string {
     if ($this->getSubmittedValue('source')) {

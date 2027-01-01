@@ -434,7 +434,6 @@ class CRM_Profile_Page_Dynamic extends CRM_Core_Page {
    *
    * @param string $email
    *
-   * @return string
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */

@@ -36,8 +36,6 @@ class CRM_Search_Import_Parser extends CRM_Import_Parser {
    *  - name
    *  - id (generally the same as name)
    *  - label
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -299,8 +297,6 @@ class CRM_Search_Import_Parser extends CRM_Import_Parser {
 
   /**
    * Get the list of entities processed by this import with aliases, names, and joins.
-   *
-   * @return array
    */
   public function getImportEntitiesList(): array {
     $joins = [];

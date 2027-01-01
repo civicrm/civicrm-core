@@ -511,8 +511,6 @@ class api_v3_PaymentTest extends CiviUnitTestCase {
 
   /**
    * Add participant with contribution
-   *
-   * @return array
    */
   protected function createPendingParticipantOrder(): array {
     $orderParams = $this->getParticipantOrderParams();

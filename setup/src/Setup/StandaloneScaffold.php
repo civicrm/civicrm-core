@@ -33,7 +33,6 @@ class StandaloneScaffold {
    *     - 'copy': Make an exact copy
    *     - 'symlink': Make a symbolic link
    *     - 'auto': Choose 'copy' or 'symlink' based on OS compat
-   * @return void
    */
   public static function create(array $task): void {
     $destDir = $task['scaffold-dir'];

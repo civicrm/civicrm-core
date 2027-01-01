@@ -90,7 +90,6 @@ class CRM_Contact_ActionMapping extends \Civi\ActionSchedule\MappingBase {
    *   See, e.g., RecipientBuilder::PHASE_RELATION_FIRST.
    * @param array $defaultParams
    *
-   * @return \CRM_Utils_SQL_Select
    * @throws \CRM_Core_Exception
    * @see RecipientBuilder
    */

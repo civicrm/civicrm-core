@@ -11,9 +11,6 @@ class CRM_Core_Smarty_plugins_UrlTest extends CiviUnitTestCase {
     $this->useTransaction();
   }
 
-  /**
-   * @return array
-   */
   public static function urlCases(): array {
     return [
       'Generate an ordinary, HTML-style URL.' => [

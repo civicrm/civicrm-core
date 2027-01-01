@@ -196,9 +196,6 @@ class Test {
     return self::$singletons['data'];
   }
 
-  /**
-   * @return \Civi\Test\ExampleDataLoader
-   */
   public static function examples(): \Civi\Test\ExampleDataLoader {
     if (!isset(self::$singletons['examples'])) {
       self::$singletons['examples'] = new \Civi\Test\ExampleDataLoader();

@@ -34,8 +34,6 @@ class CRM_Activity_Import_Form_DataSource extends CRM_CiviImport_Form_DataSource
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     return 'activity_import';

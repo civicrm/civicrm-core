@@ -473,7 +473,6 @@ class CRM_Case_XMLProcessor_ProcessTest extends CiviCaseTestCase {
 
   /**
    * Data provider for testCaseRoles and testLocateNameOrLabel
-   * @return array
    */
   public static function xmlCaseRoleDataProvider(): array {
     return [

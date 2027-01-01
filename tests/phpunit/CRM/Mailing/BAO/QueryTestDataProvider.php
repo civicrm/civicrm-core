@@ -148,9 +148,6 @@ class CRM_Mailing_BAO_QueryTestDataProvider implements Iterator {
     $this->i++;
   }
 
-  /**
-   * @return bool
-   */
   public function valid(): bool {
     return isset($this->dataset[$this->i]);
   }

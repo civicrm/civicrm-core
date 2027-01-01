@@ -24,8 +24,6 @@ class CheckoutOptionUtils {
   /**
    * Map from api4 fields on the Contribution field to param names
    * commonly used by payment processors
-   *
-   * @return array
    */
   public static function getLegacyKeyMap(): array {
     return [
@@ -174,8 +172,6 @@ class CheckoutOptionUtils {
    *   2 digit month, eg. "04".
    * @param string $year
    *   2 digit year, eg. "27".
-   *
-   * @return bool
    */
   public static function validateExpiryDate(string $month, string $year): bool {
     $fullYear = self::expandExpiryYear($year);

@@ -472,8 +472,6 @@ class CRM_Utils_Check_Component_Case extends CRM_Utils_Check_Component {
    *
    * @param string[] $columns
    * @param array[] $rows
-   *
-   * @return string
    */
   private static function renderTable(array $columns, array $rows): string {
     $html = '<table><tr><th>' . implode('</th><th>', $columns) . '</th></tr>';

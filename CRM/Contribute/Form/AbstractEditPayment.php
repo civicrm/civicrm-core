@@ -166,8 +166,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getContributionID(): ?int {
     return $this->contributionID;
@@ -257,8 +255,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    *
    * This is the submitted Invoice Reference if the form has one and it was
    * filled in, otherwise a unique invoice ID is generated.
-   *
-   * @return string
    */
   public function getInvoiceID(): string {
     if (!$this->invoiceID) {
@@ -596,8 +592,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
    *
    * This priortises the submitted value, if any and falls back on the processor.
    *
-   * @return int
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getDefaultPaymentInstrumentId(): int {
@@ -665,8 +659,6 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
 
   /**
    * Get the relevant payment instrument id.
-   *
-   * @return int
    */
   protected function getPaymentInstrumentID(): int {
     if ($this->isSubmitProcessorPayment()) {
@@ -693,17 +685,12 @@ class CRM_Contribute_Form_AbstractEditPayment extends CRM_Contact_Form_Task {
     return !empty($this->_mode);
   }
 
-  /**
-   * @return bool
-   */
   public function isTest(): bool {
     return ($this->_mode === 'test');
   }
 
   /**
    * Get the last 4 numbers of the card.
-   *
-   * @return int|null
    */
   protected function getPanTruncation(): ?int {
     $card = $this->getSubmittedValue('credit_card_number');

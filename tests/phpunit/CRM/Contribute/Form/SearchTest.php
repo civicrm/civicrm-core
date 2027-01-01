@@ -548,9 +548,6 @@ class CRM_Contribute_Form_SearchTest extends CiviUnitTestCase {
       ->execute();
   }
 
-  /**
-   * @return array
-   */
   public static function getSearchData(): array {
     return [
       // Case 1: Search for ONLY those recurring contributions with status "In Progress"

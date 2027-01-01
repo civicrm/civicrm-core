@@ -251,7 +251,6 @@ class CRM_Custom_Form_Group extends CRM_Admin_Form {
 
   /**
    * Set default values for the form.
-   * @return array
    */
   public function setDefaultValues(): array {
     $defaults = parent::setDefaultValues();

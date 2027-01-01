@@ -37,7 +37,6 @@ class CRM_Upgrade_Incremental_php_SixTwentyTwo extends CRM_Upgrade_Incremental_B
   /**
    * Set "group_multiple_parents" setting if used.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   public static function setMultipleGroupParents(): bool {
@@ -54,8 +53,6 @@ class CRM_Upgrade_Incremental_php_SixTwentyTwo extends CRM_Upgrade_Incremental_B
    * break the A/B test report.
    *
    * First null any existing references to deleted mailings, then add the FKs.
-   *
-   * @return bool
    */
   public static function addMailingABForeignKeys(): bool {
     // Adding an FK copies the table, which strict SQL modes refuse if any row

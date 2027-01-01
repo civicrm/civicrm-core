@@ -21,16 +21,11 @@ class CRM_Event_ParticipantTokens extends CRM_Core_EntityTokens {
 
   /**
    * Get the entity name for api v4 calls.
-   *
-   * @return string
    */
   protected function getApiEntityName(): string {
     return 'Participant';
   }
 
-  /**
-   * @return array
-   */
   public function getCurrencyFieldName(): array {
     return ['fee_currency'];
   }

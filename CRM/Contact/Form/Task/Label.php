@@ -135,8 +135,6 @@ class CRM_Contact_Form_Task_Label extends CRM_Contact_Form_Task {
 
   /**
    * @param array $fields
-   *
-   * @return bool|array
    */
   public static function validateOffset($fields): bool|array {
 

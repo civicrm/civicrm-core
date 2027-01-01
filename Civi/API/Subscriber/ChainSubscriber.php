@@ -35,9 +35,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class ChainSubscriber implements EventSubscriberInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents():array {
     return [
       'civi.api.respond' => ['onApiRespond', Events::W_EARLY],

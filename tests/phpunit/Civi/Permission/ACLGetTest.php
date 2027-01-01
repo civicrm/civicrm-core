@@ -573,9 +573,6 @@ class ACLGetTest extends \CiviUnitTestCase {
     $this->assertSame(0, $result['count']);
   }
 
-  /**
-   * @return array
-   */
   public static function entities(): array {
     return [
       ['contribution', 3],

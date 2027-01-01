@@ -52,8 +52,6 @@ class CiviTestSMSProvider extends CRM_SMS_Provider {
 
   /**
    * Get the message that was sent.
-   *
-   * @return string
    */
   public function getSentMessage(): string {
     return $this->sentMessage;

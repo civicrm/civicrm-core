@@ -164,7 +164,6 @@ class CRM_Utils_Url {
    *
    * @param string|\Psr\Http\Message\UriInterface|\Civi\Core\Url $child
    * @param string|\Psr\Http\Message\UriInterface|\Civi\Core\Url $parent
-   * @return bool
    */
   public static function isChildOf($child, $parent): bool {
     $childRel = static::toRelative((string) $child);

@@ -2078,7 +2078,6 @@ AND cc.sort_name LIKE '%$name%'";
    * @param array $values
    * @param int $cid
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   private static function isInheritedMembershipInvalidated($membershipValues, array $values, $cid): array {
@@ -2101,8 +2100,6 @@ AND cc.sort_name LIKE '%$name%'";
    * @param int $membershipTypeID
    * @param int $parentMembershipID
    *   Id of the membership being inherited.
-   *
-   * @return bool
    *
    * @throws \CRM_Core_Exception
    */

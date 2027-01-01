@@ -2255,9 +2255,6 @@ AND    a.details = 'Participant Payment'
     $this->_query($sql);
   }
 
-  /**
-   * @return string
-   */
   protected static function getCivicrmDir(): string {
     return dirname(dirname(dirname(__DIR__)));
   }

@@ -53,7 +53,6 @@ class CRM_Campaign_Form_Petition extends CRM_Core_Form {
    *
    * @api supported for external use.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getSurveyID(): ?int {

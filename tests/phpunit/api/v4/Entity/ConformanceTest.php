@@ -92,8 +92,6 @@ class ConformanceTest extends Api4TestBase implements HookInterface {
    * is canonical, but relies on services that may not be available during
    * early parts of PHPUnit lifecycle.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   public function getEntitiesHitech(): array {
@@ -105,8 +103,6 @@ class ConformanceTest extends Api4TestBase implements HookInterface {
    *
    * This method uses file-scanning only and doesn't include dynamic entities (e.g. from multi-record custom fields)
    * But it may be summoned at any time during PHPUnit lifecycle.
-   *
-   * @return array
    */
   public static function getEntitiesLotech(): array {
     $entityNames = [];
@@ -259,8 +255,6 @@ class ConformanceTest extends Api4TestBase implements HookInterface {
 
   /**
    * @param \Civi\Api4\Generic\AbstractEntity|string $entityClass
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

@@ -45,9 +45,6 @@ class CRM_Extension_Browser {
    */
   protected $_remotesDiscovered;
 
-  /**
-   * @return \GuzzleHttp\Client
-   */
   public function getGuzzleClient(): \GuzzleHttp\Client {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }

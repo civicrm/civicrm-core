@@ -17,8 +17,6 @@ class CustomValueParser extends ImportParser {
    *  - name
    *  - id (generally the same as name)
    *  - label
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -34,8 +32,6 @@ class CustomValueParser extends ImportParser {
 
   /**
    * Get a list of entities this import supports.
-   *
-   * @return array
    */
   public function getImportEntities() : array {
     $groupName = $this->getGroupName();
@@ -121,8 +117,6 @@ class CustomValueParser extends ImportParser {
 
   /**
    * Get the required fields.
-   *
-   * @return array
    */
   public function getRequiredFields(): array {
     return [['contact_id'], ['external_identifier']];
@@ -133,8 +127,6 @@ class CustomValueParser extends ImportParser {
    *
    * @param int $customGroupID
    *   Custom group ID.
-   *
-   * @return array
    */
   private function getGroupFieldsForImport(int $customGroupID): array {
     $importableFields = [];
@@ -162,23 +154,14 @@ class CustomValueParser extends ImportParser {
     return $importableFields;
   }
 
-  /**
-   * @return int
-   */
   private function getCustomGroupID(): int {
     return (int) $this->getSubmittedValue('multipleCustomData');
   }
 
-  /**
-   * @return mixed
-   */
   public function getGroupName(): mixed {
     return \CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->getCustomGroupID()])['name'];
   }
 
-  /**
-   * @return mixed
-   */
   public function getGroupTitle(): mixed {
     return \CRM_Core_BAO_CustomGroup::getGroup(['id' => $this->getCustomGroupID()])['title'];
   }

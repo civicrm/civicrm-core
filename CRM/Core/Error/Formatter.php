@@ -166,7 +166,6 @@ class CRM_Core_Error_Formatter {
    *
    * @param array $backTrace
    *   Array of stack frames.
-   * @return array
    * @see debug_backtrace
    * @see Exception::getTrace()
    */

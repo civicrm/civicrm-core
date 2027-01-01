@@ -38,9 +38,6 @@ class CRM_Activity_Form_Search extends CRM_Core_Form_Search {
    */
   protected $_prefix = 'activity_';
 
-  /**
-   * @return string
-   */
   public function getDefaultEntity(): string {
     return 'Activity';
   }

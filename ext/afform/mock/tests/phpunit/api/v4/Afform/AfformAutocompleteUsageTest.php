@@ -352,8 +352,6 @@ EOHTML;
 
   /**
    * Tests autocomplete fields used as savedSearch filters
-   *
-   * @return void
    */
   public function testAutocompleteWithSearchJoin(): void {
     $this->createTestRecord('CustomGroup', [

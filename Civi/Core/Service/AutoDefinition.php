@@ -72,7 +72,6 @@ class AutoDefinition {
    *
    * @param string $className
    *   The name of the class to scan. Look for `@inject` and `@service` annotations.
-   * @return \Symfony\Component\DependencyInjection\Definition
    */
   public static function create(string $className): Definition {
     $class = new \ReflectionClass($className);

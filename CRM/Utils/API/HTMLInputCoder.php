@@ -42,9 +42,6 @@ class CRM_Utils_API_HTMLInputCoder extends CRM_Utils_API_AbstractFieldCoder {
     return self::$_singleton;
   }
 
-  /**
-   * @return void
-   */
   public function flushCache(): void {
     $this->skipFields = NULL;
   }

@@ -177,7 +177,6 @@ class AuthxRequestBuilder {
   }
 
   /**
-   * @return int
    * @throws \CRM_Core_Exception
    */
   protected function getDemoCID(): int {

@@ -25,8 +25,6 @@ class CRM_Custom_Import_Form_DataSource extends CRM_CiviImport_Form_DataSource {
 
   /**
    * Get the name of the type to be stored in civicrm_user_job.type_id.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     return 'custom_field_import';
@@ -42,7 +40,6 @@ class CRM_Custom_Import_Form_DataSource extends CRM_CiviImport_Form_DataSource {
   /**
    * Get multi-field custom groups.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getCustomGroups(): array {
@@ -62,8 +59,6 @@ class CRM_Custom_Import_Form_DataSource extends CRM_CiviImport_Form_DataSource {
 
   /**
    * Get an error message to assign to the template.
-   *
-   * @return string
    */
   protected function getErrorMessage(): string {
     return empty($this->getCustomGroups()) ? ts('This import screen cannot be used because there are no Multi-value custom data groups.') : '';
@@ -73,8 +68,6 @@ class CRM_Custom_Import_Form_DataSource extends CRM_CiviImport_Form_DataSource {
    * Get the import entity (translated).
    *
    * Used for template layer text.
-   *
-   * @return string
    */
   protected function getTranslatedEntity(): string {
     return ts('Multi-value Custom Data');
@@ -84,15 +77,12 @@ class CRM_Custom_Import_Form_DataSource extends CRM_CiviImport_Form_DataSource {
    * Get the import entity plural (translated).
    *
    * Used for template layer text.
-   *
-   * @return string
    */
   protected function getTranslatedEntities(): string {
     return ts('multi-value custom data records');
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    */
   public function setDefaultValues(): array {

@@ -502,9 +502,6 @@ FROM   {$this->tableName} contact_a
     return 'CRM/Contact/Form/Search/Custom/FullText.tpl';
   }
 
-  /**
-   * @return array
-   */
   public function setDefaultValues(): array {
     return [];
   }

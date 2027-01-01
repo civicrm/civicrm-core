@@ -100,8 +100,6 @@ class CRM_Event_Form_Task extends CRM_Core_Form_Task {
 
   /**
    * Get the participant IDs.
-   *
-   * @return array
    */
   public function getIDs(): array {
     return $this->_participantIds;
@@ -117,8 +115,6 @@ class CRM_Event_Form_Task extends CRM_Core_Form_Task {
 
   /**
    * Get the relevant contact IDs.
-   *
-   * @return array
    */
   protected function getContactIDs(): array {
     if (isset($this->_contactIds)) {
@@ -157,8 +153,6 @@ class CRM_Event_Form_Task extends CRM_Core_Form_Task {
 
   /**
    * Get the token processor schema required to list any tokens for this task.
-   *
-   * @return array
    */
   public function getTokenSchema(): array {
     return ['participantId', 'contactId', 'eventId'];

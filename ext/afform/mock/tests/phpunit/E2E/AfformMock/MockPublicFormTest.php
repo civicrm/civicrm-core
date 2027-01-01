@@ -495,7 +495,6 @@ class MockPublicFormTest extends \Civi\AfformMock\FormTestCase {
    * @param bool $jsonBody
    *   Send params in an `application/json` POST body, with the token in the X-Civi-Auth header.
    *
-   * @return \Psr\Http\Message\ResponseInterface
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   protected function callApi4AuthToken(array $auth, string $entity, string $action, array $params = [], bool $jsonBody = FALSE): \Psr\Http\Message\ResponseInterface {

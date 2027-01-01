@@ -21,9 +21,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class WrapperAdapter implements EventSubscriberInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.prepare' => ['onApiPrepare', Events::W_MIDDLE],

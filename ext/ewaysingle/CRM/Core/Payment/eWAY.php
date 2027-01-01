@@ -118,9 +118,6 @@ class CRM_Core_Payment_eWAY extends CRM_Core_Payment {
     $this->_paymentProcessor = $paymentProcessor;
   }
 
-  /**
-   * @return \GuzzleHttp\Client
-   */
   public function getGuzzleClient(): \GuzzleHttp\Client {
     return $this->guzzleClient ?? new \GuzzleHttp\Client();
   }

@@ -140,9 +140,6 @@ class api_v3_SavedSearchTest extends CiviUnitTestCase {
     $this->assertCount(0, $savedSearch['values']);
   }
 
-  /**
-   * @return array
-   */
   protected function setupContactInSmartGroup(): array {
     $result = $this->callAPISuccess('Contact', 'create', [
       'first_name' => 'Joe',

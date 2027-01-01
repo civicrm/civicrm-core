@@ -22,8 +22,6 @@ interface UserJobInterface {
    *  - url
    *
    *  e.g. ['activity_import' => ['id' => 'activity_import', 'label' => ts('Activity Import'), 'name' => 'activity_import']]
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array;
 
@@ -36,8 +34,6 @@ interface UserJobInterface {
    * @param int $limit
    *   A value of zero means no limit
    * @param int $offset
-   *
-   * @return bool
    */
   public static function runJob(\CRM_Queue_TaskContext $taskContext, int $userJobID, int $limit, int $offset): bool;
 

@@ -23,8 +23,6 @@ class PriceFieldUtils {
    * Map for non-pseudoconstant `extends` field on `price_set`
    *
    * TODO: make extends a pseudoconstant OR use a new field on `price_field` table
-   *
-   * @return array
    */
   protected static function getExtendsIdToEntityMap(): array {
     $componentToEntityMap = [

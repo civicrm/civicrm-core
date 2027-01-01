@@ -114,7 +114,6 @@ function _getSearchKitDisplayTableName(string $displayName): string {
 /**
  * Uncached function to fetch displays of type "entity" to be used by boot-level code
  *
- * @return array
  * @throws CRM_Core_Exception
  */
 function _getSearchKitEntityDisplays($name = NULL): array {

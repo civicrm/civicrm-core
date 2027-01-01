@@ -33,8 +33,6 @@ class ActivityParser extends ImportParser {
    *  - label
    *
    *  e.g. ['activity_import' => ['id' => 'activity_import', 'label' => ts('Activity Import'), 'name' => 'activity_import']]
-   *
-   * @return array
    */
   public static function getUserJobInfo(): array {
     return [
@@ -103,17 +101,12 @@ class ActivityParser extends ImportParser {
     $this->setImportStatus($rowNumber, 'IMPORTED', '', $newActivity['id']);
   }
 
-  /**
-   * @return array
-   */
   protected function getRequiredFields(): array {
     return [['Activity.activity_type_id', 'Activity.activity_date_time']];
   }
 
   /**
    * Get a list of entities this import supports.
-   *
-   * @return array
    */
   public function getImportEntities() : array {
     return [

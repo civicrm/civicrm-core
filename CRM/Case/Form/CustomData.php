@@ -157,7 +157,6 @@ class CRM_Case_Form_CustomData extends CRM_Core_Form implements CRM_Case_Form_Ca
    *
    * @param array $params New custom field values from form
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   public function formatCustomDataChangesForDetail(array $params): string {

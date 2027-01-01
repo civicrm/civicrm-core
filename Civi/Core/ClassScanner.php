@@ -92,8 +92,6 @@ class ClassScanner {
    *
    * One cache serves all runtimes (CLI, each vhost), so that a flush in any of them
    * clears every runtime's index. Runtimes still keep separate entries (indexKey()).
-   *
-   * @return \CRM_Utils_Cache_Interface
    */
   private static function createIndexCache(): \CRM_Utils_Cache_Interface {
     return \CRM_Utils_Cache::create([
@@ -321,7 +319,6 @@ class ClassScanner {
    *     (It could almost use Civi::$statics, except we want it to survive throughout testing.)
    *   - Note: Typical runtime usage should only hit the 'index' cache. The 'structure' cache should only
    *     be relevant following a system-flush.
-   * @return \CRM_Utils_Cache_Interface
    * @internal
    */
   public static function cache(string $name): \CRM_Utils_Cache_Interface {

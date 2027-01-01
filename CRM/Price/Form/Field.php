@@ -702,8 +702,6 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
 
   /**
    * Does the price Set extend memberships.
-   *
-   * @return bool
    */
   protected function extendsMembership(): bool {
     if (!CRM_Core_Component::isEnabled('CiviMember')) {
@@ -714,8 +712,6 @@ class CRM_Price_Form_Field extends CRM_Core_Form {
 
   /**
    * Does the price Set extend events.
-   *
-   * @return bool
    */
   protected function extendsEvent(): bool {
     if (!CRM_Core_Component::isEnabled('CiviEvent')) {

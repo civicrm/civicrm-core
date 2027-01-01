@@ -1965,8 +1965,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Create inherited membership type for employer relationship.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   private function createEmployerOfMembership(): array {
@@ -3601,9 +3599,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
     $this->assertEquals([$contact1 => ['id' => $contact1]], $dupes);
   }
 
-  /**
-   * @return array
-   */
   public static function getPhoneStrings(): array {
     return [
       ['phone-Primary-1'],
@@ -4610,8 +4605,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
   /**
    * Create pair of contacts with multiple conflicts.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function createDeeplyConflictedContacts(): array {
@@ -4636,8 +4629,6 @@ class api_v3_ContactTest extends CiviUnitTestCase {
 
   /**
    * Combinations of versions and privacy choices.
-   *
-   * @return array
    */
   public static function versionAndPrivacyOption(): array {
     $version = [3, 4];

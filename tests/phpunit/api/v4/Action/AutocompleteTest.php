@@ -408,8 +408,6 @@ class AutocompleteTest extends Api4TestBase implements HookInterface, Transactio
 
   /**
    * Emulates the behavior of `$.fn.crmAutocomplete` in Common.js
-   *
-   * @return array
    */
   public function runAutocomplete(string $entityName, array $params): array {
     $searchField = NULL;

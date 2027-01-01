@@ -27,9 +27,6 @@ class CRM_Utils_Check_Component_EnvTest extends CiviUnitTestCase {
 
   }
 
-  /**
-   * @return array
-   */
   public static function databaseVersions(): array {
     return [
       'MySQL below recommended' => ['5.7.44-log', TRUE],

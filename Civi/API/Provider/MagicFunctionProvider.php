@@ -22,9 +22,6 @@ require_once 'api/v3/Generic.php';
  */
 class MagicFunctionProvider implements EventSubscriberInterface, ProviderInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.resolve' => [

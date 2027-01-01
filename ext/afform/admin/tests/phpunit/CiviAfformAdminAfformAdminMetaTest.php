@@ -27,8 +27,6 @@ class CiviAfformAdminAfformAdminMetaTest extends \PHPUnit\Framework\TestCase imp
    *
    * @link https://github.com/civicrm/org.civicrm.testapalooza/blob/master/civi-test.md
    *
-   * @return \Civi\Test\CiviEnvBuilder
-   *
    * @throws \CRM_Extension_Exception_ParseException
    */
   public function setUpHeadless(): CiviEnvBuilder {

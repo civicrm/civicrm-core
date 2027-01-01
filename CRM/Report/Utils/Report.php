@@ -51,8 +51,6 @@ class CRM_Report_Utils_Report {
 
   /**
    * @param int $instanceID
-   *
-   * @return int|bool
    */
   public static function getValueIDFromUrl($instanceID = NULL): bool|int {
     $optionVal = self::getValueFromUrl($instanceID);

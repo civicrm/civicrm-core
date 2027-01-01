@@ -14,8 +14,6 @@ class CRM_Report_Form_SampleForm extends CRM_Report_Form_Contribute_Summary {
 
   /**
    * Getter for addPaging.
-   *
-   * @return bool
    */
   public function getAddPaging():bool {
     return $this->addPaging;

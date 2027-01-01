@@ -230,8 +230,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * records for the RuleGroup::thresholdQuery() to retrieve.
    *
    * @internal do not call from outside tested core code.
-   *
-   * @return array
    */
   public function getFindQueries(): array {
     $this->optimizedQueries = $this->getUsableQueries();
@@ -253,8 +251,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * For example if we always use first_name and last_name together then
    * we combine these 2 queries.
-   *
-   * @return array
    */
   public function getCombinableQueries(): array {
     $possibleCombinations = [];
@@ -400,8 +396,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *
    * A query is usable when it could contribute to making a match - e.g if the threshold is 8
    * and there are 3 queries with weights of 5, 3, and 1 the first 2 are usable.
-   *
-   * @return array
    */
   public function getUsableQueries(): array {
     $queries = $this->queries;
@@ -530,8 +524,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * @param array $allCombinations
    * @param array $combination
    *   e.g ['civicrm_contact.first_name.7', 'civicrm_contact.last_name.8']
-   *
-   * @return bool
    */
   private function isCombinationAlwaysTogether(array $allCombinations, array $combination): bool {
     foreach ($allCombinations as $validCombination) {
@@ -593,8 +585,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    * It the optimizer being used to lookup existing contacts based on input parameters.
    *
    * @internal
-   *
-   * @return bool
    */
   public function isLookupMode(): bool {
     return !empty($this->lookupParameters);
@@ -603,7 +593,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
   /**
    * Run the queries to build the duplicates table.
    *
-   * @return string
    * @throws \Civi\Core\Exception\DBQueryException
    * @throws \CRM_Core_Exception
    * @internal this query is part of a refactoring process.
@@ -776,8 +765,6 @@ class CRM_Dedupe_FinderQueryOptimizer {
    *   e.g civicrm_contact.first_name
    * @param array $b
    *   e.g civicrm_address.street_address
-   *
-   * @return int
    */
   private static function isTableBigger(array $a, array $b): int {
     $tableA = $a['table'];

@@ -268,8 +268,6 @@ WHERE cc.id IN (' . implode(',', $contactIds) . ') AND con.is_test = 0';
 
   /**
    * Whitelist of possible values for the entity_table field
-   *
-   * @return array
    */
   public static function entityTables(): array {
     return [

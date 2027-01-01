@@ -819,8 +819,6 @@ class api_v3_JobTest extends CiviUnitTestCase {
 
   /**
    * Get address combinations for the merge test.
-   *
-   * @return array
    */
   public static function getMergeLocationData(): array {
     $address1 = ['street_address' => 'Buckingham Palace', 'city' => 'London'];
@@ -2245,8 +2243,6 @@ ENDSQLUPDATE;
    *   Status override
    * @param bool $isAdminOverride
    *   Is administratively overridden (if so the status is fixed).
-   *
-   * @return int
    */
   protected function createMembershipNeedingStatusProcessing(string $startDate, string $endDate, string $status, bool $isAdminOverride = FALSE): int {
     $params = [
@@ -2270,8 +2266,6 @@ ENDSQLUPDATE;
 
   /**
    * Shared set up for SMS reminder tests.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -2560,8 +2554,6 @@ ENDSQLUPDATE;
 
   /**
    * Helper to create a report instance of the contact summary report.
-   *
-   * @return array
    */
   private function createReportInstance(): array {
     return $this->callAPISuccess('ReportInstance', 'create', [

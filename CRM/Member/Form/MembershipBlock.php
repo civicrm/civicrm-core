@@ -482,8 +482,6 @@ class CRM_Member_Form_MembershipBlock extends CRM_Contribute_Form_ContributionPa
 
   /**
    * Return a descriptive name for the page, used in wizard header
-   *
-   * @return string
    */
   public function getTitle(): string {
     return ts('Memberships');

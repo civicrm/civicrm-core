@@ -88,7 +88,6 @@ class CryptoJwtTest extends \CiviUnitTestCase {
   /**
    * If you register a public-key (*without* a corresponding private key)... can you still validate signatures?
    *
-   * @return void
    * @throws \Civi\Crypto\Exception\CryptoException
    * @throws \SodiumException
    */

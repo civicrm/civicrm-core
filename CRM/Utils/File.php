@@ -499,7 +499,6 @@ class CRM_Utils_File {
    * @param string $input
    * @param string $replacementString Character or string to replace invalid characters with. Can be the empty string.
    * @param int $cutoffLength Length to truncate the result after replacements.
-   * @return string
    */
   public static function makeFilenameWithUnicode(string $input, string $replacementString = '_', int $cutoffLength = 63): string {
     $filename = preg_replace('/\W/u', $replacementString, $input);
@@ -1137,7 +1136,6 @@ HTACCESS;
   /**
    * Get the extensions that this MimeType is for
    * @param string|null $mimeType the mime-type we want extensions for
-   * @return array
    */
   public static function getAcceptableExtensionsForMimeType(?string $mimeType = NULL): array {
     if (!$mimeType) {

@@ -50,9 +50,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    */
   protected $savedMappingID;
 
-  /**
-   * @return array
-   */
   public function getDateFormats(): array {
     $dateFormats = [];
     foreach (CRM_Utils_Date::getAvailableInputFormats(TRUE) as $key => $value) {
@@ -75,8 +72,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * Get the name of the type to be stored in civicrm_user_job.type_id.
    *
    * This should be overridden.
-   *
-   * @return string
    */
   public function getUserJobType(): string {
     CRM_Core_Error::deprecatedWarning('this function should be overridden');
@@ -105,7 +100,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   /**
    * Get submitted values stored in the user job.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getUserJobSubmittedValues(): array {
@@ -171,7 +165,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    *  - on the MapField form it could be derived from the new mapping created from
    *   saveMapping + saveMappingName.
    *
-   * @return int|null
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection
    */
@@ -194,8 +187,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   }
 
   /**
-   * @return string
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getMappingName(): string {
@@ -224,8 +215,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * ]
    *
    * The label is translated.
-   *
-   * @return array
    */
   protected function getDataSources(): array {
     $dataSources = [];
@@ -263,8 +252,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * civicrm_user_job table - this will hopefully help with a known (not new)
    * issue whereby the previously submitted values (eg. skipColumnHeader has
    * been checked or sql has been filled in) are not loaded via the ajax request.
-   *
-   * @return string|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -349,7 +336,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   /**
    * Get the relevant datasource object.
    *
-   * @return \Civi\Import\DataSource\DataSourceInterface|null
    * @throws \CRM_Core_Exception
    */
   protected function getDataSourceObject(): ?DataSourceInterface {
@@ -381,8 +367,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the default datasource.
-   *
-   * @return string
    */
   protected function getDefaultDataSource(): string {
     return 'CRM_Import_DataSource_CSV';
@@ -428,8 +412,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Create a user job to track the import.
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */
@@ -520,8 +502,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   /**
    * Is the user wanting to update the template / mapping.
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   protected function isUpdateTemplateJob(): bool {
@@ -534,8 +514,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * This would be the first row of a csv or the fields in an sql query.
    *
    * If the csv does not have a header row it will be empty.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -554,8 +532,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the number of importable columns in the data source.
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */
@@ -621,8 +597,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the column headers for the output csv.
-   *
-   * @return array
    */
   protected function getOutputColumnsHeaders(): array {
     $headers = $this->getColumnHeaders();
@@ -720,8 +694,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * Get information about the user job parser.
    *
    * This is as per `CRM_Core_BAO_UserJob::getTypes()`
-   *
-   * @return array
    */
   protected function getUserJobInfo(): array {
     $importInformation = $this->getParser()->getUserJobInfo();
@@ -754,8 +726,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    *
    * This applies to Contribution import as we put all contact fields in the metadata
    * but only present those used for a match - but will permit create via LeXIM.
-   *
-   * @return bool
    */
   protected function isFilterContactFields() : bool {
     return FALSE;
@@ -796,7 +766,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * e.g
    * ['First Name', 'Employee Of - First Name', 'Home - Street Address']
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getMappedFieldLabels(): array {
@@ -820,8 +789,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * The highlighted fields are those used to match
    * to an existing entity.
    *
-   * @return array
-   *
    * @throws \CRM_Core_Exception
    */
   protected function getHighlightedFields(): array {
@@ -830,8 +797,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the data patterns to pattern match the incoming data.
-   *
-   * @return array
    */
   public function getHeaderPatterns(): array {
     $headerPatterns = [];
@@ -861,7 +826,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
   /**
    * Has the user chosen to update existing records.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   protected function isUpdateExisting(): bool {
@@ -873,7 +837,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Has the user chosen to update existing records.
-   * @return bool
    */
   protected function isSkipExisting(): bool {
     return ((int) $this->getSubmittedValue('onDuplicate')) === CRM_Import_Parser::DUPLICATE_SKIP;
@@ -881,8 +844,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Did the user specify duplicates should be skipped and not imported.
-   *
-   * @return bool
    */
   protected function isSkipDuplicates(): bool {
     return ((int) $this->getSubmittedValue('onDuplicate')) === CRM_Import_Parser::DUPLICATE_SKIP;
@@ -890,8 +851,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Are there valid rows to import.
-   *
-   * @return bool
    *
    * @throws \CRM_Core_Exception
    */
@@ -901,8 +860,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the base entity for the import.
-   *
-   * @return string
    *
    * @throws \CRM_Core_Exception
    */
@@ -916,8 +873,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the UserJob Template, if it exists.
-   *
-   * @return array|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -974,8 +929,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
 
   /**
    * Get the saved mapping ID being updated.
-   *
-   * @return int|null
    */
   public function getSavedMappingID(): ?int {
     if (!$this->savedMappingID) {
@@ -993,8 +946,6 @@ class CRM_Import_Forms extends CRM_Core_Form {
    * The import historically only runs as connected QuickForm forms
    * (using the CRM_Import_Controller) - however, the forms will now (often)
    * load as individual forms, without the controller in standalone mode.
-   *
-   * @return bool
    */
   public function isStandalone(): bool {
     return !$this->controller instanceof CRM_Import_Controller;

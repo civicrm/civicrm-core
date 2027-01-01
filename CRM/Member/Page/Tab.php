@@ -686,7 +686,6 @@ class CRM_Member_Page_Tab extends CRM_Core_Page {
    *
    * @api Supported for external use.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   public function getContactID(): ?int {

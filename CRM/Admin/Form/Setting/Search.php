@@ -104,8 +104,6 @@ class CRM_Admin_Form_Setting_Search extends CRM_Admin_Form_Generic {
 
   /**
    * Pseudoconstant callback for autocomplete_displays setting.
-   *
-   * @return array
    */
   public static function getAutocompleteDisplays(): array {
     $options = [];
@@ -140,8 +138,6 @@ class CRM_Admin_Form_Setting_Search extends CRM_Admin_Form_Generic {
    *
    * @param array $oldValue
    * @param array $newValue
-   *
-   * @return void
    */
   public static function onChangeAutocompleteDisplays($oldValue, $newValue): void {
     if (!$newValue) {

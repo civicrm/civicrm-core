@@ -16,9 +16,6 @@ class AfformSearchParamSetTest extends AfformUsageTestCase {
     parent::tearDown();
   }
 
-  /**
-   * @return array
-   */
   public static function getFormPermissions(): array {
     return [
       'form the user may open' => ['access CiviCRM', TRUE],

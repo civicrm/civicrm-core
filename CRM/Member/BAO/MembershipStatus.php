@@ -314,7 +314,6 @@ class CRM_Member_BAO_MembershipStatus extends CRM_Member_DAO_MembershipStatus {
   /**
    * Get the id of the status to be used for new memberships.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public static function getNewMembershipTypeID(): int {

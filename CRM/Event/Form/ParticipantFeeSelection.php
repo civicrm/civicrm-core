@@ -140,8 +140,6 @@ class CRM_Event_Form_ParticipantFeeSelection extends CRM_Core_Form {
    * Get the form context.
    *
    * This is important for passing to the buildAmount hook as CiviDiscount checks it.
-   *
-   * @return string
    */
   public function getFormContext(): string {
     return 'event';
@@ -157,8 +155,6 @@ class CRM_Event_Form_ParticipantFeeSelection extends CRM_Core_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return array
    */
   public function getPriceFieldMetaData(): array {
     if (!empty($this->_values['fee'])) {
@@ -172,8 +168,6 @@ class CRM_Event_Form_ParticipantFeeSelection extends CRM_Core_Form {
 
   /**
    * Set default values for the form.
-   *
-   * @return array
    */
   public function setDefaultValues(): array {
     $params = ['id' => $this->getParticipantID()];
@@ -507,8 +501,6 @@ SELECT  id, html_type
   /**
    * Get the discount ID.
    *
-   * @return int|null
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -704,7 +696,6 @@ SELECT  id, html_type
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
    *
-   * @return int
    * @throws \CRM_Core_Exception
    */
   public function getEventID(): int {
@@ -716,8 +707,6 @@ SELECT  id, html_type
 
   /**
    * Get the price set ID for the event.
-   *
-   * @return int|null
    *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
@@ -743,8 +732,6 @@ SELECT  id, html_type
   /**
    * Get id of participant being acted on.
    *
-   * @return int
-   *
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
@@ -764,8 +751,6 @@ SELECT  id, html_type
    * Get the contact ID.
    *
    * Override this for more complex retrieval as required by the form.
-   *
-   * @return int|null
    *
    * @noinspection PhpUnhandledExceptionInspection
    * @noinspection PhpDocMissingThrowsInspection

@@ -323,8 +323,6 @@ class CRM_Event_Form_ManageEvent_EventInfo extends CRM_Event_Form_ManageEvent {
 
   /**
    * Return a descriptive name for the page, used in wizard header.
-   *
-   * @return string
    */
   public function getTitle(): string {
     return ts('Event Information and Settings');

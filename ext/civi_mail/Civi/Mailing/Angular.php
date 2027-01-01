@@ -19,9 +19,6 @@ use Civi\Afform\FormDataModel;
  */
 class Angular {
 
-  /**
-   * @return array
-   */
   public static function createAngularSettings():array {
     $reportIds = [];
     $reportTypes = ['detail', 'opened', 'bounce', 'clicks'];

@@ -25,8 +25,6 @@ class CRM_MessageAdmin_Settings {
    *
    * Narrower than getAll(): this module is declared by a task rather than a route, so its factory
    * runs for every visitor who loads Angular, not just someone on the editor.
-   *
-   * @return array
    */
   public static function getTaskSettings(): array {
     return [
@@ -39,8 +37,6 @@ class CRM_MessageAdmin_Settings {
    * Languages a message template can be translated into, keyed by locale name.
    *
    * A site with one or none of these cannot meaningfully hold translations.
-   *
-   * @return array
    */
   public static function getAvailableLanguages(): array {
     $allLangs = \Civi\Api4\OptionValue::get(FALSE)

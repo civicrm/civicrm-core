@@ -566,7 +566,6 @@ AND    domain_id    = %4
   /**
    * Ensure the index on (uf_id,domain_id) is unique, unless duplicates prevent it.
    *
-   * @return bool
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public static function tryToAddUniqueIndexOnUfId(): bool {

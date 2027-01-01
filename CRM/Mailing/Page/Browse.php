@@ -264,8 +264,6 @@ class CRM_Mailing_Page_Browse extends CRM_Core_Page {
    *
    * @param array $urlArguments
    *
-   * @return bool
-   *
    * @throws \CRM_Core_Exception
    */
   protected function isArchived($urlArguments): bool {

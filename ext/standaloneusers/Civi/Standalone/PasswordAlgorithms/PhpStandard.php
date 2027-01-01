@@ -14,8 +14,6 @@ class PhpStandard implements AlgorithmInterface {
    * @todo this will allow any password hashing password_verify supports.
    * We should have a mechanism for re-encrypting if it is below our current
    * standards (or rejecting if we are super strict)
-   *
-   * @return bool
    */
   public function checkPassword(string $plaintext, string $storedPassword): bool {
     return \password_verify($plaintext, $storedPassword);

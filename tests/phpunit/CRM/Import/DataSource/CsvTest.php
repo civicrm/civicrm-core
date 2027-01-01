@@ -45,8 +45,6 @@ class CRM_Import_DataSource_CsvTest extends CiviUnitTestCase {
 
   /**
    * Get csv files to test.
-   *
-   * @return array
    */
   public static function getCsvFiles(): array {
     return [
@@ -101,8 +99,6 @@ class CRM_Import_DataSource_CsvTest extends CiviUnitTestCase {
 
   /**
    * DataProvider for testTrim.
-   *
-   * @return array
    */
   public static function trimDataProvider(): array {
     return [

@@ -311,8 +311,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    * Generate a unique suffix for a temporary file.
    *
    * Split out so tests can simulate an unavailable CSPRNG.
-   *
-   * @return string
    */
   protected function randomSuffix(): string {
     return bin2hex(random_bytes(6));
@@ -545,8 +543,6 @@ class CRM_Utils_Cache_FileCache implements CRM_Utils_Cache_Interface {
    *
    * @param bool $force
    *   Re-check the directory even if it was already created by this instance.
-   *
-   * @return bool
    */
   protected function ensureCacheDir(bool $force = FALSE): bool {
     if ($this->dirReady && !$force) {

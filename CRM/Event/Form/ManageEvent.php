@@ -247,8 +247,6 @@ class CRM_Event_Form_ManageEvent extends CRM_Core_Form {
    * @param int $eventID
    * @param bool $isTemplateRequired
    *   Only a template can be chosen as one.
-   *
-   * @return bool
    */
   protected function canCreateFrom(int $eventID, bool $isTemplateRequired = FALSE): bool {
     if ($isTemplateRequired && !CRM_Core_DAO::getFieldValue('CRM_Event_DAO_Event', $eventID, 'is_template')) {

@@ -62,8 +62,6 @@ class CRM_Core_Payment_PaypalProTest extends CiviUnitTestCase {
    * Get some basic billing parameters.
    *
    * These are what are entered by the form-filler.
-   *
-   * @return array
    */
   protected function getBillingParams(): array {
     $billingLocationTypeID = $this->getLocationTypeID('Billing');

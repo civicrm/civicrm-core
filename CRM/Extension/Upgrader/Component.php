@@ -22,8 +22,6 @@ class CRM_Extension_Upgrader_Component extends CRM_Extension_Upgrader_Base {
 
   /**
    * Get name of component corresponding to this extension (e.g. CiviMail)
-   *
-   * @return string
    */
   protected function getComponentName(): string {
     return CRM_Utils_String::convertStringToCamel($this->extensionName);

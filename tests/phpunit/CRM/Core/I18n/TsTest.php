@@ -15,8 +15,6 @@ class CRM_Core_I18n_TsTest extends CiviUnitTestCase {
 
   /**
    * Data provider for testTranslateWithArgs
-   *
-   * @return array
    */
   public function translateDataProvider(): array {
     return [

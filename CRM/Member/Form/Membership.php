@@ -42,7 +42,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   public $_contactID = NULL;
 
   /**
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   private function getUnpaidMembershipStatus(): ?int {
@@ -82,7 +81,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    * Without this, a pay-later membership would get a date-calculated status
    * (eg. 'New'/'Current') despite no payment having been received yet.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   private function getPendingContributionMembershipStatus(): ?int {
@@ -97,7 +95,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   }
 
   /**
-   * @return array
    * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
@@ -225,8 +222,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    * @api This function will not change in a minor release and is supported for
    * use outside of core. This annotation / external support for properties
    * is only given where there is specific test cover.
-   *
-   * @return int|null
    */
   public function getContributionID(): ?int {
     return $this->ids['Contribution'] ?? $this->contributionID;
@@ -965,8 +960,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    *
    * @api  - this is not yet being used by the form - only by a test but
    * follows standard methodology so should stay the same.
-   *
-   * @return array
    */
   public function getPriceFieldMetaData(): array {
     $this->_priceSet['fields'] = $this->getOrder()->getPriceFieldsMetadata();
@@ -1319,7 +1312,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get status message for updating membership.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getStatusMessageForUpdate(): string {
@@ -1339,7 +1331,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get status message for create action.
    *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   protected function getStatusMessageForCreate(): string {
@@ -1437,8 +1428,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Get the selected memberships as a string of labels.
-   *
-   * @return string
    */
   protected function getSelectedMembershipLabels(): string {
     $return = [];
@@ -1453,8 +1442,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    *
    * If the recurring contribution is applicable and not yet
    * created it will be created at this stage.
-   *
-   * @return int|null
    *
    * @throws \CRM_Core_Exception
    */
@@ -1506,7 +1493,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get the membership type, if any, to be recurred.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getRecurMembershipType(): array {
@@ -1519,7 +1505,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get the frequency interval.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   protected function getFrequencyInterval(): ?int {
@@ -1530,7 +1515,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get the frequency interval.
    *
-   * @return string|null
    * @throws \CRM_Core_Exception
    */
   protected function getFrequencyUnit(): ?string {
@@ -1549,7 +1533,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
    * from anywhere in postProcess and get the same result (protects
    * against breakage if code is moved around).
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getFormMembershipParams(): array {
@@ -1572,8 +1555,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Is it necessary to create a recurring contribution.
-   *
-   * @return bool
    */
   protected function isCreateRecurringContribution(): bool {
     return $this->_mode && $this->getSubmittedValue('auto_renew');
@@ -1581,7 +1562,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Get memberships submitted through the form submission.
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */
@@ -1592,7 +1572,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get parameters for membership create for all memberships to be created.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getMembershipParameters(): array {
@@ -1636,8 +1615,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Get the source to record against the membership and contribution.
-   *
-   * @return string
    */
   protected function getSource(): string {
     if ($this->getSubmittedValue('source')) {
@@ -1679,7 +1656,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
   /**
    * Get the membership (or last membership) created or edited on this form.
    *
-   * @return array
    * @throws \CRM_Core_Exception
    */
   protected function getMembership(): array {
@@ -1701,8 +1677,6 @@ class CRM_Member_Form_Membership extends CRM_Member_Form {
 
   /**
    * Get line items formatted for the Order api.
-   *
-   * @return array
    *
    * @throws \CRM_Core_Exception
    */

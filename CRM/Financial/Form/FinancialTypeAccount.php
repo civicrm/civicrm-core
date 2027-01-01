@@ -328,8 +328,6 @@ class CRM_Financial_Form_FinancialTypeAccount extends CRM_Core_Form {
 
   /**
    * URL of the Assigned Financial Accounts screen for this financial type.
-   *
-   * @return string
    */
   protected function getListUrl(): string {
     return CRM_Utils_System::url('civicrm/admin/financial/financialType/accounts/list', NULL, FALSE, "/?entity_id={$this->_aid}");

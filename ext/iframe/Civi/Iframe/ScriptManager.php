@@ -100,7 +100,6 @@ class ScriptManager extends AutoService {
    *
    * @param string $sourceClass
    *  Ex: 'Civi\Iframe\EntryPoint\Drupal'
-   * @return string
    */
   public function render(string $sourceClass): string {
     $meta = [
@@ -135,8 +134,6 @@ class ScriptManager extends AutoService {
 
   /**
    * Read metadata about the existing script.
-   *
-   * @return array|null
    */
   public function getMeta(): ?array {
     $path = $this->getPath();
@@ -172,8 +169,6 @@ class ScriptManager extends AutoService {
 
   /**
    * Get the local path to the IFRAME entry-point.
-   *
-   * @return string
    */
   public function getPath(): string {
     return \Civi::paths()->getVariable('civicrm.iframe', 'path');

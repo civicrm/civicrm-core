@@ -25,8 +25,6 @@ class CRM_Core_SelectValues {
    * The possible attributes of each item in an option list
    *
    * APIv4 refers to these as "suffixes".
-   *
-   * @return array
    */
   public static function optionAttributes():array {
     static $attributes;
@@ -191,7 +189,6 @@ class CRM_Core_SelectValues {
    * so that `hook_civicrm_fieldOptions()` is invoked.
    *
    * @internal
-   * @return array
    */
   public static function customHtmlType(?string $fieldName = NULL, ?array $data = NULL): array {
     $htmlTypes = [
@@ -1437,9 +1434,6 @@ class CRM_Core_SelectValues {
     ];
   }
 
-  /**
-   * @return array
-   */
   public static function navigationMenuTarget(): array {
     return [
       '_blank' => ts('New tab'),

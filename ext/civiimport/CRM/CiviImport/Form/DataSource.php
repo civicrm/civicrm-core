@@ -58,15 +58,12 @@ class CRM_CiviImport_Form_DataSource extends CRM_Import_Form_DataSource {
 
   /**
    * Use the form name to create the tpl file name.
-   *
-   * @return string
    */
   public function getTemplateFileName(): string {
     return 'CRM/Import/DataSource.tpl';
   }
 
   /**
-   * @return void
    * @throws \CRM_Core_Exception
    */
   public function addMappingSelector(): void {

@@ -11,7 +11,6 @@ class ComposerTasks {
    *
    * @param array $task
    *   Ex: ['src-path' => 'bower_components/foo']
-   * @return void
    */
   public static function stripSourceMap(array $task = []): void {
     if (empty($task['src-path']) || !is_string($task['src-path']) || str_contains($task['src-path'], '..')) {

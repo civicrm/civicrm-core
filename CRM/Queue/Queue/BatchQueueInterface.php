@@ -42,7 +42,6 @@ interface CRM_Queue_Queue_BatchQueueInterface {
    *
    * @param array $ids
    *   The unique IDs of the tasks within the queue.
-   * @return array
    */
   public function fetchItems(array $ids): array;
 

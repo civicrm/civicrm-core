@@ -123,7 +123,6 @@ class CRM_Utils_Check {
    *
    * @param bool $force
    *   Force refresh the max severity calculation.
-   * @return int
    */
   public static function getMaxSeverity(bool $force = FALSE): int {
     $maxSeverity = Civi::cache('checks')->get('systemStatusCheckResult');
@@ -138,8 +137,6 @@ class CRM_Utils_Check {
    *
    * @param \CRM_Utils_Check_Message[] $messages
    *   A full, unfiltered sweep, as returned by checkAll().
-   *
-   * @return int
    */
   private static function publishMaxSeverity(array $messages): int {
     $maxSeverity = 1;
@@ -273,7 +270,6 @@ class CRM_Utils_Check {
    *   The check method, or the hook that failed.
    * @param \Throwable $e
    *
-   * @return CRM_Utils_Check_Message
    * @internal
    */
   public static function failedCheckMessage(string $name, Throwable $e): CRM_Utils_Check_Message {

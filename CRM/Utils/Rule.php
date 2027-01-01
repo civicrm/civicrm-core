@@ -653,8 +653,6 @@ class CRM_Utils_Rule {
 
   /**
    * @param mixed $value
-   *
-   * @return bool
    */
   public static function email($value): bool {
     if ($value === '' || is_null($value)) {

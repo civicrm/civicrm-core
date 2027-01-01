@@ -97,8 +97,6 @@ WHERE  civicrm_pcp.contact_id = civicrm_contact.id
    * Whether the current user may change a Personal Campaign Page: its owner or an administrator.
    *
    * @param int|string $pcpId
-   *
-   * @return bool
    */
   public static function checkEditPermission($pcpId): bool {
     if (CRM_Core_Permission::check('administer CiviCRM')) {
@@ -987,8 +985,6 @@ INNER JOIN civicrm_uf_group ufgroup
    * This is a non-standard dfk. Normally the columns would be named "entity_table" & "entity_id",
    * and normally the `entity_table` field would contain a table name like "civicrm_contribution"
    * instead of an arbitrary string like 'contribute'.
-   *
-   * @return array
    */
   public static function pageTypeOptions(): array {
     return [

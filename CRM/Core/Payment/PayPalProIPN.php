@@ -76,8 +76,6 @@ class CRM_Core_Payment_PayPalProIPN {
   /**
    * Get the recurring contribution ID, if any.
    *
-   * @return int|null
-   *
    * @throws \CRM_Core_Exception
    */
   public function getContributionRecurID(): ?int {
@@ -105,8 +103,6 @@ class CRM_Core_Payment_PayPalProIPN {
    *
    * This is the contribution being paid or the original in the
    * recurring series.
-   *
-   * @return int
    *
    * @throws \CRM_Core_Exception
    */
@@ -458,8 +454,6 @@ class CRM_Core_Payment_PayPalProIPN {
   /**
    * This is the main function to call. It should be sufficient to instantiate the class
    * (with the input parameters) & call this & all will be done
-   *
-   * @return void
    */
   public function main(): void {
     $input = [];
@@ -594,7 +588,6 @@ class CRM_Core_Payment_PayPalProIPN {
   /**
    * Get the recurring contribution object.
    *
-   * @return \CRM_Contribute_BAO_ContributionRecur
    * @throws \CRM_Core_Exception
    */
   protected function getContributionRecurObject(): CRM_Contribute_BAO_ContributionRecur {
@@ -619,7 +612,6 @@ class CRM_Core_Payment_PayPalProIPN {
   }
 
   /**
-   * @return \CRM_Contribute_BAO_Contribution
    * @throws \CRM_Core_Exception
    */
   protected function getContributionObject(): CRM_Contribute_BAO_Contribution {
@@ -641,7 +633,6 @@ class CRM_Core_Payment_PayPalProIPN {
   /**
    * Get the relevant contact ID.
    *
-   * @return int|null
    * @throws \CRM_Core_Exception
    */
   protected function getContactID(): ?int {
@@ -654,7 +645,6 @@ class CRM_Core_Payment_PayPalProIPN {
   /**
    * Is the original contribution completed.
    *
-   * @return bool
    * @throws \CRM_Core_Exception
    */
   private function isContributionCompleted(): bool {

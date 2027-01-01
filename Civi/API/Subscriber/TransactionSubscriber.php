@@ -29,9 +29,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class TransactionSubscriber implements EventSubscriberInterface {
 
-  /**
-   * @return array
-   */
   public static function getSubscribedEvents(): array {
     return [
       'civi.api.prepare' => ['onApiPrepare', Events::W_EARLY],

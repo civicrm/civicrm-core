@@ -19,9 +19,6 @@ use CRM_Search_ExtensionUtil as E;
  */
 class Actions {
 
-  /**
-   * @return array
-   */
   public static function getActionSettings():array {
     return [
       'dateRanges' => \CRM_Utils_Array::makeNonAssociative(\CRM_Core_OptionGroup::values('relative_date_filters'), 'id', 'text'),

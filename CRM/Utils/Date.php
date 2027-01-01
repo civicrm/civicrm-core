@@ -641,8 +641,6 @@ class CRM_Utils_Date {
    * @see https://www.w3.org/TR/NOTE-datetime
    *
    * @internal
-   *
-   * @return string
    */
   protected static function getTimeRegex(): string {
     return "/([T\s](([01]*\d)|[2][0-3])(:([0-5]\d)){1,2}([+|-]\d{2}:\d{2}|Z)?)$/";
@@ -1474,8 +1472,6 @@ class CRM_Utils_Date {
    *   Date string as entered.
    * @param int $dateType
    *   One of the constants like CRM_Utils_Date::DATE_yyyy_mm_dd.
-   *
-   * @return null|string
    */
   public static function formatDate($date, int $dateType = self::DATE_yyyy_mm_dd): ?string {
     // This empty check is never hit in practice - hence it is ok to treat it the same as bad data.
@@ -1682,8 +1678,6 @@ class CRM_Utils_Date {
    * @param int $monthPlacement eg. 2 for the second section of the string
    *
    * @internal
-   *
-   * @return string
    */
   protected static function getDateElement(string $date, string $separator, int $monthPlacement): string {
     $element = explode($separator, $date)[$monthPlacement - 1];
@@ -1717,8 +1711,6 @@ class CRM_Utils_Date {
    * @param int $yearPlacement
    *
    * @internal
-   *
-   * @return string
    */
   protected static function replaceShortYear($date, string $separator, int $yearPlacement): string {
     $year = self::getDateElement($date, $separator, $yearPlacement);
@@ -1763,7 +1755,6 @@ class CRM_Utils_Date {
    * /^(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec),?\s?\d\d,?\s]?\d\d\d\d$/
    *
    *
-   * @return string
    * @internal
    *
    */

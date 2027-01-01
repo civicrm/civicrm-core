@@ -10,9 +10,6 @@
  */
 class E2E_Shimmy_LifecycleTest extends \Civi\Test\MixinTestCase {
 
-  /**
-   * @return array
-   */
   protected function getMixinTests(): array {
     $src = dirname(__DIR__, 4);
 
