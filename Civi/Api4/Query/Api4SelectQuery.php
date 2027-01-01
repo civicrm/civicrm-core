@@ -14,6 +14,7 @@ namespace Civi\Api4\Query;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Service\Schema\Joinable\CustomGroupJoinable;
 use Civi\Api4\Service\Schema\Joinable\ExtraJoinable;
+use Civi\Api4\Service\Schema\Joinable\Joinable;
 use Civi\Api4\Service\Schema\Joiner;
 use Civi\Api4\Utils\FormattingUtil;
 use Civi\Api4\Utils\CoreUtil;
@@ -36,6 +37,14 @@ class Api4SelectQuery extends Api4Query {
    * @var int
    */
   protected $autoJoinSuffix = 0;
+
+  /**
+   * Many-to-one implicit joins which use custom sql instead of matching a foreign key.
+   *
+   * @var array<string, string>
+   *   Path of the base entity (without trailing dot), keyed by table alias.
+   */
+  private $extraJoins = [];
 
   /**
    * @var array
@@ -956,12 +965,53 @@ class Api4SelectQuery extends Api4Query {
             $conditions = array_merge($conditions, $this->getAclClause($tableAlias, $joinEntity, $aclStack));
           }
           $this->addJoin('LEFT', $target, $tableAlias, $baseTableAlias, $conditions);
+          if ($link instanceof ExtraJoinable && $link->getJoinType() === Joinable::JOIN_TYPE_MANY_TO_ONE) {
+            $this->extraJoins[$tableAlias] = rtrim($joinTreeNode['#path'], '.');
+          }
         }
 
       }
       $joinTreeNode =& $joinTreeNode[$joinName];
       $useBridgeTable = FALSE;
     }
+  }
+
+  /**
+   * Add GROUP BY clause to query
+   *
+   * MySQL can't tell that a join using custom sql (e.g. `Activity.case_id`) has only one match per base record,
+   * so with ONLY_FULL_GROUP_BY it won't select from the joined table when grouping by the base record.
+   * Adding the id of the joined table satisfies MySQL without affecting how rows are grouped.
+   */
+  protected function buildGroupBy() {
+    parent::buildGroupBy();
+    foreach ($this->extraJoins as $tableAlias => $basePath) {
+      if ($this->isGroupedByRecord($basePath)) {
+        $this->query->groupBy("`$tableAlias`.`id`");
+      }
+    }
+  }
+
+  /**
+   * Does each group contain only one record of the entity at this path?
+   *
+   * True if grouped by the id of that entity, or of an entity it is implicitly joined from.
+   *
+   * @param string $path
+   *   Explicit join alias and/or implicit join path. Empty string for the main entity.
+   */
+  private function isGroupedByRecord(string $path): bool {
+    $groupBy = $this->getGroupBy();
+    while ($path !== '') {
+      if (in_array($path, $groupBy, TRUE) || in_array("$path.id", $groupBy, TRUE)) {
+        return TRUE;
+      }
+      if ($this->getExplicitJoin($path)) {
+        return FALSE;
+      }
+      $path = str_contains($path, '.') ? substr($path, 0, strrpos($path, '.')) : '';
+    }
+    return in_array(CoreUtil::getIdFieldName($this->getEntity()), $groupBy, TRUE);
   }
 
   /**
