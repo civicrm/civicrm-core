@@ -782,15 +782,17 @@ class CRM_Contact_Form_Contact extends CRM_Core_Form {
       // However, it was at least partially switched back here https://github.com/civicrm/civicrm-core/commit/a7ba493ce752fee7b05daa103bc1c956b7d05b0f#diff-eee833728c23038f8ac3e2bbb37bef5fa1f718d327896178ae9526c31ee80672R334
       // so deliberately erring on the side of passing too much information in hopes of breaking
       // the wheel.
-      $ruleFields = array_unique(CRM_Dedupe_BAO_DedupeRule::dedupeRuleFields($ruleParams)
-        + [
+      $ruleFields = array_values(array_unique(array_merge(
+        CRM_Dedupe_BAO_DedupeRule::dedupeRuleFields($ruleParams),
+        [
           'first_name',
           'last_name',
           'nick_name',
           'household_name',
           'organization_name',
           'email',
-        ]);
+        ]
+      )));
       $this->assign('ruleFields', json_encode($ruleFields));
     }
 

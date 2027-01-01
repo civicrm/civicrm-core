@@ -42,6 +42,25 @@ class CRM_Contact_Form_IndividualTest extends CiviUnitTestCase {
   }
 
   /**
+   * The fields watched for duplicates must include both the Supervised rule's
+   * fields and the standard name & email fields.
+   */
+  public function testDuplicateCheckFieldsIncludeRuleAndStandardFields(): void {
+    $ruleFields = CRM_Dedupe_BAO_DedupeRule::dedupeRuleFields(['used' => 'Supervised', 'contact_type' => 'Individual']);
+    $this->assertNotEmpty($ruleFields);
+
+    $form = $this->getTestForm('CRM_Contact_Form_Contact', [], ['ct' => 'Individual', 'reset' => 1])
+      ->processForm(\Civi\Test\FormWrapper::BUILT);
+    $checkedFields = json_decode($form->getTemplateVariable('ruleFields'), TRUE);
+
+    $expectedFields = array_merge($ruleFields, ['first_name', 'last_name', 'nick_name', 'household_name', 'organization_name', 'email']);
+    foreach ($expectedFields as $field) {
+      $this->assertContains($field, $checkedFields);
+    }
+    $this->assertSame(array_values(array_unique($checkedFields)), $checkedFields);
+  }
+
+  /**
    * This is the same as testOpeningNewIndividualForm but with a custom field
    * defined. It maybe doesn't need to be a separate test but might make it
    * easier to track down problems if one fails but not the other.
