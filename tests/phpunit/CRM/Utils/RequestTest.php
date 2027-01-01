@@ -137,6 +137,18 @@ class CRM_Utils_RequestTest extends CiviUnitTestCase {
     $this->assertSame(['q' => 'civicrm/webhook'], CRM_Utils_Request::exportValues());
   }
 
+  public function testRetrieveMissingRequiredParamIsBadRequest(): void {
+    $this->expectException(CRM_Core_Exception_BadRequestException::class);
+    CRM_Utils_Request::retrieve('cid', 'Positive', NULL, TRUE, NULL, 'REQUEST');
+  }
+
+  public function testRetrieveInvalidRequiredParamIsBadRequest(): void {
+    $_GET = ['cid' => 'abc'];
+    $_REQUEST = $_GET;
+    $this->expectException(CRM_Core_Exception_BadRequestException::class);
+    CRM_Utils_Request::retrieve('cid', 'Positive', NULL, TRUE);
+  }
+
   /**
    * The current request's body comes from php://input, which a test cannot write; seed the cached copy instead.
    */
