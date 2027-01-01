@@ -435,7 +435,8 @@ class TokenProcessor {
     $tokenRegex = '([\w]+)\.([\w:\.]+)';
     $quoteRegex = '(?:' . implode('|', $quoteStrings) . ')';
     /* MATCHES: 'foo.bar' */
-    $filterArgRegex = ':[\w' . $quoteRegex . ': %\-_()\[\]\+/#@!,\.\?]*'; /* MATCHES: ':"bang":"bang"' */
+    // '\x80-\xFF' allows the bytes of any multibyte UTF-8 character (e.g. 'à', '年'), as '\w' only matches ASCII without the 'u' modifier.
+    $filterArgRegex = ':[\w' . $quoteRegex . ': %\-_()\[\]\+/#@!,\.\?\x80-\xFF]*'; /* MATCHES: ':"bang":"bang"' */
     // Key rule of filterArgRegex is to prohibit '{}'s because they may parse ambiguously. So you *might* relax it to:
     // $filterArgRegex = ':[^{}\n]*'; /* MATCHES: ':"bang":"bang"' */
     $filterNameRegex = "\w+"; /* MATCHES: 'whiz' */
