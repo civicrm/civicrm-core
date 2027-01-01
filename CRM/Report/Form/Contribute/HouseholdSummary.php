@@ -158,13 +158,13 @@ class CRM_Report_Form_Contribute_HouseholdSummary extends CRM_Report_Form {
           'contribution_status_id' => [
             'title' => ts('Contribution Status'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_BAO_Contribution::buildOptions('contribution_status_id', 'search'),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
             'default' => [1],
           ],
           'financial_type_id' => [
             'title' => ts('Financial Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_PseudoConstant::financialType(),
+            'options' => $this->getOptionLabels('Contribution', 'financial_type_id'),
           ],
         ],
         'grouping' => 'contri-fields',
@@ -181,7 +181,7 @@ class CRM_Report_Form_Contribute_HouseholdSummary extends CRM_Report_Form {
           'card_type_id' => [
             'title' => ts('Credit Card Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Financial_DAO_FinancialTrxn::buildOptions('card_type_id'),
+            'options' => $this->getOptionLabels('FinancialTrxn', 'card_type_id'),
             'default' => NULL,
             'type' => CRM_Utils_Type::T_STRING,
           ],
@@ -431,6 +431,8 @@ class CRM_Report_Form_Contribute_HouseholdSummary extends CRM_Report_Form {
    */
   public function alterDisplay(&$rows) {
     $type = substr($this->_params['relationship_type_id_value'], -3);
+    $contributionStatus = $this->getOptionLabels('Contribution', 'contribution_status_id', TRUE);
+    $financialTypes = $this->getOptionLabels('Contribution', 'financial_type_id', TRUE);
     $previousHousehold = NULL;
     $previousContact = NULL;
 
@@ -510,13 +512,13 @@ class CRM_Report_Form_Contribute_HouseholdSummary extends CRM_Report_Form {
 
       if (array_key_exists('civicrm_contribution_contribution_status_id', $row)) {
         if ($value = $row['civicrm_contribution_contribution_status_id']) {
-          $rows[$rowNum]['civicrm_contribution_contribution_status_id'] = CRM_Contribute_PseudoConstant::contributionStatus($value, 'label');
+          $rows[$rowNum]['civicrm_contribution_contribution_status_id'] = $contributionStatus[$value] ?? NULL;
         }
       }
 
       if (array_key_exists('civicrm_contribution_financial_type_id', $row)) {
         if ($value = $row['civicrm_contribution_financial_type_id']) {
-          $rows[$rowNum]['civicrm_contribution_financial_type_id'] = CRM_Contribute_PseudoConstant::financialType($value);
+          $rows[$rowNum]['civicrm_contribution_financial_type_id'] = $financialTypes[$value] ?? NULL;
         }
       }
 

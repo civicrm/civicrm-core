@@ -175,7 +175,7 @@ class CRM_Report_Form_Contribute_PCP extends CRM_Report_Form {
           'contribution_status_id' => [
             'title' => ts('Contribution Status'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Contribute_PseudoConstant::contributionStatus(),
+            'options' => $this->getOptionLabels('Contribution', 'contribution_status_id'),
             'default' => [1],
           ],
         ],
@@ -193,7 +193,7 @@ class CRM_Report_Form_Contribute_PCP extends CRM_Report_Form {
           'card_type_id' => [
             'title' => ts('Credit Card Type'),
             'operatorType' => CRM_Report_Form::OP_MULTISELECT,
-            'options' => CRM_Financial_DAO_FinancialTrxn::buildOptions('card_type_id'),
+            'options' => $this->getOptionLabels('FinancialTrxn', 'card_type_id'),
             'default' => NULL,
             'type' => CRM_Utils_Type::T_STRING,
           ],

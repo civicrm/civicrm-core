@@ -486,7 +486,7 @@ class CRM_Report_Form_Contribute_DeferredRevenue extends CRM_Report_Form {
    */
   public function alterDisplay(&$rows) {
     $entryFound = FALSE;
-    $contributionStatus = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'name');
+    $financialTrxnStatuses = $this->getOptionLabels('FinancialTrxn', 'status_id', TRUE);
 
     foreach ($rows as &$entry) {
       foreach ($entry['rows'] as $rowNum => &$row) {
@@ -494,7 +494,7 @@ class CRM_Report_Form_Contribute_DeferredRevenue extends CRM_Report_Form {
         // convert transaction status id to status name
         $status = $row['civicrm_financial_trxn_status_id'] ?? NULL;
         if ($status) {
-          $row['civicrm_financial_trxn_status_id'] = CRM_Core_PseudoConstant::getLabel('CRM_Core_BAO_FinancialTrxn', 'status_id', $status);
+          $row['civicrm_financial_trxn_status_id'] = $financialTrxnStatuses[$status] ?? NULL;
           $entryFound = TRUE;
         }
 

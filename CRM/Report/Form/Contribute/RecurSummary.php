@@ -216,7 +216,7 @@ class CRM_Report_Form_Contribute_RecurSummary extends CRM_Report_Form {
    */
   public function alterDisplay(&$rows) {
 
-    $paymentInstruments = CRM_Contribute_PseudoConstant::paymentInstrument();
+    $paymentInstruments = $this->getOptionLabels('ContributionRecur', 'payment_instrument_id', TRUE);
 
     $entryFound = FALSE;
 
