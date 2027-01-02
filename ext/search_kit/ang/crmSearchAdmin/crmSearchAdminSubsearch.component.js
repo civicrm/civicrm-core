@@ -60,6 +60,8 @@
             }
             return fields;
           }, []);
+          // The subsearch may use different entities than the main search
+          this.crmSearchAdmin.loadFieldOptions(this.savedSearch);
         });
         return apiCalls;
       };
@@ -95,8 +97,12 @@
       };
 
       this.onChangeFilter = (index) => {
-        if (!this.column.subsearch.filters[index].field) {
+        const filter = this.column.subsearch.filters[index];
+        if (!filter.subsearch_field) {
           this.column.subsearch.filters.splice(index, 1);
+        } else if ('value' in filter) {
+          // A value chosen for the previous field may not suit the new one
+          filter.value = null;
         }
       };
 
