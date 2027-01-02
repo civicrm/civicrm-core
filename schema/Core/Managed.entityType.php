@@ -92,6 +92,15 @@ return [
         'callback' => ['CRM_Core_ManagedEntities', 'getCleanupOptions'],
       ],
     ],
+    'was_active_before_disable' => [
+      'title' => ts('Was Active Before Disable'),
+      'sql_type' => 'boolean',
+      'input_type' => NULL,
+      'required' => FALSE,
+      'description' => ts('Whether the entity was active before it was disabled because its managing module was disabled. NULL if not applicable or unknown.'),
+      'add' => '6.23',
+      'default' => NULL,
+    ],
     'entity_modified_date' => [
       'title' => ts('Entity Modified Date'),
       'sql_type' => 'timestamp',
