@@ -182,7 +182,339 @@ class CRM_Utils_PDF_Document {
       throw new CRM_Core_Exception(ts('Unable to read content from document archive'));
     }
 
+    $content = self::normalizeDocumentTokenRuns($content, $docType);
+
     return [$content, $zip];
+  }
+
+  /**
+   * Normalize tokens that are split across multiple text runs.
+   *
+   * Word may split a token such as `{contact.first_name}` into several
+   * `<w:t>` elements, for example when proofing marks or formatting changes
+   * interrupt a run. ODT does the same with `<text:span>`. Token replacement
+   * operates on the raw XML, so a split token is not recognized. Move each
+   * split token into the first text node it occupies, leaving the surrounding
+   * text and run formatting intact.
+   *
+   * @param string $xml
+   *   Contents of `word/document.xml` or `content.xml`.
+   * @param string $docType
+   *   Document type, `docx` or `odt`.
+   *
+   * @return string
+   *   XML with split tokens normalized.
+   * @internal This is public only so tests can call it. It is not recommended
+   *   for extension use.
+   */
+  public static function normalizeDocumentTokenRuns(string $xml, string $docType): string {
+    if (!in_array($docType, ['docx', 'odt'], TRUE) || !str_contains($xml, '{')) {
+      return $xml;
+    }
+
+    $previousUseErrors = libxml_use_internal_errors(TRUE);
+    try {
+      $document = new DOMDocument();
+      $document->preserveWhiteSpace = TRUE;
+      $document->formatOutput = FALSE;
+      if (!$document->loadXML($xml, LIBXML_NONET)) {
+        return $xml;
+      }
+
+      $xpath = new DOMXPath($document);
+      if ($docType === 'docx') {
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $paragraphs = $xpath->query('//w:p');
+      }
+      else {
+        $xpath->registerNamespace('text', 'urn:oasis:names:tc:opendocument:xmlns:text:1.0');
+        $paragraphs = $xpath->query('//text:p | //text:h');
+      }
+      $tokenProcessor = new \Civi\Token\TokenProcessor(\Civi::dispatcher(), []);
+      foreach ($paragraphs as $paragraph) {
+        self::normalizeDocumentParagraphTokenRuns($paragraph, $docType, $tokenProcessor);
+      }
+
+      $result = $document->saveXML();
+      return $result === FALSE ? $xml : $result;
+    }
+    finally {
+      libxml_clear_errors();
+      libxml_use_internal_errors($previousUseErrors);
+    }
+  }
+
+  /**
+   * Normalize split tokens within a single paragraph element.
+   *
+   * @param \DOMElement $paragraph
+   *   The paragraph element.
+   * @param string $docType
+   *   Document type, `docx` or `odt`.
+   * @param \Civi\Token\TokenProcessor $tokenProcessor
+   *   Shared processor used to find tokens in the paragraph text.
+   */
+  private static function normalizeDocumentParagraphTokenRuns(DOMElement $paragraph, string $docType, \Civi\Token\TokenProcessor $tokenProcessor): void {
+    // Skip paragraphs that contain no '{' before building anything. Tokens
+    // can only start in a text node, so a paragraph without braces cannot
+    // contain a token, and this check does not allocate arrays.
+    if (!str_contains($paragraph->textContent, '{')) {
+      return;
+    }
+
+    $nodes = [];
+    $lengths = [];
+    $text = '';
+    if ($docType === 'docx') {
+      self::collectDocxParagraphText($paragraph, $nodes, $lengths, $text);
+    }
+    else {
+      self::collectOdtParagraphText($paragraph, $nodes, $lengths, $text);
+    }
+
+    if (!str_contains($text, '{')) {
+      return;
+    }
+
+    $spans = [];
+    $cursor = 0;
+    $tokenProcessor->visitTokens($text, function (?string $fullToken) use (&$spans, &$cursor, $text) {
+      $offset = strpos($text, $fullToken, $cursor);
+      if ($offset !== FALSE) {
+        $spans[] = [$offset, $fullToken];
+        $cursor = $offset + strlen($fullToken);
+      }
+      return $fullToken;
+    });
+
+    if (empty($spans)) {
+      return;
+    }
+
+    // Replace from right to left so earlier byte offsets remain valid when a
+    // token and its neighbors share text nodes.
+    foreach (array_reverse($spans) as [$offset, $token]) {
+      $start = self::findNodeAtTextOffset($nodes, $lengths, $offset);
+      $end = self::findNodeAtTextOffset($nodes, $lengths, $offset + strlen($token) - 1);
+      if ($start === NULL || $end === NULL || $start[0] === $end[0]) {
+        continue;
+      }
+
+      [$startNodeIndex, $startNodeOffset] = $start;
+      [$endNodeIndex, $endNodeOffset] = $end;
+      $startNode = $nodes[$startNodeIndex];
+      $endNode = $nodes[$endNodeIndex];
+
+      self::setNodeText($startNode, substr(self::getNodeText($startNode), 0, $startNodeOffset) . $token);
+      self::setNodeText($endNode, substr(self::getNodeText($endNode), $endNodeOffset + 1));
+      for ($i = $startNodeIndex + 1; $i < $endNodeIndex; $i++) {
+        self::setNodeText($nodes[$i], '');
+      }
+      self::preserveDocxTextWhitespace($startNode);
+      self::preserveDocxTextWhitespace($endNode);
+    }
+  }
+
+  /**
+   * Collect the text nodes in a DOCX paragraph in document order.
+   *
+   * @param \DOMNode $node
+   *   The node to inspect.
+   * @param array $nodes
+   *   Collected text nodes.
+   * @param array $lengths
+   *   Collected node lengths matching $nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
+   */
+  private static function collectDocxParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
+    $wNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    // Text inside these wordprocessing elements is not part of the flowing
+    // paragraph text: tokens must not be joined across them.
+    $boundaries = ['tab', 'ptab', 'br', 'cr', 'drawing', 'pict', 'object', 'fldChar', 'sym', 'noBreakHyphen', 'softHyphen', 'footnoteReference', 'endnoteReference', 'commentReference', 'separator', 'continuationSeparator', 'instrText', 'delInstrText', 'delText', 'rt'];
+    foreach ($node->childNodes as $child) {
+      if (!$child instanceof DOMElement) {
+        continue;
+      }
+      if ($child->namespaceURI !== $wNamespace) {
+        // Everything outside the wordprocessing namespace, such as equations
+        // in m:oMath, embedded drawings and foreign elements, must not
+        // contribute or join paragraph text. Paragraphs inside such elements
+        // are normalized separately.
+        $nodes[] = NULL;
+        $lengths[] = 1;
+        $text .= "\x00";
+        continue;
+      }
+      $name = $child->localName;
+      // Properties are not content. They may hold extension elements such as
+      // w14:ligatures, which must not be mistaken for a boundary.
+      if (in_array($name, ['pPr', 'rPr', 'sdtPr'], TRUE)) {
+        continue;
+      }
+      // Nested paragraphs (for example in text boxes) are normalized on
+      // their own so their text is not joined with the parent paragraph.
+      if ($name === 'p') {
+        continue;
+      }
+      if ($name === 't') {
+        self::appendNodeText($child, $child->textContent, $nodes, $lengths, $text);
+        continue;
+      }
+      if (in_array($name, $boundaries, TRUE)) {
+        // A visible break or non-text object must not allow a token to span
+        // across it.
+        $nodes[] = NULL;
+        $lengths[] = 1;
+        $text .= "\x00";
+        continue;
+      }
+      self::collectDocxParagraphText($child, $nodes, $lengths, $text);
+    }
+  }
+
+  /**
+   * Collect the text nodes in an ODT paragraph in document order.
+   *
+   * @param \DOMNode $node
+   *   The node to inspect.
+   * @param array $nodes
+   *   Collected text nodes.
+   * @param array $lengths
+   *   Collected node lengths matching $nodes.
+   * @param string $text
+   *   Concatenated paragraph text.
+   */
+  private static function collectOdtParagraphText(DOMNode $node, array &$nodes, array &$lengths, string &$text): void {
+    $textNamespace = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+    foreach ($node->childNodes as $child) {
+      if ($child instanceof DOMText) {
+        self::appendNodeText($child, $child->data, $nodes, $lengths, $text);
+        continue;
+      }
+      if (!$child instanceof DOMElement) {
+        continue;
+      }
+      if ($child->namespaceURI === $textNamespace) {
+        $name = $child->localName;
+        // Nested paragraphs are normalized on their own.
+        if ($name === 'p' || $name === 'h') {
+          continue;
+        }
+        // Phonetic guides must not join their annotation with the base text.
+        if ($name === 'ruby-text') {
+          $nodes[] = NULL;
+          $lengths[] = 1;
+          $text .= "\x00";
+          continue;
+        }
+        if (in_array($name, ['s', 'tab', 'line-break', 'soft-page-break', 'note'], TRUE)) {
+          $nodes[] = NULL;
+          $lengths[] = 1;
+          $text .= "\x00";
+          continue;
+        }
+        self::collectOdtParagraphText($child, $nodes, $lengths, $text);
+        continue;
+      }
+      // Everything outside the text namespace, such as comments in
+      // office:annotation, embedded drawings and formulas, or foreign
+      // elements, must not contribute or join paragraph text. Paragraphs
+      // inside such elements are normalized separately.
+      $nodes[] = NULL;
+      $lengths[] = 1;
+      $text .= "\x00";
+    }
+  }
+
+  /**
+   * Append a text node, its length and its text to the paragraph scan.
+   *
+   * @param \DOMNode $node
+   *   The text element or text node.
+   * @param string $value
+   *   The node's text.
+   * @param array $nodes
+   *   Collected nodes, which may include NULL for non-text boundaries.
+   * @param array $lengths
+   *   Collected lengths, in paragraph-text bytes, matching $nodes. A boundary
+   *   contributes a length of 1, for its NUL placeholder.
+   * @param string $text
+   *   Concatenated paragraph text.
+   */
+  private static function appendNodeText(DOMNode $node, string $value, array &$nodes, array &$lengths, string &$text): void {
+    if ($value === '') {
+      return;
+    }
+    $nodes[] = $node;
+    $lengths[] = strlen($value);
+    $text .= $value;
+  }
+
+  /**
+   * Find the node that contains a byte offset of the concatenated paragraph text.
+   *
+   * @param array $nodes
+   *   Collected nodes, which may include NULL for non-text boundaries.
+   * @param array $lengths
+   *   Collected, byte lengths matching $nodes.
+   * @param int $offset
+   *   Byte offset in the concatenated paragraph text.
+   *
+   * @return array|null
+   *   [node index, offset within node], or NULL when the offset falls inside a
+   *   non-text boundary or past the end of the paragraph text.
+   */
+  private static function findNodeAtTextOffset(array $nodes, array $lengths, int $offset): ?array {
+    foreach ($nodes as $i => $node) {
+      $length = $lengths[$i];
+      if ($offset < $length) {
+        return $node === NULL ? NULL : [$i, $offset];
+      }
+      $offset -= $length;
+    }
+    return NULL;
+  }
+
+  /**
+   * Get the text represented by a DOM node.
+   *
+   * @param \DOMNode $node
+   *   The node.
+   *
+   * @return string
+   */
+  private static function getNodeText(DOMNode $node): string {
+    return $node instanceof DOMText ? $node->data : $node->textContent;
+  }
+
+  /**
+   * Set the text represented by a DOM node.
+   *
+   * @param \DOMNode $node
+   *   The node.
+   * @param string $value
+   *   The new text.
+   */
+  private static function setNodeText(DOMNode $node, string $value): void {
+    if ($node instanceof DOMText) {
+      $node->data = $value;
+    }
+    else {
+      $node->textContent = $value;
+    }
+  }
+
+  /**
+   * Preserve leading and trailing whitespace on a normalized `w:t` node.
+   *
+   * @param \DOMNode $node
+   *   The text element or text node.
+   */
+  private static function preserveDocxTextWhitespace(DOMNode $node): void {
+    if ($node instanceof DOMElement && preg_match('/^\s|\s$/u', $node->textContent)) {
+      $node->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    }
   }
 
   /**
