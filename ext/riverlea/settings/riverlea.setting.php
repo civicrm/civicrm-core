@@ -33,10 +33,11 @@ return [
     'is_domain' => 1,
     'is_contact' => 0,
     'help_text' => E::ts('Enable users to tweak the theme to their preferences.'),
+    // The menubar's UserMenu items depend on this, and the menubar is cached per contact.
+    'post_change' => ['CRM_Core_BAO_Navigation::flushCache'],
     'options' => [
-      // TODO: add other controls
+      'font-size' => E::ts('Font size'),
       'dark-mode' => E::ts('Dark-mode'),
-      //'font-size' => E::ts('Font size'),
     ],
     'settings_pages' => [
       'theme' => ['weight' => 210],

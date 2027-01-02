@@ -40,6 +40,43 @@ class StyleLoader extends AutoService {
     '_fixes.css',
   ];
 
+  /**
+   * Backend user controls: setting value => [UserMenu slot name, label, weight].
+   */
+  protected function getUserControlSlots(): array {
+    return [
+      'dark-mode' => ['RiverleaDarkModeControl', E::ts('Theme mode'), 10],
+      'font-size' => ['RiverleaFontSizeControl', E::ts('Text size'), 20],
+    ];
+  }
+
+  /**
+   * Reserve a slot in the core UserMenu for each enabled control; the loader mounts the element into it.
+   */
+  #[CiviEventListener(event: 'hook_civicrm_navigationMenu')]
+  public function addUserMenuItems(GenericHookEvent $e): void {
+    if (!$this->isActive()) {
+      return;
+    }
+    $menu = &$e->params;
+    foreach ($menu as &$item) {
+      if (($item['attributes']['name'] ?? NULL) !== 'UserMenu') {
+        continue;
+      }
+      foreach ($this->enabledUserControls() as $control) {
+        [$name, $label, $weight] = $this->getUserControlSlots()[$control];
+        $item['child'][] = [
+          'attributes' => [
+            'label' => $label,
+            'name' => $name,
+            'weight' => $weight,
+          ],
+        ];
+      }
+      return;
+    }
+  }
+
   protected ?array $streams;
 
   /**
@@ -112,10 +149,18 @@ class StyleLoader extends AutoService {
         $bundle->addVars(E::LONG_NAME, ['resourceUrl' => E::url()]);
       }
 
-      if ($this->userControlsEnabled()) {
-        // Load the user controls
-        $bundle->addStyleFile('riverlea', 'elements/civi-riverlea-user-controls.css', ['weight' => 955]);
-        $bundle->addScriptFile('riverlea', 'elements/civi-riverlea-user-controls.js', [
+      $userControls = $this->enabledUserControls();
+
+      if ($userControls) {
+        foreach ($userControls as $control) {
+          // Load the user controls
+          $bundle->addStyleFile('riverlea', "elements/civi-riverlea-{$control}-control.css", ['weight' => 955]);
+          $bundle->addScriptFile('riverlea', "elements/civi-riverlea-{$control}-control.js", [
+            'weight' => 960,
+            'translate' => FALSE,
+          ]);
+        }
+        $bundle->addScriptFile('riverlea', "js/userControlsLoader.js", [
           'weight' => 960,
           'translate' => FALSE,
         ]);
@@ -193,7 +238,7 @@ class StyleLoader extends AutoService {
   }
 
   public function getCurrentDarkMode(): string {
-    if ($this->userControlsEnabled()) {
+    if (in_array('dark-mode', $this->enabledUserControls(), TRUE)) {
       // we need to inherit from the user controlled preference
       return 'inherit';
     }
@@ -246,48 +291,14 @@ class StyleLoader extends AutoService {
   }
 
   /**
-   * Validate the font size setting: it should be a floating
-   * point number (CSS font size in rem)
+   * Enabled backend user controls, limited to known ones; none on front-end pages.
    */
-  public static function validateFontSize($value):bool {
-    $fontSize = \CRM_Utils_Type::validate($value, 'Float', FALSE);
-    if ($fontSize < 0.5 || $fontSize > 2) {
-      return FALSE;
+  private function enabledUserControls(): array {
+    if (\CRM_Utils_System::isFrontendPage()) {
+      return [];
     }
-    return TRUE;
-  }
-
-  /**
-   * Get font size setting and add a variable for it
-   * to the CSS properties of every stream
-   */
-  public static function onChangeFontsize($oldValue, $newValue, $metadata) {
-    if ($oldValue != $newValue) {
-      $fontSize = floatval($newValue);
-      // Get current CSS properties for every stream
-      $riverleaStreams = \Civi\Api4\RiverleaStream::get(TRUE)
-        ->addSelect('vars')
-        ->execute();
-      // Add new font size to each stream as a CSS property
-      foreach ($riverleaStreams as $riverleaStream) {
-        $riverleaStream['vars']['--crm-font-size'] = $fontSize . "rem";
-        // Write the new value to the CSS vars of each stream
-        $results = \Civi\Api4\RiverleaStream::update(TRUE)
-          ->addValue('vars', $riverleaStream['vars'])
-          ->addWhere('id', '=', $riverleaStream['id'])
-          ->execute();
-      }
-    }
-  }
-
-  /**
-   * Is the backend dark-mode toggle enabled in theme settings?
-   */
-  private function userControlsEnabled(): bool {
-    if (!\CRM_Utils_System::isFrontendPage()) {
-      return !!\Civi::settings()->get('riverlea_user_controls_backend');
-    }
-    return FALSE;
+    $enabled = (array) (\Civi::settings()->get('riverlea_user_controls_backend') ?: []);
+    return array_values(array_intersect(array_keys($this->getUserControlSlots()), $enabled));
   }
 
 }
