@@ -546,9 +546,9 @@
 
   function userMenuTpl(item) {
     const children = (item.child || []).map((child) => {
-      const content = (child.url && child.url !== '#')
-        ? `<a href="${esc(child.url)}">${child.icon ? `<i class="${esc(child.icon)}" role="img" aria-hidden="true"></i> ` : ''}${esc(child.label)}</a>`
-        : `<span class="crm-menubar-usermenu-label">${esc(child.label)}</span>`;
+      const content = (child.url && child.url !== '#') ?
+        `<a href="${esc(child.url)}">${child.icon ? `<i class="${esc(child.icon)}" role="img" aria-hidden="true"></i> ` : ''}${esc(child.label)}</a>` :
+        `<span class="crm-menubar-usermenu-label">${esc(child.label)}</span>`;
       return `<div class="crm-menubar-usermenu-item" data-name="${esc(child.name)}">${content}</div>`;
     }).join('');
     return '<li data-name="UserMenu" class="crm-menubar-right crm-menubar-usermenu">' +
