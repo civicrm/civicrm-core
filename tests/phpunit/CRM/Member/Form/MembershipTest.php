@@ -1556,11 +1556,133 @@ class CRM_Member_Form_MembershipTest extends CiviUnitTestCase {
       'financial_type_id' => '',
     ], [
       'id' => $membership['id'],
+      'action' => 'update',
     ])->processForm();
 
     // Check if Membership stays as Pending.
     $membership = $this->callAPISuccessGetSingle('Membership', ['contact_id' => $this->ids['Contact']['individual_0']]);
     $this->assertEquals($this->getMembershipStatusID('Pending'), $membership['status_id']);
+  }
+
+  /**
+   * Submitting a membership id for one contact together with the contact_id
+   * of another must not reassign the membership (dev/core#7051).
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitWithMembershipIDOfAnotherContact(): void {
+    $billingLocationTypeID = $this->getLocationTypeID('Billing');
+    $config = CRM_Core_Config::singleton();
+    $config->userPermissionClass->permissions = ['access CiviCRM', 'edit memberships'];
+    $this->createTestEntity('Contact', [
+      'first_name' => 'Other',
+      'last_name' => 'Member',
+      'contact_type' => 'Individual',
+    ], 'individual_1');
+    $membershipID = Membership::create(FALSE)->setValues([
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'membership_type_id:name' => 'AnnualRolling',
+      'join_date' => '2020-01-01',
+      'start_date' => '2020-01-01',
+    ])->execute()->single()['id'];
+
+    $wrapper = $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_1'],
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualRolling']],
+      'financial_type_id' => '',
+      "billing_street_address-$billingLocationTypeID" => '10 Test St',
+      "billing_city-$billingLocationTypeID" => 'Test',
+    ], [
+      'id' => $membershipID,
+      'action' => 'update',
+    ]);
+    try {
+      $wrapper->processForm();
+      $this->fail('Expected exception when the submitted contact does not own the given membership');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('edit all contacts', $e->getMessage());
+      $this->assertStringContainsString((string) $membershipID, $e->getMessage());
+    }
+    $stored = Membership::get(FALSE)
+      ->addWhere('id', '=', $membershipID)
+      ->execute()->single();
+    $this->assertSame($this->ids['Contact']['individual_0'], $stored['contact_id']);
+    $this->assertSame('2020-01-01', $stored['start_date']);
+    // The rejected submission must not have written a billing address to the other contact.
+    $this->callAPISuccessGetCount('Address', ['contact_id' => $this->ids['Contact']['individual_1']], 0);
+    $config->userPermissionClass->permissions = NULL;
+  }
+
+  /**
+   * A user with edit all contacts permission may deliberately reassign the
+   * member of an existing membership through the form (dev/core#7051).
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitChangeMembershipContactWithEditAllContacts(): void {
+    $config = CRM_Core_Config::singleton();
+    $config->userPermissionClass->permissions = ['access CiviCRM', 'edit memberships', 'edit all contacts'];
+    $this->createTestEntity('Contact', [
+      'first_name' => 'Other',
+      'last_name' => 'Member',
+      'contact_type' => 'Individual',
+    ], 'individual_1');
+    $membershipID = Membership::create(FALSE)->setValues([
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'membership_type_id:name' => 'AnnualRolling',
+      'join_date' => '2020-01-01',
+      'start_date' => '2020-01-01',
+    ])->execute()->single()['id'];
+
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_1'],
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualRolling']],
+      'financial_type_id' => '',
+    ], [
+      'id' => $membershipID,
+      'action' => 'update',
+    ])->processForm();
+    $stored = Membership::get(FALSE)->addWhere('id', '=', $membershipID)->execute()->single();
+    $this->assertSame($this->ids['Contact']['individual_1'], $stored['contact_id']);
+    $config->userPermissionClass->permissions = NULL;
+  }
+
+  /**
+   * A stale membership id on an add submission must be ignored rather than
+   * turning the add into an update of the existing membership.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSubmitAddWithStaleMembershipIDCreatesNewMembership(): void {
+    $config = CRM_Core_Config::singleton();
+    $config->userPermissionClass->permissions = ['access CiviCRM', 'edit memberships'];
+    $this->createTestEntity('Contact', [
+      'first_name' => 'Other',
+      'last_name' => 'Member',
+      'contact_type' => 'Individual',
+    ], 'individual_1');
+    $membershipID = Membership::create(FALSE)->setValues([
+      'contact_id' => $this->ids['Contact']['individual_0'],
+      'membership_type_id:name' => 'AnnualRolling',
+      'join_date' => '2020-01-01',
+      'start_date' => '2020-01-01',
+    ])->execute()->single()['id'];
+
+    $this->getTestForm('CRM_Member_Form_Membership', [
+      'contact_id' => $this->ids['Contact']['individual_1'],
+      'membership_type_id' => [$this->ids['Contact']['organization'], $this->ids['MembershipType']['AnnualRolling']],
+      'financial_type_id' => '',
+    ], [
+      'id' => $membershipID,
+      'action' => 'add',
+    ])->processForm();
+
+    $original = Membership::get(FALSE)->addWhere('id', '=', $membershipID)->execute()->single();
+    $this->assertSame($this->ids['Contact']['individual_0'], $original['contact_id']);
+    $this->assertSame('2020-01-01', $original['start_date']);
+    $this->callAPISuccessGetCount('Membership', ['contact_id' => $this->ids['Contact']['individual_1']], 1);
+    $config->userPermissionClass->permissions = NULL;
   }
 
   /**

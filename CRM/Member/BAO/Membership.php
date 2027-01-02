@@ -24,6 +24,8 @@ use Civi\Core\Attribute\CiviEventListener;
  */
 class CRM_Member_BAO_Membership extends CRM_Member_DAO_Membership {
 
+  use CRM_Contact_AccessTrait;
+
   /**
    * Static field for all the membership information that we can potentially import.
    *
