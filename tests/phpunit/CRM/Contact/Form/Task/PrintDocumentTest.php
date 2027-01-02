@@ -145,6 +145,21 @@ class CRM_Contact_Form_Task_PrintDocumentTest extends CiviUnitTestCase {
   }
 
   /**
+   * Formatting properties do not interrupt a split token.
+   */
+  public function testNormalizeDocxDocumentTokenRunsIgnoresProperties(): void {
+    $xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+      . ' xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"><w:body><w:p>'
+      . '<w:r><w:t>{contact.</w:t></w:r>'
+      . '<w:r><w:rPr><w14:ligatures w14:val="none"/></w:rPr><w:t>first_name}</w:t></w:r>'
+      . '</w:p></w:body></w:document>';
+    $result = CRM_Utils_PDF_Document::normalizeDocumentTokenRuns($xml, 'docx');
+    $this->assertStringContainsString('>{contact.first_name}</w:t>', $result);
+    $this->assertStringContainsString('<w14:ligatures w14:val="none"/>', $result);
+    $this->assertStringNotContainsString('>first_name}</w:t>', $result);
+  }
+
+  /**
    * Multiple split tokens may share text nodes.
    */
   public function testNormalizeDocumentTokenRunsSharedNodes(): void {

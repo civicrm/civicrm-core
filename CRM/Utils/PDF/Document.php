@@ -347,6 +347,11 @@ class CRM_Utils_PDF_Document {
         continue;
       }
       $name = $child->localName;
+      // Properties are not content. They may hold extension elements such as
+      // w14:ligatures, which must not be mistaken for a boundary.
+      if (in_array($name, ['pPr', 'rPr', 'sdtPr'], TRUE)) {
+        continue;
+      }
       // Nested paragraphs (for example in text boxes) are normalized on
       // their own so their text is not joined with the parent paragraph.
       if ($name === 'p') {
