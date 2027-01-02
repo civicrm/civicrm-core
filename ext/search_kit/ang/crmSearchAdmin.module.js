@@ -582,7 +582,7 @@
         loadFieldOptions: function(entities) {
           const entitiesToLoad = entities.reduce((entitiesToLoad, entityName) => {
             const entity = getEntity(entityName);
-            if (!('optionsLoaded' in entity) && entity.fields.length) {
+            if (entity?.fields.length && !('optionsLoaded' in entity)) {
               entity.optionsLoaded = false;
               entitiesToLoad[entityName] = [entityName, 'getFields', {
                 // Include every suffix, as any of them can be the option key

@@ -1012,7 +1012,8 @@
     this.isPseudoField = (name) => !!CRM.crmSearchAdmin.pseudoFields.find((field) => field.name === name);
 
     // Ensure options are loaded for main entity + joined entities
-    this.loadFieldOptions = () => {
+    // Pass a savedSearch to load options for a different search (e.g. a subsearch)
+    this.loadFieldOptions = (savedSearch = ctrl.savedSearch) => {
       const entitiesToLoad = [];
 
       const addQueryEntities = (searchInfo) => {
@@ -1029,10 +1030,10 @@
       };
 
       // Main entity + join entities + bridge entities
-      addQueryEntities(ctrl.savedSearch);
+      addQueryEntities(savedSearch);
       // Extract entity/join/bridge from UNION entity sets
-      if (ctrl.savedSearch.api_params.sets) {
-        ctrl.savedSearch.api_params.sets.forEach(set => {
+      if (savedSearch.api_params.sets) {
+        savedSearch.api_params.sets.forEach(set => {
           addQueryEntities({api_entity: set[1], api_params: set[3]});
         });
       }
